@@ -258,7 +258,7 @@ describe('convolution', () => {
         node.inputParams['filter'] = createTensorAttr(1);
         node.attrParams['strides'] = createNumericArrayAttr([1, 2, 2, 2, 1]);
         node.attrParams['pad'] = createStrAttr('same');
-        node.attrParams['dataFormat'] = createStrAttr('NHWC');
+        node.attrParams['dataFormat'] = createStrAttr('NDHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 2, 1]);
 
         const input1 = [tfOps.tensor5d([1.0], [1, 1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor5d>];
@@ -269,7 +269,7 @@ describe('convolution', () => {
 
         expect(spyOps.conv3d)
             .toHaveBeenCalledWith(
-                input1[0], input2[0], [2, 2, 2], 'same', 'NHWC', [2, 2, 2]);
+                input1[0], input2[0], [2, 2, 2], 'same', 'NDHWC', [2, 2, 2]);
       });
     });
 
