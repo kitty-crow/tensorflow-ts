@@ -371,11 +371,10 @@ export class MathBackendWebGL extends KernelBackend {
       const imagValues = ps[1];
       vals = backend_util.mergeRealAndImagArrays(
           realValues as Float32Array, imagValues as Float32Array);
-    } else if (buffer == null) {
-      vals = this.getValuesFromTexture(dataId);
     } else {
-      const size = util.sizeFromShape(shape);
-      vals = this.gpgpu.downloadFloat32MatrixFromBuffer(buffer, size);
+      vals = buffer == null ? this.getValuesFromTexture(dataId) :
+          this.gpgpu.downloadFloat32MatrixFromBuffer(
+              buffer, util.sizeFromShape(shape));
     }
     if (tmpDownloadTarget != null) {
       this.disposeIntermediateTensorInfo(tmpDownloadTarget);
@@ -920,8 +919,9 @@ export class MathBackendWebGL extends KernelBackend {
                                    this.packTensor(input);
         dataToDispose.push(input);
         texData = this.texData.get(input.dataId);
-      } else if (
-          texData.isPacked &&
+        return {shape: input.shape, texData, isUniform: false};
+      }
+      if (texData.isPacked &&
           !webgl_util.isReshapeFree(texData.shape, input.shape)) {
         // This is a special case where a texture exists for a tensor
         // but the shapes are incompatible (due to packing constraints) because

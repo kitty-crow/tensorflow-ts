@@ -330,14 +330,17 @@ export class GPGPUContext {
       };
 
       query = sync;
-    } else if (
-        env().getNumber('WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION') > 0) {
+      return {query, isFencePassed};
+    }
+    if (env().getNumber('WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION') > 0) {
       query = this.beginQuery();
       this.endQuery();
       isFencePassed = () => this.isQueryAvailable(
           query,
           env().getNumber('WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION'));
-    } else {
+      return {query, isFencePassed};
+    }
+    {
       // If we have no way to fence, return true immediately. This will fire in
       // WebGL 1.0 when there is no disjoint query timer. In this case, because
       // the fence passes immediately, we'll immediately ask for a download of

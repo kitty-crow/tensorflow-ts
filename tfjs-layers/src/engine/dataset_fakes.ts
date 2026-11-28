@@ -127,64 +127,63 @@ class FakeNumericIterator extends LazyIterator<FitDatasetElement> {
           ys: generateRandomTensorContainer(this.yBatchShape)
         }
       };
-    } else {
-      // Use preset tensors.
-      if ((this.batchCount - 1) % this.numBatches === 0) {
-        this.xTensorValues = this.xTensorsFunc();
-        this.yTensorValues = this.yTensorsFunc();
-        this.tensorIndex = 0;
-      }
-      const index = this.tensorIndex++;
+    }
+    // Use preset tensors.
+    if ((this.batchCount - 1) % this.numBatches === 0) {
+      this.xTensorValues = this.xTensorsFunc();
+      this.yTensorValues = this.yTensorsFunc();
+      this.tensorIndex = 0;
+    }
+    const index = this.tensorIndex++;
 
-      let xs: tfc.Tensor|{[name: string]: tfc.Tensor};
-      if (Array.isArray(this.xTensorValues)) {
-        xs = requiredElement(this.xTensorValues, index);
+    let xs: tfc.Tensor|{[name: string]: tfc.Tensor};
+    if (Array.isArray(this.xTensorValues)) {
+      xs = requiredElement(this.xTensorValues, index);
+      tfc.util.assert(
+          tfc.util.arraysEqual(xs.shape, this.xBatchShape as Shape),
+          () => `Shape mismatch: expected: ${
+                    JSON.stringify(this.xBatchShape)}; ` +
+              `actual: ${JSON.stringify((xs as tfc.Tensor).shape)}`);
+    } else {
+      xs = {};
+      for (const key in this.xTensorValues) {
+        const tensor = requiredElement(requiredEntry(this.xTensorValues, key), index);
+        xs[key] = tensor;
         tfc.util.assert(
-            tfc.util.arraysEqual(xs.shape, this.xBatchShape as Shape),
+            tfc.util.arraysEqual(tensor.shape, this.xBatchShape as Shape),
             () => `Shape mismatch: expected: ${
                       JSON.stringify(this.xBatchShape)}; ` +
                 `actual: ${JSON.stringify((xs as tfc.Tensor).shape)}`);
-      } else {
-        xs = {};
-        for (const key in this.xTensorValues) {
-          const tensor = requiredElement(requiredEntry(this.xTensorValues, key), index);
-          xs[key] = tensor;
-          tfc.util.assert(
-              tfc.util.arraysEqual(tensor.shape, this.xBatchShape as Shape),
-              () => `Shape mismatch: expected: ${
-                        JSON.stringify(this.xBatchShape)}; ` +
-                  `actual: ${JSON.stringify((xs as tfc.Tensor).shape)}`);
-        }
       }
+    }
 
-      let ys: tfc.Tensor|{[name: string]: tfc.Tensor};
-      if (Array.isArray(this.yTensorValues)) {
-        // Get preset ys tensors for single-output models.
-        ys = requiredElement(this.yTensorValues, index);
+    let ys: tfc.Tensor|{[name: string]: tfc.Tensor};
+    if (Array.isArray(this.yTensorValues)) {
+      // Get preset ys tensors for single-output models.
+      ys = requiredElement(this.yTensorValues, index);
+      tfc.util.assert(
+          tfc.util.arraysEqual(ys.shape, this.yBatchShape as Shape),
+          () => `Shape mismatch: expected: ${
+                    JSON.stringify(this.yBatchShape)}; ` +
+              `actual: ${JSON.stringify((ys as tfc.Tensor).shape)}`);
+    } else {
+      // Get preset ys tensors for multi-output models.
+      ys = {};
+      this.yBatchShape = this.yBatchShape as {[name: string]: Shape};
+      for (const key in this.yTensorValues) {
+        const tensor = requiredElement(requiredEntry(this.yTensorValues, key), index);
+        ys[key] = tensor;
         tfc.util.assert(
-            tfc.util.arraysEqual(ys.shape, this.yBatchShape as Shape),
+            tfc.util.arraysEqual(tensor.shape, requiredEntry(this.yBatchShape, key)),
             () => `Shape mismatch: expected: ${
                       JSON.stringify(this.yBatchShape)}; ` +
-                `actual: ${JSON.stringify((ys as tfc.Tensor).shape)}`);
-      } else {
-        // Get preset ys tensors for multi-output models.
-        ys = {};
-        this.yBatchShape = this.yBatchShape as {[name: string]: Shape};
-        for (const key in this.yTensorValues) {
-          const tensor = requiredElement(requiredEntry(this.yTensorValues, key), index);
-          ys[key] = tensor;
-          tfc.util.assert(
-              tfc.util.arraysEqual(tensor.shape, requiredEntry(this.yBatchShape, key)),
-              () => `Shape mismatch: expected: ${
-                        JSON.stringify(this.yBatchShape)}; ` +
-                  `actual: ${
-                        JSON.stringify(
-                            tensor.shape)}`);
-        }
+                `actual: ${
+                      JSON.stringify(
+                          tensor.shape)}`);
       }
-
-      return {done: false, value: {xs, ys}};
     }
+
+    return {done: false, value: {xs, ys}};
   }
 }
 

@@ -228,7 +228,10 @@ export class WebGPUBackend extends KernelBackend {
     }
     if (tensorData.resource instanceof GPUBuffer) {
       this.bufferManager.releaseBuffer(tensorData.resource);
-    } else if (tensorData.resource instanceof GPUTexture) {
+      tensorData.resource = null;
+      return;
+    }
+    if (tensorData.resource instanceof GPUTexture) {
       this.textureManager.releaseTexture(tensorData.resource);
     }
     tensorData.resource = null;

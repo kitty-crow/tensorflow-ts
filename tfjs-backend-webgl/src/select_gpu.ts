@@ -17,6 +17,7 @@
 
 import {GPGPUProgram} from './gpgpu_math';
 import {getCoordsDataType} from './shader_compiler';
+import {shaderEntry} from './packing_util';
 
 export class SelectProgram implements GPGPUProgram {
   variableNames = ['c', 'a', 'b'];
@@ -37,15 +38,8 @@ export class SelectProgram implements GPGPUProgram {
       cCoords = `resRC`;
     } else {
       const currentCoords = ['resRC.x', 'resRC.y', 'resRC.z', 'resRC.w'];
-      const cCoordVars: string[] = [];
-      const abCoordVars: string[] = [];
-      for (let i = 0; i < shape.length; i++) {
-        abCoordVars.push(`${currentCoords[i]}`);
-        if (i < cRank) {
-          cCoordVars.push(`${currentCoords[i]}`);
-        }
-      }
-      cCoords = cCoordVars.join();
+      const abCoordVars = shape.map((_, i) => shaderEntry(currentCoords, i));
+      cCoords = abCoordVars.filter((_, i) => i < cRank).join();
       abCoords = abCoordVars.join();
     }
 

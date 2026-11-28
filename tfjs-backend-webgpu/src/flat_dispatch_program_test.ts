@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {copyPixelChannels} from './kernels/pixel_channels';
 import {shaderEntry, symbolicallyComputeStrides} from './shader_util';
 import {concatOffsetUniforms} from './kernels/Concat_impl';
 import {MatMulPackedProgram} from './matmul_packed_webgpu';
@@ -391,5 +392,16 @@ describe('shared WebGPU pooling update source', () => {
         .toThrowError('Cannot compute positions for average pool.');
     expect(() => new Pool3DProgram(info3, 'avg', true))
         .toThrowError('Cannot compute positions for average pool.');
+  });
+});
+
+describe('WebGPU RGBA channel extraction', () => {
+  it('retains leading channels from each pixel and handles empty input', () => {
+    const rgba = new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(copyPixelChannels(rgba, 2, 1, 1)).toEqual(new Uint8Array([1, 5]));
+    expect(copyPixelChannels(rgba, 2, 1, 2)).toEqual(new Uint8Array([1, 2, 5, 6]));
+    expect(copyPixelChannels(rgba, 2, 1, 3)).toEqual(new Uint8Array([1, 2, 3, 5, 6, 7]));
+    expect(copyPixelChannels(rgba, 2, 1, 4)).toEqual(new Uint8Array(rgba));
+    expect(copyPixelChannels(new Uint8Array(0), 0, 1, 3)).toEqual(new Uint8Array(0));
   });
 });

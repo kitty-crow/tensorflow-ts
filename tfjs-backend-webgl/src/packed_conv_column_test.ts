@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {SelectProgram} from './select_gpu';
 import {ConcatPackedProgram} from './concat_packed_gpu';
 import {ConcatProgram} from './concat_gpu';
 import {TileProgram} from './tile_gpu';
@@ -423,5 +424,19 @@ describe('shared convolution path precedence', () => {
     expect(flags).toHaveBeenCalledWith('WEBGL_CONV_IM2COL');
     expect(selectConv2DPath(spatial, true, () => false)).toBe('direct');
     expect(packedConv2DUniforms(spatial)).toEqual([[1, 1], [1, 1], [1, 1], [4, 4]]);
+  });
+});
+
+describe('WebGL select coordinate generation', () => {
+  it('retains vector coordinate syntax and prefixes for broadcast conditions', () => {
+    const vector = new SelectProgram(1, [3], 1);
+    expect(vector.userCode).toContain('getC(resRC)');
+    const matrix = new SelectProgram(1, [2, 3], 2);
+    expect(matrix.userCode).toContain('getC(resRC.x)');
+    expect(matrix.userCode).toContain('getA(resRC.x,resRC.y)');
+    const rankFour = new SelectProgram(3, [2, 3, 4, 5], 4);
+    expect(rankFour.userCode).toContain('getC(resRC.x,resRC.y,resRC.z)');
+    expect(rankFour.userCode).toContain('getB(resRC.x,resRC.y,resRC.z,resRC.w)');
+    expect(() => new SelectProgram(1, [1, 1, 1, 1, 1], 5)).toThrowError(/rank 5/);
   });
 });

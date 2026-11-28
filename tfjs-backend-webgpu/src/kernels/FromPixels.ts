@@ -21,6 +21,7 @@ import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {FromPixelsProgram} from '../from_pixels_webgpu';
+import {copyPixelChannels} from './pixel_channels';
 
 export const fromPixelsConfig: KernelConfig = {
   kernelName: FromPixels,
@@ -37,7 +38,7 @@ export function fromPixels(args: {
   attrs: FromPixelsAttrs
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
-  let {pixels} = inputs;
+  const {pixels} = inputs;
   const {numChannels} = attrs;
 
   if (pixels == null) {
@@ -67,37 +68,9 @@ export function fromPixels(args: {
       env().getBool('WEBGPU_IMPORT_EXTERNAL_TEXTURE') && isVideo;
   const isVideoOrImage = isVideo || isImage;
   if (isImageBitmap || isCanvas || isVideoOrImage) {
-    let resource;
-    if (importVideo) {
-      resource = backend.device.importExternalTexture(
-          {source: pixels as HTMLVideoElement});
-    } else {
-      if (isVideoOrImage) {
-        const newWillReadFrequently =
-            env().getBool('CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU');
-        if (fromPixels2DContext == null ||
-            newWillReadFrequently !== willReadFrequently) {
-          willReadFrequently = newWillReadFrequently;
-          fromPixels2DContext = document.createElement('canvas').getContext(
-              '2d', {willReadFrequently});
-        }
-        fromPixels2DContext.canvas.width = width;
-        fromPixels2DContext.canvas.height = height;
-        fromPixels2DContext.drawImage(
-            pixels as HTMLVideoElement | HTMLImageElement, 0, 0, width, height);
-        pixels = fromPixels2DContext.canvas;
-      }
-
-      const usage = GPUTextureUsage.COPY_DST |
-          GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
-      const format = 'rgba8unorm' as GPUTextureFormat;
-      const texture = backend.textureManager.acquireTexture(
-          width, height, format, usage);
-      backend.queue.copyExternalImageToTexture(
-          {source: pixels as HTMLCanvasElement | ImageBitmap}, {texture},
-          [width, height]);
-      resource = texture;
-    }
+    const resource = importVideo ? backend.device.importExternalTexture(
+        {source: pixels as HTMLVideoElement}) :
+        copyPixelsToTexture(backend, pixels, width, height, isVideoOrImage);
 
     const size = util.sizeFromShape(outputShape);
     const strides = util.computeStrides(outputShape);
@@ -121,21 +94,42 @@ export function fromPixels(args: {
   // TODO: Encoding should happen on GPU once we no longer have to download
   // image data to the CPU.
   const imageData = (pixels as ImageData | backend_util.PixelData).data;
-  let pixelArray = imageData;
-  if (numChannels != null && numChannels !== 4) {
-    pixelArray = new Uint8Array(pixels.width * pixels.height * numChannels);
-
-    const dataLength = imageData.length;
-    let j = 0;
-    for (let i = 0; i < dataLength; i++) {
-      if (i % 4 < numChannels) {
-        pixelArray[j++] = util.requiredNumericEntry(imageData, i);
-      }
-    }
-  }
+  const pixelArray = numChannels != null && numChannels !== 4 ?
+      copyPixelChannels(imageData, pixels.width, pixels.height, numChannels) :
+      imageData;
 
   const output =
       backend.makeTensorInfo(outputShape, 'int32', new Int32Array(pixelArray));
   backend.uploadToGPU(output.dataId);
   return output;
+}
+
+function copyPixelsToTexture(
+    backend: WebGPUBackend, pixels: FromPixelsInputs['pixels'],
+    width: number, height: number, isVideoOrImage: boolean): GPUTexture {
+  const source = isVideoOrImage ? renderPixelsToCanvas(pixels, width, height) :
+      pixels as HTMLCanvasElement | ImageBitmap;
+  const usage = GPUTextureUsage.COPY_DST |
+      GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+  const format: GPUTextureFormat = 'rgba8unorm';
+  const texture = backend.textureManager.acquireTexture(width, height, format, usage);
+  backend.queue.copyExternalImageToTexture({source}, {texture}, [width, height]);
+  return texture;
+}
+
+function renderPixelsToCanvas(
+    pixels: FromPixelsInputs['pixels'], width: number, height: number): HTMLCanvasElement {
+  const newWillReadFrequently =
+      env().getBool('CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU');
+  if (fromPixels2DContext == null ||
+      newWillReadFrequently !== willReadFrequently) {
+    willReadFrequently = newWillReadFrequently;
+    fromPixels2DContext = document.createElement('canvas').getContext(
+        '2d', {willReadFrequently});
+  }
+  fromPixels2DContext.canvas.width = width;
+  fromPixels2DContext.canvas.height = height;
+  fromPixels2DContext.drawImage(
+      pixels as HTMLVideoElement | HTMLImageElement, 0, 0, width, height);
+  return fromPixels2DContext.canvas;
 }

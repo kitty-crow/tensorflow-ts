@@ -57,22 +57,7 @@ function fromPixels(args: {
   const outShape = [height, width, numChannels];
 
   if (isImage || isVideo) {
-    const newWillReadFrequently =
-        env().getBool('CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU');
-    if (fromPixels2DContext == null ||
-        newWillReadFrequently !== willReadFrequently) {
-      willReadFrequently = newWillReadFrequently;
-      fromPixels2DContext =
-          document.createElement('canvas').getContext(
-              '2d', {willReadFrequently});
-    }
-
-    fromPixels2DContext.canvas.width = width;
-    fromPixels2DContext.canvas.height = height;
-    fromPixels2DContext.drawImage(
-        pixels as HTMLVideoElement | HTMLImageElement | ImageBitmap, 0, 0,
-        width, height);
-    pixels = fromPixels2DContext.canvas;
+    pixels = renderPixelsToCanvas(pixels, width, height);
   }
 
   const tempPixelHandle = backend.makeTensorInfo(texShape, 'int32');
@@ -86,4 +71,24 @@ function fromPixels(args: {
   const res = backend.runWebGLProgram(program, [tempPixelHandle], 'int32');
   backend.disposeData(tempPixelHandle.dataId);
   return res;
+}
+
+function renderPixelsToCanvas(
+    pixels: FromPixelsInputs['pixels'], width: number, height: number): HTMLCanvasElement {
+  const newWillReadFrequently =
+      env().getBool('CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU');
+  if (fromPixels2DContext == null ||
+      newWillReadFrequently !== willReadFrequently) {
+    willReadFrequently = newWillReadFrequently;
+    fromPixels2DContext =
+        document.createElement('canvas').getContext(
+            '2d', {willReadFrequently});
+  }
+
+  fromPixels2DContext.canvas.width = width;
+  fromPixels2DContext.canvas.height = height;
+  fromPixels2DContext.drawImage(
+      pixels as HTMLVideoElement | HTMLImageElement | ImageBitmap, 0, 0,
+      width, height);
+  return fromPixels2DContext.canvas;
 }

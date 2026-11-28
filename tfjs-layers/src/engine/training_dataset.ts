@@ -470,35 +470,28 @@ export async function fitDataset<T>(
           stepsDone++;
         }
 
-        if (hasBatchesPerEpoch ? stepsDone >= args.batchesPerEpoch :
-                                 iteratorOut.done) {
-          // Epoch finished. Perform validation.
-          if (doValidation) {
-            let valOuts: tfc.Scalar[];
-            if (isDatasetObject(args.validationData)) {
-              valOuts = toList(await model.evaluateDataset(
-                  args.validationData, {batches: args.validationBatches}));
-            } else {
-              valOuts = toList(model.evaluate(valXs, valYs, {
+        const epochFinished = hasBatchesPerEpoch ?
+            stepsDone >= args.batchesPerEpoch : iteratorOut.done;
+        if (!epochFinished && state.getStopTraining()) {
+          break;
+        }
+        if (!epochFinished) {
+          continue;
+        }
+        if (doValidation) {
+          const valOuts = isDatasetObject(args.validationData) ?
+              toList(await model.evaluateDataset(
+                  args.validationData, {batches: args.validationBatches})) :
+              toList(model.evaluate(valXs, valYs, {
                 batchSize: args.validationBatchSize ?? DEFAULT_VALIDATION_BATCH_SIZE,
                 verbose: 0
               }));
-            }
-            for (let i = 0; i < model.metricsNames.length; ++i) {
-              epochLogs[`val_${requiredElement(model.metricsNames, i)}`] = requiredElement(valOuts, i);
-            }
+          for (let i = 0; i < model.metricsNames.length; ++i) {
+            epochLogs[`val_${requiredElement(model.metricsNames, i)}`] = requiredElement(valOuts, i);
           }
-          // Call `break` to exit one epoch lopp after validation is done. If
-          // config.batchesPerEpoch is specified, an epoch while loop will
-          // stop when `stepsDone >= config.batchesPerEpoch`. When
-          // config.batchesPerEpoch is not provided, the following `break` is
-          // required to exit the while lopp after dataset is exhausted.
-          break;
         }
-
-        if (state.getStopTraining()) {
-          break;
-        }
+        // Validation takes precedence when the epoch has finished.
+        break;
       }
       await callbackList.onEpochEnd(epoch, epochLogs);
       epoch++;

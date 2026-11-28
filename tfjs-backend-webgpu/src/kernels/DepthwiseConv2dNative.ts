@@ -46,24 +46,25 @@ export function depthwiseConv2dNative(args: {
   ];
 
   const isChannelsLast = convInfo.dataFormat === 'channelsLast';
-  let program: DepthwiseConv2DProgram|DepthwiseConv2DVec4Program|
-      DepthwiseConv2DNCHWSharedProgram;
-  if (!isChannelsLast && convInfo.inHeight > 16 && convInfo.inWidth > 16 &&
+   if (!isChannelsLast && convInfo.inHeight > 16 && convInfo.inWidth > 16 &&
       convInfo.strideHeight === 1 && convInfo.strideWidth === 1 &&
       convInfo.dilationWidth === 1 && convInfo.dilationHeight === 1 &&
       convInfo.inChannels === convInfo.outChannels) {
-    program = new DepthwiseConv2DNCHWSharedProgram(
+    const program = new DepthwiseConv2DNCHWSharedProgram(
         convInfo.outShape, convInfo.filterHeight, convInfo.filterWidth);
-  } else if (
+    return backend.runWebGPUProgram(program, [x, filter], x.dtype, dimensions);
+  }
+  if (
       isChannelsLast && convInfo.outHeight > 4 && convInfo.outWidth > 4 &&
       convInfo.strideWidth <= 2 &&
       convInfo.inChannels === convInfo.outChannels &&
       convInfo.dilationHeight === 1 && convInfo.dilationWidth === 1 &&
       convInfo.inChannels % 4 === 0) {
-    program = new DepthwiseConv2DVec4Program(convInfo);
+    const program = new DepthwiseConv2DVec4Program(convInfo);
     dimensions.push({type: 'int32', data: [program.virtualWidth]});
-  } else {
-    program = new DepthwiseConv2DProgram(convInfo);
+    return backend.runWebGPUProgram(program, [x, filter], x.dtype, dimensions);
+  }
+  const program = new DepthwiseConv2DProgram(convInfo);
     dimensions.push(
         {type: 'int32', data: [convInfo.filterHeight]},
         {type: 'int32', data: [convInfo.filterWidth]},
@@ -71,7 +72,6 @@ export function depthwiseConv2dNative(args: {
           type: 'int32',
           data: [convInfo.dilationHeight, convInfo.dilationWidth]
         });
-  }
 
   return backend.runWebGPUProgram(program, [x, filter], x.dtype, dimensions);
 }
