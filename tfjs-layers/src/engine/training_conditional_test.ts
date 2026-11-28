@@ -11,9 +11,13 @@
 import {Rank, Tensor} from '@tensorflow/tfjs-core';
 import {LayerVariable} from '../variables';
 import {Identity} from '../initializers';
-import {BaseLogger, History} from '../base_callbacks';
+import {BaseLogger, CustomCallback, History} from '../base_callbacks';
 import {EarlyStopping} from '../callbacks';
 import {Resizing} from '../layers/preprocessing/image_resizing';
+import {RandomHeight} from '../layers/preprocessing/random_height';
+import {RandomWidth} from '../layers/preprocessing/random_width';
+import {randomResizeBounds} from './base_random_layer';
+import {Shape} from '../keras_format/common';
 import {getSourceInputs} from './topology';
 import {Input, InputLayer, InputLayerArgs} from './input_layer';
 import {disposeTensorsInLogs, resolveScalarsInLogs, UnresolvedLogs} from '../logs';
@@ -35,7 +39,7 @@ import {Dot} from '../layers/merge';
 import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
-import {requiredElement, requiredEntry} from '../utils/generic_utils';
+import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {cloneTestJsonDict, LayerForTest, parseTestJsonDict, requireTestJsonDict} from '../utils/test_utils';
 import {min, max, sum, variance} from '../utils/math_utils';
 import {Conv2D} from '../layers/convolutional';
@@ -186,7 +190,7 @@ describe('checked callback shape contracts', () => {
     const layer = new LayerNormalization({axis: [-1, 1], center: false, scale: false});
     layer.build([[null, 0, 4]]);
     expect(layer.built).toBe(true);
-    expect(layer.getConfig().axis).toEqual([2, 1]);
+    expect(requiredEntry(layer.getConfig(), 'axis')).toEqual([2, 1]);
     const missing = new LayerNormalization({axis: 1, center: false, scale: false});
     const shape = new Array<number>(2);
     shape[0] = 1;
@@ -514,11 +518,11 @@ describe('pooling and padding shape contracts', () => {
     const one = new MaxPooling1D({poolSize: 3});
     const two = new MaxPooling2D({poolSize: pool});
     const three = new MaxPooling3D({poolSize: 2, strides: stride});
-    expect(one.getConfig().strides).toEqual([3]);
-    expect(two.getConfig().poolSize).toBe(pool);
-    expect(two.getConfig().strides).toBe(pool);
-    expect(three.getConfig().strides).toBe(stride);
-    expect(three.getConfig().poolSize).toEqual([2, 2, 2]);
+    expect(requiredEntry(one.getConfig(), 'strides')).toEqual([3]);
+    expect(requiredEntry(two.getConfig(), 'poolSize')).toBe(pool);
+    expect(requiredEntry(two.getConfig(), 'strides')).toBe(pool);
+    expect(requiredEntry(three.getConfig(), 'strides')).toBe(stride);
+    expect(requiredEntry(three.getConfig(), 'poolSize')).toEqual([2, 2, 2]);
     expect(() => new MaxPooling1D({strides: 0})).toThrowError();
     expect(() => new MaxPooling2D({poolSize: 0})).toThrowError();
     expect(() => new MaxPooling3D({strides: 0})).toThrowError();
@@ -739,5 +743,90 @@ describe('callback and resizing regression coverage', () => {
         .toBe('bilinear');
     expect(new Resizing({height: 2, width: 3, interpolation: 'nearest'})
         .getConfig()['interpolation']).toBe('nearest');
+  });
+});
+
+
+describe('shared random resize validation', () => {
+  it('preserves symmetric and explicit bounds including zero and minus one', () => {
+    expect(randomResizeBounds(0.5)).toEqual([-0.5, 0.5]);
+    expect(randomResizeBounds([-1, 0])).toEqual([-1, 0]);
+    expect(randomResizeBounds([0, 0])).toEqual([0, 0]);
+    expect(requiredEntry(new RandomHeight({factor: [-1, 0]}).getConfig(), 'factor'))
+        .toEqual([-1, 0]);
+    expect(requiredEntry(new RandomWidth({factor: 0.5}).getConfig(), 'factor'))
+        .toBe(0.5);
+  });
+
+  it('preserves distinct validation errors in both layers', () => {
+    for (const LayerClass of [RandomHeight, RandomWidth]) {
+      expect(() => new LayerClass({factor: 0}))
+          .toThrowError(/Must be positive number or tuple of 2 numbers/);
+      expect(() => new LayerClass({factor: [-2, 0]}))
+          .toThrowError(/factor must have values larger than -1/);
+      expect(() => new LayerClass({factor: [0.5, 0]}))
+          .toThrowError(/factor cannot have upper bound less than lower bound/);
+    }
+  });
+});
+
+describe('Keras registry lookup precedence', () => {
+  it('returns explicit custom values before module values', () => {
+    const moduleValue = {kind: 'module'};
+    const customValue = {kind: 'custom'};
+    const modules = {shared: moduleValue, moduleOnly: moduleValue};
+    expect(deserializeKerasObject('shared', modules, {shared: customValue}) ===
+        customValue).toBe(true);
+    expect(deserializeKerasObject('shared', modules, {shared: null}) === null)
+        .toBe(true);
+    expect(deserializeKerasObject('moduleOnly', modules) === moduleValue)
+        .toBe(true);
+    expect(() => deserializeKerasObject('missing', modules))
+        .toThrowError(/Unknown object: missing/);
+  });
+
+  it('selects a custom class before a module class for a config object', () => {
+    class ModuleObject {}
+    class CustomObject {}
+    const result = deserializeKerasObject(
+        {className: 'SharedObject', config: {}},
+        {SharedObject: [ModuleObject, null]},
+        {SharedObject: [CustomObject, null]});
+    expect(result instanceof CustomObject).toBe(true);
+    expect(() => deserializeKerasObject({className: 'MissingObject', config: {}}))
+        .toThrowError(/Unknown object: MissingObject/);
+  });
+});
+
+describe('layer first application and symbolic graph output', () => {
+  it('builds once and retains all symbolic inbound nodes', () => {
+    class TrackingLayer extends LayerForTest {
+      buildCalls = 0;
+      override build(inputShape: Shape|Shape[]) {
+        this.buildCalls++;
+        super.build(inputShape);
+      }
+    }
+    const layer = new TrackingLayer();
+    const input = Input({shape: [2]});
+    const first = layer.apply(input);
+    const second = layer.apply(input);
+    expect(layer.buildCalls).toBe(1);
+    expect(layer.inboundNodes.length).toBe(2);
+    expect(Array.isArray(first)).toBe(false);
+    expect(Array.isArray(second)).toBe(false);
+  });
+});
+
+describe('custom batch yield scheduling', () => {
+  it('runs the batch hook before the requested frame and skips never yields', async () => {
+    const events: string[] = [];
+    const args = {
+      onBatchEnd: () => {events.push('batch');},
+      nextFrameFunc: async () => {events.push('frame');},
+    };
+    await new CustomCallback(args, 'batch').onBatchEnd(0, {});
+    await new CustomCallback(args, 'never').onBatchEnd(1, {});
+    expect(events).toEqual(['batch', 'frame', 'batch']);
   });
 });

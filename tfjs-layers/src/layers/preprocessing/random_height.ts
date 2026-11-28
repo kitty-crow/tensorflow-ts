@@ -13,7 +13,7 @@ import { getExactlyOneTensor, getExactlyOneShape } from '../../utils/types_utils
 import { Shape } from '../../keras_format/common';
 import { Kwargs } from '../../types';
 import { ValueError } from '../../errors';
-import { BaseRandomLayer } from '../../engine/base_random_layer';
+import { BaseRandomLayer, randomResizeBounds } from '../../engine/base_random_layer';
 import { randomUniform, util } from '@tensorflow/tfjs-core';
 import type {RandomResizeArgs as RandomHeightArgs} from '../../engine/base_random_layer';
 
@@ -56,30 +56,7 @@ export class RandomHeight extends BaseRandomLayer {
 
     this.factor = factor;
 
-    if (Array.isArray(this.factor) && this.factor.length === 2) {
-      this.heightLower = this.factor[0];
-      this.heightUpper = this.factor[1];
-    } else if (!Array.isArray(this.factor) && this.factor > 0){
-      this.heightLower = -this.factor;
-      this.heightUpper = this.factor;
-    } else {
-      throw new ValueError(
-        `Invalid factor: ${this.factor}. Must be positive number or tuple of 2 numbers`
-      );
-    }
-    if (this.heightLower < -1.0 || this.heightUpper < -1.0) {
-      throw new ValueError(
-        `factor must have values larger than -1. Got: ${this.factor}`
-      );
-    }
-
-    if (this.heightUpper < this.heightLower) {
-      throw new ValueError(
-        `factor cannot have upper bound less than lower bound.
-        Got upper bound: ${this.heightUpper}.
-        Got lower bound: ${this.heightLower}
-      `);
-    }
+    [this.heightLower, this.heightUpper] = randomResizeBounds(this.factor);
 
     if (!(interpolation)) return;
     {

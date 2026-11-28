@@ -249,27 +249,26 @@ function computeFans(
   let fanOut: number;
   checkDataFormat(dataFormat);
   if (shape.length === 2) {
-    fanIn = requiredElement(shape, 0);
-    fanOut = requiredElement(shape, 1);
-  } else if ([3, 4, 5].indexOf(shape.length) !== -1) {
-    switch (dataFormat) {
-      case 'channelsFirst': {
-        const receptiveFieldSize = arrayProd(shape, 2);
-        fanIn = requiredElement(shape, 1) * receptiveFieldSize;
-        fanOut = requiredElement(shape, 0) * receptiveFieldSize;
-        break;
-      }
-      case 'channelsLast': {
-        const receptiveFieldSize = arrayProd(shape, 0, shape.length - 2);
-        fanIn = requiredElement(shape, shape.length - 2) * receptiveFieldSize;
-        fanOut = requiredElement(shape, shape.length - 1) * receptiveFieldSize;
-        break;
-      }
-    }
-  } else {
+    return [requiredElement(shape, 0), requiredElement(shape, 1)];
+  }
+  if ([3, 4, 5].indexOf(shape.length) === -1) {
     const shapeProd = arrayProd(shape);
-    fanIn = Math.sqrt(shapeProd);
-    fanOut = Math.sqrt(shapeProd);
+    const fan = Math.sqrt(shapeProd);
+    return [fan, fan];
+  }
+  switch (dataFormat) {
+    case 'channelsFirst': {
+      const receptiveFieldSize = arrayProd(shape, 2);
+      fanIn = requiredElement(shape, 1) * receptiveFieldSize;
+      fanOut = requiredElement(shape, 0) * receptiveFieldSize;
+      break;
+    }
+    case 'channelsLast': {
+      const receptiveFieldSize = arrayProd(shape, 0, shape.length - 2);
+      fanIn = requiredElement(shape, shape.length - 2) * receptiveFieldSize;
+      fanOut = requiredElement(shape, shape.length - 1) * receptiveFieldSize;
+      break;
+    }
   }
 
   return [fanIn, fanOut];

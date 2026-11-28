@@ -19,7 +19,7 @@ import * as tfl from '../index';
 import {Shape} from '../keras_format/common';
 import {deserialize} from '../layers/serialization';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestEntry} from '../utils/test_utils';
 
 import {Add, Average, Concatenate, Maximum, Minimum, Multiply} from './merge';
 
@@ -304,7 +304,7 @@ describeMathCPU('Concatenate Layer: Symbolic', () => {
     // tslint:disable-next-line:no-any
     const tsConfig = convertPythonicToTs(pythonicConfig) as any;
     const layerPrime = tfl.layers.concatenate(tsConfig);
-    expect(layerPrime.getConfig().axis).toEqual(2);
+    expect(requiredTestEntry(layerPrime.getConfig(), 'axis')).toEqual(2);
   });
 });
 
@@ -809,8 +809,8 @@ describeMathCPU('Dot-Layer: Symbolic', () => {
     // tslint:disable-next-line:no-any
     const tsConfig = convertPythonicToTs(pythonicConfig) as any;
     const layerPrime = tfl.layers.dot(tsConfig);
-    expect(layerPrime.getConfig().axes).toEqual(-1);
-    expect(layerPrime.getConfig().normalize).toEqual(true);
+    expect(requiredTestEntry(layerPrime.getConfig(), 'axes')).toEqual(-1);
+    expect(requiredTestEntry(layerPrime.getConfig(), 'normalize')).toEqual(true);
   });
 });
 

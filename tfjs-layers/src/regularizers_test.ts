@@ -14,7 +14,7 @@ import {scalar, serialization, Tensor, tensor1d} from '@tensorflow/tfjs-core';
 
 import * as tfl from './index';
 import {deserializeRegularizer, getRegularizer, serializeRegularizer} from './regularizers';
-import {describeMathCPU, expectTensorsClose} from './utils/test_utils';
+import {describeMathCPU, expectTensorsClose, requiredTestEntry} from './utils/test_utils';
 
 describeMathCPU('Built-in Regularizers', () => {
   it('l1_l2', () => {
@@ -92,9 +92,9 @@ describeMathCPU('Regularizer Serialization', () => {
     const reconstituted = deserializeRegularizer(config);
     const roundTripConfig =
         serializeRegularizer(reconstituted) as serialization.ConfigDict;
-    expect(roundTripConfig.className).toEqual('L1L2');
-    const nestedConfig = roundTripConfig.config as serialization.ConfigDict;
-    expect(nestedConfig.l1).toEqual(1);
-    expect(nestedConfig.l2).toEqual(2);
+    expect(requiredTestEntry(roundTripConfig, 'className')).toEqual('L1L2');
+    const nestedConfig = requiredTestEntry(roundTripConfig, 'config') as serialization.ConfigDict;
+    expect(requiredTestEntry(nestedConfig, 'l1')).toEqual(1);
+    expect(requiredTestEntry(nestedConfig, 'l2')).toEqual(2);
   });
 });

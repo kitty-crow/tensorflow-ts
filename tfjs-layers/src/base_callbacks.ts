@@ -479,7 +479,10 @@ export class CustomCallback extends BaseCallback {
     }
     if (this.yieldEvery === 'batch') {
       ps.push(this.nextFrameFunc());
-    } else if (util.isNumber(this.yieldEvery)) {
+      await Promise.all(ps);
+      return;
+    }
+    if (util.isNumber(this.yieldEvery)) {
       ps.push(this.maybeWait(this.currentEpoch, batch, logs));
     }
     await Promise.all(ps);

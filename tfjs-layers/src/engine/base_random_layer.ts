@@ -10,6 +10,7 @@
 
 import { LayerArgs, Layer } from './topology';
 import { RandomSeed } from '../backend/random_seed';
+import {ValueError} from '../errors';
 import { serialization } from '@tensorflow/tfjs-core';
 
 export declare interface BaseRandomLayerArgs extends LayerArgs {
@@ -21,6 +22,35 @@ export interface RandomResizeArgs extends BaseRandomLayerArgs {
   factor: number | [number, number];
   interpolation?: 'bilinear' | 'nearest';
   autoVectorize?: boolean;
+}
+
+/** Interpret a scalar as symmetric bounds or retain the two tuple entries. */
+function readRandomResizeBounds(factor: RandomResizeArgs['factor']): [number, number] {
+  if (Array.isArray(factor) && factor.length === 2) {
+    return [factor[0], factor[1]];
+  }
+  if (Array.isArray(factor) || !(factor > 0)) {
+    throw new ValueError(
+        `Invalid factor: ${factor}. Must be positive number or tuple of 2 numbers`);
+  }
+  return [-factor, factor];
+}
+
+/** Shared range validation for random height and width layers. */
+export function randomResizeBounds(factor: RandomResizeArgs['factor']): [number, number] {
+  const [lower, upper] = readRandomResizeBounds(factor);
+  if (lower < -1.0 || upper < -1.0) {
+    throw new ValueError(
+        `factor must have values larger than -1. Got: ${factor}`);
+  }
+  if (upper < lower) {
+    throw new ValueError(
+        `factor cannot have upper bound less than lower bound.
+        Got upper bound: ${upper}.
+        Got lower bound: ${lower}
+      `);
+  }
+  return [lower, upper];
 }
 
 export abstract class BaseRandomLayer extends Layer {

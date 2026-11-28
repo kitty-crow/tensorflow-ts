@@ -947,34 +947,7 @@ export abstract class Layer extends serialization.Serializable {
 
     // TODO(michaelterry): nameScope() may not be necessary.
     return nameScope(this.name, () => {
-      // Handle laying building (weight creating, input spec locking).
-      if (!this.built) {
-        /*
-          Throw exceptions in case the input is not compatible
-          with the inputSpec specified in the layer constructor.
-         */
-        this.assertInputCompatibility(inputs);
-
-        // Collect input shapes to build layer.
-        const inputShapes: Shape[] = [];
-        for (const xElem of generic_utils.toList(inputs)) {
-          inputShapes.push(xElem.shape);
-        }
-        this.build(generic_utils.singletonOrArray(inputShapes));
-        this.built = true;
-
-        // Load weights that were specified at layer instantiation.
-        if (this.initialWeights) {
-          this.setWeights(this.initialWeights);
-        }
-
-        if (this._refCount === null && noneAreSymbolic) {
-          // The first use of this layer is a non-symbolic call, set ref count
-          // to 1 so the Layer can be properly disposed if its dispose() method
-          // is called.
-          this._refCount = 1;
-        }
-      }
+      this.buildOnFirstApply(inputs, noneAreSymbolic);
 
       /*
         Throw exceptions in case the input is not compatible
@@ -986,48 +959,8 @@ export abstract class Layer extends serialization.Serializable {
       // TODO(michaelterry): Mask propagation not currently implemented.
 
       // Actually call the layer, collecting output(s), mask(s), and shape(s).
-      if (!(noneAreSymbolic)) {
-        const inputShape = collectInputShape(inputs);
-        const outputShape = this.computeOutputShape(inputShape);
-        let output: SymbolicTensor|SymbolicTensor[];
-        const outputDType = guessOutputDType(inputs);
-        this.warnOnIncompatibleInputShape(
-            Array.isArray(inputs) ? inputShape[0] as Shape :
-                                    inputShape as Shape);
-
-        if (outputShape != null && outputShape.length > 0 &&
-            Array.isArray(outputShape[0])) {
-          // We have multiple output shapes. Create multiple output tensors.
-          output = (outputShape as Shape[])
-                       .map(
-                           (shape, index) => new SymbolicTensor(
-                               outputDType, shape, this,
-                               generic_utils.toList(inputs), kwargs, this.name,
-                               index));
-        } else {
-          output = new SymbolicTensor(
-              outputDType, outputShape as Shape, this,
-              generic_utils.toList(inputs), kwargs, this.name);
-        }
-
-        /*
-          Add an inbound node to the layer, so that it keeps track
-          of the call and of all new variables created during the call.
-          This also updates the layer history of the output tensor(s).
-          If the input tensor(s) had no previous history,
-          this does nothing.
-        */
-        this.addInboundNode(
-            inputs, output, null, null, inputShape, outputShape, kwargs);
-        this._refCount++;
-
-        if (this.activityRegularizer != null) {
-          throw new NotImplementedError(
-              'Layer invocation in the presence of activity ' +
-              'regularizer(s) is not supported yet.');
-        }
-
-        return output;
+      if (!noneAreSymbolic) {
+        return this.applySymbolicGraphNode(inputs, kwargs);
       }
       {
         let output = this.call(inputs, kwargs);
@@ -1062,6 +995,87 @@ export abstract class Layer extends serialization.Serializable {
         return output;
       }
     });
+  }
+
+  /** Build weights once, inside the same name scope as apply. */
+  private buildOnFirstApply(
+      inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      noneAreSymbolic: boolean): void {
+    if (this.built) {
+      return;
+    }
+    /*
+      Throw exceptions in case the input is not compatible
+      with the inputSpec specified in the layer constructor.
+     */
+    this.assertInputCompatibility(inputs);
+
+    // Collect input shapes to build layer.
+    const inputShapes: Shape[] = [];
+    for (const xElem of generic_utils.toList(inputs)) {
+      inputShapes.push(xElem.shape);
+    }
+    this.build(generic_utils.singletonOrArray(inputShapes));
+    this.built = true;
+
+    // Load weights that were specified at layer instantiation.
+    if (this.initialWeights) {
+      this.setWeights(this.initialWeights);
+    }
+
+    if (this._refCount === null && noneAreSymbolic) {
+      // The first use of this layer is a non-symbolic call, set ref count
+      // to 1 so the Layer can be properly disposed if its dispose() method
+      // is called.
+      this._refCount = 1;
+    }
+  }
+
+  /** Create symbolic output and record its inbound graph node. */
+  private applySymbolicGraphNode(
+      inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      kwargs: Kwargs): SymbolicTensor|SymbolicTensor[] {
+    const inputShape = collectInputShape(inputs);
+    const outputShape = this.computeOutputShape(inputShape);
+    let output: SymbolicTensor|SymbolicTensor[];
+    const outputDType = guessOutputDType(inputs);
+    this.warnOnIncompatibleInputShape(
+        Array.isArray(inputs) ? inputShape[0] as Shape :
+                                inputShape as Shape);
+
+    if (outputShape != null && outputShape.length > 0 &&
+        Array.isArray(outputShape[0])) {
+      // We have multiple output shapes. Create multiple output tensors.
+      output = (outputShape as Shape[])
+                   .map(
+                       (shape, index) => new SymbolicTensor(
+                           outputDType, shape, this,
+                           generic_utils.toList(inputs), kwargs, this.name,
+                           index));
+    } else {
+      output = new SymbolicTensor(
+          outputDType, outputShape as Shape, this,
+          generic_utils.toList(inputs), kwargs, this.name);
+    }
+
+    /*
+      Add an inbound node to the layer, so that it keeps track
+      of the call and of all new variables created during the call.
+      This also updates the layer history of the output tensor(s).
+      If the input tensor(s) had no previous history,
+      this does nothing.
+    */
+    this.addInboundNode(
+        inputs, output, null, null, inputShape, outputShape, kwargs);
+    this._refCount++;
+
+    if (this.activityRegularizer != null) {
+      throw new NotImplementedError(
+          'Layer invocation in the presence of activity ' +
+          'regularizer(s) is not supported yet.');
+    }
+
+    return output;
   }
 
   /**

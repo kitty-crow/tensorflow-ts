@@ -16,7 +16,7 @@ import {ones, Tensor, tensor1d, tensor2d, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
 
 describeMathCPU('ReLU: Symbolic', () => {
   it('Correct output shape', () => {
@@ -32,7 +32,7 @@ describeMathCPU('ReLU: Symbolic', () => {
     // tslint:disable-next-line:no-any
     const tsConfig = convertPythonicToTs(pythonicConfig) as any;
     const layerPrime = tfl.layers.reLU(tsConfig);
-    expect(layerPrime.getConfig().maxValue).toEqual(28);
+    expect(requiredTestEntry(layerPrime.getConfig(), 'maxValue')).toEqual(28);
   });
 });
 
@@ -74,7 +74,7 @@ describeMathCPU('PReLU: Symbolic', () => {
     // tslint:disable-next-line:no-any
     const tsConfig = convertPythonicToTs(pythonicConfig) as any;
     const layerPrime = tfl.layers.prelu(tsConfig);
-    expect(layerPrime.getConfig().sharedAxes).toEqual([1, 2]);
+    expect(requiredTestEntry(layerPrime.getConfig(), 'sharedAxes')).toEqual([1, 2]);
   });
 });
 

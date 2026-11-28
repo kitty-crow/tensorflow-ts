@@ -965,7 +965,7 @@ describeMathCPUAndGPU('2D Global Pooling Layers: Tensor', () => {
         }
         expectTensorsClose(output, expectedOutput);
         const config = layer.getConfig();
-        expect(config.dataFormat).toEqual(dataFormat);
+        expect(requiredTestEntry(config, 'dataFormat')).toEqual(dataFormat);
       });
     }
   }

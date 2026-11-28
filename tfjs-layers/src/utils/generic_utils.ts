@@ -193,6 +193,32 @@ function convertNDArrayScalarsInConfig(config: serialization.ConfigDictValue):
   }
 }
 
+/** Resolve custom names in precedence order before trying the module registry. */
+function deserializeKerasString<T>(
+    identifier: string, customRegistries: Array<{[objName: string]: T}>,
+    moduleObjects: {[objName: string]: T},
+    printableModuleName: string): T|undefined {
+  for (const registry of customRegistries) {
+    if (identifier in registry) {
+      return registry[identifier];
+    }
+  }
+  const fn = moduleObjects[identifier];
+  if (fn == null) {
+    throw new ValueError(
+        `Unknown ${printableModuleName}: ${identifier}. ` +
+        `This may be due to one of the following reasons:\n` +
+        `1. The ${printableModuleName} is defined in Python, in which ` +
+        `case it needs to be ported to TensorFlow.js or your JavaScript ` +
+        `code.\n` +
+        `2. The custom ${printableModuleName} is defined in JavaScript, ` +
+        `but is not registered properly with ` +
+        `tf.serialization.registerClass().`);
+    // TODO(cais): Add link to tutorial page on custom layers.
+  }
+  return fn;
+}
+
 /**
  * Deserialize a saved Keras Object
  * @param identifier either a string ID or a saved Keras dictionary
@@ -213,28 +239,9 @@ export function deserializeKerasObject(
     printableModuleName = 'object', fastWeightInit = false): any {
   // tslint:enable
   if (typeof identifier === 'string') {
-    const functionName = identifier;
-    let fn;
-    if (functionName in customObjects) {
-      fn = customObjects[functionName];
-    } else if (functionName in _GLOBAL_CUSTOM_OBJECTS) {
-      fn = _GLOBAL_CUSTOM_OBJECTS[functionName];
-    } else {
-      fn = moduleObjects[functionName];
-      if (fn == null) {
-        throw new ValueError(
-            `Unknown ${printableModuleName}: ${identifier}. ` +
-            `This may be due to one of the following reasons:\n` +
-            `1. The ${printableModuleName} is defined in Python, in which ` +
-            `case it needs to be ported to TensorFlow.js or your JavaScript ` +
-            `code.\n` +
-            `2. The custom ${printableModuleName} is defined in JavaScript, ` +
-            `but is not registered properly with ` +
-            `tf.serialization.registerClass().`);
-        // TODO(cais): Add link to tutorial page on custom layers.
-      }
-    }
-    return fn;
+    return deserializeKerasString(
+        identifier, [customObjects, _GLOBAL_CUSTOM_OBJECTS], moduleObjects,
+        printableModuleName);
   }
   // In this case we are dealing with a Keras config dictionary.
   const config = identifier;
@@ -246,12 +253,18 @@ export function deserializeKerasObject(
   }
   const className = config['className'] as string;
   let cls, fromConfig;
-  if (className in customObjects) {
-    [cls, fromConfig] = customObjects[className];
-  } else if (className in _GLOBAL_CUSTOM_OBJECTS) {
-    [cls, fromConfig] = _GLOBAL_CUSTOM_OBJECTS['className'];
-  } else if (className in moduleObjects) {
-    [cls, fromConfig] = moduleObjects[className];
+  // Preserve registry precedence and each registry's existing lookup key.
+  const candidates = [
+    {registry: customObjects, key: className},
+    {registry: _GLOBAL_CUSTOM_OBJECTS, key: 'className'},
+    {registry: moduleObjects, key: className},
+  ];
+  for (const candidate of candidates) {
+    if (!(className in candidate.registry)) {
+      continue;
+    }
+    [cls, fromConfig] = candidate.registry[candidate.key];
+    break;
   }
   if (cls == null) {
     throw new ValueError(

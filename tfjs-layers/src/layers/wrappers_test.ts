@@ -19,7 +19,7 @@ import {LayersModel} from '../engine/training';
 import * as tfl from '../index';
 import {BidirectionalMergeMode, VALID_BIDIRECTIONAL_MERGE_MODES} from '../keras_format/common';
 import {convertPythonicToTs} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
 
 import {Dense, Reshape} from './core';
 import {RNN, SimpleRNN} from './recurrent';
@@ -323,13 +323,13 @@ describeMathCPU('Bidirectional Layer: Symbolic', () => {
     const modelPrime = deserialize(
                            convertPythonicToTs(modelJSON) as
                            serialization.ConfigDict) as tfl.Sequential;
-    expect((requiredTestElement(modelPrime.layers, 0) as Bidirectional).getConfig().mergeMode)
+    expect(requiredTestEntry((requiredTestElement(modelPrime.layers, 0) as Bidirectional).getConfig(), 'mergeMode'))
         .toEqual('concat');
   });
   it('mergeMode defaults to concat', () => {
     const bidi = tfl.layers.bidirectional({layer: new SimpleRNN({units: 3})});
     expect(bidi.mergeMode).toEqual('concat');
-    expect(bidi.getConfig().mergeMode).toEqual('concat');
+    expect(requiredTestEntry(bidi.getConfig(), 'mergeMode')).toEqual('concat');
   });
 });
 

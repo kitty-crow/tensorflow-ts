@@ -683,10 +683,10 @@ describeMathCPU('initializers.get', () => {
     const initializer = getInitializer('glorotNormal');
     const config =
         serializeInitializer(initializer) as serialization.ConfigDict;
-    const nestedConfig = config.config as serialization.ConfigDict;
-    expect(nestedConfig.scale).toEqual(1.0);
-    expect(nestedConfig.mode).toEqual('fanAvg');
-    expect(nestedConfig.distribution).toEqual('normal');
+    const nestedConfig = requiredTestEntry(config, 'config') as serialization.ConfigDict;
+    expect(requiredTestEntry(nestedConfig, 'scale')).toEqual(1.0);
+    expect(requiredTestEntry(nestedConfig, 'mode')).toEqual('fanAvg');
+    expect(requiredTestEntry(nestedConfig, 'distribution')).toEqual('normal');
   });
   it('by existing object', () => {
     const origInit = tfl.initializers.zeros();

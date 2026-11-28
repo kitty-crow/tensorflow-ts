@@ -17,7 +17,7 @@ import {dispose, div, memory, onesLike, scalar, sub, Tensor, tensor1d, tensor2d,
 import {SymbolicTensor} from '../engine/topology';
 import * as tfl from '../index';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
 
 import {batchNormalization, normalizeBatchInTraining} from './normalization';
 
@@ -316,7 +316,7 @@ describeMathCPU('BatchNormalization Layers: Symbolic', () => {
 
   it('batchNormalization constructor works without arg', () => {
     const layer = tfl.layers.batchNormalization();
-    expect(layer.getConfig().axis).toEqual(-1);
+    expect(requiredTestEntry(layer.getConfig(), 'axis')).toEqual(-1);
   });
 });
 

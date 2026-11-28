@@ -14,7 +14,7 @@ import {serialization, Tensor1D, tensor1d} from '@tensorflow/tfjs-core';
 
 import {ConstraintIdentifier, deserializeConstraint, getConstraint, serializeConstraint} from './constraints';
 import * as tfl from './index';
-import {describeMathCPU, expectNoLeakedTensors, expectTensorsClose} from './utils/test_utils';
+import {describeMathCPU, expectNoLeakedTensors, expectTensorsClose, requiredTestEntry} from './utils/test_utils';
 
 describeMathCPU('Built-in Constraints', () => {
   let initVals: Tensor1D;
@@ -96,17 +96,17 @@ describeMathCPU('constraints.get', () => {
   it('by string', () => {
     const constraint = getConstraint('maxNorm');
     const config = serializeConstraint(constraint) as serialization.ConfigDict;
-    const nestedConfig = config.config as serialization.ConfigDict;
-    expect(nestedConfig.maxValue).toEqual(2);
-    expect(nestedConfig.axis).toEqual(0);
+    const nestedConfig = requiredTestEntry(config, 'config') as serialization.ConfigDict;
+    expect(requiredTestEntry(nestedConfig, 'maxValue')).toEqual(2);
+    expect(requiredTestEntry(nestedConfig, 'axis')).toEqual(0);
   });
 
   it('by string, upper case', () => {
     const constraint = getConstraint('maxNorm');
     const config = serializeConstraint(constraint) as serialization.ConfigDict;
-    const nestedConfig = config.config as serialization.ConfigDict;
-    expect(nestedConfig.maxValue).toEqual(2);
-    expect(nestedConfig.axis).toEqual(0);
+    const nestedConfig = requiredTestEntry(config, 'config') as serialization.ConfigDict;
+    expect(requiredTestEntry(nestedConfig, 'maxValue')).toEqual(2);
+    expect(requiredTestEntry(nestedConfig, 'axis')).toEqual(0);
   });
 
   it('by existing object', () => {

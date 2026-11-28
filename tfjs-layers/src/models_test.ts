@@ -1552,7 +1552,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
     expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
-    expect(model2.optimizer.getConfig()['initialAccumulatorValue'])
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'initialAccumulatorValue'))
         .toEqual(initialAccumulatorValue);
 
     const optimizer1Weights = await model1.optimizer.getWeights();

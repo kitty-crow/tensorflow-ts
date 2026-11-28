@@ -13,7 +13,7 @@ import {eye, memory, NamedTensorMap, ones, Tensor, tensor1d, tensor2d, zeros} fr
 import * as tfl from '../index';
 import * as initializers from '../initializers';
 import {Shape} from '../keras_format/common';
-import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, LayerForTest, requiredTestElement, requiredTestValue} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, LayerForTest, requiredTestElement, requiredTestValue, requiredTestEntry} from '../utils/test_utils';
 import {LayerVariable, onesVariable, zerosVariable} from '../variables';
 
 import {InputSpec, Layer, LayerArgs, Node, SymbolicTensor} from './topology';
@@ -119,10 +119,10 @@ describe('Node', () => {
         },
         callArgs);
     const nodeConfig = node.getConfig();
-    expect(nodeConfig.outboundLayer).toEqual(outboundLayerName);
-    expect(nodeConfig.inboundLayers).toEqual([inboundLayerName]);
-    expect(nodeConfig.nodeIndices).toEqual(nodeIndices);
-    expect(nodeConfig.tensorIndices).toEqual(tensorIndices);
+    expect(requiredTestEntry(nodeConfig, 'outboundLayer')).toEqual(outboundLayerName);
+    expect(requiredTestEntry(nodeConfig, 'inboundLayers')).toEqual([inboundLayerName]);
+    expect(requiredTestEntry(nodeConfig, 'nodeIndices')).toEqual(nodeIndices);
+    expect(requiredTestEntry(nodeConfig, 'tensorIndices')).toEqual(tensorIndices);
   });
 
   it('generates unique IDs', () => {
