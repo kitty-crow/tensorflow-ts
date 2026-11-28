@@ -129,16 +129,16 @@ export function binaryKernelFunc(
     if ((a.dtype === 'string' || b.dtype === 'string' ||
          webgpuBackend.shouldExecuteOnCPU([a, b])) &&
         cpuKernelImpl != null) {
-      const aData = webgpuBackend.tensorMap.get(a.dataId).values as TypedArray;
-      const bData = webgpuBackend.tensorMap.get(b.dataId).values as TypedArray;
-      const decodedAVals = a.dtype === 'string' ?
-          // tslint:disable-next-line: no-any
-          backend_util.fromUint8ToStringArray(aData as any as Uint8Array[]) :
-          aData;
-      const decodedBVals = a.dtype === 'string' ?
-          // tslint:disable-next-line: no-any
-          backend_util.fromUint8ToStringArray(bData as any as Uint8Array[]) :
-          bData;
+      const storageError = 'WebGPU binary operation has incompatible input storage.';
+      const aData = webgpuBackend.tensorMap.get(a.dataId).values;
+      const bData = webgpuBackend.tensorMap.get(b.dataId).values;
+      if (aData == null || bData == null) {
+        throw new Error(storageError);
+      }
+      const decodedAVals = backend_util.binaryInputValues(
+          aData, a.dtype === 'string', storageError);
+      const decodedBVals = backend_util.binaryInputValues(
+          bData, b.dtype === 'string', storageError);
       const [outValues, outShape] =
           cpuKernelImpl(a.shape, b.shape, decodedAVals, decodedBVals, $dtype);
 

@@ -15,6 +15,7 @@
  * =============================================================================
  */
 import {KernelBackend} from './backends/backend';
+import {binaryInputValues} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Sum} from './kernel_names';
 import {Engine, ENGINE} from './engine';
@@ -405,5 +406,17 @@ describe('optimizer gradient lookup', () => {
     expect(gradientAt(map, 'a', 99)).toBe(a);
     expect(gradientAt(map, 'skipped', 0)).toBeNull();
     expect(gradientAt(map, 'missing', 0)).toBeNull();
+  });
+});
+
+describe('CPU-forwarded binary input storage', () => {
+  it('preserves numeric storage identity and rejects mismatched representations', () => {
+    const numbers = new Float32Array([0, -1, 2]);
+    const error = 'Invalid binary storage';
+    expect(binaryInputValues(numbers, false, error)).toBe(numbers);
+    expect(() => binaryInputValues(numbers, true, error)).toThrowError(error);
+    expect(() => binaryInputValues([new Uint8Array([65])], false, error))
+        .toThrowError(error);
+    expect(binaryInputValues([], true, error)).toEqual([]);
   });
 });

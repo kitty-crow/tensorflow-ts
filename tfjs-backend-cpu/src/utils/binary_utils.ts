@@ -24,18 +24,6 @@ import {complex} from '../kernels/Complex';
 
 import {ComplexBinaryKernelImpl, ComplexBinaryOperation, SimpleBinaryKernelImpl} from './binary_types';
 
-/** Read the stored representation required by the binary operation. */
-function binaryInputValues(values: backend_util.BackendValues, stringInput: boolean):
-    TypedArray|string[] {
-  if (stringInput && Array.isArray(values)) {
-    return backend_util.fromUint8ToStringArray(values);
-  }
-  if (!stringInput && !Array.isArray(values)) {
-    return values;
-  }
-  throw new Error('CPU binary operation has incompatible input storage.');
-}
-
 /**
  * Template that creates a `KernelFunc` for binary ops.
  * @param name Kernel name.
@@ -58,10 +46,11 @@ export function binaryKernelFunc(
       assertNotComplex([a, b], name);
 
       const stringInput = a.dtype === 'string';
-      const decodedAVals = binaryInputValues(
-          cpuBackend.requireValues(a.dataId), stringInput);
-      const decodedBVals = binaryInputValues(
-          cpuBackend.requireValues(b.dataId), stringInput);
+      const storageError = 'CPU binary operation has incompatible input storage.';
+      const decodedAVals = backend_util.binaryInputValues(
+          cpuBackend.requireValues(a.dataId), stringInput, storageError);
+      const decodedBVals = backend_util.binaryInputValues(
+          cpuBackend.requireValues(b.dataId), stringInput, storageError);
       const $dtype = dtype || a.dtype;
 
       const [resultData, resultShape] =

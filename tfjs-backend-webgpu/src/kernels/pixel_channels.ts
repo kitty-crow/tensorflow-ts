@@ -22,8 +22,9 @@ export function copyPixelChannels(
     imageData: ArrayLike<number>, width: number, height: number,
     numChannels: number): Uint8Array {
   const pixelArray = new Uint8Array(width * height * numChannels);
+  const dataLength = imageData.length;
   let j = 0;
-  for (let i = 0; i < imageData.length; i++) {
+  for (let i = 0; i < dataLength; i++) {
     if (!(i % 4 < numChannels)) {
       continue;
     }

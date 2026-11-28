@@ -16,6 +16,7 @@
  */
 
 import {decodeString, encodeString} from '../util';
+import {BackendValues, TypedArray} from '../types';
 
 // Utilities needed by backend consumers of tf-core.
 export * from '../ops/axis_util';
@@ -67,3 +68,19 @@ export function fromStringArrayToUint8(strings: string[]) {
 export {requiredDimension, matrixDimensions, imageDimensions, depthToSpaceOutputShape, requiredKernelEntry, permutedShape, unpackShape} from '../ops/shape_dimension';
 
 export {pixelBytes, pixelGeometry} from '../ops/pixel_util';
+
+/** Decode the native storage expected by a CPU-forwarded binary kernel. */
+export function binaryInputValues(
+    values: BackendValues, stringInput: boolean, storageError: string):
+    TypedArray|string[] {
+  if (values == null) {
+    throw new Error(storageError);
+  }
+  if (stringInput && Array.isArray(values)) {
+    return fromUint8ToStringArray(values);
+  }
+  if (!stringInput && !Array.isArray(values)) {
+    return values;
+  }
+  throw new Error(storageError);
+}

@@ -38,7 +38,7 @@ export class SelectProgram implements GPGPUProgram {
       cCoords = `resRC`;
     } else {
       const currentCoords = ['resRC.x', 'resRC.y', 'resRC.z', 'resRC.w'];
-      const abCoordVars = shape.map((_, i) => shaderEntry(currentCoords, i));
+      const abCoordVars = Array.from({length: shape.length}, (_, i) => shaderEntry(currentCoords, i));
       cCoords = abCoordVars.filter((_, i) => i < cRank).join();
       abCoords = abCoordVars.join();
     }
