@@ -29,6 +29,32 @@ import {batchMatMulImpl, MATMUL_SHARED_DIM_THRESHOLD} from './BatchMatMul_impl';
 import {identity} from './Identity';
 import {reshape} from './Reshape';
 
+export type Conv2DPath = 'matmul'|'packed'|'im2row'|'direct';
+
+export function selectConv2DPath(
+    convInfo: backend_util.Conv2DInfo, channelsLast: boolean,
+    getFlag: (name: 'WEBGL_EXP_CONV'|'WEBGL_CONV_IM2COL') => boolean): Conv2DPath {
+  if (convInfo.filterHeight === 1 && convInfo.filterWidth === 1 &&
+      convInfo.dilationHeight === 1 && convInfo.dilationWidth === 1 &&
+      convInfo.strideHeight === 1 && convInfo.strideWidth === 1 &&
+      (convInfo.padInfo.type === 'SAME' || convInfo.padInfo.type === 'VALID')) {
+    return 'matmul';
+  }
+  if (convInfo.strideWidth <= 2 && channelsLast && getFlag('WEBGL_EXP_CONV')) {
+    return 'packed';
+  }
+  return getFlag('WEBGL_CONV_IM2COL') ? 'im2row' : 'direct';
+}
+
+export function packedConv2DUniforms(convInfo: backend_util.Conv2DInfo): number[][] {
+  return [
+    [convInfo.padInfo.top, convInfo.padInfo.left],
+    [convInfo.strideHeight, convInfo.strideWidth],
+    [convInfo.dilationHeight, convInfo.dilationWidth],
+    [convInfo.inHeight, convInfo.inWidth]
+  ];
+}
+
 // For 1x1 kernels that iterate through every point in the input, convolution
 // can be expressed as matrix multiplication (without need for memory
 // remapping).

@@ -37,6 +37,42 @@ export const NOT_EQUAL = `
   return vec4(notEqual(a, b));
 `;
 
+export function packedOutputBoundsSource(
+    shape: number[], enableShapeUniforms: boolean): string {
+  const rank = shape.length;
+  if (rank === 0 || util.sizeFromShape(shape) === 1) {
+    return `
+          result.y = 0.;
+          result.z = 0.;
+          result.w = 0.;
+        `;
+  }
+  const dtype = getCoordsDataType(rank);
+  const coords = `
+          ${dtype} coords = getOutputCoords();
+        `;
+  if (rank === 1) {
+    const size = enableShapeUniforms ? 'outShape' : shaderEntry(shape, 0);
+    return coords + `
+            result.y = (coords + 1) >= ${size} ? 0. : result.y;
+            result.z = 0.;
+            result.w = 0.;
+          `;
+  }
+  const channels = getChannels('coords', rank);
+  const rowLimit = enableShapeUniforms ? `outShape[${rank} - 2]` : shaderEntry(shape, rank - 2);
+  const colLimit = enableShapeUniforms ? `outShape[${rank} - 1]` : shaderEntry(shape, rank - 1);
+  return coords + `
+            bool nextRowOutOfBounds =
+              (${shaderEntry(channels, rank - 2)} + 1) >= ${rowLimit};
+            bool nextColOutOfBounds =
+              (${shaderEntry(channels, rank - 1)} + 1) >= ${colLimit};
+            result.y = nextColOutOfBounds ? 0. : result.y;
+            result.z = nextRowOutOfBounds ? 0. : result.z;
+            result.w = nextColOutOfBounds || nextRowOutOfBounds ? 0. : result.w;
+          `;
+}
+
 export class BinaryOpPackedProgram implements GPGPUProgram {
   variableNames = ['A', 'B'];
   outputShape: number[];
@@ -52,59 +88,8 @@ export class BinaryOpPackedProgram implements GPGPUProgram {
     this.outputShape = backend_util.assertAndGetBroadcastShape(aShape, bShape);
     const rank = this.outputShape.length;
     this.enableShapeUniforms = useShapeUniforms(rank);
-    let checkOutOfBoundsString = '';
-    if (checkOutOfBounds) {
-      if (rank === 0 || util.sizeFromShape(this.outputShape) === 1) {
-        checkOutOfBoundsString = `
-          result.y = 0.;
-          result.z = 0.;
-          result.w = 0.;
-        `;
-      } else {
-        const dtype = getCoordsDataType(rank);
-        checkOutOfBoundsString = `
-          ${dtype} coords = getOutputCoords();
-        `;
-        if (rank === 1) {
-          if (this.enableShapeUniforms) {
-            checkOutOfBoundsString += `
-            result.y = (coords + 1) >= outShape ? 0. : result.y;
-            result.z = 0.;
-            result.w = 0.;
-          `;
-          } else {
-            checkOutOfBoundsString += `
-            result.y = (coords + 1) >= ${shaderEntry(this.outputShape, 0)} ? 0. : result.y;
-            result.z = 0.;
-            result.w = 0.;
-          `;
-          }
-        } else {
-          const channels = getChannels('coords', rank);
-          if (this.enableShapeUniforms) {
-            checkOutOfBoundsString += `
-            bool nextRowOutOfBounds =
-              (${shaderEntry(channels, rank - 2)} + 1) >= outShape[${rank} - 2];
-            bool nextColOutOfBounds =
-              (${shaderEntry(channels, rank - 1)} + 1) >= outShape[${rank} - 1];
-            result.y = nextColOutOfBounds ? 0. : result.y;
-            result.z = nextRowOutOfBounds ? 0. : result.z;
-            result.w = nextColOutOfBounds || nextRowOutOfBounds ? 0. : result.w;
-          `;
-          } else {
-            checkOutOfBoundsString += `
-            bool nextRowOutOfBounds =
-              (${shaderEntry(channels, rank - 2)} + 1) >= ${shaderEntry(this.outputShape, rank - 2)};
-            bool nextColOutOfBounds =
-              (${shaderEntry(channels, rank - 1)} + 1) >= ${shaderEntry(this.outputShape, rank - 1)};
-            result.y = nextColOutOfBounds ? 0. : result.y;
-            result.z = nextRowOutOfBounds ? 0. : result.z;
-            result.w = nextColOutOfBounds || nextRowOutOfBounds ? 0. : result.w;
-          `;
-          }
-        }
-      }
-    }
+    const checkOutOfBoundsString = checkOutOfBounds ?
+        packedOutputBoundsSource(this.outputShape, this.enableShapeUniforms) : '';
 
     this.userCode = `
       vec4 binaryOperation(vec4 a, vec4 b) {

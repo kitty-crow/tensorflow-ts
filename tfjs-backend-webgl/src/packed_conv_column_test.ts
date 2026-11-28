@@ -24,10 +24,12 @@ import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
 import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData} from './tex_util';
 import {shaderKeyShapeFlags} from './gpgpu_math';
-import {getLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
+import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFlatIndexByUniform, getOutputLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
+import {packedOutputBoundsSource} from './binaryop_packed_gpu';
+import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {samplerCoords, packedBroadcastReturn} from './shader_compiler';
 import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter} from './webgl_util';
-import {TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
 import {packedConvColumnSource} from './packed_conv_column';
@@ -371,5 +373,55 @@ describe('checked GPU texture metadata', () => {
     };
     expect(requireTextureShape(data)).toBe(data.texShape);
     expect(requireTextureShape(data)).toEqual([0, 2]);
+  });
+});
+
+describe('shared WebGL coordinate and packed bounds source', () => {
+  it('preserves the literal and uniform stride coordinate formulas', () => {
+    expect(getLogicalCoordinatesFromFlatIndex(['r', 'c'], [3, 4], 'offset'))
+        .toBe('int r = offset / 4; int c = offset - r * 4;');
+    expect(getOutputLogicalCoordinatesFromFlatIndexByUniform(
+        ['r', 'c'], [3, 4], 'offset'))
+        .toBe('int r = offset / outShapeStrides[0]; int c = offset - r * outShapeStrides[0];');
+    expect(getLogicalCoordinatesFromFlatIndex(['b', 'r', 'c'], [2, 3, 4]))
+        .toBe('int b = index / 12; index -= b * 12;int r = index / 4; int c = index - r * 4;');
+  });
+
+  it('retains scalar and remainder dot products', () => {
+    expect(dotify([], [])).toBe('');
+    expect(dotify(['x'], ['y'])).toBe('dot(float(x), float(y))');
+    expect(dotify(['a', 'b', 'c', 'd', 'e'], ['f', 'g', 'h', 'i', 'j']))
+        .toBe('dot(vec4(a,b,c,d), vec4(f,g,h,i))+dot(float(e), float(j))');
+    expect(() => dotify(['a'], [])).toThrowError(/same length/);
+  });
+
+  it('selects scalar, vector and rank-expanded bounds', () => {
+    expect(packedOutputBoundsSource([], true)).toContain('result.w = 0.;');
+    expect(packedOutputBoundsSource([1, 1], false)).not.toContain('getOutputCoords');
+    expect(packedOutputBoundsSource([5], false)).toContain('(coords + 1) >= 5');
+    expect(packedOutputBoundsSource([5], true)).toContain('(coords + 1) >= outShape');
+    expect(packedOutputBoundsSource([2, 3], false)).toContain('>= 3;');
+    expect(packedOutputBoundsSource([2, 3], true)).toContain('>= outShape[2 - 1];');
+  });
+});
+
+describe('shared convolution path precedence', () => {
+  it('uses pointwise matmul before evaluating flags and retains packed priority', () => {
+    const pointwise = backend_util.computeConv2DInfo(
+        [1, 4, 4, 1], [1, 1, 1, 1], 1, 1, 'same');
+    const flags = jasmine.createSpy('flags').and.returnValue(true);
+    expect(selectConv2DPath(pointwise, true, flags)).toBe('matmul');
+    expect(flags).not.toHaveBeenCalled();
+    const spatial = backend_util.computeConv2DInfo(
+        [1, 4, 4, 1], [3, 3, 1, 1], 1, 1, 'same');
+    expect(selectConv2DPath(spatial, true, flags)).toBe('packed');
+    expect(flags.calls.count()).toBe(1);
+    expect(flags).toHaveBeenCalledWith('WEBGL_EXP_CONV');
+    flags.calls.reset();
+    expect(selectConv2DPath(spatial, false, flags)).toBe('im2row');
+    expect(flags.calls.count()).toBe(1);
+    expect(flags).toHaveBeenCalledWith('WEBGL_CONV_IM2COL');
+    expect(selectConv2DPath(spatial, true, () => false)).toBe('direct');
+    expect(packedConv2DUniforms(spatial)).toEqual([[1, 1], [1, 1], [1, 1], [4, 4]]);
   });
 });

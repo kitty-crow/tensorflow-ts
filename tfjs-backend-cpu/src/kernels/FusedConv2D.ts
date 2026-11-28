@@ -48,50 +48,59 @@ export function fusedConv2D(args: {
 
   if (bias) {
     const resultOld = result;
-    // For NCHW format, if bias is a 1-D tensor, it is supposed to be aligned
-    // to the channel of the conv2d's result; if the bias is a scalar, the
-    // bias_add is computed as if the bias was broadcasted to the shape of the
-    // conv2d's result.
-    if (dataFormat === 'NCHW' && bias.shape.length === 1 &&
-        util.requiredNumericEntry(bias.shape, 0) !== 1) {
-      const reshapedBias = reshape(
-          {inputs: {x: bias}, backend, attrs: {shape: [util.requiredNumericEntry(bias.shape, 0), 1, 1]}});
-      result =
-          add({inputs: {a: result, b: reshapedBias}, backend}) as TensorInfo;
-      backend.disposeIntermediateTensorInfo(reshapedBias);
-    } else {
-      // This condition handles NHWC and NCHW (scalar case). The only other case
-      // for NCHW (1D case) is handled above.
-      result = add({inputs: {a: result, b: bias}, backend}) as TensorInfo;
-    }
+    result = addConvBias(backend, result, bias, dataFormat);
     backend.disposeIntermediateTensorInfo(resultOld);
   }
 
   if (activation) {
     const resultOld = result;
-    // For NCHW format, if PReLu activation weights is a 1-D tensor, it is
-    // supposed to be aligned with the channel of the conv2d's result. For other
-    // cases, whether NCHW or NHWC data format, the conv2d result is
-    // already aligned with the activation weights.
-    if (dataFormat === 'NCHW' && activation === 'prelu' &&
-        preluActivationWeights.shape.length === 1 &&
-        util.requiredNumericEntry(preluActivationWeights.shape, 0) !== 1) {
-      const reshapedAlpha = reshape({
-        inputs: {x: preluActivationWeights},
-        backend,
-        attrs: {shape: [util.requiredNumericEntry(preluActivationWeights.shape, 0), 1, 1]}
-      });
-      result = applyActivation(
-          backend, result, activation, reshapedAlpha, leakyreluAlpha);
-      backend.disposeIntermediateTensorInfo(reshapedAlpha);
-    } else {
-      result = applyActivation(
-          backend, result, activation, preluActivationWeights, leakyreluAlpha);
-    }
+    result = applyConvActivation(
+        backend, result, activation, preluActivationWeights, leakyreluAlpha,
+        dataFormat);
     backend.disposeIntermediateTensorInfo(resultOld);
   }
 
   return result;
+}
+
+// NCHW channel vectors must align with the channel of the convolution result.
+function addConvBias(
+    backend: MathBackendCPU, result: TensorInfo, bias: TensorInfo,
+    dataFormat: FusedConv2DAttrs['dataFormat']): TensorInfo {
+  if (dataFormat === 'NCHW' && bias.shape.length === 1 &&
+      util.requiredNumericEntry(bias.shape, 0) !== 1) {
+    const reshapedBias = reshape({
+      inputs: {x: bias}, backend,
+      attrs: {shape: [util.requiredNumericEntry(bias.shape, 0), 1, 1]}
+    });
+    const output = add({inputs: {a: result, b: reshapedBias}, backend}) as TensorInfo;
+    backend.disposeIntermediateTensorInfo(reshapedBias);
+    return output;
+  }
+  return add({inputs: {a: result, b: bias}, backend}) as TensorInfo;
+}
+
+// PReLU has the same NCHW alignment requirement, but other activations do not.
+function applyConvActivation(
+    backend: MathBackendCPU, result: TensorInfo,
+    activation: FusedConv2DAttrs['activation'],
+    preluActivationWeights: FusedConv2DInputs['preluActivationWeights'],
+    leakyreluAlpha: FusedConv2DAttrs['leakyreluAlpha'],
+    dataFormat: FusedConv2DAttrs['dataFormat']): TensorInfo {
+  if (dataFormat === 'NCHW' && activation === 'prelu' &&
+      preluActivationWeights.shape.length === 1 &&
+      util.requiredNumericEntry(preluActivationWeights.shape, 0) !== 1) {
+    const reshapedAlpha = reshape({
+      inputs: {x: preluActivationWeights}, backend,
+      attrs: {shape: [util.requiredNumericEntry(preluActivationWeights.shape, 0), 1, 1]}
+    });
+    const output = applyActivation(
+        backend, result, activation, reshapedAlpha, leakyreluAlpha);
+    backend.disposeIntermediateTensorInfo(reshapedAlpha);
+    return output;
+  }
+  return applyActivation(
+      backend, result, activation, preluActivationWeights, leakyreluAlpha);
 }
 
 export const fusedConv2DConfig: KernelConfig = {

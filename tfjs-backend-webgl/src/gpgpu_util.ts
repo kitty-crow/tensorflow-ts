@@ -212,43 +212,45 @@ export function uploadDenseMatrixToTexture(
   webgl_util.callAndCheck(gl, () => gl.bindTexture(gl.TEXTURE_2D, null));
 }
 
+type UploadPixelSource = PixelData|ImageData|HTMLImageElement|HTMLCanvasElement|
+    HTMLVideoElement|ImageBitmap;
+type DOMPixelSource = ImageData|HTMLImageElement|HTMLCanvasElement|
+    HTMLVideoElement|ImageBitmap;
+
+function uploadBytePixels(gl: WebGLRenderingContext, pixels: PixelData): void {
+  if (env().getNumber('WEBGL_VERSION') === 2) {
+    webgl_util.callAndCheck(
+        gl, () => gl.texSubImage2D(
+            gl.TEXTURE_2D, 0, 0, 0, pixels.width, pixels.height, gl.RGBA,
+            gl.UNSIGNED_BYTE, pixels.data));
+    return;
+  }
+  webgl_util.callAndCheck(
+      gl, () => gl.texImage2D(
+          gl.TEXTURE_2D, 0, gl.RGBA, pixels.width, pixels.height, 0,
+          gl.RGBA, gl.UNSIGNED_BYTE, pixels.data));
+}
+
+function uploadDOMPixels(gl: WebGLRenderingContext, pixels: DOMPixelSource): void {
+  if (env().getNumber('WEBGL_VERSION') === 2) {
+    webgl_util.callAndCheck(
+        gl, () => gl.texSubImage2D(
+            gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels));
+    return;
+  }
+  webgl_util.callAndCheck(
+      gl, () => gl.texImage2D(
+          gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pixels));
+}
+
 export function uploadPixelDataToTexture(
-    gl: WebGLRenderingContext, texture: WebGLTexture,
-    pixels: PixelData|ImageData|HTMLImageElement|HTMLCanvasElement|
-    HTMLVideoElement|ImageBitmap) {
+    gl: WebGLRenderingContext, texture: WebGLTexture, pixels: UploadPixelSource) {
   webgl_util.callAndCheck(gl, () => gl.bindTexture(gl.TEXTURE_2D, texture));
   if ((pixels as PixelData).data instanceof Uint8Array) {
-    if (env().getNumber('WEBGL_VERSION') === 2) {
-      webgl_util.callAndCheck(
-          gl,
-          () => gl.texSubImage2D(
-              gl.TEXTURE_2D, 0, 0, 0, pixels.width, pixels.height, gl.RGBA,
-              gl.UNSIGNED_BYTE, (pixels as PixelData).data));
-    } else {
-      webgl_util.callAndCheck(
-          gl,
-          () => gl.texImage2D(
-              gl.TEXTURE_2D, 0, gl.RGBA, pixels.width, pixels.height, 0,
-              gl.RGBA, gl.UNSIGNED_BYTE, (pixels as PixelData).data));
-    }
+    uploadBytePixels(gl, pixels as PixelData);
   } else {
-    if (env().getNumber('WEBGL_VERSION') === 2) {
-      webgl_util.callAndCheck(
-          gl,
-          () => gl.texSubImage2D(
-              gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE,
-              (pixels as ImageData | HTMLImageElement | HTMLCanvasElement |
-               HTMLVideoElement | ImageBitmap)));
-    } else {
-      webgl_util.callAndCheck(
-          gl,
-          () => gl.texImage2D(
-              gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE,
-              pixels as ImageData | HTMLImageElement | HTMLCanvasElement |
-                  HTMLVideoElement | ImageBitmap));
-    }
+    uploadDOMPixels(gl, pixels as DOMPixelSource);
   }
-
   webgl_util.callAndCheck(gl, () => gl.bindTexture(gl.TEXTURE_2D, null));
 }
 

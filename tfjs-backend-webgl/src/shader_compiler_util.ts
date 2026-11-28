@@ -18,6 +18,19 @@
 import {util} from '@tensorflow/tfjs-core';
 import {shaderEntry} from './packing_util';
 
+function logicalCoordinatesFromStrides(
+    coords: string[], strides: ReadonlyArray<number|string>,
+    index: string): string {
+  return strides.map((stride, i) => {
+    const coord = shaderEntry(coords, i);
+    const line1 = `int ${coord} = ${index} / ${stride}`;
+    const line2 = i === strides.length - 1 ?
+        `int ${shaderEntry(coords, i + 1)} = ${index} - ${coord} * ${stride}` :
+        `index -= ${coord} * ${stride}`;
+    return `${line1}; ${line2};`;
+  }).join('');
+}
+
 /**
  * Produces GLSL code that derives logical coordinates from a flat
  * index. The code performs integer division with each stride and decrements
@@ -25,31 +38,13 @@ import {shaderEntry} from './packing_util';
  */
 export function getLogicalCoordinatesFromFlatIndex(
     coords: string[], shape: number[], index = 'index'): string {
-  const strides = util.computeStrides(shape);
-  return strides
-      .map((stride, i) => {
-        const line1 = `int ${shaderEntry(coords, i)} = ${index} / ${stride}`;
-        const line2 = i === strides.length - 1 ?
-            `int ${shaderEntry(coords, i + 1)} = ${index} - ${shaderEntry(coords, i)} * ${stride}` :
-            `index -= ${shaderEntry(coords, i)} * ${stride}`;
-        return `${line1}; ${line2};`;
-      })
-      .join('');
+  return logicalCoordinatesFromStrides(coords, util.computeStrides(shape), index);
 }
 
 export function getOutputLogicalCoordinatesFromFlatIndexByUniform(
     coords: string[], shape: number[], index = 'index'): string {
-  const strides = util.computeStrides(shape);
-  return strides
-      .map((_, i) => {
-        const line1 = `int ${shaderEntry(coords, i)} = ${index} / outShapeStrides[${i}]`;
-        const line2 = i === strides.length - 1 ?
-            `int ${shaderEntry(coords, i + 1)} = ${index} - ${shaderEntry(coords, i)} * outShapeStrides[${
-                i}]` :
-            `index -= ${shaderEntry(coords, i)} * outShapeStrides[${i}]`;
-        return `${line1}; ${line2};`;
-      })
-      .join('');
+  const strides = util.computeStrides(shape).map((_, i) => `outShapeStrides[${i}]`);
+  return logicalCoordinatesFromStrides(coords, strides, index);
 }
 
 // Produces GLSL code that computes strides.
@@ -73,15 +68,7 @@ export function getLogicalCoordinatesFromFlatIndexByUniform(
     coords: string[], variableName: string, index = 'index'): string {
   const indicesArray = coords.map((_, i) => i);
   const strides = symbolicallyComputeStrides(indicesArray, variableName);
-  return strides
-      .map((_, i) => {
-        const line1 = `int ${shaderEntry(coords, i)} = ${index} / ${shaderEntry(strides, i)}`;
-        const line2 = i === strides.length - 1 ?
-            `int ${shaderEntry(coords, i + 1)} = ${index} - ${shaderEntry(coords, i)} * ${shaderEntry(strides, i)}` :
-            `index -= ${shaderEntry(coords, i)} * ${shaderEntry(strides, i)}`;
-        return `${line1}; ${line2};`;
-      })
-      .join('');
+  return logicalCoordinatesFromStrides(coords, strides, index);
 }
 
 function buildVec(x: string[]): string {
@@ -103,26 +90,14 @@ export function dotify(x: string[], y: string[]): string {
   }
 
   const slices: string[] = [];
-  const nearestVec4 = Math.floor(x.length / 4);
-  const nearestVec4Remainder = x.length % 4;
-
-  for (let i = 0; i < nearestVec4; i++) {
-    const xSlice = x.slice(i * 4, i * 4 + 4);
-    const ySlice = y.slice(i * 4, i * 4 + 4);
-    slices.push(`${buildVec(xSlice)}, ${buildVec(ySlice)}`);
+  for (let offset = 0; offset < x.length; offset += 4) {
+    const xSlice = x.slice(offset, offset + 4);
+    const ySlice = y.slice(offset, offset + 4);
+    const xVec = buildVec(xSlice.length === 1 ? xSlice.map(d => `float(${d})`) : xSlice);
+    const yVec = buildVec(xSlice.length === 1 ? ySlice.map(d => `float(${d})`) : ySlice);
+    slices.push(`dot(${xVec}, ${yVec})`);
   }
-
-  if (nearestVec4Remainder !== 0) {
-    let xSlice = x.slice(nearestVec4 * 4);
-    let ySlice = y.slice(nearestVec4 * 4);
-    if (xSlice.length === 1) {
-      xSlice = xSlice.map(d => `float(${d})`);
-      ySlice = ySlice.map(d => `float(${d})`);
-    }
-    slices.push(`${buildVec(xSlice)}, ${buildVec(ySlice)}`);
-  }
-
-  return slices.map((d, i) => `dot(${d})`).join('+');
+  return slices.join('+');
 }
 
 /**

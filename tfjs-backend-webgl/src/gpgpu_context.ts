@@ -70,87 +70,18 @@ export class GPGPUContext {
     gl = this.gl;
 
     if (env().getNumber('WEBGL_VERSION') === 2) {
-      const gl2 = gl as WebGL2RenderingContext;
-      this.createVertexArray = () => {
-        return webgl_util.callAndCheck(gl2, () => gl2.createVertexArray());
-      };
-      this.bindVertexArray = (vao: WebGLVao|null) => {
-        return webgl_util.callAndCheck(
-            gl2, () => gl2.bindVertexArray(vao as WebGLVertexArrayObject));
-      };
-      this.deleteVertexArray = (vao: WebGLVao|null) => {
-        return webgl_util.callAndCheck(
-            gl2, () => gl2.deleteVertexArray(vao as WebGLVertexArrayObject));
-      };
-      this.getVertexArray = () => {
-        return webgl_util.callAndCheck(
-            gl2, () => gl2.getParameter(gl2.VERTEX_ARRAY_BINDING));
-      };
-    } else if (gl != null) {
-      const ext = gl.getExtension('OES_vertex_array_object');
-      if (ext == null) {
-        throw new Error(
-            'All WebGL1 implementations are expected to offer' +
-            ' OES_vertex_array_object.');
-      }
-      this.createVertexArray = () => {
-        return webgl_util.callAndCheck(gl, () => ext.createVertexArrayOES());
-      };
-      this.bindVertexArray = (vao: WebGLVao|null) => {
-        return webgl_util.callAndCheck(
-            gl, () => ext.bindVertexArrayOES(vao as WebGLVertexArrayObjectOES));
-      };
-      this.deleteVertexArray = (vao: WebGLVao|null) => {
-        return webgl_util.callAndCheck(
-            gl,
-            () => ext.deleteVertexArrayOES(vao as WebGLVertexArrayObjectOES));
-      };
-      this.getVertexArray = () => {
-        return webgl_util.callAndCheck(
-            gl, () => gl.getParameter(ext.VERTEX_ARRAY_BINDING_OES));
-      };
+      this.configureWebGL2VertexArrays(gl);
+    } else {
+      this.configureWebGL1VertexArrays(gl);
     }
 
-    // WebGL 2.0 enables texture floats without an extension.
-    let COLOR_BUFFER_FLOAT = 'WEBGL_color_buffer_float';
-    const COLOR_BUFFER_HALF_FLOAT = 'EXT_color_buffer_half_float';
     this.parallelCompilationExtension =
         this.gl.getExtension('KHR_parallel_shader_compile');
+    // WebGL 2.0 enables texture floats without an extension.
     if (env().getNumber('WEBGL_VERSION') === 1) {
-      const TEXTURE_FLOAT = 'OES_texture_float';
-      const TEXTURE_HALF_FLOAT = 'OES_texture_half_float';
-
-      this.textureFloatExtension =
-          webgl_util.getExtensionOrThrow(this.gl, TEXTURE_FLOAT);
-      if (webgl_util.hasExtension(this.gl, TEXTURE_HALF_FLOAT)) {
-        this.textureHalfFloatExtension =
-            webgl_util.getExtensionOrThrow(this.gl, TEXTURE_HALF_FLOAT);
-      } else if (env().get('WEBGL_FORCE_F16_TEXTURES')) {
-        throw new Error(
-            'GL context does not support half float textures, yet the ' +
-            'environment flag WEBGL_FORCE_F16_TEXTURES is set to true.');
-      }
-
-      this.colorBufferFloatExtension = this.gl.getExtension(COLOR_BUFFER_FLOAT);
-      if (webgl_util.hasExtension(this.gl, COLOR_BUFFER_HALF_FLOAT)) {
-        this.colorBufferHalfFloatExtension =
-            webgl_util.getExtensionOrThrow(this.gl, COLOR_BUFFER_HALF_FLOAT);
-      } else if (env().get('WEBGL_FORCE_F16_TEXTURES')) {
-        throw new Error(
-            'GL context does not support color renderable half floats, yet ' +
-            'the environment flag WEBGL_FORCE_F16_TEXTURES is set to true.');
-      }
+      this.configureWebGL1FloatExtensions();
     } else {
-      COLOR_BUFFER_FLOAT = 'EXT_color_buffer_float';
-      if (webgl_util.hasExtension(this.gl, COLOR_BUFFER_FLOAT)) {
-        this.colorBufferFloatExtension =
-            this.gl.getExtension(COLOR_BUFFER_FLOAT);
-      } else if (webgl_util.hasExtension(this.gl, COLOR_BUFFER_HALF_FLOAT)) {
-        this.colorBufferHalfFloatExtension =
-            this.gl.getExtension(COLOR_BUFFER_HALF_FLOAT);
-      } else {
-        throw new Error('GL context does not support color renderable floats');
-      }
+      this.configureWebGL2FloatExtensions();
     }
 
     this.vertexBuffer = gpgpu_util.createVertexBuffer(this.gl);
@@ -159,6 +90,104 @@ export class GPGPUContext {
 
     this.textureConfig =
         tex_util.getTextureConfig(this.gl, this.textureHalfFloatExtension);
+  }
+
+  private configureWebGL2VertexArrays(gl: WebGLRenderingContext): void {
+    const gl2 = gl as WebGL2RenderingContext;
+    this.createVertexArray = () => {
+      return webgl_util.callAndCheck(gl2, () => gl2.createVertexArray());
+    };
+    this.bindVertexArray = (vao: WebGLVao|null) => {
+      return webgl_util.callAndCheck(
+          gl2, () => gl2.bindVertexArray(vao as WebGLVertexArrayObject));
+    };
+    this.deleteVertexArray = (vao: WebGLVao|null) => {
+      return webgl_util.callAndCheck(
+          gl2, () => gl2.deleteVertexArray(vao as WebGLVertexArrayObject));
+    };
+    this.getVertexArray = () => {
+      return webgl_util.callAndCheck(
+          gl2, () => gl2.getParameter(gl2.VERTEX_ARRAY_BINDING));
+    };
+  }
+
+  private configureWebGL1VertexArrays(gl: WebGLRenderingContext): void {
+    if (gl == null) {
+      return;
+    }
+    const ext = gl.getExtension('OES_vertex_array_object');
+    if (ext == null) {
+      throw new Error(
+          'All WebGL1 implementations are expected to offer' +
+          ' OES_vertex_array_object.');
+    }
+    this.createVertexArray = () => {
+      return webgl_util.callAndCheck(gl, () => ext.createVertexArrayOES());
+    };
+    this.bindVertexArray = (vao: WebGLVao|null) => {
+      return webgl_util.callAndCheck(
+          gl, () => ext.bindVertexArrayOES(vao as WebGLVertexArrayObjectOES));
+    };
+    this.deleteVertexArray = (vao: WebGLVao|null) => {
+      return webgl_util.callAndCheck(
+          gl,
+          () => ext.deleteVertexArrayOES(vao as WebGLVertexArrayObjectOES));
+    };
+    this.getVertexArray = () => {
+      return webgl_util.callAndCheck(
+          gl, () => gl.getParameter(ext.VERTEX_ARRAY_BINDING_OES));
+    };
+  }
+
+  private configureWebGL1FloatExtensions(): void {
+    this.textureFloatExtension =
+        webgl_util.getExtensionOrThrow(this.gl, 'OES_texture_float');
+    this.configureHalfFloatTexture();
+    this.colorBufferFloatExtension =
+        this.gl.getExtension('WEBGL_color_buffer_float');
+    this.configureHalfFloatColorBuffer();
+  }
+
+  private configureHalfFloatTexture(): void {
+    const extension = 'OES_texture_half_float';
+    if (webgl_util.hasExtension(this.gl, extension)) {
+      this.textureHalfFloatExtension =
+          webgl_util.getExtensionOrThrow(this.gl, extension);
+      return;
+    }
+    if (env().get('WEBGL_FORCE_F16_TEXTURES')) {
+      throw new Error(
+          'GL context does not support half float textures, yet the ' +
+          'environment flag WEBGL_FORCE_F16_TEXTURES is set to true.');
+    }
+  }
+
+  private configureHalfFloatColorBuffer(): void {
+    const extension = 'EXT_color_buffer_half_float';
+    if (webgl_util.hasExtension(this.gl, extension)) {
+      this.colorBufferHalfFloatExtension =
+          webgl_util.getExtensionOrThrow(this.gl, extension);
+      return;
+    }
+    if (env().get('WEBGL_FORCE_F16_TEXTURES')) {
+      throw new Error(
+          'GL context does not support color renderable half floats, yet ' +
+          'the environment flag WEBGL_FORCE_F16_TEXTURES is set to true.');
+    }
+  }
+
+  private configureWebGL2FloatExtensions(): void {
+    const fullFloat = 'EXT_color_buffer_float';
+    const halfFloat = 'EXT_color_buffer_half_float';
+    if (webgl_util.hasExtension(this.gl, fullFloat)) {
+      this.colorBufferFloatExtension = this.gl.getExtension(fullFloat);
+      return;
+    }
+    if (webgl_util.hasExtension(this.gl, halfFloat)) {
+      this.colorBufferHalfFloatExtension = this.gl.getExtension(halfFloat);
+      return;
+    }
+    throw new Error('GL context does not support color renderable floats');
   }
 
   private get debug(): boolean {

@@ -39,8 +39,8 @@ export class MatMulPackedProgram implements GPGPUProgram {
 
     const aSample = transposeA ? 'i * 2, rc.y' : 'rc.y, i * 2';
     const bSample = transposeB ? 'rc.z, i * 2' : 'i * 2, rc.z';
-    const aSwizzle = transposeA ? ['a.xxyy', 'a.zzww'] : ['a.xxzz', 'a.yyww'];
-    const bSwizzle = transposeB ? ['b.xzxz', 'b.ywyw'] : ['b.xyxy', 'b.zwzw'];
+    const aSwizzle: [string, string] = transposeA ? ['a.xxyy', 'a.zzww'] : ['a.xxzz', 'a.yyww'];
+    const bSwizzle: [string, string] = transposeB ? ['b.xzxz', 'b.ywyw'] : ['b.xyxy', 'b.zwzw'];
 
     const activationSnippet = selectActivationSource(
         activation, hasPreluActivation, hasLeakyreluActivation,
@@ -70,13 +70,8 @@ export class MatMulPackedProgram implements GPGPUProgram {
       this.variableNames.push('leakyreluAlpha');
     }
 
-    let batchASnippet = 'rc.x';
-    let batchBSnippet = 'rc.x';
-    if (aShape[0] < bShape[0]) {
-      batchASnippet = `imod(rc.x, ${aShape[0]})`;
-    } else if (bShape[0] < aShape[0]) {
-      batchBSnippet = `imod(rc.x, ${bShape[0]})`;
-    }
+    const batchASnippet = aShape[0] < bShape[0] ? `imod(rc.x, ${aShape[0]})` : 'rc.x';
+    const batchBSnippet = bShape[0] < aShape[0] ? `imod(rc.x, ${bShape[0]})` : 'rc.x';
 
     this.userCode = `
       ${activationSnippet}

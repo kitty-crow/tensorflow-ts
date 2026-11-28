@@ -63,11 +63,7 @@ export function unaryKernelFuncFromImpl<I extends number | string = number,
     const values = cpuBackend.requireValues(x.dataId);
     let decoded: ArrayLike<I>;
     if (x.dtype === 'string') {
-      if (!Array.isArray(values)) {
-        throw new Error('String tensor\'s value was not an instance of Array');
-      }
-      decoded = backend_util.fromUint8ToStringArray(values) as unknown as
-        ArrayLike<I>;
+      decoded = decodeUnaryStringValues(values) as unknown as ArrayLike<I>;
     } else {
       decoded = values as unknown as ArrayLike<I>;
     }
@@ -76,4 +72,11 @@ export function unaryKernelFuncFromImpl<I extends number | string = number,
     const newValues = unaryImpl(decoded, $dtype, attrs);
     return cpuBackend.makeTensorInfo(x.shape, $dtype, newValues);
   };
+}
+
+function decodeUnaryStringValues(values: ReturnType<MathBackendCPU['requireValues']>): string[] {
+  if (!Array.isArray(values)) {
+    throw new Error('String tensor\'s value was not an instance of Array');
+  }
+  return backend_util.fromUint8ToStringArray(values);
 }

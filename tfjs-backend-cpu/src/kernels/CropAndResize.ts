@@ -86,77 +86,49 @@ export function cropAndResize(args: {
         continue;
       }
 
-      if (method === 'bilinear') {
-        const topInd = Math.floor(yInd);
-        const bottomInd = Math.ceil(yInd);
-        const yLerp = yInd - topInd;
-
-        for (let x = 0; x < cropWidth; x++) {
-          const xInd = (cropWidth > 1) ?
-              x1 * (imageWidth - 1) + x * widthScale :
-              0.5 * (x1 + x2) * (imageWidth - 1);
-
-          if (xInd < 0 || xInd > imageWidth - 1) {
-            for (let c = 0; c < numChannels; c++) {
-              const ind =
-                  c + x * outStride[2] + y * outStride[1] + b * outStride[0];
-              output.values[ind] = extrapolationValue;
-            }
-            continue;
+      const topInd = Math.floor(yInd);
+      const bottomInd = Math.ceil(yInd);
+      const yLerp = yInd - topInd;
+      const closestY = Math.round(yInd);
+      for (let x = 0; x < cropWidth; x++) {
+        const xInd = (cropWidth > 1) ?
+            x1 * (imageWidth - 1) + x * widthScale :
+            0.5 * (x1 + x2) * (imageWidth - 1);
+        const outOffset = x * outStride[2] + y * outStride[1] + b * outStride[0];
+        if (xInd < 0 || xInd > imageWidth - 1) {
+          for (let c = 0; c < numChannels; c++) {
+            output.values[c + outOffset] = extrapolationValue;
           }
+          continue;
+        }
 
+        if (method === 'bilinear') {
           const leftInd = Math.floor(xInd);
           const rightInd = Math.ceil(xInd);
           const xLerp = xInd - leftInd;
-
           for (let c = 0; c < numChannels; c++) {
-            let ind = c + leftInd * inStride[2] + topInd * inStride[1] +
-                bInd * inStride[0];
-            const topLeft = imageVals[ind];
-
-            ind = c + rightInd * inStride[2] + topInd * inStride[1] +
-                bInd * inStride[0];
-            const topRight = imageVals[ind];
-
-            ind = c + leftInd * inStride[2] + bottomInd * inStride[1] +
-                bInd * inStride[0];
-            const bottomLeft = imageVals[ind];
-
-            ind = c + rightInd * inStride[2] + bottomInd * inStride[1] +
-                bInd * inStride[0];
-            const bottomRight = imageVals[ind];
-
+            const topLeft = imageVals[c + leftInd * inStride[2] +
+                topInd * inStride[1] + bInd * inStride[0]] ?? NaN;
+            const topRight = imageVals[c + rightInd * inStride[2] +
+                topInd * inStride[1] + bInd * inStride[0]] ?? NaN;
+            const bottomLeft = imageVals[c + leftInd * inStride[2] +
+                bottomInd * inStride[1] + bInd * inStride[0]] ?? NaN;
+            const bottomRight = imageVals[c + rightInd * inStride[2] +
+                bottomInd * inStride[1] + bInd * inStride[0]] ?? NaN;
             const top = topLeft + (topRight - topLeft) * xLerp;
             const bottom = bottomLeft + (bottomRight - bottomLeft) * xLerp;
-
-            ind = c + x * outStride[2] + y * outStride[1] + b * outStride[0];
-            output.values[ind] = top + ((bottom - top) * yLerp);
+            output.values[c + outOffset] = top + ((bottom - top) * yLerp);
           }
+          continue;
         }
-      } else {  // method == "nearest"
-        for (let x = 0; x < cropWidth; ++x) {
-          const xInd = (cropWidth > 1) ?
-              x1 * (imageWidth - 1) + x * widthScale :
-              0.5 * (x1 + x2) * (imageWidth - 1);
 
-          if (xInd < 0 || xInd > imageWidth - 1) {
-            for (let c = 0; c < numChannels; c++) {
-              const ind =
-                  c + x * outStride[2] + y * outStride[1] + b * outStride[0];
-              output.values[ind] = extrapolationValue;
-            }
-            continue;
-          }
-
-          const closestX = Math.round(xInd);
-          const closestY = Math.round(yInd);
-          for (let c = 0; c < numChannels; c++) {
-            const inInd = c + closestX * inStride[2] + closestY * inStride[1] +
-                bInd * inStride[0];
-            const outInd =
-                c + x * outStride[2] + y * outStride[1] + b * outStride[0];
-            output.values[outInd] = imageVals[inInd];
-          }
+        const closestX = Math.round(xInd);
+        for (let c = 0; c < numChannels; c++) {
+          const inInd = c + closestX * inStride[2] + closestY * inStride[1] +
+              bInd * inStride[0];
+          // Absent reads (for example NaN coordinates) previously became NaN
+          // when assigned to the float32 output buffer.
+          output.values[c + outOffset] = imageVals[inInd] ?? NaN;
         }
       }
     }

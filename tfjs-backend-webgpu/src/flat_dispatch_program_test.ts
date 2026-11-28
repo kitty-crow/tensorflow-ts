@@ -27,6 +27,7 @@ import {getCoordsFromIndexSnippet, shouldPrintShader} from './webgpu_program';
 import {binaryVariableComponents} from './binary_op_webgpu';
 import {Conv2DMMProgram} from './conv2d_mm_webgpu';
 import {SoftmaxProgram} from './softmax_webgpu';
+import {Pool2DProgram, Pool3DProgram} from './pool_webgpu';
 import {CropAndResizeProgram} from './crop_and_resize_webgpu';
 import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
 import {pool2DBackpropUniforms, pool3DBackpropUniforms} from './kernels/pool_backprop_uniforms';
@@ -367,5 +368,28 @@ describe('shader selection contracts', () => {
     const plain = new Conv2DMMProgram(info, 16, 4, 4);
     expect(plain.variableNames).toEqual(['x', 'W']);
     expect(plain.variableComponents).toEqual([4, 4]);
+  });
+});
+
+describe('shared WebGPU pooling update source', () => {
+  it('retains average, maximum and indexed maximum output modes', () => {
+    const info2 = backend_util.computePool2DInfo([1, 4, 4, 1], 2, 1, 1, 'valid');
+    const info3 = backend_util.computePool3DInfo([1, 4, 4, 4, 1], 2, 1, 1, 'valid');
+    expect(new Pool2DProgram(info2, 'avg').getUserCode())
+        .toContain('resultValue = resultValue + value; count = count + 1.0;');
+    expect(new Pool3DProgram(info3, 'avg').getUserCode())
+        .toContain('resultValue += value; count += 1.0;');
+    expect(new Pool2DProgram(info2, 'max').getUserCode())
+        .toContain('resultValue = max(value, resultValue);');
+    expect(new Pool3DProgram(info3, 'max').getUserCode())
+        .toContain('resultValue = max(value, resultValue);');
+    expect(new Pool2DProgram(info2, 'max', true).getUserCode())
+        .toContain('maxPosition = wR * uniforms.filterDims.y + wC;');
+    expect(new Pool3DProgram(info3, 'max', true, true, true).getUserCode())
+        .toContain('maxPosition = (((batch * uniforms.xShape.y + xD) * uniforms.xShape.z + xR) * uniforms.xShape.w + xC) * uniforms.xShape.u + ch;');
+    expect(() => new Pool2DProgram(info2, 'avg', true))
+        .toThrowError('Cannot compute positions for average pool.');
+    expect(() => new Pool3DProgram(info3, 'avg', true))
+        .toThrowError('Cannot compute positions for average pool.');
   });
 });

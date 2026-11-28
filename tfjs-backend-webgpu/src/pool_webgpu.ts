@@ -49,19 +49,13 @@ export class Pool2DProgram extends FlatDispatchProgram implements WebGPUProgram 
   }
 
   getUserCode(): string {
-    let updateSnippet: string;
-    if (this.poolType === 'avg') {
-      updateSnippet = `resultValue = resultValue + value; count = count + 1.0;`;
-    } else if (this.computePositions) {
-      const positionStr = this.flattenPositions ?
+    const updateSnippet = poolUpdateSource(
+        this.poolType, this.computePositions, `resultValue = resultValue + value; count = count + 1.0;`,
+        () => this.flattenPositions ?
           (this.includeBatchIndex ?
                `((batch * uniforms.xShape[1] + xR) * uniforms.xShape[2] + xC) * uniforms.xShape[3] + d` :
                `(xR * uniforms.xShape[2] + xC) * uniforms.xShape[3] + d`) :
-          `wR * uniforms.filterDims.y + wC`;
-      updateSnippet = poolMaxPositionUpdate(positionStr);
-    } else {
-      updateSnippet = `resultValue = max(value, resultValue);`;
-    }
+          `wR * uniforms.filterDims.y + wC`);
 
     let returnValue = `resultValue`;
     if (this.poolType === 'avg') {
@@ -143,19 +137,13 @@ export class Pool3DProgram extends FlatDispatchProgram implements WebGPUProgram 
   }
 
   getUserCode(): string {
-    let updateSnippet: string;
-    if (this.poolType === 'avg') {
-      updateSnippet = `resultValue += value; count += 1.0;`;
-    } else if (this.computePositions) {
-      const positionStr = this.flattenPositions ?
+    const updateSnippet = poolUpdateSource(
+        this.poolType, this.computePositions, `resultValue += value; count += 1.0;`,
+        () => this.flattenPositions ?
           (this.includeBatchIndex ?
                `(((batch * uniforms.xShape.y + xD) * uniforms.xShape.z + xR) * uniforms.xShape.w + xC) * uniforms.xShape.u + ch` :
                `((xD * uniforms.xShape.z + xR) * uniforms.xShape.w + xC) * uniforms.xShape.u + ch`) :
-          `wD * uniforms.filterDims.y * uniforms.filterDims.y + wR * uniforms.filterDims.z + wC`;
-      updateSnippet = poolMaxPositionUpdate(positionStr);
-    } else {
-      updateSnippet = `resultValue = max(value, resultValue);`;
-    }
+          `wD * uniforms.filterDims.y * uniforms.filterDims.y + wR * uniforms.filterDims.z + wC`);
 
     let returnValue = `resultValue`;
     if (this.poolType === 'avg') {
@@ -215,6 +203,16 @@ export class Pool3DProgram extends FlatDispatchProgram implements WebGPUProgram 
     `;
     return userCode;
   }
+}
+
+function poolUpdateSource(
+    poolType: 'max'|'avg', computePositions: boolean, averageUpdate: string,
+    position: () => string): string {
+  if (poolType === 'avg') {
+    return averageUpdate;
+  }
+  return computePositions ? poolMaxPositionUpdate(position()) :
+                            'resultValue = max(value, resultValue);';
 }
 
 /** The same max-position comparison applies to both spatial pooling ranks. */

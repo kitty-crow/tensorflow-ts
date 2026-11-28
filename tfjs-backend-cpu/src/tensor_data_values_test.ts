@@ -17,6 +17,8 @@
 
 import {requireComplexTensorInfos, requireTensorDataValues} from './tensor_data_values';
 import {transpose} from './kernels/Transpose';
+import {cropAndResize} from './kernels/CropAndResize';
+import {fusedConv2D} from './kernels/FusedConv2D';
 import {unpack} from './kernels/Unpack';
 import {splitV} from './kernels/SplitV';
 import {leakyRelu} from './kernels/LeakyRelu';
@@ -1182,5 +1184,50 @@ describe('CPU bounds and ragged validation regressions', () => {
     expect(() => run([0, 1]))
         .toThrowError('Last split value must be data size. Expected 2, got 1');
     expect(run([])).toEqual([new Array<Uint8Array>(2), new Int32Array(0)]);
+  });
+});
+
+describe('CPU crop and resize sampling', () => {
+  it('preserves interpolation and extrapolation for both sampling methods', () => {
+    const backend = new MathBackendCPU();
+    const image = backend.makeTensorInfo([1, 2, 2, 1], 'float32',
+        new Float32Array([1, 2, 3, 4]));
+    const boxes = backend.makeTensorInfo([2, 4], 'float32',
+        new Float32Array([0, 0, 1, 1, -1, -1, 0, 0]));
+    const boxInd = backend.makeTensorInfo([2], 'int32', new Int32Array([0, 0]));
+    const bilinear = cropAndResize({inputs: {image, boxes, boxInd}, backend,
+      attrs: {cropSize: [3, 3], method: 'bilinear', extrapolationValue: -7}});
+    const nearest = cropAndResize({inputs: {image, boxes, boxInd}, backend,
+      attrs: {cropSize: [3, 3], method: 'nearest', extrapolationValue: -7}});
+    expect(backend.readSync(bilinear.dataId)).toEqual(new Float32Array([
+      1, 1.5, 2, 2, 2.5, 3, 3, 3.5, 4, -7, -7, -7, -7, -7, -7, -7, -7, 1
+    ]));
+    expect(backend.readSync(nearest.dataId)).toEqual(new Float32Array([
+      1, 2, 2, 3, 4, 4, 3, 4, 4, -7, -7, -7, -7, -7, -7, -7, -7, 1
+    ]));
+    [image, boxes, boxInd, bilinear, nearest].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+describe('CPU fused convolution channel alignment', () => {
+  it('aligns NCHW channel vectors for both bias and PReLU', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([1, 2, 1, 1], 'float32', new Float32Array([-2, 3]));
+    const filter = backend.makeTensorInfo([1, 1, 2, 2], 'float32',
+        new Float32Array([1, 0, 0, 1]));
+    const bias = backend.makeTensorInfo([2], 'float32', new Float32Array([1, 2]));
+    const preluActivationWeights = backend.makeTensorInfo(
+        [2], 'float32', new Float32Array([0.5, 0.25]));
+    const output = fusedConv2D({
+      inputs: {x, filter, bias, preluActivationWeights}, backend,
+      attrs: {strides: 1, pad: 0, dataFormat: 'NCHW', dilations: 1,
+        dimRoundingMode: 'floor', activation: 'prelu'}
+    });
+    expect(output.shape).toEqual([1, 2, 1, 1]);
+    expect(backend.readSync(output.dataId)).toEqual(new Float32Array([-0.5, 5]));
+    [x, filter, bias, preluActivationWeights, output].forEach(
+        t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
   });
 });
