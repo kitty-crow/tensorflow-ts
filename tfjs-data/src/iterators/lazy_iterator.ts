@@ -963,16 +963,8 @@ export class ChainedIterator<T> extends LazyIterator<T> {
     // prefetching of chained streams is a no-op.
     // One solution is to prefetch immediately upstream of this.
     await lastRead;
-    if (this.iterator == null) {
-      const iteratorResult = await this.moreIterators.next();
-      if (iteratorResult.done) {
-        // No more streams to stream from.
-        return {value: null, done: true};
-      }
-      this.iterator = iteratorResult.value;
-      if (this.baseErrorHandler != null) {
-        this.iterator = this.iterator.handleErrors(this.baseErrorHandler);
-      }
+    if (this.iterator == null && !(await this.advanceStream())) {
+      return {value: null, done: true};
     }
     const itemResult = await this.iterator.next();
     if (itemResult.done) {
@@ -980,6 +972,19 @@ export class ChainedIterator<T> extends LazyIterator<T> {
       return this.readFromChain(lastRead);
     }
     return itemResult;
+  }
+
+  /** Select and wrap a new stream, distinguishing exhaustion from a value. */
+  private async advanceStream(): Promise<boolean> {
+    const iteratorResult = await this.moreIterators.next();
+    if (iteratorResult.done) {
+      return false;
+    }
+    this.iterator = iteratorResult.value;
+    if (this.baseErrorHandler != null) {
+      this.iterator = this.iterator.handleErrors(this.baseErrorHandler);
+    }
+    return true;
   }
 }
 

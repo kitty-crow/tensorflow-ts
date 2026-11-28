@@ -32,6 +32,15 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
         .toBe(true);
   });
 
+  it('short-circuits the predicate after a flag mismatch', () => {
+    const env = new Environment({});
+    env.setFlags({'TEST-FLAG': false});
+    const predicate = jasmine.createSpy('predicate').and.returnValue(true);
+    expect(envSatisfiesConstraints(env, {name: 'test', backendName: 'test-backend'},
+        {flags: {'TEST-FLAG': true}, predicate})).toBe(false);
+    expect(predicate).not.toHaveBeenCalled();
+  });
+
   it('ENV satisfies matching flag constraints no predicate', () => {
     const env = new Environment({});
     env.setFlags({'TEST-FLAG': true});

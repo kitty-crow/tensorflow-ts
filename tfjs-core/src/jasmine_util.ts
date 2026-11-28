@@ -76,16 +76,22 @@ export function envSatisfiesConstraints(
     return true;
   }
 
-  if (constraints.flags != null) {
-    for (const flagName in constraints.flags) {
-      const flagValue = constraints.flags[flagName];
-      if (env.get(flagName) !== flagValue) {
-        return false;
-      }
-    }
+  if (constraints.flags != null && !matchesFlags(env, constraints.flags)) {
+    return false;
   }
   if (constraints.predicate != null && !constraints.predicate(testEnv)) {
     return false;
+  }
+  return true;
+}
+
+/** Match enumerable flags, including inherited flags, in iteration order. */
+function matchesFlags(env: Environment, flags: Flags): boolean {
+  for (const flagName in flags) {
+    const flagValue = flags[flagName];
+    if (env.get(flagName) !== flagValue) {
+      return false;
+    }
   }
   return true;
 }
