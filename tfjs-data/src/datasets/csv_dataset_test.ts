@@ -166,7 +166,7 @@ describe('CSVDataset', () => {
   });
 
   it('throw error when column configs mismatch column names', async () => {
-    try {
+    await expectAsync((async () => {
       const source = new FileDataSource(csvData, {chunkSize: 10});
       const dataset = new CSVDataset(source, {
         hasHeader: false,
@@ -174,26 +174,18 @@ describe('CSVDataset', () => {
         columnConfigs: {'A': {required: true}}
       });
       await dataset.columnNames();
-      fail();
-    } catch (error) {
-      expect(fixtureTestUtil.requiredTestErrorMessage(error))
-          .toBe(
+    })()).toBeRejectedWithError(
               'The key "A" provided in columnConfigs does not ' +
               'match any of the column names (foo,bar,baz).');
-    }
   });
 
   it('throw error when no header line and no column names provided',
      async () => {
-       try {
+       await expectAsync((async () => {
          const source = new FileDataSource(csvData, {chunkSize: 10});
          const dataset = new CSVDataset(source, {hasHeader: false});
          await dataset.columnNames();
-         fail();
-       } catch (error) {
-         expect(fixtureTestUtil.requiredTestErrorMessage(error))
-             .toBe('Column names must be provided if there is no header line.');
-       }
+       })()).toBeRejectedWithError('Column names must be provided if there is no header line.');
      });
 
   it('take first line as columnNames by default', async () => {
@@ -232,7 +224,7 @@ describe('CSVDataset', () => {
   });
 
   it('throw error when required column is empty', async () => {
-    try {
+    await expectAsync((async () => {
       const source = new FileDataSource(csvData, {chunkSize: 10});
       const dataset = new CSVDataset(source, {
         hasHeader: false,
@@ -242,11 +234,7 @@ describe('CSVDataset', () => {
       expect(await dataset.columnNames()).toEqual(['foo', 'bar', 'baz']);
       const iter = await dataset.iterator();
       await iter.toArrayForTest();
-      fail();
-    } catch (error) {
-      expect(fixtureTestUtil.requiredTestErrorMessage(error))
-          .toBe('Required column foo is empty in this line: ,mn,op');
-    }
+    })()).toBeRejectedWithError('Required column foo is empty in this line: ,mn,op');
   });
 
   it('fill default value when provided', async () => {
@@ -331,17 +319,14 @@ describe('CSVDataset', () => {
   });
 
   it('reads CSV with wrong column', async () => {
-    try {
+    await expectAsync((async () => {
       const source = new FileDataSource(csvDataWithHeaders, {chunkSize: 10});
       const dataset =
           new CSVDataset(source, {columnNames: ['bar', 'foooooooo']});
       await dataset.columnNames();
-      fail();
-    } catch (e) {
-      expect(fixtureTestUtil.requiredTestErrorMessage(e)).toEqual(
+    })()).toBeRejectedWithError(
           'The length of provided columnNames (2) does not match the length ' +
           'of the header line read from file (3).');
-    }
   });
 
   it('reads CSV with column names override header', async () => {
@@ -363,7 +348,7 @@ describe('CSVDataset', () => {
   });
 
   it('reads CSV with missing label value', async () => {
-    try {
+    await expectAsync((async () => {
       const source = new FileDataSource(csvDataWithHeaders, {chunkSize: 10});
       const dataset =
           new CSVDataset(source, {columnConfigs: {'baz': {isLabel: true}}});
@@ -374,11 +359,8 @@ describe('CSVDataset', () => {
       // unrelated tests to fail (See
       // https://github.com/tensorflow/tfjs/issues/1330.
       await iter.toArray();
-      fail();
-    } catch (e) {
-      expect(fixtureTestUtil.requiredTestErrorMessage(e)).toEqual(
+    })()).toBeRejectedWithError(
           'Required column baz is empty in this line: qrs,tu,');
-    }
   });
 
   it('reads CSV with label column', async () => {
@@ -415,7 +397,7 @@ describe('CSVDataset', () => {
   });
 
   it('check duplicate column names', async () => {
-    try {
+    await expectAsync((async () => {
       const csvStringWithDuplicateColumnNames = `foo,bar,foo
     ` + csvString;
       const csvDataWithDuplicateColumnNames = env().get('IS_BROWSER') ?
@@ -425,26 +407,20 @@ describe('CSVDataset', () => {
           new FileDataSource(csvDataWithDuplicateColumnNames, {chunkSize: 10});
       const dataset = new CSVDataset(source);
       await dataset.columnNames();
-      fail();
-    } catch (e) {
-      expect(fixtureTestUtil.requiredTestErrorMessage(e)).toEqual('Duplicate column names found: foo');
-    }
+    })()).toBeRejectedWithError('Duplicate column names found: foo');
   });
 
   it('throw error with missing elements', async () => {
-    try {
+    await expectAsync((async () => {
       const source =
           new FileDataSource(csvDataWithMissingElement, {chunkSize: 10});
       const dataset = new CSVDataset(source);
       expect(await dataset.columnNames()).toEqual(['A', 'B', 'C']);
       const iter = await dataset.iterator();
       await iter.toArrayForTest();
-      fail();
-    } catch (e) {
-      expect(fixtureTestUtil.requiredTestErrorMessage(e)).toEqual(
+    })()).toBeRejectedWithError(
           'Invalid row in csv file. Should have 3 elements in a row, ' +
           'but got 2,');
-    }
   });
 
   it('collapse continuous white spaces', async () => {
@@ -477,17 +453,14 @@ describe('CSVDataset', () => {
 
   it('throw error when delimiter is provided and delimWhitespace is true',
      async () => {
-       try {
+       await expectAsync((async () => {
          const source =
              new FileDataSource(csvDataWithMultiWhitespaces, {chunkSize: 10});
          const dataset =
              new CSVDataset(source, {delimiter: ',', delimWhitespace: true});
          expect(await dataset.columnNames()).toEqual(['A', 'B', 'C']);
-         fail();
-       } catch (e) {
-         expect(fixtureTestUtil.requiredTestErrorMessage(e)).toEqual(
+       })()).toBeRejectedWithError(
              'Delimiter should not be provided when delimWhitespace is true.');
-       }
      });
 
   it('parse correctly when csv file has extra line breaker', async () => {

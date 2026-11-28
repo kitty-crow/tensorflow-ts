@@ -24,20 +24,41 @@ import * as matrices from '../op_list/matrices';
 import {Node} from '../types';
 
 import {executeOp} from './matrices_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createBoolAttr, createNumberAttr, createNumericArrayAttr, createStrArrayAttr, createStrAttr, createTensorAttr, createTensorsAttr, validateParam} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps,
+    fused: {...tfOps.fused},
+    linalg: {...tfOps.linalg}
+  };
+  return {
+    ops,
+    spies: {
+      einsum: spyOn(ops, 'einsum').and.callThrough(),
+      matMul: spyOn(ops, 'matMul').and.callThrough(),
+      transpose: spyOn(ops, 'transpose').and.callThrough(),
+      fused: {
+        matMul: spyOn(ops.fused, 'matMul').and.callThrough()
+      },
+      linalg: {
+        bandPart: spyOn(ops.linalg, 'bandPart').and.callThrough()
+      }
+    }
+  };
+}
 
 describe('matrices', () => {
   let node: Node;
   const input1 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
   const input2 = [tfOps.scalar(2)] satisfies [ReturnType<typeof tfOps.scalar>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',
@@ -56,7 +77,7 @@ describe('matrices', () => {
         node.op = 'MatMul';
         node.attrParams.transposeA = createBoolAttr(true);
         node.attrParams.transposeB = createBoolAttr(false);
-        spyOps.matMul.and.returnValue({});
+        spyOps.matMul.and.returnValue(input1[0]);
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.matMul)
@@ -73,7 +94,7 @@ describe('matrices', () => {
         node.attrParams.transposeB = createBoolAttr(false);
         const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
         node.inputNames = ['input1', 'input2', 'input3'];
-        spyOps.fused.matMul.and.returnValue({});
+        spyOps.fused.matMul.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.matMul).toHaveBeenCalledWith({
@@ -97,7 +118,7 @@ describe('matrices', () => {
         const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
         const input4 = [tfOps.scalar(4.0)] satisfies [ReturnType<typeof tfOps.scalar>];
         node.inputNames = ['input1', 'input2', 'input3', 'input4'];
-        spyOps.fused.matMul.and.returnValue({});
+        spyOps.fused.matMul.and.returnValue(input1[0]);
         executeOp(
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
@@ -123,7 +144,7 @@ describe('matrices', () => {
         node.attrParams.leakyreluAlpha = createNumberAttr(0.3);
         const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
         node.inputNames = ['input1', 'input2', 'input3'];
-        spyOps.fused.matMul.and.returnValue({});
+        spyOps.fused.matMul.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.matMul).toHaveBeenCalledWith({
@@ -155,7 +176,7 @@ describe('matrices', () => {
         node.op = 'BatchMatMul';
         node.attrParams.transposeA = createBoolAttr(true);
         node.attrParams.transposeB = createBoolAttr(false);
-        spyOps.matMul.and.returnValue({});
+        spyOps.matMul.and.returnValue(input1[0]);
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.matMul)
@@ -167,7 +188,7 @@ describe('matrices', () => {
         node.op = 'BatchMatMulV2';
         node.attrParams.transposeA = createBoolAttr(true);
         node.attrParams.transposeB = createBoolAttr(false);
-        spyOps.matMul.and.returnValue({});
+        spyOps.matMul.and.returnValue(input1[0]);
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.matMul)
@@ -193,7 +214,7 @@ describe('matrices', () => {
         node.inputNames = ['input1', 'input2', 'input3'];
         node.inputParams.x = createTensorAttr(0);
         node.attrParams.perm = createNumericArrayAttr([1, 2]);
-        spyOps.transpose.and.returnValue({});
+        spyOps.transpose.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.transpose).toHaveBeenCalledWith(input1[0], [1, 2]);
@@ -207,7 +228,7 @@ describe('matrices', () => {
         node.inputParams.numLower = createTensorAttr(1);
         node.inputParams.numUpper = createTensorAttr(2);
         const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        spyOps.linalg.bandPart.and.returnValue({});
+        spyOps.linalg.bandPart.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.linalg.bandPart)

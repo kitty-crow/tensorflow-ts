@@ -24,17 +24,34 @@ import {Node} from '../types';
 
 import {executeOp} from './string_executor';
 import {createBoolAttr, createNumberAttr, createNumericArrayAttr, createStrAttr, createTensorAttr, validateParam} from './test_helper';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps,
+    string: {...tfOps.string}
+  };
+  return {
+    ops,
+    spies: {
+      string: {
+        staticRegexReplace: spyOn(ops.string, 'staticRegexReplace').and.callThrough(),
+        stringNGrams: spyOn(ops.string, 'stringNGrams').and.callThrough(),
+        stringSplit: spyOn(ops.string, 'stringSplit').and.callThrough(),
+        stringToHashBucketFast: spyOn(ops.string, 'stringToHashBucketFast').and.callThrough()
+      }
+    }
+  };
+}
 
 describe('string', () => {
   let node: Node;
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',

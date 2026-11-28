@@ -419,6 +419,15 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     return this.addStructuredOutputNames(outputTensors);
   }
 
+  /** Resolve a captured resource without injecting an absent tensor. */
+  private requireCapturedInput(resourceId: number): Tensor {
+    const tensor = this.resourceIdToCapturedInput[resourceId];
+    if (tensor == null) {
+      throw new Error(`Missing captured tensor for resource ${resourceId}`);
+    }
+    return tensor;
+  }
+
   /** Fill captured resource inputs in an already named input map. */
   private addCapturedSignatureInputs(inputs: NamedTensorMap): void {
     const signatureInputs = this.signature?.inputs;
@@ -426,9 +435,9 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       return;
     }
     for (const input in signatureInputs) {
-      const tensor = signatureInputs[input];
+      const tensor = util.requiredNamedEntry(signatureInputs, input);
       if (tensor.resourceId != null) {
-        inputs[input] = this.resourceIdToCapturedInput[tensor.resourceId];
+        inputs[input] = this.requireCapturedInput(tensor.resourceId);
       }
     }
   }
@@ -440,24 +449,28 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       this.addCapturedSignatureInputs(inputs);
       return inputs;
     }
-    inputs = Array.isArray(inputs) ? inputs : [inputs];
+    const inputTensors = Array.isArray(inputs) ? inputs : [inputs];
 
     const numCapturedInputs =
         Object.keys(this.resourceIdToCapturedInput).length;
-    if (inputs.length + numCapturedInputs !== this.inputNodes.length) {
+    if (inputTensors.length + numCapturedInputs !== this.inputNodes.length) {
       throw new Error(`Input tensor count mismatch, the graph model has ${
           this.inputNodes.length -
           numCapturedInputs} non-resource placeholders, while there are ${
-          inputs.length} input tensors provided.`);
+          inputTensors.length} input tensors provided.`);
     }
 
     let inputIndex = 0;
     return this.inputNodes.reduce((map, inputName) => {
       const resourceId = this.signature?.inputs?.[inputName]?.resourceId;
       if (resourceId != null) {
-        map[inputName] = this.resourceIdToCapturedInput[resourceId];
+        map[inputName] = this.requireCapturedInput(resourceId);
       } else {
-        map[inputName] = (inputs as Tensor[])[inputIndex++];
+        const tensor = inputTensors[inputIndex++];
+        if (tensor == null) {
+          throw new Error(`Missing input tensor for '${inputName}'`);
+        }
+        map[inputName] = tensor;
       }
       return map;
     }, {} as NamedTensorMap);
@@ -497,12 +510,13 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
 
     if (this.initializerSignature) {
       const signatureOutputs = this.initializerSignature.outputs;
-      const outputNames = Object.keys(signatureOutputs);
-      for (let i = 0; i < outputNames.length; i++) {
-        const outputName = outputNames[i];
-        const tensorInfo = signatureOutputs[outputName];
-        this.resourceIdToCapturedInput[tensorInfo.resourceId] = outputs[i];
-      }
+      Object.entries(signatureOutputs).forEach(([outputName, tensorInfo], i) => {
+        const tensor = outputs[i];
+        if (tensor == null || tensorInfo.resourceId == null) {
+          throw new Error(`Missing captured resource output '${outputName}'`);
+        }
+        this.resourceIdToCapturedInput[tensorInfo.resourceId] = tensor;
+      });
     }
   }
 

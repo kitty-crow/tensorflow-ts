@@ -794,14 +794,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     // the two model.fit() calls may interleave.
     const firstFit =
         model.fit(inputs, targets, {batchSize: numSamples, epochs: 8});
-    let errorCaught: Error;
-    try {
-      await model.fit(inputs, targets);
-    } catch (err) {
-      errorCaught = err;
-    }
-    expect(errorCaught.message)
-        .toEqual(
+    await expectAsync(model.fit(inputs, targets)).toBeRejectedWithError(
             'Cannot start training because another fit() call is ongoing.');
     await firstFit;
   });
@@ -1702,28 +1695,19 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     })).toThrowError(/should have one entry per model output.*has 2 output/);
   });
 
-  it('Calling fit without compile leads to error', () => {
+  it('Calling fit without compile leads to error', async () => {
     createDenseModelAndData(true);
     const fitPromise =
         model.fit(inputs, targets, {batchSize: numSamples, epochs: 1});
-    fitPromise.catch(error => {
-      expect(error.message).toContain('You must compile a model before');
-    });
+    await expectAsync(fitPromise).toBeRejectedWithError(/You must compile a model before/);
   });
 
   it('Invalid batchSize leads to Error', async () => {
     createDenseModelAndData();
     const badBatchSizeValues: Array<number|string> = [0, -1, 3.14, 'a'];
     for (const batchSize of badBatchSizeValues) {
-      let errorCaught: Error;
-      try {
         // tslint:disable-next-line:no-any
-        await model.fit(inputs, targets, {batchSize: batchSize as any});
-      } catch (err) {
-        errorCaught = err;
-      }
-      expect(errorCaught.message)
-          .toEqual(`batchSize is required to be a positive integer, but got ${
+      await expectAsync(model.fit(inputs, targets, {batchSize: batchSize as any})).toBeRejectedWithError(`batchSize is required to be a positive integer, but got ${
               batchSize}`);
     }
   });

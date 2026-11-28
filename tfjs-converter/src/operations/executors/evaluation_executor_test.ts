@@ -22,8 +22,23 @@ import {ExecutionContext} from '../../executor/execution_context';
 import {Node} from '../types';
 
 import {executeOp} from './evaluation_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createBoolAttr, createNumberAttrFromIndex, createTensorAttr} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      lowerBound: spyOn(ops, 'lowerBound').and.callThrough(),
+      topk: spyOn(ops, 'topk').and.callThrough(),
+      unique: spyOn(ops, 'unique').and.callThrough(),
+      upperBound: spyOn(ops, 'upperBound').and.callThrough()
+    }
+  };
+}
 
 describe('evaluation', () => {
   let node: Node;
@@ -45,12 +60,11 @@ describe('evaluation', () => {
   });
 
   describe('executeOp', () => {
-    let spyOps: RecursiveSpy<typeof tfOps>;
+    let spyOps: ReturnType<typeof createOperationSpies>['spies'];
     let spyOpsAsTfOps: typeof tfOps;
 
     beforeEach(() => {
-      spyOps = spyOnAllFunctions(tfOps);
-      spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+      ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     });
 
     describe('LowerBound', () => {

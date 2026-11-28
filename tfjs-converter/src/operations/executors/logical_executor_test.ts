@@ -21,8 +21,30 @@ import {ExecutionContext} from '../../executor/execution_context';
 import {Node} from '../types';
 
 import {executeOp} from './logical_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createTensorAttr, uncapitalize} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      bitwiseAnd: spyOn(ops, 'bitwiseAnd').and.callThrough(),
+      equal: spyOn(ops, 'equal').and.callThrough(),
+      greater: spyOn(ops, 'greater').and.callThrough(),
+      greaterEqual: spyOn(ops, 'greaterEqual').and.callThrough(),
+      less: spyOn(ops, 'less').and.callThrough(),
+      lessEqual: spyOn(ops, 'lessEqual').and.callThrough(),
+      logicalAnd: spyOn(ops, 'logicalAnd').and.callThrough(),
+      logicalNot: spyOn(ops, 'logicalNot').and.callThrough(),
+      logicalOr: spyOn(ops, 'logicalOr').and.callThrough(),
+      notEqual: spyOn(ops, 'notEqual').and.callThrough(),
+      where: spyOn(ops, 'where').and.callThrough()
+    }
+  };
+}
 
 describe('logical', () => {
   let node: Node;
@@ -44,12 +66,11 @@ describe('logical', () => {
   });
 
   describe('executeOp', () => {
-    let spyOps: RecursiveSpy<typeof tfOps>;
+    let spyOps: ReturnType<typeof createOperationSpies>['spies'];
     let spyOpsAsTfOps: typeof tfOps;
 
     beforeEach(() => {
-      spyOps = spyOnAllFunctions(tfOps);
-      spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+      ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     });
 
     ([
@@ -59,7 +80,7 @@ describe('logical', () => {
         .forEach(op => {
           it('should call tfOps.' + op, () => {
             node.op = op;
-            spyOps[uncapitalize(op)].and.returnValue({});
+            spyOps[uncapitalize(op)].and.returnValue(input1[0]);
             executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
             expect(spyOps[uncapitalize(op)])
@@ -69,7 +90,7 @@ describe('logical', () => {
     describe('LogicalNot', () => {
       it('should call tfOps.logicalNot', () => {
         node.op = 'LogicalNot';
-        spyOps.logicalNot.and.returnValue({});
+        spyOps.logicalNot.and.returnValue(input1[0]);
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
@@ -83,7 +104,7 @@ describe('logical', () => {
         node.inputNames = ['input1', 'input2', 'input3'];
         node.inputParams.condition = createTensorAttr(2);
         const input3 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
-        spyOps.where.and.returnValue({});
+        spyOps.where.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.where)
@@ -97,7 +118,7 @@ describe('logical', () => {
         node.inputNames = ['input1', 'input2', 'input3'];
         node.inputParams.condition = createTensorAttr(2);
         const input3 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
-        spyOps.where.and.returnValue({});
+        spyOps.where.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.where)

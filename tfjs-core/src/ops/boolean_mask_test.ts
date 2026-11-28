@@ -87,26 +87,13 @@ describeWithFlags('booleanMaskAsync', ALL_ENVS, () => {
   it('should throw if mask is scalar', async () => {
     const array = tf.tensor2d([1, 2, 3, 4, 5, 6], [3, 2]);
     const mask = tf.scalar(1, 'bool');
-    let errorMessage = 'No error thrown.';
-    try {
-      await tf.booleanMaskAsync(array, mask);
-    } catch (error) {
-      errorMessage = error.message;
-    }
-    expect(errorMessage).toBe('mask cannot be scalar');
+    await expectAsync(tf.booleanMaskAsync(array, mask)).toBeRejectedWithError('mask cannot be scalar');
   });
 
   it('should throw if array and mask shape miss match', async () => {
     const array = tf.tensor2d([1, 2, 3, 4, 5, 6], [3, 2]);
     const mask = tf.tensor2d([1, 0], [1, 2], 'bool');
-    let errorMessage = 'No error thrown.';
-    try {
-      await tf.booleanMaskAsync(array, mask);
-    } catch (error) {
-      errorMessage = error.message;
-    }
-    expect(errorMessage)
-        .toBe(
+    await expectAsync(tf.booleanMaskAsync(array, mask)).toBeRejectedWithError(
             `mask's shape must match the first K ` +
             `dimensions of tensor's shape, Shapes 3,2 and 1,2 must match`);
   });

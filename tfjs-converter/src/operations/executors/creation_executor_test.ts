@@ -22,20 +22,43 @@ import * as creation from '../op_list/creation';
 import {Node} from '../types';
 
 import {executeOp} from './creation_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createDtypeAttr, createNumberAttr, createNumberAttrFromIndex, createNumericArrayAttrFromIndex, createTensorAttr, validateParam} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      fill: spyOn(ops, 'fill').and.callThrough(),
+      linspace: spyOn(ops, 'linspace').and.callThrough(),
+      multinomial: spyOn(ops, 'multinomial').and.callThrough(),
+      oneHot: spyOn(ops, 'oneHot').and.callThrough(),
+      ones: spyOn(ops, 'ones').and.callThrough(),
+      onesLike: spyOn(ops, 'onesLike').and.callThrough(),
+      randomStandardNormal: spyOn(ops, 'randomStandardNormal').and.callThrough(),
+      randomUniform: spyOn(ops, 'randomUniform').and.callThrough(),
+      randomUniformInt: spyOn(ops, 'randomUniformInt').and.callThrough(),
+      range: spyOn(ops, 'range').and.callThrough(),
+      truncatedNormal: spyOn(ops, 'truncatedNormal').and.callThrough(),
+      zeros: spyOn(ops, 'zeros').and.callThrough(),
+      zerosLike: spyOn(ops, 'zerosLike').and.callThrough()
+    }
+  };
+}
 
 describe('creation', () => {
   let node: Node;
   const input1 = [tfOps.tensor1d([1, 2, 3])] satisfies [ReturnType<typeof tfOps.tensor1d>];
   const input2 = [tfOps.scalar(1)];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
 
     node = {
       name: 'test',
@@ -104,7 +127,7 @@ describe('creation', () => {
         const input = [tfOps.tensor1d([0])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input3 = [tfOps.scalar(2)];
         const input4 = [tfOps.scalar(3)];
-        spyOps.oneHot.and.returnValue({});
+        spyOps.oneHot.and.returnValue(input1[0]);
         executeOp(
             node, {input, input2, input3, input4}, context, spyOpsAsTfOps);
 

@@ -24,17 +24,34 @@ import {Node} from '../types';
 
 import {executeOp} from './sparse_executor';
 import {createTensorAttr, validateParam} from './test_helper';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps,
+    sparse: {...tfOps.sparse}
+  };
+  return {
+    ops,
+    spies: {
+      sparse: {
+        sparseFillEmptyRows: spyOn(ops.sparse, 'sparseFillEmptyRows').and.callThrough(),
+        sparseReshape: spyOn(ops.sparse, 'sparseReshape').and.callThrough(),
+        sparseSegmentMean: spyOn(ops.sparse, 'sparseSegmentMean').and.callThrough(),
+        sparseSegmentSum: spyOn(ops.sparse, 'sparseSegmentSum').and.callThrough()
+      }
+    }
+  };
+}
 
 describe('sparse', () => {
   let node: Node;
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',

@@ -23,18 +23,31 @@ import * as ragged from '../op_list/ragged';
 import {Node} from '../types';
 
 import {executeOp} from './ragged_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createNumberAttr, createStrArrayAttr, createTensorAttr, createTensorsAttr, validateParam} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      raggedGather: spyOn(ops, 'raggedGather').and.callThrough(),
+      raggedRange: spyOn(ops, 'raggedRange').and.callThrough(),
+      raggedTensorToTensor: spyOn(ops, 'raggedTensorToTensor').and.callThrough()
+    }
+  };
+}
 
 describe('ragged', () => {
   let node: Node;
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',

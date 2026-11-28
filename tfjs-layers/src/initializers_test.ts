@@ -721,14 +721,10 @@ describe('checkFanMode', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkFanMode('foo')).toThrowError(/foo/);
-    try {
-      checkFanMode('bad');
-    } catch (e) {
-      expect(e).toMatch('FanMode');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_FAN_MODE_VALUES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkFanMode('bad')).toThrowError(/FanMode/);
+    // The error must also enumerate every supported value.
+    for (const validValue of VALID_FAN_MODE_VALUES) {
+      expect(() => checkFanMode('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });
@@ -744,14 +740,10 @@ describe('checkDistribution', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkDistribution('foo')).toThrowError(/foo/);
-    try {
-      checkDistribution('bad');
-    } catch (e) {
-      expect(e).toMatch('Distribution');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_DISTRIBUTION_VALUES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkDistribution('bad')).toThrowError(/Distribution/);
+    // The error must also enumerate every supported value.
+    for (const validValue of VALID_DISTRIBUTION_VALUES) {
+      expect(() => checkDistribution('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });

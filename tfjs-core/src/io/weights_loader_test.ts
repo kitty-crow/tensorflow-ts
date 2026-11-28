@@ -16,7 +16,7 @@
  */
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
-import {expectArraysClose, expectArraysEqual, requiredTestErrorMessage} from '../test_util';
+import {expectArraysClose, expectArraysEqual} from '../test_util';
 import {WeightsManifestConfig} from './types';
 
 describeWithFlags('loadWeights', BROWSER_ENVS, () => {
@@ -393,12 +393,7 @@ describeWithFlags('loadWeights', BROWSER_ENVS, () => {
     }];
 
     const weightsNamesToFetch = ['doesntexist'];
-    try {
-      await tf.io.loadWeights(manifest, './', weightsNamesToFetch);
-      fail();
-    } catch (e) {
-      expect(requiredTestErrorMessage(e)).toContain('Could not find weights');
-    }
+    await expectAsync(tf.io.loadWeights(manifest, './', weightsNamesToFetch)).toBeRejectedWithError(/Could not find weights/);
   });
 
   it('throws if requested weight has unknown dtype', async () => {
@@ -414,12 +409,7 @@ describeWithFlags('loadWeights', BROWSER_ENVS, () => {
     }];
 
     const weightsNamesToFetch = ['weight0'];
-    try {
-      await tf.io.loadWeights(manifest, './', weightsNamesToFetch);
-      fail();
-    } catch (e) {
-      expect(requiredTestErrorMessage(e)).toContain('Unsupported dtype');
-    }
+    await expectAsync(tf.io.loadWeights(manifest, './', weightsNamesToFetch)).toBeRejectedWithError(/Unsupported dtype/);
   });
 
   it('should use request option', async () => {

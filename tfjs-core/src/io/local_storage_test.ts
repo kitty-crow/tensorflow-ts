@@ -261,16 +261,9 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
   it('Loading nonexistent model fails.', runWithLock(async () => {
        const handler =
            tf.test_util.requiredTestElement(tf.io.getSaveHandlers('localstorage://NonexistentModel'), 0);
-       try {
-         await handler.load();
-       } catch (err) {
-         expect(requiredTestErrorMessage(err))
-             .toEqual(
+       await expectAsync(handler.load()).toBeRejectedWithError(
                  'In local storage, there is no model with name ' +
                  '\'NonexistentModel\'');
-         return;  // Success
-       }
-       fail('Loading nonexistent model succeeded unexpectedly.');
      }));
 
   it('Loading model with missing topology fails.', runWithLock(async () => {
@@ -281,16 +274,9 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            'tensorflowjs_models/FooModel/model_topology');
 
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
-       try {
-         await handler2.load();
-       } catch (err) {
-         expect(requiredTestErrorMessage(err))
-             .toEqual(
+       await expectAsync(handler2.load()).toBeRejectedWithError(
                  'In local storage, the topology of model ' +
                  '\'FooModel\' is missing.');
-         return;  // Success
-       }
-       fail('Loading of model with missing topology succeeded unexpectedly.');
      }));
 
   it('Loading model with missing weight specs fails.', runWithLock(async () => {
@@ -301,18 +287,9 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            'tensorflowjs_models/FooModel/weight_specs');
 
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
-       try {
-         await handler2.load();
-       } catch (err) {
-         expect(requiredTestErrorMessage(err))
-             .toEqual(
+       await expectAsync(handler2.load()).toBeRejectedWithError(
                  'In local storage, the weight specs of model ' +
                  '\'FooModel\' are missing.');
-         return;  // Success
-       }
-       fail(
-           'Loading of model with missing weight specs ' +
-           'succeeded unexpectedly.');
      }));
 
   it('Loading model with missing weight data fails.', runWithLock(async () => {
@@ -324,17 +301,9 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            'tensorflowjs_models/FooModel/weight_data');
 
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
-       try {
-         await handler2.load();
-         fail(
-             'Loading of model with missing weight data ' +
-             'succeeded unexpectedly.');
-       } catch (err) {
-         expect(requiredTestErrorMessage(err))
-             .toEqual(
+       await expectAsync(handler2.load()).toBeRejectedWithError(
                  'In local storage, the binary weight values of model ' +
                  '\'FooModel\' are missing.');
-       }
      }));
 
   it('Data size too large leads to error thrown', runWithLock(async () => {

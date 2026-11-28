@@ -345,14 +345,9 @@ describe('checkBidirectionalMergeMode', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkBidirectionalMergeMode('foo')).toThrowError(/foo/);
-    try {
-      checkBidirectionalMergeMode('bad');
-    } catch (e) {
-      expect(e).toMatch('BidirectionalMergeMode');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_BIDIRECTIONAL_MERGE_MODES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkBidirectionalMergeMode('bad')).toThrowError(/BidirectionalMergeMode/);
+    for (const validValue of VALID_BIDIRECTIONAL_MERGE_MODES) {
+      expect(() => checkBidirectionalMergeMode('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });

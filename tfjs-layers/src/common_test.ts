@@ -26,14 +26,10 @@ describe('checkDataFormat', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkDataFormat('foo')).toThrowError(/foo/);
-    try {
-      checkDataFormat('bad');
-    } catch (e) {
-      expect(e).toMatch('DataFormat');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_DATA_FORMAT_VALUES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkDataFormat('bad')).toThrowError(/DataFormat/);
+    // The error must also enumerate every supported value.
+    for (const validValue of VALID_DATA_FORMAT_VALUES) {
+      expect(() => checkDataFormat('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });
@@ -50,14 +46,10 @@ describe('checkIntorpolationFormat', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkInterpolationFormat('foo')).toThrowError(/foo/);
-    try {
-      checkInterpolationFormat('bad');
-    } catch (e) {
-      expect(e).toMatch('InterpolationFormat');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_INTERPOLATION_FORMAT_VALUES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkInterpolationFormat('bad')).toThrowError(/InterpolationFormat/);
+    // The error must also enumerate every supported value.
+    for (const validValue of VALID_INTERPOLATION_FORMAT_VALUES) {
+      expect(() => checkInterpolationFormat('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });
@@ -72,14 +64,10 @@ describe('checkPaddingMode', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkPaddingMode('foo')).toThrowError(/foo/);
-    try {
-      checkPaddingMode('bad');
-    } catch (e) {
-      expect(e).toMatch('PaddingMode');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_PADDING_MODE_VALUES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkPaddingMode('bad')).toThrowError(/PaddingMode/);
+    // The error must also enumerate every supported value.
+    for (const validValue of VALID_PADDING_MODE_VALUES) {
+      expect(() => checkPaddingMode('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });
@@ -95,14 +83,10 @@ describe('checkPoolMode', () => {
   it('Invalid values', () => {
     // Test invalid values are rejected, and reported in the error.
     expect(() => checkPoolMode('foo')).toThrowError(/foo/);
-    try {
-      checkPoolMode('bad');
-    } catch (e) {
-      expect(e).toMatch('PoolMode');
-      // Test that the error message contains the list of valid values.
-      for (const validValue of VALID_POOL_MODE_VALUES) {
-        expect(e).toMatch(validValue);
-      }
+    expect(() => checkPoolMode('bad')).toThrowError(/PoolMode/);
+    // The error must also enumerate every supported value.
+    for (const validValue of VALID_POOL_MODE_VALUES) {
+      expect(() => checkPoolMode('bad')).toThrowError(new RegExp(validValue));
     }
   });
 });

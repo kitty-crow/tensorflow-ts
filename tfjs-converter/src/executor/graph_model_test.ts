@@ -448,13 +448,7 @@ describe('loadGraphModel', () => {
   });
 
   it('Expect an error when moderUrl is null', async () => {
-    let errorMsg = 'no error';
-    try {
-      await loadGraphModel(null);
-    } catch (err) {
-      errorMsg = requiredTestErrorMessage(err);
-    }
-    expect(errorMsg).toMatch(/modelUrl in loadGraphModel\(\) cannot be null/);
+    await expectAsync(loadGraphModel(null)).toBeRejectedWithError(/modelUrl in loadGraphModel\(\) cannot be null/);
   });
 
   it('Pass a fetchFunc', async () => {
@@ -552,14 +546,7 @@ describe('loadGraphModelSync', () => {
   });
 
   it('Expect an error when moderUrl is null', () => {
-    let errorMsg = 'no error';
-    try {
-      loadGraphModelSync(null);
-    } catch (err) {
-      errorMsg = requiredTestErrorMessage(err);
-    }
-    expect(errorMsg).toMatch(
-        /modelUrl in loadGraphModelSync\(\) cannot be null/);
+    expect(() => loadGraphModelSync(null)).toThrowError(/modelUrl in loadGraphModelSync\(\) cannot be null/);
   });
 });
 
@@ -1231,16 +1218,10 @@ describe('Graph execution gives actionable errors', () => {
     };
     const model = await loadGraphModel(customLoader);
     const input = tfc.tensor2d([1, 1], [2, 1], 'int32');
-    try {
-      await model.executeAsync({'input': input});
-      throw new Error('Previous line should throw');
-    } catch (ex) {
-      expect((ex as Error).message)
-          .toBe(
+    await expectAsync(model.executeAsync({'input': input})).toBeRejectedWithError(
               'Unknown op \'Unknown\'. File an issue at ' +
               'https://github.com/tensorflow/tfjs/issues so we can add it, ' +
               'or register a custom execution with tf.registerOp()');
-    }
   });
 
   it('execute fails when there are dynamic ops', async () => {

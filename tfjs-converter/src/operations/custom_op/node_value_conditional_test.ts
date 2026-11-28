@@ -329,3 +329,17 @@ describe('graph classification and dtype dispatch', () => {
     })).toThrowError(/missing its signature name/);
   });
 });
+
+
+describe('typed executor operation doubles', () => {
+  it('preserves the original function and permits a typed stub result', () => {
+    const original = {add: (a: number, b: number) => a + b};
+    const operations: typeof original = {...original};
+    const add = spyOn(operations, 'add').and.callThrough();
+    expect(operations.add(2, 3)).toBe(5);
+    expect(add).toHaveBeenCalledWith(2, 3);
+    add.and.returnValue(7);
+    expect(operations.add(2, 3)).toBe(7);
+    expect(original.add(2, 3)).toBe(5);
+  });
+});

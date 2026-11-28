@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {scalar, test_util as fixtureTestUtil} from '@tensorflow/tfjs-core';
+import {scalar} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -23,12 +23,66 @@ import * as basic_math from '../op_list/basic_math';
 import {Node} from '../types';
 
 import {executeOp} from './basic_math_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createNumberAttr, createNumberAttrFromIndex, createTensorAttr, uncapitalize, validateParam} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      abs: spyOn(ops, 'abs').and.callThrough(),
+      acos: spyOn(ops, 'acos').and.callThrough(),
+      acosh: spyOn(ops, 'acosh').and.callThrough(),
+      asin: spyOn(ops, 'asin').and.callThrough(),
+      asinh: spyOn(ops, 'asinh').and.callThrough(),
+      atan: spyOn(ops, 'atan').and.callThrough(),
+      atan2: spyOn(ops, 'atan2').and.callThrough(),
+      atanh: spyOn(ops, 'atanh').and.callThrough(),
+      ceil: spyOn(ops, 'ceil').and.callThrough(),
+      clipByValue: spyOn(ops, 'clipByValue').and.callThrough(),
+      complex: spyOn(ops, 'complex').and.callThrough(),
+      cos: spyOn(ops, 'cos').and.callThrough(),
+      cosh: spyOn(ops, 'cosh').and.callThrough(),
+      elu: spyOn(ops, 'elu').and.callThrough(),
+      erf: spyOn(ops, 'erf').and.callThrough(),
+      exp: spyOn(ops, 'exp').and.callThrough(),
+      expm1: spyOn(ops, 'expm1').and.callThrough(),
+      floor: spyOn(ops, 'floor').and.callThrough(),
+      imag: spyOn(ops, 'imag').and.callThrough(),
+      isFinite: spyOn(ops, 'isFinite').and.callThrough(),
+      isInf: spyOn(ops, 'isInf').and.callThrough(),
+      isNaN: spyOn(ops, 'isNaN').and.callThrough(),
+      leakyRelu: spyOn(ops, 'leakyRelu').and.callThrough(),
+      log: spyOn(ops, 'log').and.callThrough(),
+      log1p: spyOn(ops, 'log1p').and.callThrough(),
+      neg: spyOn(ops, 'neg').and.callThrough(),
+      prelu: spyOn(ops, 'prelu').and.callThrough(),
+      real: spyOn(ops, 'real').and.callThrough(),
+      reciprocal: spyOn(ops, 'reciprocal').and.callThrough(),
+      relu: spyOn(ops, 'relu').and.callThrough(),
+      relu6: spyOn(ops, 'relu6').and.callThrough(),
+      round: spyOn(ops, 'round').and.callThrough(),
+      rsqrt: spyOn(ops, 'rsqrt').and.callThrough(),
+      selu: spyOn(ops, 'selu').and.callThrough(),
+      sigmoid: spyOn(ops, 'sigmoid').and.callThrough(),
+      sign: spyOn(ops, 'sign').and.callThrough(),
+      sin: spyOn(ops, 'sin').and.callThrough(),
+      sinh: spyOn(ops, 'sinh').and.callThrough(),
+      softplus: spyOn(ops, 'softplus').and.callThrough(),
+      sqrt: spyOn(ops, 'sqrt').and.callThrough(),
+      square: spyOn(ops, 'square').and.callThrough(),
+      tan: spyOn(ops, 'tan').and.callThrough(),
+      tanh: spyOn(ops, 'tanh').and.callThrough()
+    }
+  };
+}
 
 describe('basic math', () => {
   let node: Node;
-  const input1 = [scalar(1)];
+  const input1 = [scalar(1)] satisfies [ReturnType<typeof scalar>];
   const context = new ExecutionContext({}, {}, {});
 
   beforeEach(() => {
@@ -45,12 +99,11 @@ describe('basic math', () => {
   });
 
   describe('executeOp', () => {
-    let spyOps: RecursiveSpy<typeof tfOps>;
+    let spyOps: ReturnType<typeof createOperationSpies>['spies'];
     let spyOpsAsTfOps: typeof tfOps;
 
     beforeEach(() => {
-      spyOps = spyOnAllFunctions(tfOps);
-      spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+      ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     });
 
     ([
@@ -63,10 +116,10 @@ describe('basic math', () => {
         .forEach(op => {
           it('should call tfOps.' + op, () => {
             node.op = op;
-            spyOps[uncapitalize(op)].and.returnValue({});
+            spyOps[uncapitalize(op)].and.returnValue(input1[0]);
             executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-            expect(spyOps[uncapitalize(op)]).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0));
+            expect(spyOps[uncapitalize(op)]).toHaveBeenCalledWith(input1[0]);
           });
           it('should match op def', () => {
             node.op = op;
@@ -80,7 +133,7 @@ describe('basic math', () => {
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.relu6).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0));
+        expect(spyOps.relu6).toHaveBeenCalledWith(input1[0]);
       });
       it('should match op def', () => {
         node.op = 'Relu6';
@@ -98,7 +151,7 @@ describe('basic math', () => {
         const input3 = [tfOps.scalar(3)];
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
-        expect(spyOps.clipByValue).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0), 2, 3);
+        expect(spyOps.clipByValue).toHaveBeenCalledWith(input1[0], 2, 3);
       });
       it('should match op def', () => {
         node.op = 'ClipByValue';
@@ -129,7 +182,7 @@ describe('basic math', () => {
         node.inputNames = ['input1'];
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.leakyRelu).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0), 1);
+        expect(spyOps.leakyRelu).toHaveBeenCalledWith(input1[0], 1);
       });
       it('should match op def', () => {
         node.op = 'LeakyRelu';
@@ -146,7 +199,7 @@ describe('basic math', () => {
         const input2 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
-        expect(spyOps.prelu).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0), input2[0]);
+        expect(spyOps.prelu).toHaveBeenCalledWith(input1[0], input2[0]);
       });
       it('should match op def', () => {
         node.op = 'Prelu';
@@ -163,7 +216,7 @@ describe('basic math', () => {
         const input2 = [tfOps.scalar(2)] satisfies [ReturnType<typeof tfOps.scalar>];
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
-        expect(spyOps.atan2).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0), input2[0]);
+        expect(spyOps.atan2).toHaveBeenCalledWith(input1[0], input2[0]);
       });
       it('should match op def', () => {
         node.op = 'Atan2';
@@ -178,7 +231,7 @@ describe('basic math', () => {
         node.inputNames = ['input1'];
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.abs).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0));
+        expect(spyOps.abs).toHaveBeenCalledWith(input1[0]);
       });
       it('should match op def', () => {
         node.op = 'ComplexAbs';
@@ -197,7 +250,7 @@ describe('basic math', () => {
         node.inputNames = ['input1', 'input2'];
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
-        expect(spyOps.complex).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0), input2[0]);
+        expect(spyOps.complex).toHaveBeenCalledWith(input1[0], input2[0]);
       });
       it('should match op def', () => {
         node.op = 'Complex';
@@ -215,7 +268,7 @@ describe('basic math', () => {
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.isNaN).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0));
+        expect(spyOps.isNaN).toHaveBeenCalledWith(input1[0]);
       });
       it('should match op def', () => {
         node.op = 'IsNan';
@@ -229,7 +282,7 @@ describe('basic math', () => {
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.isInf).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0));
+        expect(spyOps.isInf).toHaveBeenCalledWith(input1[0]);
       });
       it('should match op def', () => {
         node.op = 'IsInf';
@@ -243,7 +296,7 @@ describe('basic math', () => {
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.isFinite).toHaveBeenCalledWith(fixtureTestUtil.requiredTestElement(input1, 0));
+        expect(spyOps.isFinite).toHaveBeenCalledWith(input1[0]);
       });
       it('should match op def', () => {
         node.op = 'IsFinite';

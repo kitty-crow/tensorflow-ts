@@ -221,15 +221,9 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
   it('Loading nonexistent model fails', runWithLock(async () => {
        const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('indexeddb://NonexistentModel'), 0);
 
-       try {
-         await handler.load();
-         fail('Loading nonexistent model from IndexedDB succeeded unexpectly');
-       } catch (err) {
-         expect(requiredTestErrorMessage(err))
-             .toEqual(
+       await expectAsync(handler.load()).toBeRejectedWithError(
                  'Cannot find model ' +
                  'with path \'NonexistentModel\' in IndexedDB.');
-       }
      }));
 
   it('Null, undefined or empty modelPath throws Error', () => {

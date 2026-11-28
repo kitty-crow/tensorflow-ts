@@ -24,7 +24,30 @@ import {Node} from '../types';
 
 import {executeOp} from './arithmetic_executor';
 import {createTensorAttr, createTensorsAttr, uncapitalize} from './test_helper';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      add: spyOn(ops, 'add').and.callThrough(),
+      addN: spyOn(ops, 'addN').and.callThrough(),
+      div: spyOn(ops, 'div').and.callThrough(),
+      divNoNan: spyOn(ops, 'divNoNan').and.callThrough(),
+      floorDiv: spyOn(ops, 'floorDiv').and.callThrough(),
+      maximum: spyOn(ops, 'maximum').and.callThrough(),
+      minimum: spyOn(ops, 'minimum').and.callThrough(),
+      mod: spyOn(ops, 'mod').and.callThrough(),
+      mul: spyOn(ops, 'mul').and.callThrough(),
+      pow: spyOn(ops, 'pow').and.callThrough(),
+      squaredDifference: spyOn(ops, 'squaredDifference').and.callThrough(),
+      sub: spyOn(ops, 'sub').and.callThrough()
+    }
+  };
+}
 
 describe('arithmetic', () => {
   let node: Node;
@@ -47,12 +70,11 @@ describe('arithmetic', () => {
   });
 
   describe('executeOp', () => {
-    let spyOps: RecursiveSpy<typeof tfOps>;
+    let spyOps: ReturnType<typeof createOperationSpies>['spies'];
     let spyOpsAsTfOps: typeof tfOps;
 
     beforeEach(() => {
-      spyOps = spyOnAllFunctions(tfOps);
-      spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+      ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     });
 
     (['Add', 'Mul', 'Div', 'Sub', 'Maximum', 'Minimum', 'Pow',

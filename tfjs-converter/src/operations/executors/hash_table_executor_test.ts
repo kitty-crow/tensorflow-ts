@@ -135,12 +135,7 @@ describe('hash_table', () => {
           const input5 = [tfOps.tensor1d([5.5])];
 
           const before = memory().numTensors;
-          try {
-            await executeOp(node, {input3, input5}, context, resourceManager);
-            fail('Should fail, succeed unexpectedly.');
-          } catch (err) {
-            expect(err).toMatch(/Expect key dtype/);
-          }
+          await expectAsync(executeOp(node, {input3, input5}, context, resourceManager)).toBeRejectedWithError(/Expect key dtype/);
           const after = memory().numTensors;
           expect(after).toBe(before);
         });
@@ -160,13 +155,8 @@ describe('hash_table', () => {
              const input5 = [tfOps.tensor1d([5.5])];
 
              const before = memory().numTensors;
-             try {
-               await executeOp(node, {input3, input5}, context,
-                               resourceManager);
-               fail('Should fail, succeed unexpectedly.');
-             } catch (err) {
-               expect(err).toMatch(/The number of elements doesn't match/);
-             }
+             await expectAsync(executeOp(node, {input3, input5}, context,
+                               resourceManager)).toBeRejectedWithError(/The number of elements doesn't match/);
              const after = memory().numTensors;
              expect(after).toBe(before);
            });
@@ -260,12 +250,7 @@ describe('hash_table', () => {
         const input5 = [tfOps.scalar(0)];
 
         const before = memory().numTensors;
-        try {
-          await executeOp(node, {input3, input5}, context, resourceManager);
-          fail('Should fail, succeed unexpectedly.');
-        } catch (err) {
-          expect(err).toMatch(/Expect key dtype/);
-        }
+        await expectAsync(executeOp(node, {input3, input5}, context, resourceManager)).toBeRejectedWithError(/Expect key dtype/);
         const after = memory().numTensors;
         expect(after).toBe(before);
       });
@@ -357,12 +342,7 @@ describe('hash_table', () => {
         const input5 = [tfOps.scalar(0)];
 
         const before = memory().numTensors;
-        try {
-          await executeOp(node, {input3, input5}, context, resourceManager);
-          fail('Shoudl fail, succeed unexpectedly.');
-        } catch (err) {
-          expect(err).toMatch(/Expect key dtype/);
-        }
+        await expectAsync(executeOp(node, {input3, input5}, context, resourceManager)).toBeRejectedWithError(/Expect key dtype/);
         const after = memory().numTensors;
         expect(after).toBe(before);
       });

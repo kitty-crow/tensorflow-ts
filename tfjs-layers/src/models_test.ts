@@ -1984,15 +1984,7 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
   });
 
   it('IOHandler without load method causes error', async () => {
-    loadLayersModel(new IOHandlerWithoutLoad())
-        .then(model => {
-          fail(
-              'Loading with an IOHandler without load method succeeded ' +
-              'unexpectedly.');
-        })
-        .catch(err => {
-          expect(err.message).toMatch(/does not have .*load.* method/);
-        });
+    await expectAsync(loadLayersModel(new IOHandlerWithoutLoad())).toBeRejectedWithError(/does not have .*load.* method/);
   });
 });
 
@@ -2216,14 +2208,7 @@ describeMathCPUAndGPU('Sequential', () => {
     // Do not call `await` below, so the two fit() calls may interleave.
     const firstFit = model.fit(xs, ys, {batchSize, epochs: 8});
 
-    let errorCaught: Error;
-    try {
-      await model.fit(xs, ys);
-    } catch (err) {
-      errorCaught = err;
-    }
-    expect(errorCaught.message)
-        .toEqual(
+    await expectAsync(model.fit(xs, ys)).toBeRejectedWithError(
             'Cannot start training because another fit() call is ongoing.');
     await firstFit;
   });

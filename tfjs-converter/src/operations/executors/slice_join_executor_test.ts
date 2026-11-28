@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {Tensor, test_util} from '@tensorflow/tfjs-core';
+import {Tensor} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -23,8 +23,32 @@ import * as slice_join from '../op_list/slice_join';
 import {Node} from '../types';
 
 import {executeOp} from './slice_join_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createBooleanArrayAttrFromIndex, createNumberAttr, createNumberAttrFromIndex, createNumericArrayAttrFromIndex, createTensorAttr, createTensorsAttr, validateParam} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      concat: spyOn(ops, 'concat').and.callThrough(),
+      gather: spyOn(ops, 'gather').and.callThrough(),
+      gatherND: spyOn(ops, 'gatherND').and.callThrough(),
+      reverse: spyOn(ops, 'reverse').and.callThrough(),
+      scatterND: spyOn(ops, 'scatterND').and.callThrough(),
+      slice: spyOn(ops, 'slice').and.callThrough(),
+      sparseToDense: spyOn(ops, 'sparseToDense').and.callThrough(),
+      split: spyOn(ops, 'split').and.callThrough(),
+      stack: spyOn(ops, 'stack').and.callThrough(),
+      stridedSlice: spyOn(ops, 'stridedSlice').and.callThrough(),
+      tensorScatterUpdate: spyOn(ops, 'tensorScatterUpdate').and.callThrough(),
+      tile: spyOn(ops, 'tile').and.callThrough(),
+      unstack: spyOn(ops, 'unstack').and.callThrough()
+    }
+  };
+}
 
 describe('slice join', () => {
   let node: Node;
@@ -34,12 +58,11 @@ describe('slice join', () => {
   const input4 = [tfOps.tensor1d([3])];
   const input5 = [tfOps.tensor1d([3, 4])] satisfies [ReturnType<typeof tfOps.tensor1d>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
   });
 
   describe('multi-tensor ops', () => {
@@ -61,7 +84,7 @@ describe('slice join', () => {
         node.inputParams.tensors = createTensorsAttr(1, 0);
         node.inputParams.axis = createNumberAttrFromIndex(0);
         node.attrParams.n = createNumberAttr(2);
-        spyOps.concat.and.returnValue({});
+        spyOps.concat.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.concat).toHaveBeenCalledWith([input2[0], input3[0]], 1);
@@ -71,7 +94,7 @@ describe('slice join', () => {
         node.inputParams.tensors = createTensorsAttr(0, -1);
         node.inputParams.axis = createNumberAttrFromIndex(-1);
         node.attrParams.n = createNumberAttr(1);
-        spyOps.concat.and.returnValue({});
+        spyOps.concat.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.concat).toHaveBeenCalledWith([input1[0]], 3);
@@ -89,7 +112,7 @@ describe('slice join', () => {
         node.inputParams.tensors = createTensorsAttr(0, -1);
         node.inputParams.axis = createNumberAttrFromIndex(-1);
         node.attrParams.n = createNumberAttr(2);
-        spyOps.concat.and.returnValue({});
+        spyOps.concat.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.concat).toHaveBeenCalledWith([input1[0], input2[0]], 3);
@@ -99,7 +122,7 @@ describe('slice join', () => {
         node.inputParams.tensors = createTensorsAttr(0, -1);
         node.inputParams.axis = createNumberAttrFromIndex(-1);
         node.attrParams.n = createNumberAttr(1);
-        spyOps.concat.and.returnValue({});
+        spyOps.concat.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.concat).toHaveBeenCalledWith([input1[0]], 3);
@@ -116,7 +139,7 @@ describe('slice join', () => {
         node.op = 'Unpack';
         node.inputParams.tensor = createTensorAttr(0);
         node.attrParams.axis = createNumberAttr(4);
-        spyOps.unstack.and.returnValue({});
+        spyOps.unstack.and.returnValue([input1[0]]);
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
@@ -133,18 +156,16 @@ describe('slice join', () => {
         node.op = 'Pack';
         node.inputParams.tensors = createTensorsAttr(0, 0);
         node.attrParams.axis = createNumberAttr(4);
-        spyOps.stack.and.returnValue({});
+        spyOps.stack.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
-        const args: unknown[] = spyOps.stack.calls.mostRecent().args;
-        const tensors: unknown = test_util.requiredTestElement(args, 0);
-        if (!Array.isArray(tensors)) {
-          throw new Error('Expected stack to receive a tensor array.');
-        }
-        expect(test_util.requiredTestElement<unknown[]>(tensors, 0)).toEqual(input1[0]);
-        expect(test_util.requiredTestElement<unknown[]>(tensors, 1)).toEqual(input2[0]);
-        expect(test_util.requiredTestElement<unknown[]>(tensors, 2)).toEqual(input3[0]);
-        expect(test_util.requiredTestElement(args, 1)).toEqual(4);
+        expect(spyOps.stack).toHaveBeenCalled();
+        const [tensors, axis] = spyOps.stack.calls.mostRecent().args;
+        expect(tensors.length).toBe(3);
+        expect(tensors[0] === input1[0]).toBe(true);
+        expect(tensors[1] === input2[0]).toBe(true);
+        expect(tensors[2] === input3[0]).toBe(true);
+        expect(axis).toBe(4);
       });
       it('should match json def for unstack', () => {
         node.op = 'Pack';
@@ -158,24 +179,21 @@ describe('slice join', () => {
         node.inputNames = ['input1', 'input2', 'input3', 'input4'];
         node.inputParams.tensors = createTensorsAttr(0, 0);
         node.attrParams.axis = createNumberAttr(4);
-        spyOps.stack.and.returnValue({});
+        spyOps.stack.and.returnValue(input1[0]);
         executeOp(
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
-        const args: unknown[] = spyOps.stack.calls.mostRecent().args;
-        const tensors: unknown = test_util.requiredTestElement(args, 0);
-        if (!Array.isArray(tensors)) {
-          throw new Error('Expected stack to receive a tensor array.');
-        }
-        expect(test_util.requiredTestElement<unknown[]>(tensors, 0)).toEqual(input1[0]);
-        expect(test_util.requiredTestElement<unknown[]>(tensors, 1)).toEqual(input2[0]);
-        expect(test_util.requiredTestElement<unknown[]>(tensors, 2)).toEqual(input3[0]);
-        const reshaped: unknown = test_util.requiredTestElement<unknown[]>(tensors, 3);
+        const [tensors, axis] = spyOps.stack.calls.mostRecent().args;
+        expect(tensors.length).toBe(4);
+        expect(tensors[0] === input1[0]).toBe(true);
+        expect(tensors[1] === input2[0]).toBe(true);
+        expect(tensors[2] === input3[0]).toBe(true);
+        const reshaped = tensors[3];
         if (!(reshaped instanceof Tensor)) {
           throw new Error('Expected a reshaped tensor.');
         }
         expect(reshaped.shape).toEqual([]);
-        expect(test_util.requiredTestElement(args, 1)).toEqual(4);
+        expect(axis).toEqual(4);
       });
       it('should raise error if tensors shape does not match for tfOps.stack',
          () => {
@@ -208,7 +226,7 @@ describe('slice join', () => {
         node.inputParams.dims = createBooleanArrayAttrFromIndex(1);
         node.inputNames = ['input1', 'input6'];
         const input6 = [tfOps.tensor1d([false, true], 'bool')];
-        spyOps.reverse.and.returnValue({});
+        spyOps.reverse.and.returnValue(input1[0]);
         executeOp(node, {input1, input6}, context, spyOpsAsTfOps);
 
         expect(spyOps.reverse).toHaveBeenCalledWith(input1[0], [1]);
@@ -223,7 +241,7 @@ describe('slice join', () => {
         node.op = 'ReverseV2';
         node.inputParams.axis = createNumericArrayAttrFromIndex(1);
         node.inputNames = ['input1', 'input4'];
-        spyOps.reverse.and.returnValue({});
+        spyOps.reverse.and.returnValue(input1[0]);
         executeOp(node, {input1, input4}, context, spyOpsAsTfOps);
 
         expect(spyOps.reverse).toHaveBeenCalledWith(input1[0], [3]);
@@ -238,7 +256,7 @@ describe('slice join', () => {
         node.op = 'Tile';
         node.inputParams.reps = createNumericArrayAttrFromIndex(1);
         node.inputNames = ['input1', 'input4'];
-        spyOps.tile.and.returnValue({});
+        spyOps.tile.and.returnValue(input1[0]);
         executeOp(node, {input1, input4}, context, spyOpsAsTfOps);
 
         expect(spyOps.tile).toHaveBeenCalledWith(input1[0], [3]);
@@ -255,7 +273,7 @@ describe('slice join', () => {
         node.inputParams.size = createNumericArrayAttrFromIndex(2);
         const input6 = [tfOps.tensor1d([2], 'int32')];
         node.inputNames = ['input1', 'input6', 'input4'];
-        spyOps.slice.and.returnValue({});
+        spyOps.slice.and.returnValue(input1[0]);
 
         executeOp(node, {input1, input6, input4}, context, spyOpsAsTfOps);
 
@@ -305,7 +323,7 @@ describe('slice join', () => {
         node.inputParams.indices = createTensorAttr(1);
         const input5 = [tfOps.scalar(2, 'int32')] satisfies [ReturnType<typeof tfOps.scalar>];
         node.inputNames = ['input1', 'input5'];
-        spyOps.gather.and.returnValue({});
+        spyOps.gather.and.returnValue(input1[0]);
         executeOp(node, {input1, input5, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.gather)
@@ -326,7 +344,7 @@ describe('slice join', () => {
         node.attrParams.batchDims = createNumberAttr(1);
         const input5 = [tfOps.scalar(2, 'int32')] satisfies [ReturnType<typeof tfOps.scalar>];
         node.inputNames = ['input1', 'input5', 'input3'];
-        spyOps.gather.and.returnValue({});
+        spyOps.gather.and.returnValue(input1[0]);
         executeOp(node, {input1, input5, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.gather)
@@ -340,7 +358,7 @@ describe('slice join', () => {
         node.inputParams.indices = createTensorAttr(1);
         node.inputNames = ['input1', 'input5'];
         const input5 = [tfOps.scalar(2, 'float32')] satisfies [ReturnType<typeof tfOps.scalar>];
-        spyOps.gather.and.returnValue({});
+        spyOps.gather.and.returnValue(input1[0]);
         executeOp(node, {input1, input5}, context, spyOpsAsTfOps);
 
         expect(spyOps.gather)
@@ -361,7 +379,7 @@ describe('slice join', () => {
         node.inputParams.x = createTensorAttr(1);
         node.attrParams.numOrSizeSplits = createNumberAttr(2);
         node.inputNames = ['input1', 'input2'];
-        spyOps.split.and.returnValue({});
+        spyOps.split.and.returnValue([input1[0]]);
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.split).toHaveBeenCalledWith(input2[0], 2, 1);
@@ -380,7 +398,7 @@ describe('slice join', () => {
         node.inputParams.numOrSizeSplits = createNumericArrayAttrFromIndex(1);
         node.inputParams.axis = createNumberAttrFromIndex(2);
         node.inputNames = ['input1', 'input2', 'input3'];
-        spyOps.split.and.returnValue({});
+        spyOps.split.and.returnValue([input1[0]]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.split).toHaveBeenCalledWith(input1[0], 2, 3);
@@ -399,7 +417,7 @@ describe('slice join', () => {
         node.inputParams.values = createTensorAttr(1);
         node.inputParams.shape = createNumericArrayAttrFromIndex(2);
         node.inputNames = ['input1', 'input2', 'input4'];
-        spyOps.scatterND.and.returnValue({});
+        spyOps.scatterND.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input4}, context, spyOpsAsTfOps);
 
         expect(spyOps.scatterND).toHaveBeenCalledWith(input1[0], input2[0], [
@@ -420,7 +438,7 @@ describe('slice join', () => {
         node.inputParams.x = createTensorAttr(0);
         node.inputParams.indices = createTensorAttr(1);
         node.inputNames = ['input1', 'input2'];
-        spyOps.gatherND.and.returnValue({});
+        spyOps.gatherND.and.returnValue(input1[0]);
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.gatherND).toHaveBeenCalledWith(input1[0], input2[0]);
@@ -440,7 +458,7 @@ describe('slice join', () => {
         node.inputParams.defaultValue = createTensorAttr(3);
         node.inputParams.indices = createTensorAttr(1);
         node.inputNames = ['input1', 'input4', 'input3', 'input2'];
-        spyOps.sparseToDense.and.returnValue({});
+        spyOps.sparseToDense.and.returnValue(input1[0]);
         executeOp(
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
@@ -456,7 +474,7 @@ describe('slice join', () => {
         node.inputParams.indices = createTensorAttr(1);
         const input5 = [tfOps.scalar(5, 'int32')] satisfies [ReturnType<typeof tfOps.scalar>];
         node.inputNames = ['input1', 'input4', 'input3', 'input5'];
-        spyOps.sparseToDense.and.returnValue({});
+        spyOps.sparseToDense.and.returnValue(input1[0]);
         executeOp(
             node, {input1, input5, input3, input4}, context, spyOpsAsTfOps);
 
@@ -481,7 +499,7 @@ describe('slice join', () => {
         node.inputParams.indices = createTensorAttr(1);
         node.inputParams.values = createTensorAttr(2);
         node.inputNames = ['input3', 'input1', 'input2'];
-        spyOps.tensorScatterUpdate.and.returnValue({});
+        spyOps.tensorScatterUpdate.and.returnValue(input1[0]);
         executeOp(node, {input3, input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.tensorScatterUpdate)

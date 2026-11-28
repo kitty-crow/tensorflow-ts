@@ -16,7 +16,6 @@
  */
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
-import {test_util} from '@tensorflow/tfjs-core';
 
 import {ExecutionContext} from '../../executor/execution_context';
 import * as spectral from '../op_list/spectral';
@@ -24,18 +23,32 @@ import {Node} from '../types';
 
 import {executeOp} from './spectral_executor';
 import {createTensorAttr, validateParam} from './test_helper';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      fft: spyOn(ops, 'fft').and.callThrough(),
+      ifft: spyOn(ops, 'ifft').and.callThrough(),
+      irfft: spyOn(ops, 'irfft').and.callThrough(),
+      rfft: spyOn(ops, 'rfft').and.callThrough()
+    }
+  };
+}
 
 describe('spectral', () => {
   let node: Node;
-  const input1 = [tfOps.scalar(1)];
+  const input1 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',
@@ -52,10 +65,10 @@ describe('spectral', () => {
     describe('FFT', () => {
       it('should call tfOps.fft', () => {
         node.op = 'FFT';
-        spyOps.fft.and.returnValue({});
+        spyOps.fft.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.fft).toHaveBeenCalledWith(test_util.requiredTestElement(input1, 0));
+        expect(spyOps.fft).toHaveBeenCalledWith(input1[0]);
       });
       it('should match json def', () => {
         node.op = 'FFT';
@@ -66,10 +79,10 @@ describe('spectral', () => {
     describe('IFFT', () => {
       it('should call tfOps.ifft', () => {
         node.op = 'IFFT';
-        spyOps.ifft.and.returnValue({});
+        spyOps.ifft.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.ifft).toHaveBeenCalledWith(test_util.requiredTestElement(input1, 0));
+        expect(spyOps.ifft).toHaveBeenCalledWith(input1[0]);
       });
       it('should match json def', () => {
         node.op = 'IFFT';
@@ -80,10 +93,10 @@ describe('spectral', () => {
     describe('RFFT', () => {
       it('should call tfOps.rfft', () => {
         node.op = 'RFFT';
-        spyOps.rfft.and.returnValue({});
+        spyOps.rfft.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.rfft).toHaveBeenCalledWith(test_util.requiredTestElement(input1, 0));
+        expect(spyOps.rfft).toHaveBeenCalledWith(input1[0]);
       });
       it('should match json def', () => {
         node.op = 'RFFT';
@@ -94,10 +107,10 @@ describe('spectral', () => {
     describe('IRFFT', () => {
       it('should call tfOps.irfft', () => {
         node.op = 'IRFFT';
-        spyOps.irfft.and.returnValue({});
+        spyOps.irfft.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.irfft).toHaveBeenCalledWith(test_util.requiredTestElement(input1, 0));
+        expect(spyOps.irfft).toHaveBeenCalledWith(input1[0]);
       });
       it('should match json def', () => {
         node.op = 'IRFFT';

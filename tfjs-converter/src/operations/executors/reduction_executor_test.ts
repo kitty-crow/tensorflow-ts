@@ -22,19 +22,42 @@ import * as reduction from '../op_list/reduction';
 import {Node} from '../types';
 
 import {executeOp} from './reduction_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createBoolAttr, createNumberAttr, createNumberAttrFromIndex, createNumericArrayAttrFromIndex, createTensorAttr, uncapitalize, validateParam} from './test_helper';
+
+/** Spy only on the operations exercised by this suite, keeping their signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      all: spyOn(ops, 'all').and.callThrough(),
+      any: spyOn(ops, 'any').and.callThrough(),
+      argMax: spyOn(ops, 'argMax').and.callThrough(),
+      argMin: spyOn(ops, 'argMin').and.callThrough(),
+      bincount: spyOn(ops, 'bincount').and.callThrough(),
+      cumprod: spyOn(ops, 'cumprod').and.callThrough(),
+      cumsum: spyOn(ops, 'cumsum').and.callThrough(),
+      denseBincount: spyOn(ops, 'denseBincount').and.callThrough(),
+      max: spyOn(ops, 'max').and.callThrough(),
+      mean: spyOn(ops, 'mean').and.callThrough(),
+      min: spyOn(ops, 'min').and.callThrough(),
+      prod: spyOn(ops, 'prod').and.callThrough(),
+      sum: spyOn(ops, 'sum').and.callThrough()
+    }
+  };
+}
 
 describe('reduction', () => {
   let node: Node;
   const input1 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',
@@ -54,7 +77,7 @@ describe('reduction', () => {
             node.op = op;
             node.attrParams.keepDims = createBoolAttr(true);
             node.attrParams.axis = createNumberAttr(1);
-            spyOps[uncapitalize(op)].and.returnValue({});
+            spyOps[uncapitalize(op)].and.returnValue(input1[0]);
             executeOp(node, {input1}, context, spyOpsAsTfOps);
 
             expect(spyOps[uncapitalize(op)])
@@ -66,7 +89,7 @@ describe('reduction', () => {
         node.op = 'ArgMax';
         node.attrParams.keepDims = createBoolAttr(true);
         node.attrParams.axis = createNumberAttr(1);
-        spyOps.argMax.and.returnValue({});
+        spyOps.argMax.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.argMax).toHaveBeenCalledWith(input1[0], 1);
@@ -77,7 +100,7 @@ describe('reduction', () => {
         node.op = 'ArgMin';
         node.attrParams.keepDims = createBoolAttr(true);
         node.attrParams.axis = createNumberAttr(1);
-        spyOps.argMin.and.returnValue({});
+        spyOps.argMin.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.argMin).toHaveBeenCalledWith(input1[0], 1);

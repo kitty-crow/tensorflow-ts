@@ -19,7 +19,7 @@
  * Unit tests for file-related IOHandlers.
  */
 
-import {requiredTestElement, requiredTestValue, requiredTestErrorMessage} from '../test_util';
+import {requiredTestElement, requiredTestValue} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
 import {browserDownloads, BrowserDownloads, browserDownloadsRouter} from './browser_files';
@@ -644,17 +644,9 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
     // expected to fail.
     const filesHandler =
         tf.io.browserFiles([jsonFile, weightsFile2, weightsFile1]);
-    try {
-      await filesHandler.load();
-      fail(
-          'Loading with mismatch in number of paths and number of files ' +
-          'succeeded unexpectedly.');
-    } catch (err) {
-      expect(requiredTestErrorMessage(err))
-          .toEqual(
+    await expectAsync(filesHandler.load()).toBeRejectedWithError(
               'Mismatch in the number of files in weights manifest (1) ' +
               'and the number of weight files provided (2).');
-    }
   });
 
   it('Mismatch in manifest paths and file names', async () => {
@@ -693,17 +685,9 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
 
     const filesHandler =
         tf.io.browserFiles([jsonFile, weightsFile1, weightsFile2]);
-    try {
-      await filesHandler.load();
-      fail(
-          'Loading with mismatching paths and file names ' +
-          'succeeded unexpectedly.');
-    } catch (err) {
-      expect(requiredTestErrorMessage(err))
-          .toEqual(
+    await expectAsync(filesHandler.load()).toBeRejectedWithError(
               'Weight file with basename \'model.weights.2.bin\' is not ' +
               'provided.');
-    }
   });
 
   it('Duplicate basenames in paths fails', async () => {
@@ -744,15 +728,9 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
 
     const filesHandler =
         tf.io.browserFiles([jsonFile, weightsFile1, weightsFile2]);
-    try {
-      await filesHandler.load();
-      fail('Loading with duplicate basenames in paths succeeded unexpectedly.');
-    } catch (err) {
-      expect(requiredTestErrorMessage(err))
-          .toEqual(
+    await expectAsync(filesHandler.load()).toBeRejectedWithError(
               'Duplicate file basename found in weights manifest: ' +
               '\'model.weights.1.bin\'');
-    }
   });
 
   it('Missing modelTopology from JSON leads to Error', async () => {
@@ -768,15 +746,7 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
         {type: 'application/json'});
 
     const filesHandler = tf.io.browserFiles([jsonFile, weightsFile]);
-    try {
-      await filesHandler.load();
-      fail(
-          'Loading with Files IOHandler with missing modelTopology ' +
-          'succeeded unexpectedly.');
-    } catch (err) {
-      expect(requiredTestErrorMessage(err))
-          .toMatch(/modelTopology field is missing from file model\.json/);
-    }
+    await expectAsync(filesHandler.load()).toBeRejectedWithError(/modelTopology field is missing from file model\.json/);
   });
 
   it('Incorrect number of files leads to Error', () => {
