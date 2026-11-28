@@ -47,7 +47,7 @@ function createOperationSpies() {
 
 describe('dynamic', () => {
   let node: Node;
-  const input1 = [tfOps.tensor1d([1])] satisfies [ReturnType<typeof tfOps.tensor1d>];
+  const input1 = [tfOps.tensor2d([0, 0, 1, 1], [1, 4])] satisfies [ReturnType<typeof tfOps.tensor2d>];
   const context = new ExecutionContext({}, {}, {});
   let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
@@ -80,7 +80,7 @@ describe('dynamic', () => {
         const input3 = [tfOps.tensor1d([1])];
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
-        spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input1[0]));
+        spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input2[0]));
 
         const result = executeOp(
             node, {input1, input2, input3, input4, input5}, context, undefined,
@@ -115,7 +115,7 @@ describe('dynamic', () => {
         const input3 = [tfOps.tensor1d([1])];
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
-        spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input1[0]));
+        spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input2[0]));
 
         const result = executeOp(
             node, {input1, input2, input3, input4, input5}, context, undefined,
@@ -153,7 +153,7 @@ describe('dynamic', () => {
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
 
-        spyOps.image.nonMaxSuppressionPaddedAsync.and.returnValue(Promise.resolve({selectedIndices: input1[0], validOutputs: input2[0]}));
+        spyOps.image.nonMaxSuppressionPaddedAsync.and.returnValue(Promise.resolve({selectedIndices: input2[0], validOutputs: input2[0]}));
 
         const result = executeOp(
             node, {input1, input2, input3, input4, input5}, context, undefined,
@@ -193,7 +193,7 @@ describe('dynamic', () => {
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
         const input6 = [tfOps.tensor1d([1])];
-        spyOps.image.nonMaxSuppressionWithScoreAsync.and.returnValue(Promise.resolve({selectedIndices: input1[0], selectedScores: input2[0]}));
+        spyOps.image.nonMaxSuppressionWithScoreAsync.and.returnValue(Promise.resolve({selectedIndices: input2[0], selectedScores: input2[0]}));
         const result = executeOp(
             node, {input1, input2, input3, input4, input5, input6}, context,
             undefined, spyOpsAsTfOps);

@@ -20,7 +20,7 @@ import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 import {ExecutionContext} from '../../executor/execution_context';
 import {Node} from '../types';
 
-import {createDtypeAttr, createNumberAttr, createNumericArrayAttrFromIndex, createStrAttr, createTensorAttr} from './test_helper';
+import {createDtypeAttr, createNumberAttr, createNumericArrayAttr, createNumericArrayAttrFromIndex, createStrAttr, createTensorAttr} from './test_helper';
 import {executeOp} from './transformation_executor';
 
 /** Keep the dispatch spies tied to the concrete operation signatures. */
@@ -159,11 +159,12 @@ describe('transformation', () => {
     describe('Squeeze', () => {
       it('should call tfOps.squeeze', () => {
         node.op = 'Squeeze';
-        node.attrParams.axis = createNumberAttr(1);
+        node.attrParams.axis = createNumericArrayAttr([1]);
+        const input1 = [tfOps.tensor2d([1], [1, 1])] satisfies [ReturnType<typeof tfOps.tensor2d>];
         spyOps.squeeze.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
-        expect(spyOps.squeeze).toHaveBeenCalledWith(input1[0], 1);
+        expect(spyOps.squeeze).toHaveBeenCalledWith(input1[0], [1]);
       });
     });
     describe('SpaceToBatchND', () => {
@@ -204,6 +205,7 @@ describe('transformation', () => {
         node.attrParams.blockSize = createNumberAttr(1);
         node.attrParams.dataFormat = createStrAttr('nhwc');
         node.inputNames = ['input1'];
+        const input1 = [tfOps.tensor4d([1], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         const output = tfOps.tensor4d([0], [1, 1, 1, 1]);
         spyOps.depthToSpace.and.returnValue(output);
         executeOp(node, {input1}, context, spyOpsAsTfOps);

@@ -154,6 +154,7 @@ describe('normalization', () => {
         node.attrParams.bias = createNumberAttr(2);
         node.attrParams.alpha = createNumberAttr(3);
         node.attrParams.beta = createNumberAttr(4);
+        const input1 = [tfOps.tensor3d([1], [1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor3d>];
         const output = tfOps.tensor3d([0], [1, 1, 1]);
         spyOps.localResponseNormalization.and.returnValue(output);
 

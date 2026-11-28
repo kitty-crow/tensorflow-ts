@@ -45,7 +45,7 @@ function createOperationSpies() {
 
 describe('image', () => {
   let node: Node;
-  const input1 = [tfOps.tensor1d([1])] satisfies [ReturnType<typeof tfOps.tensor1d>];
+  const input1 = [tfOps.tensor4d([1], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
   const context = new ExecutionContext({}, {}, {});
   let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
@@ -132,7 +132,7 @@ describe('image', () => {
 
         const output = tfOps.tensor4d([0], [1, 1, 1, 1]);
         spyOps.image.cropAndResize.and.returnValue(output);
-        const input2 = [tfOps.tensor1d([2])] satisfies [ReturnType<typeof tfOps.tensor1d>];
+        const input2 = [tfOps.tensor2d([0, 0, 1, 1], [1, 4])] satisfies [ReturnType<typeof tfOps.tensor2d>];
         const input3 = [tfOps.tensor1d([3])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input4 = [tfOps.tensor1d([4, 5])];
 

@@ -54,7 +54,7 @@ function createOperationSpies() {
 
 describe('convolution', () => {
   let node: Node;
-  const input = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
+  const input = [tfOps.tensor4d([1], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
   const context = new ExecutionContext({}, {}, {});
 
   let spyOps: ReturnType<typeof createOperationSpies>['spies'];
@@ -111,8 +111,8 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
 
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -131,8 +131,8 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
 
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -151,8 +151,8 @@ describe('convolution', () => {
         node.attrParams['strides'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['pad'] = createStrAttr('same');
 
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -170,8 +170,8 @@ describe('convolution', () => {
         node.attrParams['explicitPaddings'] =
             createNumericArrayAttr([0, 0, 1, 1, 2, 2, 0, 0]);
 
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -196,8 +196,8 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NWC');
         node.attrParams['dilation'] = createNumberAttr(1);
 
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor3d([1.0], [1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor3d>];
+        const input2 = [tfOps.tensor3d([1.0], [1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor3d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -217,8 +217,8 @@ describe('convolution', () => {
         node.attrParams['pad'] = createStrAttr('same');
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -238,8 +238,8 @@ describe('convolution', () => {
             createNumericArrayAttr([0, 0, 1, 1, 2, 2, 0, 0]);
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -261,8 +261,8 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 2, 1]);
 
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor5d([1.0], [1, 1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor5d>];
+        const input2 = [tfOps.tensor5d([1.0], [1, 1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor5d>];
         node.inputNames = ['input1', 'input2'];
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
@@ -280,6 +280,7 @@ describe('convolution', () => {
         node.attrParams['pad'] = createStrAttr('same');
         node.attrParams['kernelSize'] = createNumericArrayAttr([1, 2, 2, 2, 1]);
 
+        const input = [tfOps.tensor5d([1], [1, 1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor5d>];
         executeOp(node, {input}, context, spyOpsAsTfOps);
 
         expect(spyOps.avgPool3d)
@@ -294,6 +295,7 @@ describe('convolution', () => {
         node.attrParams['pad'] = createStrAttr('same');
         node.attrParams['kernelSize'] = createNumericArrayAttr([1, 2, 2, 2, 1]);
 
+        const input = [tfOps.tensor5d([1], [1, 1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor5d>];
         executeOp(node, {input}, context, spyOpsAsTfOps);
 
         expect(spyOps.maxPool3d)
@@ -330,9 +332,9 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['numArgs'] = createNumberAttr(1);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
         node.inputNames = ['input1', 'input2', 'input3'];
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
@@ -362,9 +364,9 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['numArgs'] = createNumberAttr(1);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
         node.inputNames = ['input1', 'input2', 'input3'];
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
@@ -392,10 +394,10 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['numArgs'] = createNumberAttr(2);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input4 = [tfOps.scalar(4.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input4 = [tfOps.tensor4d([4.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2', 'input3', 'input4'];
         executeOp(
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
@@ -425,9 +427,9 @@ describe('convolution', () => {
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['numArgs'] = createNumberAttr(1);
         node.attrParams['leakyreluAlpha'] = createNumberAttr(0.3);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
         node.inputNames = ['input1', 'input2', 'input3'];
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
@@ -455,9 +457,9 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['numArgs'] = createNumberAttr(1);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
         node.inputNames = ['input1', 'input2', 'input3'];
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
@@ -485,9 +487,9 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NHWC');
         node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
         node.attrParams['numArgs'] = createNumberAttr(1);
-        const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-        const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+        const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+        const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
         node.inputNames = ['input1', 'input2', 'input3'];
         expect(
@@ -510,9 +512,9 @@ describe('convolution', () => {
       node.attrParams['dataFormat'] = createStrAttr('NHWC');
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
       node.attrParams['numArgs'] = createNumberAttr(1);
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
       node.inputNames = ['input1', 'input2', 'input3'];
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
@@ -540,9 +542,9 @@ describe('convolution', () => {
       node.attrParams['dataFormat'] = createStrAttr('NHWC');
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
       node.attrParams['numArgs'] = createNumberAttr(1);
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
       node.inputNames = ['input1', 'input2', 'input3'];
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
@@ -569,9 +571,9 @@ describe('convolution', () => {
       node.attrParams['dataFormat'] = createStrAttr('NHWC');
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
       node.attrParams['numArgs'] = createNumberAttr(1);
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
       node.inputNames = ['input1', 'input2', 'input3'];
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
@@ -599,10 +601,10 @@ describe('convolution', () => {
       node.attrParams['dataFormat'] = createStrAttr('NHWC');
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
       node.attrParams['numArgs'] = createNumberAttr(2);
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input4 = [tfOps.scalar(4.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input4 = [tfOps.tensor4d([4.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
       node.inputNames = ['input1', 'input2', 'input3', 'input4'];
       executeOp(node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
@@ -631,9 +633,9 @@ describe('convolution', () => {
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
       node.attrParams['numArgs'] = createNumberAttr(1);
       node.attrParams['leakyreluAlpha'] = createNumberAttr(0.3);
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
       node.inputNames = ['input1', 'input2', 'input3'];
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
@@ -661,9 +663,9 @@ describe('convolution', () => {
       node.attrParams['dataFormat'] = createStrAttr('NHWC');
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
       node.attrParams['numArgs'] = createNumberAttr(1);
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(2.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input3 = [tfOps.scalar(3.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor4d([2.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input3 = [tfOps.tensor4d([3.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
 
       node.inputNames = ['input1', 'input2', 'input3'];
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
@@ -691,8 +693,8 @@ describe('convolution', () => {
       node.attrParams['pad'] = createStrAttr('same');
       node.attrParams['dilations'] = createNumericArrayAttr([1, 2, 2, 1]);
 
-      const input1 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
-      const input2 = [tfOps.scalar(1.0)] satisfies [ReturnType<typeof tfOps.scalar>];
+      const input1 = [tfOps.tensor4d([1.0], [1, 1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor4d>];
+      const input2 = [tfOps.tensor3d([1.0], [1, 1, 1])] satisfies [ReturnType<typeof tfOps.tensor3d>];
       node.inputNames = ['input1', 'input2'];
 
       executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
