@@ -92,7 +92,7 @@ function fusedConvAndDepthWiseParams(
 
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap,
-     context: ExecutionContext, ops = tfOps): Tensor[] => {
+     context: ExecutionContext, ops: typeof tfOps = tfOps): Tensor[] => {
       switch (node.op) {
         case 'Conv1D': {
           const stride =

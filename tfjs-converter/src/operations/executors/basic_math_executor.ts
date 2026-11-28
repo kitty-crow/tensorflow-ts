@@ -28,7 +28,7 @@ import {getParamValue, getTensor} from './utils';
 
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
-     ops = tfOps): Tensor[] => {
+     ops: typeof tfOps = tfOps): Tensor[] => {
       switch (node.op) {
         case 'Abs':
         case 'ComplexAbs':

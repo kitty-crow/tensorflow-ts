@@ -52,7 +52,7 @@ function nmsParams(
 export const executeOp: InternalOpAsyncExecutor = async(
     node: Node, tensorMap: NamedTensorsMap,
     context: ExecutionContext, resourceManager: ResourceManager,
-    ops = tfOps): Promise<Tensor[]> => {
+    ops: typeof tfOps = tfOps): Promise<Tensor[]> => {
   switch (node.op) {
     case 'NonMaxSuppressionV5': {
       const {
