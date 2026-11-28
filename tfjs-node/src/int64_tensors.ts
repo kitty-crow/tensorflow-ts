@@ -20,6 +20,15 @@ import {endianness} from 'os';
 
 const INT32_MAX = 2147483648;
 
+/** Both scalar and array encodings require little-endian storage. */
+function assertLittleEndian(): void {
+  if (endianness() !== 'LE') {
+    throw new Error(
+        `Int64Scalar does not support endianness of this machine: ` +
+        `${endianness()}`);
+  }
+}
+
 /**
  * Node.js-specific tensor type: int64-type scalar.
  *
@@ -49,11 +58,7 @@ export class Int64Scalar {
     // little endian (i.e., least significant digits appear first).
     // This assumption is checked by the lines below.
     if (Int64Scalar.endiannessOkay_ == null) {
-      if (endianness() !== 'LE') {
-        throw new Error(
-            `Int64Scalar does not support endianness of this machine: ` +
-            `${endianness()}`);
-      }
+      assertLittleEndian();
       Int64Scalar.endiannessOkay_ = true;
     }
 
@@ -88,11 +93,7 @@ export class Int64Scalar {
  * tensor through binding.
  */
 export function encodeInt32ArrayAsInt64(value: Int32Array): Int32Array {
-  if (endianness() !== 'LE') {
-    throw new Error(
-        `Int64Scalar does not support endianness of this machine: ` +
-        `${endianness()}`);
-  }
+  assertLittleEndian();
 
   const buffer = new Int32Array(value.length * 2);
   for (let i = 0; i < value.length; i++) {

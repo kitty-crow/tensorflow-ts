@@ -395,6 +395,12 @@ describe('einsum shape indexing', () => {
     expect(analyzeEinsumString('ab,bc->ac', null, [null, 0], [4]))
         .toEqual([[0, 4], null, [null, 4]]);
   });
+  it('rejects a bias axis absent from the output and an unspecified weight axis', () => {
+    expect(() => analyzeEinsumString('ab,bc->ac', 'b', [null, 2], [4]))
+        .toThrowError(/Bias dimension 'b'/);
+    expect(() => analyzeEinsumString('ab,bdc->ac', null, [null, 2], [4]))
+        .toThrowError(/Weight dimension 'd'/);
+  });
   it('rejects a required missing input dimension', () => {
     expect(() => analyzeEinsumString('ab,bc->ac', null, [null], [4]))
         .toThrowError(/Missing einsum dimension/);

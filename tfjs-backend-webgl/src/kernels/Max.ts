@@ -22,7 +22,7 @@ import {MathBackendWebGL} from '../backend_webgl';
 import {maxImplCPU} from '../kernel_utils/shared';
 
 import {maxImpl} from './Max_impl';
-import {transposeImpl, transposeImplCPU} from './Transpose_impl';
+import {transposeReductionInput} from './Transpose_impl';
 
 export function max(
     args: {inputs: MaxInputs, backend: MathBackendWebGL, attrs: KernelAttributes<MaxAttrs>}):
@@ -41,20 +41,8 @@ export function max(
 
   let maxInput = x;
   if (maxInputIsTransposed) {
-    if (shouldExecuteOnCPU) {
-      const xTexData = backend.texData.get(maxInput.dataId);
-      const values = xTexData.values as TypedArray;
-
-      const newShape = backend_util.permutedShape(x.shape, permutedAxes);
-      const maxInputValues =
-          transposeImplCPU(values, x.shape, x.dtype, permutedAxes, newShape);
-
-      maxInput = backend.makeTensorInfo(newShape, x.dtype);
-      const maxInputData = backend.texData.get(maxInput.dataId);
-      maxInputData.values = maxInputValues;
-    } else {
-      maxInput = transposeImpl(x, permutedAxes, backend);
-    }
+    maxInput = transposeReductionInput(
+        x, permutedAxes, backend, shouldExecuteOnCPU);
 
     axes = backend_util.getInnerMostAxes(axes.length, xRank);
   }

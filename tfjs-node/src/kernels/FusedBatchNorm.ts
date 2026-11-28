@@ -34,10 +34,8 @@ export const fusedBatchNormConfig: KernelConfig = {
     return tidy(() => {
       if ((mean as Tensor).rank > 1) {
         // Fused batch norm doesn't work with high-dim mean/var/scale/offset.
-        let inv = rsqrt(add(variance as Tensor, scalar(varianceEpsilon)));
-        if (scale != null) {
-          inv = mul(inv, scale as Tensor);
-        }
+        const unscaledInv = rsqrt(add(variance as Tensor, scalar(varianceEpsilon)));
+        const inv = scale != null ? mul(unscaledInv, scale as Tensor) : unscaledInv;
         const xNorm: Tensor4D = mul(sub(x as Tensor, mean as Tensor), inv);
         return offset != null ? add(xNorm, offset as Tensor) : xNorm;
       }

@@ -73,6 +73,15 @@ describe('Tokenizer', () => {
     expectTensorsClose(callOutput, expectedOutput);
   });
 
+  it('rejects inputs that do not match the requested mode', () => {
+    const input = tensor(['test']);
+    expect(() => tokenizer.call([input])).toThrowError(
+        'tokenize expects Tensor, not Tensor[].');
+    expect(() => tokenizer.call(input, {mode: 'detokenize'})).toThrowError(
+        'detokenize expects Tensor[], not Tensor.');
+    input.dispose();
+  });
+
   it('detokenize(tokenize) composition', () => {
     const inputData = tensor(['the quick brown fox']);
 

@@ -15,12 +15,12 @@
  * =============================================================================
  */
 
-import {backend_util, KernelAttributes, KernelConfig, Mean, MeanAttrs, MeanInputs, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {backend_util, KernelAttributes, KernelConfig, Mean, MeanAttrs, MeanInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 
 import {meanImpl} from './Mean_impl';
-import {transposeImpl, transposeImplCPU} from './Transpose_impl';
+import {transposeReductionInput} from './Transpose_impl';
 
 export const meanConfig: KernelConfig = {
   kernelName: Mean,
@@ -42,20 +42,8 @@ export const meanConfig: KernelConfig = {
 
     let meanInput = x;
     if (meanInputIsTransposed) {
-      if (shouldExecuteOnCPU) {
-        const xTexData = webglBackend.texData.get(meanInput.dataId);
-        const values = xTexData.values as TypedArray;
-
-        const newShape = backend_util.permutedShape(x.shape, permutedAxes);
-        const meanInputValues =
-            transposeImplCPU(values, x.shape, x.dtype, permutedAxes, newShape);
-
-        meanInput = webglBackend.makeTensorInfo(newShape, x.dtype);
-        const meanInputData = webglBackend.texData.get(meanInput.dataId);
-        meanInputData.values = meanInputValues;
-      } else {
-        meanInput = transposeImpl(x, permutedAxes, webglBackend);
-      }
+      meanInput = transposeReductionInput(
+          x, permutedAxes, webglBackend, shouldExecuteOnCPU);
 
       intermediates.push(meanInput);
       axes = backend_util.getInnerMostAxes(axes.length, xRank);

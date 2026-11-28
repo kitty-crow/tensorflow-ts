@@ -142,21 +142,31 @@ export abstract class Tokenizer extends Layer {
   ): Tensor|Tensor[] {
 
     if (mode === 'tokenize') {
-      if (inputs instanceof Array) {
-        throw new ValueError(`tokenize expects Tensor, not Tensor[].`);
-      }
-      return this.tokenize(inputs);
+      return this.tokenize(requireTokenizeInput(inputs));
     }
 
     if (mode === 'detokenize') {
-      if (!(inputs instanceof Array)) {
-        throw new ValueError(`detokenize expects Tensor[], not Tensor.`);
-      }
-      return this.detokenize(inputs);
+      return this.detokenize(requireDetokenizeInput(inputs));
     }
 
     throw new ValueError(`Input mode=${mode} is not supported.`);
   }
+}
+
+/** Validate the tensor input before invoking a tokenizer implementation. */
+function requireTokenizeInput(inputs: Tensor|Tensor[]): Tensor {
+  if (inputs instanceof Array) {
+    throw new ValueError(`tokenize expects Tensor, not Tensor[].`);
+  }
+  return inputs;
+}
+
+/** Validate the batch input before invoking a detokenizer implementation. */
+function requireDetokenizeInput(inputs: Tensor|Tensor[]): Tensor[] {
+  if (!(inputs instanceof Array)) {
+    throw new ValueError(`detokenize expects Tensor[], not Tensor.`);
+  }
+  return inputs;
 }
 
 /* Original source: keras-nlp/byte_pair_tokenizer.py */

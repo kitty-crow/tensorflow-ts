@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {env, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, env, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {transposeImplCPU} from '../kernel_utils/shared';
@@ -28,6 +28,21 @@ export function transposeImpl(
       new TransposePackedProgram(x.shape, perm) :
       new TransposeProgram(x.shape, perm);
   return backend.runWebGLProgram(program, [x], x.dtype);
+}
+
+/** Transpose a reduction input on the device selected by its caller. */
+export function transposeReductionInput(
+    x: TensorInfo, perm: number[], backend: MathBackendWebGL,
+    shouldExecuteOnCPU: boolean): TensorInfo {
+  if (!shouldExecuteOnCPU) {
+    return transposeImpl(x, perm, backend);
+  }
+  const values = backend.texData.get(x.dataId).values as TypedArray;
+  const shape = backend_util.permutedShape(x.shape, perm);
+  const transposed = transposeImplCPU(values, x.shape, x.dtype, perm, shape);
+  const result = backend.makeTensorInfo(shape, x.dtype);
+  backend.texData.get(result.dataId).values = transposed;
+  return result;
 }
 
 export {transposeImplCPU};

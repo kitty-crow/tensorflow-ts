@@ -118,7 +118,8 @@ export function analyzeSplitString(
       // to start at location 1 here.
       newOutputShape.splice(1, 0, axisDimension(inputShape, i));
     }
-  } else if (elided > 0 && !leftElided) {
+  }
+  if (elided > 0 && !leftElided) {
     for(let i = inputShape.length - elided; i < inputShape.length; i++) {
       newOutputShape.push(axisDimension(inputShape, i));
     }
@@ -185,9 +186,13 @@ export function analyzeSplitString(
   for (const dim of weightSpec) {
     if (inputDimMap.has(dim)) {
       weightShape.push(axisDimension(inputShape, axisIndex(inputDimMap, dim)));
-    } else if (outputDimMap.has(dim)) {
+      continue;
+    }
+    if (outputDimMap.has(dim)) {
       weightShape.push(axisDimension(newOutputShape, axisIndex(outputDimMap, dim)));
-    } else {
+      continue;
+    }
+    {
       throw new ValueError(
         `Weight dimension '${dim}' did not have a match in either the ` +
         `input spec '${inputSpec}' or the output spec '${outputSpec}'. For ` +
@@ -196,42 +201,49 @@ export function analyzeSplitString(
     }
   }
 
-  let biasShape: Shape;
-  if (biasAxes != null) {
-    const numLeftElided = leftElided ? elided : 0;
-    const idxMap = new Map<string, number>();
-    Array.from(outputSpec).forEach((char, i) => {
-      idxMap.set(char, i + numLeftElided);
-    });
-
-    for (const char of biasAxes) {
-      if (!outputSpec.includes(char)) {
-        throw new ValueError(
-          `Bias dimension '${char}' was requested, but is not part of the ` +
-          `output spec '${outputSpec}'`
-        );
-      }
-    }
-
-    const firstBiasLocation = Math.min(
-      ...biasAxes.split('').map(char => outputSpec.indexOf(char))
-    );
-    const biasOutputSpec = outputSpec.slice(firstBiasLocation);
-
-    biasShape = biasOutputSpec.split('').map(char =>
-      biasAxes.includes(char) ?
-        axisDimension(newOutputShape, axisIndex(idxMap, char)) : 1
-    );
-
-    if (!leftElided) {
-      for (let i = 0; i < elided; i++) {
-        biasShape.push(1);
-      }
-    }
-  } else {
-    biasShape = null;
-  }
+  const biasShape = computeEinsumBiasShape(
+      biasAxes, outputSpec, newOutputShape, leftElided, elided);
   return [weightShape, biasShape, newOutputShape];
+}
+
+/** Validate bias axes and retain singleton dimensions for trailing ellipses. */
+function computeEinsumBiasShape(
+    biasAxes: string, outputSpec: string, newOutputShape: Shape,
+    leftElided: boolean, elided: number): Shape {
+  if (biasAxes == null) {
+    return null;
+  }
+  const numLeftElided = leftElided ? elided : 0;
+  const idxMap = new Map<string, number>();
+  Array.from(outputSpec).forEach((char, i) => {
+    idxMap.set(char, i + numLeftElided);
+  });
+
+  for (const char of biasAxes) {
+    if (!outputSpec.includes(char)) {
+      throw new ValueError(
+        `Bias dimension '${char}' was requested, but is not part of the ` +
+        `output spec '${outputSpec}'`
+      );
+    }
+  }
+
+  const firstBiasLocation = Math.min(
+    ...biasAxes.split('').map(char => outputSpec.indexOf(char))
+  );
+  const biasOutputSpec = outputSpec.slice(firstBiasLocation);
+
+  const biasShape = biasOutputSpec.split('').map(char =>
+    biasAxes.includes(char) ?
+      axisDimension(newOutputShape, axisIndex(idxMap, char)) : 1
+  );
+
+  if (!leftElided) {
+    for (let i = 0; i < elided; i++) {
+      biasShape.push(1);
+    }
+  }
+  return biasShape;
 }
 
 export declare interface EinsumDenseArgs extends LayerArgs {
