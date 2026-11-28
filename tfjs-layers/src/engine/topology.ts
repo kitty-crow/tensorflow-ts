@@ -1033,7 +1033,7 @@ export abstract class Layer extends serialization.Serializable {
 
   /** Create symbolic output and record its inbound graph node. */
   private applySymbolicGraphNode(
-      inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      inputs: SymbolicTensor|SymbolicTensor[],
       kwargs: Kwargs): SymbolicTensor|SymbolicTensor[] {
     const inputShape = collectInputShape(inputs);
     const outputShape = this.computeOutputShape(inputShape);
