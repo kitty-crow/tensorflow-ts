@@ -27,7 +27,7 @@ import {getParamValue} from './utils';
 
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
-     ops = tfOps): Tensor[] => {
+     ops: typeof tfOps = tfOps): Tensor[] => {
           switch (node.op) {
             case 'FFT': {
               return [ops.fft(
