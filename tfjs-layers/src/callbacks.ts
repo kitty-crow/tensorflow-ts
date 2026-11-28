@@ -175,14 +175,14 @@ export class EarlyStopping extends Callback {
       this.best = current;
       this.wait = 0;
       // TODO(cais): Logic for restoreBestWeights.
-    } else {
-      this.wait++;
-      if (this.wait >= this.patience) {
-        this.stoppedEpoch = epoch;
-        this.model.stopTraining = true;
-      }
-      // TODO(cais): Logic for restoreBestWeights.
+      return;
     }
+    this.wait++;
+    if (this.wait >= this.patience) {
+      this.stoppedEpoch = epoch;
+      this.model.stopTraining = true;
+    }
+    // TODO(cais): Logic for restoreBestWeights.
   }
 
   override async onTrainEnd(logs?: Logs) {

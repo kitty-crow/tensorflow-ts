@@ -241,26 +241,30 @@ export class BaseLogger extends BaseCallback {
     for (const key in logs) {
       const value = generic_utils.requiredEntry(logs, key);
       if (typeof value === 'number') {
-        if (!this.totals.hasOwnProperty(key)) {
-          this.totals[key] = 0;
-        }
-        const previous = generic_utils.requiredEntry(this.totals, key);
-        this.totals[key] = (previous as number) + value * batchSize;
+        this.accumulateNumeric(key, value, batchSize);
+        continue;
+      }
+      let oldTotalsToDispose: Scalar;
+      if (key in this.totals) {
+        oldTotalsToDispose = generic_utils.requiredEntry(this.totals, key) as Scalar;
       } else {
-        let oldTotalsToDispose: Scalar;
-        if (key in this.totals) {
-          oldTotalsToDispose = generic_utils.requiredEntry(this.totals, key) as Scalar;
-        } else {
-          this.totals[key] = 0;
-        }
-        const previous = generic_utils.requiredEntry(this.totals, key);
-        const total: Scalar = tidy(() => add(previous, mul(value, batchSize)));
-        this.totals[key] = total;
-        if (oldTotalsToDispose != null) {
-          oldTotalsToDispose.dispose();
-        }
+        this.totals[key] = 0;
+      }
+      const previous = generic_utils.requiredEntry(this.totals, key);
+      const total: Scalar = tidy(() => add(previous, mul(value, batchSize)));
+      this.totals[key] = total;
+      if (oldTotalsToDispose != null) {
+        oldTotalsToDispose.dispose();
       }
     }
+  }
+
+  private accumulateNumeric(key: string, value: number, batchSize: number) {
+    if (!this.totals.hasOwnProperty(key)) {
+      this.totals[key] = 0;
+    }
+    const previous = generic_utils.requiredEntry(this.totals, key);
+    this.totals[key] = (previous as number) + value * batchSize;
   }
 
   override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {

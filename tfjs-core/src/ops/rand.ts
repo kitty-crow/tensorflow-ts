@@ -39,7 +39,7 @@ function rand_<R extends Rank>(
     dtype?: DataType): Tensor<R> {
   assertNonNegativeIntegerDimensions(shape);
   const size = sizeFromShape(shape);
-  let values = null;
+  let values: Float32Array|Int32Array|Uint8Array;
   if (dtype == null || dtype === 'float32') {
     values = new Float32Array(size);
   } else switch (dtype) {

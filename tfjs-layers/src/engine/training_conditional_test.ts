@@ -12,6 +12,8 @@ import {Rank, Tensor} from '@tensorflow/tfjs-core';
 import {LayerVariable} from '../variables';
 import {Identity} from '../initializers';
 import {BaseLogger, History} from '../base_callbacks';
+import {EarlyStopping} from '../callbacks';
+import {Resizing} from '../layers/preprocessing/image_resizing';
 import {getSourceInputs} from './topology';
 import {Input, InputLayer, InputLayerArgs} from './input_layer';
 import {disposeTensorsInLogs, resolveScalarsInLogs, UnresolvedLogs} from '../logs';
@@ -702,5 +704,40 @@ describe('checked recurrent keyword arguments', () => {
         .toThrowError(/mask must be a Tensor/);
     expect(() => readRnnInitialState({initialState: [1]}))
         .toThrowError(/initialState must be an array of Tensors/);
+  });
+});
+
+describe('callback and resizing regression coverage', () => {
+  it('aggregates multiple numeric metrics including zero by batch size', async () => {
+    const logger = new BaseLogger();
+    logger.setParams({metrics: ['loss', 'acc']});
+    await logger.onEpochBegin(0);
+    await logger.onBatchEnd(0, {size: 2, loss: 3, acc: 0});
+    await logger.onBatchEnd(1, {size: 1, loss: 9, acc: 1});
+    const logs: UnresolvedLogs = {};
+    await logger.onEpochEnd(0, logs);
+    expect(requiredEntry(logs, 'loss')).toBe(5);
+    expect(requiredEntry(logs, 'acc')).toBeCloseTo(1 / 3);
+  });
+
+  it('resets early stopping patience on improvement', async () => {
+    const model = new LayersModel({inputs: [], outputs: []});
+    const callback = new EarlyStopping({patience: 2});
+    callback.setModel(model);
+    await callback.onTrainBegin();
+    await callback.onEpochEnd(0, {val_loss: 10});
+    await callback.onEpochEnd(1, {val_loss: 11});
+    await callback.onEpochEnd(2, {val_loss: 9});
+    await callback.onEpochEnd(3, {val_loss: 10});
+    expect(model.stopTraining).not.toBe(true);
+    await callback.onEpochEnd(4, {val_loss: 10});
+    expect(model.stopTraining).toBe(true);
+  });
+
+  it('preserves the default and explicit resizing interpolation', () => {
+    expect(new Resizing({height: 2, width: 3}).getConfig()['interpolation'])
+        .toBe('bilinear');
+    expect(new Resizing({height: 2, width: 3, interpolation: 'nearest'})
+        .getConfig()['interpolation']).toBe('nearest');
   });
 });

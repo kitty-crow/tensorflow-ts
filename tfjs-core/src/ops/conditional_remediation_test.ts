@@ -16,6 +16,9 @@
  */
 
 import {TensorInfo} from '../tensor_info';
+import {nextFrame} from '../browser_util';
+import {Rank} from '../types';
+import {gaussianBuffer} from './gaussian_buffer';
 import {getEinsumPermutation} from '../backends/einsum_util';
 import {Environment} from '../environment';
 import {tensorToString} from '../tensor_format';
@@ -170,5 +173,23 @@ describe('awaited rejection contracts', () => {
     expect(await rejectedErrorMessage(Promise.reject(new Error('test error')))).toBe('test error');
     await expectAsync(rejectedErrorMessage(Promise.resolve(1))).toBeRejectedWithError('Expected promise to reject.');
     await expectAsync(rejectedErrorMessage(Promise.reject('not an Error'))).toBeRejectedWithError('Expected an Error rejection.');
+  });
+});
+
+describe('typed scheduling and Gaussian sampling', () => {
+  it('resolves nextFrame without returning a scheduling handle', async () => {
+    expect(await nextFrame()).toBeUndefined();
+  });
+
+  it('fills float and integer buffers in generator order', () => {
+    let samples = 0;
+    const generator = {nextValue: () => ++samples + 0.5};
+    const floats = gaussianBuffer<Rank.R1>([3], 'float32', generator);
+    expect(Array.from(floats.values)).toEqual([1.5, 2.5, 3.5]);
+    const ints = gaussianBuffer<Rank.R1>([2], 'int32', generator);
+    expect(Array.from(ints.values)).toEqual([4, 5]);
+    expect(gaussianBuffer<Rank.R1>([0], 'float32', generator).values.length)
+        .toBe(0);
+    expect(samples).toBe(5);
   });
 });

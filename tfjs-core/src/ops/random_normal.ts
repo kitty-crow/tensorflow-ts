@@ -19,7 +19,7 @@ import {Tensor} from '../tensor';
 import {DataType, Rank, ShapeMap} from '../types';
 import {assertNonNegativeIntegerDimensions} from '../util_base';
 
-import {buffer} from './buffer';
+import {gaussianBuffer} from './gaussian_buffer';
 import {op} from './operation';
 import {MPRandGauss} from './rand_util';
 
@@ -47,11 +47,7 @@ function randomNormal_<R extends Rank>(
   }
   const randGauss =
       new MPRandGauss(mean, stdDev, dtype, false /* truncated */, seed);
-  const res = buffer(shape, dtype);
-  for (let i = 0; i < res.values.length; i++) {
-    res.values[i] = randGauss.nextValue();
-  }
-  return res.toTensor();
+  return gaussianBuffer<R>(shape, dtype || 'float32', randGauss).toTensor();
 }
 
 export const randomNormal = /* @__PURE__ */ op({randomNormal_});

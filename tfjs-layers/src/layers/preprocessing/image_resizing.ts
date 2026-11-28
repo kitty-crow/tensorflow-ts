@@ -51,16 +51,11 @@ export class Resizing extends Layer {
     this.height = args.height;
     this.width = args.width;
 
-    if (args.interpolation) {
-      if (INTERPOLATION_METHODS.has(args.interpolation)) {
-        this.interpolation = args.interpolation;
-      } else {
-        throw new ValueError(`Invalid interpolation parameter: ${
-            args.interpolation} is not implemented`);
-      }
-    } else {
-      this.interpolation = 'bilinear';
+    const interpolation = args.interpolation || 'bilinear';
+    if (!INTERPOLATION_METHODS.has(interpolation)) {
+      throw new ValueError(`Invalid interpolation parameter: ${interpolation} is not implemented`);
     }
+    this.interpolation = interpolation;
     this.cropToAspectRatio = Boolean(args.cropToAspectRatio);
   }
 

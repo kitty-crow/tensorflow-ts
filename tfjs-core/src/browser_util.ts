@@ -15,14 +15,14 @@
  * =============================================================================
  */
 
-const delayCallback: Function = (() => {
+const delayCallback: (callback: () => void) => void = (() => {
   if (typeof requestAnimationFrame !== 'undefined') {
     return requestAnimationFrame;
   }
   if (typeof setImmediate !== 'undefined') {
     return setImmediate;
   }
-  return (f: Function) => f();  // no delays
+  return (f: () => void) => f();  // no delays
 })();
 
 /**
