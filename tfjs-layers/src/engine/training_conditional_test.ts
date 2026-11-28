@@ -131,10 +131,10 @@ describe('shared layer metadata contract', () => {
     expect(layer.batchInputShape).toEqual([null, 2]);
     expect(layer.maxValue).toBe(serialised.max_value);
     const config = layer.getConfig();
-    expect(config.name === serialised.name).toBe(true);
-    expect(config.dtype === serialised.dtype).toBe(true);
-    expect(config.trainable === serialised.trainable).toBe(true);
-    expect(config.maxValue === serialised.max_value).toBe(true);
+    expect(requiredEntry(config, 'name') === serialised.name).toBe(true);
+    expect(requiredEntry(config, 'dtype') === serialised.dtype).toBe(true);
+    expect(requiredEntry(config, 'trainable') === serialised.trainable).toBe(true);
+    expect(requiredEntry(config, 'maxValue') === serialised.max_value).toBe(true);
     const omitted: LayerMetadata = {};
     const defaultLayer = new ReLU({...omitted, inputShape: [2]});
     expect(defaultLayer.dtype).toBe('float32');
@@ -650,9 +650,9 @@ describe('metadata and sequential serialization contracts', () => {
     const config = model.getConfig();
     expect(config.name).toBe('ordered_config');
     expect(config.layers.length).toBe(2);
-    expect(config.layers.map(layer => layer['className'] === 'ReLU'))
+    expect(config.layers.map(layer => requiredEntry(layer, 'className') === 'ReLU'))
         .toEqual([true, true]);
-    expect(config.layers.map(layer => JSON.stringify(layer['config'])))
+    expect(config.layers.map(layer => JSON.stringify(requiredEntry(layer, 'config'))))
         .toEqual(model.layers.map(layer => JSON.stringify(layer.getConfig())));
   });
 });
@@ -739,10 +739,10 @@ describe('callback and resizing regression coverage', () => {
   });
 
   it('preserves the default and explicit resizing interpolation', () => {
-    expect(new Resizing({height: 2, width: 3}).getConfig()['interpolation'])
+    expect(requiredEntry(new Resizing({height: 2, width: 3}).getConfig(), 'interpolation'))
         .toBe('bilinear');
-    expect(new Resizing({height: 2, width: 3, interpolation: 'nearest'})
-        .getConfig()['interpolation']).toBe('nearest');
+    expect(requiredEntry(new Resizing({height: 2, width: 3, interpolation: 'nearest'})
+        .getConfig(), 'interpolation')).toBe('nearest');
   });
 });
 

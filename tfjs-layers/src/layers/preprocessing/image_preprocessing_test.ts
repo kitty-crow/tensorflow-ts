@@ -10,7 +10,7 @@
 
 import { Tensor, randomNormal, mul, add} from '@tensorflow/tfjs-core';
 import { Rescaling } from './image_preprocessing';
-import { describeMathCPUAndGPU, expectTensorsClose } from '../../utils/test_utils';
+import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
 
 describeMathCPUAndGPU('Rescaling Layer', () => {
 
@@ -50,7 +50,7 @@ describeMathCPUAndGPU('Rescaling Layer', () => {
     const offset = -1.0;
     const scalingLayer = new Rescaling({scale, offset, name: 'Rescaling'});
     const config = scalingLayer.getConfig();
-    expect(config.name).toEqual('Rescaling'); 
+    expect(requiredTestEntry(config, 'name')).toEqual('Rescaling'); 
   });
 
 });

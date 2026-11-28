@@ -532,6 +532,26 @@ export function array<T extends tf.TensorContainer>(items: T[]): Dataset<T> {
       async () => iteratorFromItems(items), items.length);
 }
 
+/** Compute the top-level size using the original array/object traversal. */
+function zippedDatasetSize<O extends tf.TensorContainer>(
+    datasets: DatasetContainer): number {
+  let size: number = null;
+  if (Array.isArray(datasets)) {
+    for (let i = 0; i < datasets.length; i++) {
+      size = size == null ? (datasets[i] as Dataset<O>).size :
+                            Math.min(size, (datasets[i] as Dataset<O>).size);
+    }
+    return size;
+  }
+  if (datasets instanceof Object) {
+    for (const ds in datasets) {
+      size = size == null ? (datasets[ds] as Dataset<O>).size :
+                            Math.min(size, (datasets[ds] as Dataset<O>).size);
+    }
+  }
+  return size;
+}
+
 /**
  * Create a `Dataset` by zipping together an array, dict, or nested
  * structure of `Dataset`s (and perhaps additional constants).
@@ -579,18 +599,7 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
   if (!isIterable(datasets)) {
     throw new Error('The argument to zip() must be an object or array.');
   }
-  let size;
-  if (Array.isArray(datasets)) {
-    for (let i = 0; i < datasets.length; i++) {
-      size = size == null ? (datasets[i] as Dataset<O>).size :
-                            Math.min(size, (datasets[i] as Dataset<O>).size);
-    }
-  } else if (datasets instanceof Object) {
-    for (const ds in datasets) {
-      size = size == null ? (datasets[ds] as Dataset<O>).size :
-                            Math.min(size, (datasets[ds] as Dataset<O>).size);
-    }
-  }
+  const size = zippedDatasetSize<O>(datasets);
   return datasetFromIteratorFn<O>(async () => {
     const streams = await deepMapAndAwaitAll(datasets, (d): DeepMapAsyncResult => {
       if (d instanceof Dataset) {

@@ -10,7 +10,7 @@
 
 import { tensor, Tensor3D, Tensor4D, range} from '@tensorflow/tfjs-core';
 import { CenterCrop } from './center_crop';
-import { describeMathCPUAndGPU, expectTensorsClose } from '../../utils/test_utils';
+import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
 
 describeMathCPUAndGPU('CenterCrop Layer', () => {
 
@@ -100,7 +100,7 @@ describeMathCPUAndGPU('CenterCrop Layer', () => {
     const width = 1;
     const resizingLayer = new CenterCrop({height, width, name:'CenterCrop'});
     const config = resizingLayer.getConfig();
-    expect(config.name).toEqual('CenterCrop');
+    expect(requiredTestEntry(config, 'name')).toEqual('CenterCrop');
   });
 
   it('Returns Tensor with correct dtype', () => {

@@ -13,7 +13,7 @@
  */
 
 import { Tensor, range, image, Rank, zeros, randomUniform, tensor } from '@tensorflow/tfjs-core';
-import { describeMathCPUAndGPU, expectTensorsClose } from '../../utils/test_utils';
+import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
 
 import { RandomWidth, RandomWidthArgs } from './random_width';
 
@@ -153,6 +153,6 @@ describeMathCPUAndGPU('RandomWidth Layer', () => {
       factor, interpolation, seed, name: 'RandomWidth'
     });
     const config = randomWidthLayer.getConfig();
-    expect(config.name).toEqual('RandomWidth');
+    expect(requiredTestEntry(config, 'name')).toEqual('RandomWidth');
   });
 });

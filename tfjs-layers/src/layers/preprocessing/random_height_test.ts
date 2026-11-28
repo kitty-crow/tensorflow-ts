@@ -13,7 +13,7 @@
  */
 
 import { Tensor, range, image, Rank, zeros, randomUniform, tensor } from '@tensorflow/tfjs-core';
-import { describeMathCPUAndGPU, expectTensorsClose } from '../../utils/test_utils';
+import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
 
 import { RandomHeight, RandomHeightArgs } from './random_height';
 
@@ -154,6 +154,6 @@ describeMathCPUAndGPU('RandomHeight Layer', () => {
       factor, interpolation, seed, name: 'RandomHeight'
     });
     const config = randomHeightLayer.getConfig();
-    expect(config.name).toEqual('RandomHeight');
+    expect(requiredTestEntry(config, 'name')).toEqual('RandomHeight');
   });
 });

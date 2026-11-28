@@ -89,6 +89,37 @@ export function scaleTo01(min: number, max: number): (value: ElementArray) =>
   };
 }
 
+/** Calculate the contribution of one non-string record value. */
+function summarizeRecord(value: number|number[]|tf.Tensor):
+    Pick<NumericColumnStatistics, 'min'|'max'|'mean'|'variance'|'length'>|null {
+  if (value instanceof tf.Tensor) {
+    const recordMin = tf.util.requiredNumericEntry(min(value).dataSync(), 0);
+    const recordMax = tf.util.requiredNumericEntry(max(value).dataSync(), 0);
+    const moment = tf.moments(value);
+    return {
+      min: recordMin, max: recordMax,
+      mean: tf.util.requiredNumericEntry(moment.mean.dataSync(), 0),
+      variance: tf.util.requiredNumericEntry(moment.variance.dataSync(), 0),
+      length: value.size
+    };
+  }
+  if (value instanceof Array) {
+    const recordMin = value.reduce((a, b) => Math.min(a, b));
+    const recordMax = value.reduce((a, b) => Math.max(a, b));
+    const moment = tf.moments(value);
+    return {
+      min: recordMin, max: recordMax,
+      mean: tf.util.requiredNumericEntry(moment.mean.dataSync(), 0),
+      variance: tf.util.requiredNumericEntry(moment.variance.dataSync(), 0),
+      length: value.length
+    };
+  }
+  if (!isNaN(value) && isFinite(value)) {
+    return {min: value, max: value, mean: value, variance: 0, length: 1};
+  }
+  return null;
+}
+
 /**
  * Provides a function that calculates column level statistics, i.e. min, max,
  * variance, stddev.
@@ -142,49 +173,21 @@ export async function computeDatasetStatistics(
         previousLength = columnStats.length;
         previousVariance = columnStats.variance;
       }
-      let recordMin: number;
-      let recordMax: number;
+      const contribution = summarizeRecord(value);
+      if (contribution == null) {
+        continue;
+      }
+      const {
+        min: recordMin, max: recordMax, length: valueLength,
+        mean: valueMean, variance: valueVariance
+      } = contribution;
 
       // Calculate accumulated mean and variance following tf.Transform
       // implementation
-      let valueLength = 0;
-      let valueMean = 0;
-      let valueVariance = 0;
-      let combinedLength = 0;
-      let combinedMean = 0;
-      let combinedVariance = 0;
-
-      if (value instanceof tf.Tensor) {
-        recordMin = tf.util.requiredNumericEntry(min(value).dataSync(), 0);
-        recordMax = tf.util.requiredNumericEntry(max(value).dataSync(), 0);
-        const valueMoment = tf.moments(value);
-        valueMean = tf.util.requiredNumericEntry(valueMoment.mean.dataSync(), 0);
-        valueVariance = tf.util.requiredNumericEntry(valueMoment.variance.dataSync(), 0);
-        valueLength = value.size;
-
-      } else if (value instanceof Array) {
-        recordMin = value.reduce((a, b) => Math.min(a, b));
-        recordMax = value.reduce((a, b) => Math.max(a, b));
-        const valueMoment = tf.moments(value);
-        valueMean = tf.util.requiredNumericEntry(valueMoment.mean.dataSync(), 0);
-        valueVariance = tf.util.requiredNumericEntry(valueMoment.variance.dataSync(), 0);
-        valueLength = value.length;
-
-      } else if (!isNaN(value) && isFinite(value)) {
-        recordMin = value;
-        recordMax = value;
-        valueMean = value;
-        valueVariance = 0;
-        valueLength = 1;
-
-      } else {
-        columnStats = null;
-        continue;
-      }
-      combinedLength = previousLength + valueLength;
-      combinedMean = previousMean +
+      const combinedLength = previousLength + valueLength;
+      const combinedMean = previousMean +
           (valueLength / combinedLength) * (valueMean - previousMean);
-      combinedVariance = previousVariance +
+      const combinedVariance = previousVariance +
           (valueLength / combinedLength) *
               (valueVariance +
                ((valueMean - combinedMean) * (valueMean - previousMean)) -

@@ -23,6 +23,7 @@ import { Tensor, memory, ones, randomUniform } from '@tensorflow/tfjs-core';
 
 import { SymbolicTensor } from '../../../engine/topology';
 import { input, model } from '../../../exports';
+import {requiredTestEntry} from '../../../utils/test_utils';
 import { PositionEmbedding } from './position_embedding';
 
 describe('PositionEmbedding', () => {
@@ -159,7 +160,8 @@ describe('PositionEmbedding', () => {
     const restored =
       PositionEmbedding.fromConfig(PositionEmbedding, original).getConfig();
 
-    expect(original['sequenceLength']).toEqual(restored['sequenceLength']);
+    expect(requiredTestEntry(original, 'sequenceLength'))
+        .toEqual(requiredTestEntry(restored, 'sequenceLength'));
   });
 
   it('does not leak memory', () => {

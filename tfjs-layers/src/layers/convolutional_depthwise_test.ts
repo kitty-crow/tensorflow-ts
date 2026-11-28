@@ -19,7 +19,7 @@ import * as tfl from '../index';
 import {InitializerIdentifier} from '../initializers';
 import {DataFormat, PaddingMode} from '../keras_format/common';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../utils/test_utils';
 
 import {depthwiseConv2d} from './convolutional_depthwise';
 
@@ -175,9 +175,9 @@ describeMathCPU('DepthwiseConv2D-Symbolic', () => {
     const tsConfig = convertPythonicToTs(pythonicConfig) as any;
     const layerPrime = tfl.layers.depthwiseConv2d(tsConfig);
     const configPrime = layerPrime.getConfig();
-    expect(configPrime.kernelSize).toEqual([3, 3]);
-    expect(configPrime.depthMultiplier).toEqual(4);
-    expect(configPrime.activation).toEqual('relu');
+    expect(requiredTestEntry(configPrime, 'kernelSize')).toEqual([3, 3]);
+    expect(requiredTestEntry(configPrime, 'depthMultiplier')).toEqual(4);
+    expect(requiredTestEntry(configPrime, 'activation')).toEqual('relu');
   });
 });
 

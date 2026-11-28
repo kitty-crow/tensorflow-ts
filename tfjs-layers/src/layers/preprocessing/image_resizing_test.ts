@@ -15,7 +15,7 @@
 import {image, Rank, Tensor, tensor, zeros, range, reshape} from '@tensorflow/tfjs-core';
 
 // import {Shape} from '../../keras_format/common';
-import {describeMathCPUAndGPU, expectTensorsClose} from '../../utils/test_utils';
+import {describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
 
 import {Resizing, ResizingArgs} from './image_resizing';
 
@@ -120,6 +120,6 @@ describeMathCPUAndGPU('Resizing Layer', () => {
     const width = 60;
     const resizingLayer = new Resizing({height, width, name:'Resizing'});
     const config = resizingLayer.getConfig();
-    expect(config.name).toEqual('Resizing');
+    expect(requiredTestEntry(config, 'name')).toEqual('Resizing');
   });
 });

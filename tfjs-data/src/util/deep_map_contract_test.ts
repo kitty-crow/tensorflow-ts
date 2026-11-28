@@ -16,6 +16,8 @@
  * =============================================================================
  */
 
+import {array, zip} from '../dataset';
+import {computeDatasetStatistics} from '../statistics';
 import {deepMap, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
 
 describe('recursive mapping contracts without a tensor backend', () => {
@@ -71,5 +73,28 @@ describe('recursive mapping contracts without a tensor backend', () => {
     expect(() => deepMap(cyclic, value => ({
       value: null, recurse: isIterable(value)
     }))).toThrowError('Circular references are not supported.');
+  });
+});
+
+
+describe('dataset size and scalar statistics contracts', () => {
+  it('keeps shortest top-level array and object sizes and empty sizes', () => {
+    const long = array([1, 2, 3]);
+    const short = array([4, 5]);
+    expect(zip([long, short]).size).toBe(2);
+    expect(zip({long, short}).size).toBe(2);
+    expect(zip([long, array<number>([])]).size).toBe(0);
+    expect(zip([]).size).toBeNull();
+    expect(zip({}).size).toBeNull();
+  });
+
+  it('accumulates finite scalars, ignores strings and skips nonfinite values', async () => {
+    const stats = await computeDatasetStatistics(array([
+      {value: 2, label: 'first'}, {value: NaN, label: 'invalid'},
+      {value: 4, label: 'last'}, {value: Infinity, label: 'invalid'}
+    ]));
+    expect(stats).toEqual({
+      value: {min: 2, max: 4, mean: 3, variance: 1, stddev: 1, length: 2}
+    });
   });
 });
