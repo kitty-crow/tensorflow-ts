@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {DataType, scalar, Tensor} from '@tensorflow/tfjs-core';
+import {DataType, scalar, Tensor, util} from '@tensorflow/tfjs-core';
 
 import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
@@ -24,6 +24,15 @@ import {fromTensor, reserve, scatter, split} from '../../executor/tensor_list';
 import {InternalOpAsyncExecutor, Node} from '../types';
 
 import {cloneTensor, getParamValue, getTensor} from './utils';
+
+/** A condition function must produce at least one tensor. */
+function firstConditionTensor(tensors: Tensor[]): Tensor {
+  const tensor = tensors[0];
+  if (tensor == null) {
+    throw new Error('Control-flow condition function returned no tensor.');
+  }
+  return tensor;
+}
 
 export const executeOp: InternalOpAsyncExecutor = async(
     node: Node, tensorMap: NamedTensorsMap,
@@ -39,10 +48,10 @@ export const executeOp: InternalOpAsyncExecutor = async(
       const args = getParamValue('args', node, tensorMap, context) as Tensor[];
       const condValue = await cond.data();
       if (condValue[0]) {
-        return context.functionMap[thenFunc].executeFunctionAsync(
+        return util.requiredNamedEntry(context.functionMap, thenFunc).executeFunctionAsync(
             args, context.tensorArrayMap, context.tensorListMap);
       } else {
-        return context.functionMap[elseFunc].executeFunctionAsync(
+        return util.requiredNamedEntry(context.functionMap, elseFunc).executeFunctionAsync(
             args, context.tensorArrayMap, context.tensorListMap);
       }
     }
@@ -56,10 +65,10 @@ export const executeOp: InternalOpAsyncExecutor = async(
 
       // Calculate the condition of the loop
       const condResult =
-          (await context.functionMap[condFunc].executeFunctionAsync(
+          (await util.requiredNamedEntry(context.functionMap, condFunc).executeFunctionAsync(
               args, context.tensorArrayMap, context.tensorListMap));
       const argIds = args.map(tensor => tensor.id);
-      let condValue = await condResult[0].data();
+      let condValue = await firstConditionTensor(condResult).data();
       // Dispose the intermediate tensors for condition function
       condResult.forEach(tensor => {
         if (!tensor.kept && argIds.indexOf(tensor.id) === -1) {
@@ -73,7 +82,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
         // Record the previous result for intermediate tensor tracking
         const origResult = result;
         // Execution the body of the loop
-        result = await context.functionMap[bodyFunc].executeFunctionAsync(
+        result = await util.requiredNamedEntry(context.functionMap, bodyFunc).executeFunctionAsync(
             result, context.tensorArrayMap, context.tensorListMap);
         const resultIds = result.map(tensor => tensor.id);
 
@@ -88,9 +97,9 @@ export const executeOp: InternalOpAsyncExecutor = async(
 
         // Recalcuate the condition of the loop using the latest results.
         const condResult =
-            (await context.functionMap[condFunc].executeFunctionAsync(
+            (await util.requiredNamedEntry(context.functionMap, condFunc).executeFunctionAsync(
                 result, context.tensorArrayMap, context.tensorListMap));
-        condValue = await condResult[0].data();
+        condValue = await firstConditionTensor(condResult).data();
         // Dispose the intermediate tensors for condition function
         condResult.forEach(tensor => {
           if (!tensor.kept && argIds.indexOf(tensor.id) === -1 &&

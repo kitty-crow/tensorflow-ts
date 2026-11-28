@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {env} from '@tensorflow/tfjs-core';
+import {env, util} from '@tensorflow/tfjs-core';
 
 import {GPGPUContext} from './gpgpu_context';
 import {getInternalFormatForFloat16MatrixTexture, getInternalFormatForFloat16PackedMatrixTexture, getInternalFormatForFloat32MatrixTexture, getInternalFormatForPackedMatrixTexture, getInternalFormatForUnsignedBytesMatrixTexture} from './gpgpu_util';
@@ -50,13 +50,15 @@ export class TextureManager {
         shapeRC, physicalTexType, this.gpgpu.gl, this.gpgpu.textureConfig,
         isPacked);
 
-    if (this.freeTextures[shapeKey].length > 0) {
+    const available = util.requiredNamedEntry(this.freeTextures, shapeKey);
+    const used = util.requiredNamedEntry(this.usedTextures, shapeKey);
+    if (available.length > 0) {
       this.numFreeTextures--;
       this.numUsedTextures++;
       this._numBytesFree -= texBytes;
       this.log();
-      const newTexture = this.freeTextures[shapeKey].pop();
-      this.usedTextures[shapeKey].push(newTexture);
+      const newTexture = takeTexture(available);
+      used.push(newTexture);
       return newTexture;
     }
 
@@ -78,7 +80,7 @@ export class TextureManager {
         newTexture = this.gpgpu.createUnsignedBytesMatrixTexture(shapeRC[0], shapeRC[1]);
         break;
     }
-    this.usedTextures[shapeKey].push(newTexture);
+    used.push(newTexture);
 
     this.numUsedTextures++;
     this._numBytesAllocated += texBytes;
@@ -111,7 +113,7 @@ export class TextureManager {
       this.gpgpu.deleteMatrixTexture(texture.texture);
       this._numBytesAllocated -= texBytes;
     } else {
-      this.freeTextures[shapeKey].push(texture);
+      util.requiredNamedEntry(this.freeTextures, shapeKey).push(texture);
       this.numFreeTextures++;
       this._numBytesFree += texBytes;
     }
@@ -125,8 +127,10 @@ export class TextureManager {
           'Cannot release a texture that was never provided by this ' +
           'texture manager');
     }
-    texList[texIndex] = texList[texList.length - 1];
-    texList.pop();
+    const last = takeTexture(texList);
+    if (texIndex < texList.length) {
+      texList[texIndex] = last;
+    }
     this.log();
   }
 
@@ -165,13 +169,13 @@ export class TextureManager {
       // Already disposed.
       return;
     }
-    for (const texShape in this.freeTextures) {
-      this.freeTextures[texShape].forEach(tex => {
+    for (const textures of Object.values(this.freeTextures)) {
+      textures.forEach(tex => {
         this.gpgpu.deleteMatrixTexture(tex.texture);
       });
     }
-    for (const texShape in this.usedTextures) {
-      this.usedTextures[texShape].forEach(tex => {
+    for (const textures of Object.values(this.usedTextures)) {
+      textures.forEach(tex => {
         this.gpgpu.deleteMatrixTexture(tex.texture);
       });
     }
@@ -287,4 +291,13 @@ function getKeyFromTextureShape(
     shapeRowsCol: [number, number], physicalTexType: PhysicalTextureType,
     isPacked: boolean): string {
   return `${shapeRowsCol[0]}_${shapeRowsCol[1]}_${physicalTexType}_${isPacked}`;
+}
+
+/** Pop a texture only from a populated pool. */
+function takeTexture(textures: Texture[]): Texture {
+  const texture = textures.pop();
+  if (texture == null) {
+    throw new Error('Texture list was unexpectedly empty.');
+  }
+  return texture;
 }

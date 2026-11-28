@@ -26,10 +26,36 @@ import * as tf from '@tensorflow/tfjs-core';
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
-export type DeepMapResult = {
-  value: any,
+export type DeepMapResult<T = any> = {
+  value: T,
   recurse: boolean
 };
+
+/** The mapped structure contains mapped leaves, copied Blobs and nested containers. */
+export type DeepMapTree<T> = T|Blob|null|DeepMapArray<T>|DeepMapObject<T>;
+export interface DeepMapArray<T> extends Array<DeepMapTree<T>> {}
+export interface DeepMapObject<T> {
+  [key: string]: DeepMapTree<T>;
+}
+
+interface MappedLeaf<T> {
+  value: T;
+}
+
+/** Write enumerable properties with the same strict assignment semantics as the input. */
+function setMappedProperty(target: object, key: string, value: unknown): void {
+  if (!Reflect.set(target, key, value)) {
+    throw new TypeError(`Cannot assign mapped property '${key}'.`);
+  }
+}
+
+/** The zip contract permits primitive leaves but not property access on null. */
+function readZipProperty(value: unknown, key: string): unknown {
+  if (value == null) {
+    throw new TypeError(`Cannot read zip property '${key}' from ${value}.`);
+  }
+  return Reflect.get(Object(value), key, value);
+}
 
 /**
  * Apply a mapping function to a nested structure in a recursive manner.
@@ -48,8 +74,7 @@ export type DeepMapResult = {
  *   replacement value for that node (i.e., replacing the subtree), or indicates
  *   that the node should be processed recursively.
  */
-export function deepMap(input: any, mapFn: (x: any) => DeepMapResult): any|
-    any[] {
+export function deepMap<T>(input: unknown, mapFn: (x: unknown) => DeepMapResult<T>): DeepMapTree<T> {
   return deepMapInternal(input, mapFn);
 }
 
@@ -59,10 +84,10 @@ export function deepMap(input: any, mapFn: (x: any) => DeepMapResult): any|
  * @param containedIn: An set containing objects on the reference path currently
  *   being processed (used to detect cycles).
  */
-function deepMapInternal(
-    input: any, mapFn: (x: any) => DeepMapResult,
-    seen: Map<any, any> = new Map(), containedIn: Set<{}> = new Set()): any|
-    any[] {
+function deepMapInternal<T>(
+    input: unknown, mapFn: (x: unknown) => DeepMapResult<T>,
+    seen: Map<unknown, MappedLeaf<T>> = new Map(),
+    containedIn: Set<unknown> = new Set()): DeepMapTree<T> {
   if (input == null) {
     return null;
   }
@@ -73,8 +98,10 @@ function deepMapInternal(
   if (containedIn.has(input)) {
     throw new Error('Circular references are not supported.');
   }
-  if (seen.has(input)) {
-    return seen.get(input);
+  // Store leaves in a record so even an explicitly undefined mapping is memoised.
+  const previous = seen.get(input);
+  if (previous != null) {
+    return previous.value;
   }
   const result = mapFn(input);
 
@@ -84,24 +111,25 @@ function deepMapInternal(
   }
 
   if (!result.recurse) {
-    seen.set(input, result.value);
+    seen.set(input, {value: result.value});
     return result.value;
   }
   if (!(isIterable(input))) {
     throw new Error(`Can't recurse into non-iterable type: ${input}`);
   }
   {
-    // tslint:disable-next-line:no-any
-    const mappedIterable: any|any[] = Array.isArray(input) ? [] : {};
+    const mappedIterable: DeepMapArray<T>|DeepMapObject<T> =
+        Array.isArray(input) ? [] : {};
     containedIn.add(input);
     for (const k in input) {
-      const child = input[k];
+      const child: unknown = Reflect.get(input, k);
       const childResult = deepMapInternal(child, mapFn, seen, containedIn);
-      mappedIterable[k] = childResult;
+      setMappedProperty(mappedIterable, k, childResult);
     }
     containedIn.delete(input);
-    if (input.__proto__) {
-      mappedIterable.__proto__ = input.__proto__;
+    const proto: unknown = Reflect.get(input, '__proto__');
+    if (proto) {
+      setMappedProperty(mappedIterable, '__proto__', proto);
     }
     return mappedIterable;
   }
@@ -132,8 +160,13 @@ function deepMapInternal(
  *   recursively.  The default zipFn recurses as far as possible and places
  *   arrays at the leaves.
  */
-export function deepZip(
-    inputs: any[], zipFn: (xs: any[]) => DeepMapResult = zipToList): any|any[] {
+export function deepZip(inputs: unknown[]): DeepMapTree<unknown[]>;
+export function deepZip<T>(
+    inputs: unknown[], zipFn: (xs: unknown[]) => DeepMapResult<T>): DeepMapTree<T>;
+export function deepZip<T>(
+    inputs: unknown[],
+    zipFn: (xs: unknown[]) => DeepMapResult<T|unknown[]> = zipToList):
+    DeepMapTree<T|unknown[]> {
   return deepZipInternal(inputs, zipFn);
 }
 
@@ -141,9 +174,9 @@ export function deepZip(
  * @param containedIn: An set containing objects on the reference path currently
  *   being processed (used to detect cycles).
  */
-function deepZipInternal(
-    inputs: any[], zipFn: (xs: any[]) => DeepMapResult,
-    containedIn: Set<{}> = new Set()): any|any[] {
+function deepZipInternal<T>(
+    inputs: unknown[], zipFn: (xs: unknown[]) => DeepMapResult<T>,
+    containedIn: Set<unknown> = new Set()): DeepMapTree<T> {
   // The recursion follows the structure of input 0; it's assumed that all the
   // other inputs have the same structure.
   const input = inputs[0];
@@ -161,13 +194,13 @@ function deepZipInternal(
     return result.value;
   }
   if (isIterable(input)) {
-    // tslint:disable-next-line:no-any
-    const mappedIterable: any|any[] = Array.isArray(input) ? [] : {};
+    const mappedIterable: DeepMapArray<T>|DeepMapObject<T> =
+        Array.isArray(input) ? [] : {};
     containedIn.add(input);
     for (const k in input) {
-      const children = inputs.map(x => x[k]);
+      const children = inputs.map(x => readZipProperty(x, k));
       const childResult = deepZipInternal(children, zipFn, containedIn);
-      mappedIterable[k] = childResult;
+      setMappedProperty(mappedIterable, k, childResult);
     }
     containedIn.delete(input);
     return mappedIterable;
@@ -177,7 +210,7 @@ function deepZipInternal(
 }
 
 // tslint:disable-next-line:no-any
-export function zipToList(x: any[]): DeepMapResult {
+export function zipToList(x: unknown[]): DeepMapResult<unknown[]> {
   if (x === null) {
     return null;
   }
@@ -196,8 +229,8 @@ export function zipToList(x: any[]): DeepMapResult {
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
-export type DeepMapAsyncResult = {
-  value: Promise<any>,
+export type DeepMapAsyncResult<T = any> = {
+  value: Promise<T>,
   recurse: boolean
 };
 
@@ -223,29 +256,30 @@ export type DeepMapAsyncResult = {
  *   that the decision whether or not to recurse must be made immediately; only
  *   the mapped value may be promised.
  */
-export async function deepMapAndAwaitAll(
-    input: any, mapFn: (x: any) => DeepMapAsyncResult): Promise<any|any[]> {
-  const seen: Map<any, any> = new Map();
+export async function deepMapAndAwaitAll<T>(
+    input: unknown, mapFn: (x: unknown) => DeepMapAsyncResult<T>):
+    Promise<DeepMapTree<Awaited<T>|Promise<T>>> {
+  const seen = new Map<unknown, MappedLeaf<Promise<T>>>();
 
   // First do a normal deepMap, collecting Promises in 'seen' as a side effect.
   deepMapInternal(input, mapFn, seen);
 
-  // Replace the Promises in 'seen' in place.
-  // Note TypeScript provides no async map iteration, and regular map iteration
-  // is broken too, so sadly we have to do Array.from() to make it work.
-  // (There's no advantage to Promise.all(), and that would be tricky anyway.)
-  for (const key of Array.from(seen.keys())) {
-    const value = seen.get(key);
+  // Resolve each memoised leaf in the original order before the second pass.
+  const resolved = new Map<unknown, MappedLeaf<Awaited<T>|Promise<T>>>();
+  for (const [key, entry] of Array.from(seen.entries())) {
+    const value = entry.value;
     if (tf.util.isPromise(value)) {
-      const mappedValue = await value;
-      seen.set(key, mappedValue);
+      const mappedValue = await entry.value;
+      resolved.set(key, {value: mappedValue});
+    } else {
+      resolved.set(key, entry);
     }
   }
 
   // Normal deepMap again, this time filling in the resolved values.
   // It's unfortunate that we have to do two passes.
   // TODO(soergel): test performance and think harder about a fast solution.
-  const result = deepMapInternal(input, mapFn, seen);
+  const result = deepMapInternal<Awaited<T>|Promise<T>>(input, mapFn, resolved);
   return result;
 }
 
@@ -255,13 +289,13 @@ export async function deepMapAndAwaitAll(
  * @returns true if the argument is an array or any non-Tensor object.
  */
 // tslint:disable-next-line:no-any
-export function isIterable(obj: any): boolean {
+export function isIterable(obj: unknown): obj is object {
   let isTextDecoder = false;
   if (tf.env().get('IS_BROWSER')) {
     isTextDecoder = obj instanceof TextDecoder;
   } else {
     // tslint:disable-next-line:no-require-imports
-    const {StringDecoder} = require('string_decoder');
+    const {StringDecoder}: typeof import('string_decoder') = require('string_decoder');
     isTextDecoder = obj instanceof StringDecoder;
   }
   return obj != null && (!ArrayBuffer.isView(obj)) &&
@@ -279,7 +313,7 @@ export function isIterable(obj: any): boolean {
  * @returns true if the argument can be converted to Tensor.
  */
 // tslint:disable-next-line:no-any
-export function canTensorify(obj: any): boolean {
+export function canTensorify(obj: unknown): boolean {
   return obj == null || isPrimitive(obj) || Array.isArray(obj) ||
       (typeof obj === 'object' && (obj instanceof tf.Tensor)) ||
       tf.util.isTypedArray(obj);
@@ -289,7 +323,7 @@ export function canTensorify(obj: any): boolean {
  * Returns true if the given `value` is a primitive type. Otherwise returns
  * false. This is equivalant to node util.isPrimitive
  */
-function isPrimitive(value: any): boolean {
+function isPrimitive(value: unknown): boolean {
   return (
       value === null ||
       (typeof value !== 'object' && typeof value !== 'function'));

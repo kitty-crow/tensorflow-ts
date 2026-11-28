@@ -1044,7 +1044,7 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
     let numIterators = 0;
     let iteratorsDone = 0;
 
-    function getNext(container: IteratorContainer): DeepMapAsyncResult {
+    function getNext(container: unknown): DeepMapAsyncResult {
       if (container instanceof LazyIterator) {
         const result = container.next();
         return {

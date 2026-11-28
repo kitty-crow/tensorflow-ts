@@ -23,18 +23,33 @@ import {Node} from '../types';
 
 import {executeOp} from './normalization_executor';
 import {createBoolAttr, createNumberAttr, createNumericArrayAttrFromIndex, createTensorAttr, validateParam} from './test_helper';
-import {spyOnAllFunctions, RecursiveSpy} from './spy_ops';
+
+/** Keep the dispatch spies tied to the concrete operation signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      batchNorm: spyOn(ops, 'batchNorm').and.callThrough(),
+      euclideanNorm: spyOn(ops, 'euclideanNorm').and.callThrough(),
+      localResponseNormalization: spyOn(ops, 'localResponseNormalization').and.callThrough(),
+      logSoftmax: spyOn(ops, 'logSoftmax').and.callThrough(),
+      softmax: spyOn(ops, 'softmax').and.callThrough()
+    }
+  };
+}
 
 describe('normalization', () => {
   let node: Node;
   const input1 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'test',
       op: '',
@@ -139,12 +154,14 @@ describe('normalization', () => {
         node.attrParams.bias = createNumberAttr(2);
         node.attrParams.alpha = createNumberAttr(3);
         node.attrParams.beta = createNumberAttr(4);
-        spyOps.localResponseNormalization.and.returnValue({});
+        const output = tfOps.tensor3d([0], [1, 1, 1]);
+        spyOps.localResponseNormalization.and.returnValue(output);
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.localResponseNormalization)
             .toHaveBeenCalledWith(input1[0], 1, 2, 3, 4);
+        output.dispose();
       });
       it('should match json def', () => {
         node.op = 'LRN';
@@ -160,7 +177,7 @@ describe('normalization', () => {
     describe('Softmax', () => {
       it('should call tfOps.softmax', () => {
         node.op = 'Softmax';
-        spyOps.softmax.and.returnValue({});
+        spyOps.softmax.and.returnValue(input1[0]);
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
@@ -176,7 +193,7 @@ describe('normalization', () => {
     describe('LogSoftmax', () => {
       it('should call tfOps.logSoftmax', () => {
         node.op = 'LogSoftmax';
-        spyOps.logSoftmax.and.returnValue({});
+        spyOps.logSoftmax.and.returnValue(input1[0]);
 
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 

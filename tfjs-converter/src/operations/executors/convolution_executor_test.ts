@@ -21,16 +21,43 @@ import {ExecutionContext} from '../../executor/execution_context';
 import {Node} from '../types';
 
 import {executeOp} from './convolution_executor';
-import {RecursiveSpy} from './spy_ops';
 import {createNumberAttr, createNumericArrayAttr, createStrArrayAttr, createStrAttr, createTensorAttr, createTensorsAttr} from './test_helper';
 import {createBoolAttr} from './test_helper';
+
+/** Keep the dispatch spies tied to the concrete operation signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps,
+    fused: {...tfOps.fused}
+  };
+  return {
+    ops,
+    spies: {
+      avgPool: spyOn(ops, 'avgPool'),
+      avgPool3d: spyOn(ops, 'avgPool3d'),
+      conv1d: spyOn(ops, 'conv1d'),
+      conv2d: spyOn(ops, 'conv2d'),
+      conv2dTranspose: spyOn(ops, 'conv2dTranspose'),
+      conv3d: spyOn(ops, 'conv3d'),
+      depthwiseConv2d: spyOn(ops, 'depthwiseConv2d'),
+      dilation2d: spyOn(ops, 'dilation2d'),
+      maxPool: spyOn(ops, 'maxPool'),
+      maxPool3d: spyOn(ops, 'maxPool3d'),
+      maxPoolWithArgmax: spyOn(ops, 'maxPoolWithArgmax'),
+      fused: {
+        conv2d: spyOn(ops.fused, 'conv2d'),
+        depthwiseConv2d: spyOn(ops.fused, 'depthwiseConv2d')
+      }
+    }
+  };
+}
 
 describe('convolution', () => {
   let node: Node;
   const input = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
   const context = new ExecutionContext({}, {}, {});
 
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
@@ -44,21 +71,7 @@ describe('convolution', () => {
       attrParams: {},
       children: []
     };
-    spyOps =
-        Object.fromEntries(Object.keys(tfOps).map((op: keyof typeof tfOps) => {
-          if (op === 'fused') {
-            return [
-              op, {
-                conv2d: jasmine.createSpy(op),
-                depthwiseConv2d: jasmine.createSpy(op),
-                matMul: jasmine.createSpy(op),
-              }
-            ];
-          }
-          const spy = jasmine.createSpy(op);
-          return [op, spy] as const ;
-        })) as unknown as typeof spyOps;
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
   });
 
   describe('executeOp', () => {
@@ -297,7 +310,7 @@ describe('convolution', () => {
         node.attrParams['dataFormat'] = createStrAttr('NDHWC');
         node.attrParams['includeBatchInIndex'] = createBoolAttr(true);
         spyOps.maxPoolWithArgmax.and.returnValue(
-            {result: 'fake', indexes: 'fake'});
+            {result: input[0], indexes: input[0]});
 
         executeOp(node, {input}, context, spyOpsAsTfOps);
 

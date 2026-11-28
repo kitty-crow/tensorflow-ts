@@ -20,9 +20,32 @@ import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 import {ExecutionContext} from '../../executor/execution_context';
 import {Node} from '../types';
 
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createDtypeAttr, createNumberAttr, createNumericArrayAttrFromIndex, createStrAttr, createTensorAttr} from './test_helper';
 import {executeOp} from './transformation_executor';
+
+/** Keep the dispatch spies tied to the concrete operation signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps
+  };
+  return {
+    ops,
+    spies: {
+      batchToSpaceND: spyOn(ops, 'batchToSpaceND').and.callThrough(),
+      broadcastArgs: spyOn(ops, 'broadcastArgs').and.callThrough(),
+      broadcastTo: spyOn(ops, 'broadcastTo').and.callThrough(),
+      cast: spyOn(ops, 'cast').and.callThrough(),
+      depthToSpace: spyOn(ops, 'depthToSpace').and.callThrough(),
+      ensureShape: spyOn(ops, 'ensureShape').and.callThrough(),
+      expandDims: spyOn(ops, 'expandDims').and.callThrough(),
+      mirrorPad: spyOn(ops, 'mirrorPad').and.callThrough(),
+      pad: spyOn(ops, 'pad').and.callThrough(),
+      reshape: spyOn(ops, 'reshape').and.callThrough(),
+      spaceToBatchND: spyOn(ops, 'spaceToBatchND').and.callThrough(),
+      squeeze: spyOn(ops, 'squeeze').and.callThrough()
+    }
+  };
+}
 
 describe('transformation', () => {
   let node: Node;
@@ -44,12 +67,11 @@ describe('transformation', () => {
   });
 
   describe('executeOp', () => {
-    let spyOps: RecursiveSpy<typeof tfOps>;
+    let spyOps: ReturnType<typeof createOperationSpies>['spies'];
     let spyOpsAsTfOps: typeof tfOps;
 
     beforeEach(() => {
-      spyOps = spyOnAllFunctions(tfOps);
-      spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+      ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     });
 
     describe('Cast', () => {
@@ -65,7 +87,7 @@ describe('transformation', () => {
       it('should call tfOps.expandDims', () => {
         node.op = 'ExpandDims';
         node.attrParams.axis = createNumberAttr(1);
-        spyOps.expandDims.and.returnValue({});
+        spyOps.expandDims.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.expandDims).toHaveBeenCalledWith(input1[0], 1);
@@ -78,7 +100,7 @@ describe('transformation', () => {
         node.attrParams.mode = createStrAttr('reflect');
         node.inputNames = ['input1', 'input3'];
         const input3 = [tfOps.tensor2d([1, 1, 2, 2], [2, 2])];
-        spyOps.mirrorPad.and.returnValue({});
+        spyOps.mirrorPad.and.returnValue(input1[0]);
         executeOp(node, {input1, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.mirrorPad)
@@ -92,7 +114,7 @@ describe('transformation', () => {
         node.attrParams.constantValue = createNumberAttr(1);
         node.inputNames = ['input1', 'input3'];
         const input3 = [tfOps.tensor2d([1, 1, 2, 2], [2, 2])];
-        spyOps.pad.and.returnValue({});
+        spyOps.pad.and.returnValue(input1[0]);
         executeOp(node, {input1, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.pad).toHaveBeenCalledWith(input1[0], [[1, 1], [2, 2]], 1);
@@ -105,7 +127,7 @@ describe('transformation', () => {
         node.attrParams.constantValue = createNumberAttr(1);
         node.inputNames = ['input1', 'input3'];
         const input3 = [tfOps.tensor2d([1, 1, 2, 2], [2, 2])];
-        spyOps.pad.and.returnValue({});
+        spyOps.pad.and.returnValue(input1[0]);
         executeOp(node, {input1, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.pad).toHaveBeenCalledWith(input1[0], [[1, 1], [2, 2]], 1);
@@ -138,7 +160,7 @@ describe('transformation', () => {
       it('should call tfOps.squeeze', () => {
         node.op = 'Squeeze';
         node.attrParams.axis = createNumberAttr(1);
-        spyOps.squeeze.and.returnValue({});
+        spyOps.squeeze.and.returnValue(input1[0]);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.squeeze).toHaveBeenCalledWith(input1[0], 1);
@@ -152,7 +174,7 @@ describe('transformation', () => {
         node.inputNames = ['input1', 'input2', 'input3'];
         const input2 = [tfOps.tensor1d([1, 1, 2, 2])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input3 = [tfOps.tensor2d([1, 2, 2, 3, 2, 3, 3, 4], [4, 2])];
-        spyOps.spaceToBatchND.and.returnValue({});
+        spyOps.spaceToBatchND.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.spaceToBatchND)
@@ -168,7 +190,7 @@ describe('transformation', () => {
         node.inputNames = ['input1', 'input2', 'input3'];
         const input2 = [tfOps.tensor1d([1, 1, 2, 2])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input3 = [tfOps.tensor2d([1, 2, 2, 3, 2, 3, 3, 4], [4, 2])];
-        spyOps.batchToSpaceND.and.returnValue({});
+        spyOps.batchToSpaceND.and.returnValue(input1[0]);
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.batchToSpaceND)
@@ -182,10 +204,12 @@ describe('transformation', () => {
         node.attrParams.blockSize = createNumberAttr(1);
         node.attrParams.dataFormat = createStrAttr('nhwc');
         node.inputNames = ['input1'];
-        spyOps.depthToSpace.and.returnValue({});
+        const output = tfOps.tensor4d([0], [1, 1, 1, 1]);
+        spyOps.depthToSpace.and.returnValue(output);
         executeOp(node, {input1}, context, spyOpsAsTfOps);
 
         expect(spyOps.depthToSpace).toHaveBeenCalledWith(input1[0], 1, 'NHWC');
+        output.dispose();
       });
     });
     describe('BroadcastTo', () => {
@@ -207,7 +231,7 @@ describe('transformation', () => {
         node.inputNames = ['input1', 'input2'];
         const input1 = [tfOps.tensor1d([1, 1])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input2 = [tfOps.tensor1d([1, 1])] satisfies [ReturnType<typeof tfOps.tensor1d>];
-        spyOps.broadcastArgs.and.returnValue({});
+        spyOps.broadcastArgs.and.returnValue(input1[0]);
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
 
         expect(spyOps.broadcastArgs).toHaveBeenCalledWith(input1[0], input2[0]);

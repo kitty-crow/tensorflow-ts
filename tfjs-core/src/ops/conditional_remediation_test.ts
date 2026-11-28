@@ -20,7 +20,7 @@ import {getEinsumPermutation} from '../backends/einsum_util';
 import {Environment} from '../environment';
 import {tensorToString} from '../tensor_format';
 import {assertArrayLength} from '../util_base';
-import {sequentialConvolutionTestInputs, requiredTestElement, requiredTestEntry, testFailureDescription} from '../test_util';
+import {sequentialConvolutionTestInputs, requiredTestElement, requiredTestEntry, rejectedErrorMessage, testFailureDescription} from '../test_util';
 
 import {prepareSplitSize} from './split_util';
 import {checkPadOnDimRoundingMode, reshapeForBatchMatMul} from './conv_util';
@@ -162,5 +162,13 @@ describe('checked permutation and environment entries', () => {
     expect(hook).toHaveBeenCalledWith(false);
     expect(() => environment.set('MISSING_FLAG', true)).toThrowError(
         /has not been registered/);
+  });
+});
+
+describe('awaited rejection contracts', () => {
+  it('checks the actual Error message and rejects unexpected fulfilment', async () => {
+    expect(await rejectedErrorMessage(Promise.reject(new Error('test error')))).toBe('test error');
+    await expectAsync(rejectedErrorMessage(Promise.resolve(1))).toBeRejectedWithError('Expected promise to reject.');
+    await expectAsync(rejectedErrorMessage(Promise.reject('not an Error'))).toBeRejectedWithError('Expected an Error rejection.');
   });
 });

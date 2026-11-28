@@ -304,3 +304,16 @@ export function testFailureDescription(error: unknown): string {
   }
   return String(error);
 }
+
+/** Fails if a promise fulfils or rejects without an Error, otherwise returns its message. */
+export async function rejectedErrorMessage<T>(promise: Promise<T>): Promise<string> {
+  try {
+    await promise;
+  } catch (error: unknown) {
+    if (!(error instanceof Error)) {
+      throw new Error('Expected an Error rejection.');
+    }
+    return error.message;
+  }
+  throw new Error('Expected promise to reject.');
+}

@@ -1,0 +1,75 @@
+/**
+ * @license
+ * Copyright 2018 Google LLC. All Rights Reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * =============================================================================
+ */
+
+import {deepMap, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
+
+describe('recursive mapping contracts without a tensor backend', () => {
+  it('preserves object identity for repeated mapped leaves', () => {
+    const leaf = {key: 1};
+    const replacement = {mapped: true};
+    let calls = 0;
+    const result = deepMap([leaf, leaf], (value): DeepMapResult<typeof replacement> => {
+      if (value === leaf) {
+        calls++;
+        return {value: replacement, recurse: false};
+      }
+      return {value: null, recurse: true};
+    });
+    if (!Array.isArray(result)) {
+      throw new Error('Expected a mapped array.');
+    }
+    expect(result.length).toBe(2);
+    expect(result[0] === replacement).toBe(true);
+    expect(result[0] === result[1]).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  it('resolves shared promised leaves before rebuilding the structure', async () => {
+    const leaf = {key: 1};
+    const replacement = {mapped: true};
+    let calls = 0;
+    const result = await deepMapAndAwaitAll([leaf, leaf], (value): DeepMapAsyncResult<typeof replacement> => {
+      if (value === leaf) {
+        calls++;
+        return {value: Promise.resolve(replacement), recurse: false};
+      }
+      return {value: null, recurse: true};
+    });
+    if (!Array.isArray(result)) {
+      throw new Error('Expected a mapped array.');
+    }
+    expect(result.length).toBe(2);
+    expect(result[0] === replacement).toBe(true);
+    expect(result[0] === result[1]).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  it('keeps array leaves, empty inputs and cycle rejection', () => {
+    const result = deepZip([1, 2, 3], values => ({
+      value: values.length, recurse: false
+    }));
+    expect(result === 3).toBe(true);
+    const empty = deepZip([]);
+    expect(Array.isArray(empty) && empty.length === 0).toBe(true);
+    const cyclic: {child: object} = {child: {}};
+    cyclic.child = cyclic;
+    expect(() => deepMap(cyclic, value => ({
+      value: null, recurse: isIterable(value)
+    }))).toThrowError('Circular references are not supported.');
+  });
+});

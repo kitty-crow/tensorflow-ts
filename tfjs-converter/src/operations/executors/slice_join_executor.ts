@@ -75,10 +75,8 @@ export const executeOp: InternalOpExecutor =
           return [ops.reverse(input, axis)];
         }
         case 'Slice': {
-          // tslint:disable-next-line:no-any
-          const begin = getParamValue('begin', node, tensorMap, context) as any;
-          // tslint:disable-next-line:no-any
-          const size = getParamValue('size', node, tensorMap, context) as any;
+          const begin = getParamValue('begin', node, tensorMap, context) as number|number[];
+          const size = getParamValue('size', node, tensorMap, context) as number|number[];
           return [ops.slice(
               getParamValue('x', node, tensorMap, context) as Tensor, begin,
               size)];
@@ -115,8 +113,12 @@ export const executeOp: InternalOpExecutor =
                 getParamValue('tensors', node, tensorMap, context) as Tensor[];
             // Reshape the tensors to the first tensor's shape if they don't
             // match.
-            const shape = tensors[0].shape;
-            const squeezedShape = ops.squeeze(tensors[0]).shape;
+            const first = tensors[0];
+            if (first == null) {
+              throw new Error('Pack requires at least one input tensor.');
+            }
+            const shape = first.shape;
+            const squeezedShape = ops.squeeze(first).shape;
             const mapped = tensors.map(tensor => {
               const sameShape = util.arraysEqual(tensor.shape, shape);
               if (!sameShape &&

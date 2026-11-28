@@ -19,7 +19,7 @@
  * Unit tests for file-related IOHandlers.
  */
 
-import {requiredTestElement, requiredTestValue} from '../test_util';
+import {rejectedErrorMessage, requiredTestElement, requiredTestValue} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
 import {browserDownloads, BrowserDownloads, browserDownloadsRouter} from './browser_files';
@@ -644,7 +644,7 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
     // expected to fail.
     const filesHandler =
         tf.io.browserFiles([jsonFile, weightsFile2, weightsFile1]);
-    await expectAsync(filesHandler.load()).toBeRejectedWithError(
+    expect(await rejectedErrorMessage(filesHandler.load())).toBe(
               'Mismatch in the number of files in weights manifest (1) ' +
               'and the number of weight files provided (2).');
   });
@@ -685,7 +685,7 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
 
     const filesHandler =
         tf.io.browserFiles([jsonFile, weightsFile1, weightsFile2]);
-    await expectAsync(filesHandler.load()).toBeRejectedWithError(
+    expect(await rejectedErrorMessage(filesHandler.load())).toBe(
               'Weight file with basename \'model.weights.2.bin\' is not ' +
               'provided.');
   });
@@ -728,7 +728,7 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
 
     const filesHandler =
         tf.io.browserFiles([jsonFile, weightsFile1, weightsFile2]);
-    await expectAsync(filesHandler.load()).toBeRejectedWithError(
+    expect(await rejectedErrorMessage(filesHandler.load())).toBe(
               'Duplicate file basename found in weights manifest: ' +
               '\'model.weights.1.bin\'');
   });
@@ -746,7 +746,7 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
         {type: 'application/json'});
 
     const filesHandler = tf.io.browserFiles([jsonFile, weightsFile]);
-    await expectAsync(filesHandler.load()).toBeRejectedWithError(/modelTopology field is missing from file model\.json/);
+    expect(await rejectedErrorMessage(filesHandler.load())).toMatch(/modelTopology field is missing from file model\.json/);
   });
 
   it('Incorrect number of files leads to Error', () => {
@@ -759,6 +759,6 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
       type: 'application/json',
     });
     const filesHandler = tf.io.browserFiles([file]);
-    await expectAsync(filesHandler.load()).toBeRejectedWithError(/parse file/);
+    expect(await rejectedErrorMessage(filesHandler.load())).toMatch(/parse file/);
   });
 });

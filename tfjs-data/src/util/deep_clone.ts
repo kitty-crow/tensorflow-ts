@@ -24,7 +24,7 @@ export function deepClone<T>(container: T): T {
 }
 
 // tslint:disable-next-line: no-any
-function cloneIfTensor(item: any): DeepMapResult {
+function cloneIfTensor(item: unknown): DeepMapResult {
   if (item instanceof tf.Tensor) {
     return ({value: item.clone(), recurse: false});
   }

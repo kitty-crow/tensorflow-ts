@@ -127,7 +127,7 @@ export function toSnakeCase(name: string): string {
    If the class is private the name starts with "_" which is not secure
    for creating scopes. We prefix the name with "private" in this case.
    */
-  if (insecure[0] !== '_') {
+  if (!insecure.startsWith('_')) {
     return insecure;
   }
   return 'private' + insecure;

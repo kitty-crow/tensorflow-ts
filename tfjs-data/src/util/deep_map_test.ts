@@ -26,24 +26,30 @@ const integerNames = [
   {five: 'I am a dict'}
 ];
 
-// tslint:disable-next-line:no-any
-function transform(x: any): DeepMapResult {
+type FixtureLeaf = string|string[]|{five: string};
+
+function transform(x: unknown): DeepMapResult<FixtureLeaf> {
   if (x === null) {
     return null;
   }
   if (typeof (x) === 'number') {
-    return {value: integerNames[x], recurse: false};
+    const name = integerNames[x];
+    if (name == null) {
+      throw new Error(`Unknown fixture integer ${x}.`);
+    }
+    return {value: name, recurse: false};
   }
 
   if (isIterable(x)) {
     return {value: null, recurse: true};
-  } else {
-    return {value: x, recurse: false};
   }
+  if (typeof x !== 'string') {
+    throw new Error('Unexpected non-string leaf in transform fixture.');
+  }
+  return {value: x, recurse: false};
 }
 
-// tslint:disable-next-line:no-any
-function asyncTransform(x: any): DeepMapAsyncResult {
+function asyncTransform(x: unknown): DeepMapAsyncResult<FixtureLeaf> {
   const result = transform(x);
   return {
     value: result.value === null ? null : Promise.resolve(result.value),
@@ -51,26 +57,33 @@ function asyncTransform(x: any): DeepMapAsyncResult {
   };
 }
 
+// Keep Jasmine's equality check generic rather than instantiating a recursive
+// Expected<T> type at every nested tree assertion.
+function expectMappedValue<T>(actual: T, expected: T): void {
+  expect(actual).toEqual(expected);
+}
+
+type CycleFixture = string|number|null|CycleFixture[]|
+    {a: string, b: CycleFixture[]}|{ba: number, bb: string};
+
 describe('deepMap', () => {
   it('maps single mappable objects', () => {
-    expect(deepMap(null, transform)).toEqual(null);
-    expect(deepMap(1, transform)).toEqual('one');
-    expect(deepMap(3, transform)).toEqual('three');
-    expect(deepMap('hello', transform)).toEqual('hello');
+    expectMappedValue(deepMap(null, transform), null);
+    expectMappedValue(deepMap(1, transform), 'one');
+    expectMappedValue(deepMap(3, transform), 'three');
+    expectMappedValue(deepMap('hello', transform), 'hello');
   });
   it('maps arrays of mappable objects', () => {
-    expect(deepMap([null, 1], transform)).toEqual([null, 'one']);
-    expect(deepMap([1, 2, 3], transform)).toEqual(['one', 'two', 'three']);
-    expect(deepMap([1, 'hello', 3, null], transform)).toEqual([
+    expectMappedValue(deepMap([null, 1], transform), [null, 'one']);
+    expectMappedValue(deepMap([1, 2, 3], transform), ['one', 'two', 'three']);
+    expectMappedValue(deepMap([1, 'hello', 3, null], transform), [
       'one', 'hello', 'three', null
     ]);
   });
   it('maps objects containing mappable fields', () => {
-    expect(deepMap({a: null, b: 1}, transform)).toEqual({a: null, b: 'one'});
-    expect(deepMap({a: 1, b: 2, c: 3}, transform))
-        .toEqual({a: 'one', b: 'two', c: 'three'});
-    expect(deepMap({a: 1, b: 'hello', c: 3, d: null}, transform))
-        .toEqual({a: 'one', b: 'hello', c: 'three', d: null});
+    expectMappedValue(deepMap({a: null, b: 1}, transform), {a: null, b: 'one'});
+    expectMappedValue(deepMap({a: 1, b: 2, c: 3}, transform), {a: 'one', b: 'two', c: 'three'});
+    expectMappedValue(deepMap({a: 1, b: 'hello', c: 3, d: null}, transform), {a: 'one', b: 'hello', c: 'three', d: null});
   });
   it('maps nested structures containing mappable fields', () => {
     const input = {a: 'hello', b: [2, 3, null, {ba: 0, bb: 'world'}]};
@@ -78,7 +91,7 @@ describe('deepMap', () => {
       a: 'hello',
       b: ['two', 'three', null, {ba: 'zero', bb: 'world'}]
     };
-    expect(deepMap(input, transform)).toEqual(expected);
+    expectMappedValue(deepMap(input, transform), expected);
   });
   it('maps elements that produce arrays or objects', () => {
     const input = {a: 'hello', b: [2, 4, null, {ba: 5, bb: 'world'}]};
@@ -89,24 +102,25 @@ describe('deepMap', () => {
         {ba: {five: 'I am a dict'}, bb: 'world'}
       ]
     };
-    expect(deepMap(input, transform)).toEqual(expected);
+    expectMappedValue(deepMap(input, transform), expected);
   });
   it('handles repetitions', () => {
     const input = {a1: 4, a2: 4, b1: 5, b2: 5};
     const result = deepMap(input, transform);
-    expect(result).toEqual({
+    expectMappedValue(result, {
       a1: ['an array representing', 'four'],
       a2: ['an array representing', 'four'],
       b1: {five: 'I am a dict'},
       b2: {five: 'I am a dict'}
     });
-    const b1Mapped = result.b1;
-    const b2Mapped = result.b2;
-    expect(b2Mapped).toBe(b1Mapped);
+    if (result == null || typeof result !== 'object' ||
+        !('b1' in result) || !('b2' in result)) {
+      throw new Error('Expected a mapped object with both repeated keys.');
+    }
+    expect(result.b2 === result.b1).toBe(true);
   });
   it('detects and rejects cycles', () => {
-    // tslint:disable-next-line:no-any
-    const b: any[] = [2, 3, null, {ba: 0, bb: 'world'}];
+    const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
     const c = {a: 'hello', b};
     b[4] = c;
     const input = [b, c];
@@ -126,36 +140,35 @@ describe('deepMap', () => {
     // tslint:disable-next-line:no-any
     const b: ChildTest = new ChildTest();
     const transformed = deepMap(b, transform);
-    expect(transformed.first).toBeDefined();
-    expect(transformed.second).toBeDefined();
+    if (!(transformed instanceof ChildTest)) {
+      throw new Error('Expected the mapped object to retain its prototype.');
+    }
+    expect(transformed.first()).toBe(true);
+    expect(transformed.second()).toBe(false);
   });
 });
 
 describe('asyncDeepMap', () => {
   it('Maps single mappable objects', async () => {
-    expect(await deepMapAndAwaitAll(null, asyncTransform)).toEqual(null);
-    expect(await deepMapAndAwaitAll(1, asyncTransform)).toEqual('one');
-    expect(await deepMapAndAwaitAll(3, asyncTransform)).toEqual('three');
-    expect(await deepMapAndAwaitAll('hello', asyncTransform)).toEqual('hello');
+    expectMappedValue(await deepMapAndAwaitAll(null, asyncTransform), null);
+    expectMappedValue(await deepMapAndAwaitAll(1, asyncTransform), 'one');
+    expectMappedValue(await deepMapAndAwaitAll(3, asyncTransform), 'three');
+    expectMappedValue(await deepMapAndAwaitAll('hello', asyncTransform), 'hello');
   });
   it('Maps arrays of mappable objects', async () => {
-    expect(await deepMapAndAwaitAll([null, 1], asyncTransform)).toEqual([
+    expectMappedValue(await deepMapAndAwaitAll([null, 1], asyncTransform), [
       null, 'one'
     ]);
-    expect(await deepMapAndAwaitAll([1, 2, 3], asyncTransform)).toEqual([
+    expectMappedValue(await deepMapAndAwaitAll([1, 2, 3], asyncTransform), [
       'one', 'two', 'three'
     ]);
-    expect(await deepMapAndAwaitAll([1, 'hello', 3, null], asyncTransform))
-        .toEqual(['one', 'hello', 'three', null]);
+    expectMappedValue(await deepMapAndAwaitAll([1, 'hello', 3, null], asyncTransform), ['one', 'hello', 'three', null]);
   });
   it('Maps objects containing mappable fields', async () => {
-    expect(await deepMapAndAwaitAll({a: null, b: 1}, asyncTransform))
-        .toEqual({a: null, b: 'one'});
-    expect(await deepMapAndAwaitAll({a: 1, b: 2, c: 3}, asyncTransform))
-        .toEqual({a: 'one', b: 'two', c: 'three'});
-    expect(await deepMapAndAwaitAll(
-               {a: 1, b: 'hello', c: 3, d: null}, asyncTransform))
-        .toEqual({a: 'one', b: 'hello', c: 'three', d: null});
+    expectMappedValue(await deepMapAndAwaitAll({a: null, b: 1}, asyncTransform), {a: null, b: 'one'});
+    expectMappedValue(await deepMapAndAwaitAll({a: 1, b: 2, c: 3}, asyncTransform), {a: 'one', b: 'two', c: 'three'});
+    expectMappedValue(await deepMapAndAwaitAll(
+               {a: 1, b: 'hello', c: 3, d: null}, asyncTransform), {a: 'one', b: 'hello', c: 'three', d: null});
   });
   it('Maps nested structures containing mappable fields', async () => {
     const input = {a: 'hello', b: [2, 3, null, {ba: 0, bb: 'world'}]};
@@ -163,7 +176,7 @@ describe('asyncDeepMap', () => {
       a: 'hello',
       b: ['two', 'three', null, {ba: 'zero', bb: 'world'}]
     };
-    expect(await deepMapAndAwaitAll(input, asyncTransform)).toEqual(expected);
+    expectMappedValue(await deepMapAndAwaitAll(input, asyncTransform), expected);
   });
   it('maps elements that produce arrays or objects', async () => {
     const input = {a: 'hello', b: [2, 4, null, {ba: 5, bb: 'world'}]};
@@ -174,50 +187,47 @@ describe('asyncDeepMap', () => {
         {ba: {five: 'I am a dict'}, bb: 'world'}
       ]
     };
-    expect(await deepMapAndAwaitAll(input, asyncTransform)).toEqual(expected);
+    expectMappedValue(await deepMapAndAwaitAll(input, asyncTransform), expected);
   });
   it('handles repetitions', async () => {
     const input = {a1: 4, a2: 4, b1: 5, b2: 5};
     const result = await deepMapAndAwaitAll(input, asyncTransform);
-    expect(result).toEqual({
+    expectMappedValue(result, {
       a1: ['an array representing', 'four'],
       a2: ['an array representing', 'four'],
       b1: {five: 'I am a dict'},
       b2: {five: 'I am a dict'}
     });
-    const b1Mapped = result.b1;
-    const b2Mapped = result.b2;
-    expect(b2Mapped).toBe(b1Mapped);
+    if (result == null || typeof result !== 'object' ||
+        !('b1' in result) || !('b2' in result)) {
+      throw new Error('Expected a mapped object with both repeated keys.');
+    }
+    expect(result.b2 === result.b1).toBe(true);
   });
   it('detects and rejects cycles', async () => {
-    try {
-      // tslint:disable-next-line:no-any
-      const b: any[] = [2, 3, null, {ba: 0, bb: 'world'}];
-      const c = {a: 'hello', b};
-      b[4] = c;
-      const input = [b, c];
-      await deepMapAndAwaitAll(input, asyncTransform);
-      fail();
-    } catch (e) {
-      expect(e.message).toBe('Circular references are not supported.');
-    }
+    const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
+    const c = {a: 'hello', b};
+    b[4] = c;
+    const input = [b, c];
+    expect(await tf.test_util.rejectedErrorMessage(deepMapAndAwaitAll(input, asyncTransform)))
+        .toBe('Circular references are not supported.');
   });
 });
 
 describe('deepZip', () => {
   it('zips arrays of primitives', () => {
-    expect(deepZip([1, 2, 3])).toEqual([1, 2, 3]);
-    expect(deepZip([null, 1])).toEqual([null, 1]);
-    expect(deepZip([1, 'hello', 3, null])).toEqual([1, 'hello', 3, null]);
+    expectMappedValue(deepZip([1, 2, 3]), [1, 2, 3]);
+    expectMappedValue(deepZip([null, 1]), [null, 1]);
+    expectMappedValue(deepZip([1, 'hello', 3, null]), [1, 'hello', 3, null]);
   });
   it('zips objects containing simple fields', () => {
-    expect(deepZip([
+    expectMappedValue(deepZip([
       {a: 1, b: 2}, {a: 3, b: 4}
-    ])).toEqual({a: [1, 3], b: [2, 4]});
-    expect(deepZip([
+    ]), {a: [1, 3], b: [2, 4]});
+    expectMappedValue(deepZip([
       {a: 1, b: 'hello', c: 4, d: null}, {a: 2, b: 'world', c: 5, d: 7},
       {a: 3, b: '!', c: 6, d: null}
-    ])).toEqual({
+    ]), {
       a: [1, 2, 3],
       b: ['hello', 'world', '!'],
       c: [4, 5, 6],
@@ -225,7 +235,7 @@ describe('deepZip', () => {
     });
   });
   it('zips arrays containing simple fields', () => {
-    expect(deepZip([[1, 2], [3, 4]])).toEqual([[1, 3], [2, 4]]);
+    expectMappedValue(deepZip([[1, 2], [3, 4]]), [[1, 3], [2, 4]]);
   });
   it('zips nested structures', () => {
     const input = [
@@ -236,11 +246,10 @@ describe('deepZip', () => {
       a: ['plums', 'icebox'],
       b: [[1, 3], [2, 4], [null, 5], {ba: [3, 6], bb: ['sweet', 'cold']}]
     };
-    expect(deepZip(input)).toEqual(expected);
+    expectMappedValue(deepZip(input), expected);
   });
   it('detects and rejects cycles', () => {
-    // tslint:disable-next-line:no-any
-    const b: any[] = [2, 3, null, {ba: 0, bb: 'world'}];
+    const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
     const c = {a: 'hello', b};
     b[4] = c;
     const input = [b, c];
@@ -272,5 +281,25 @@ describe('deepZip', () => {
     it('returns false for non-Tensor objects', () => {
       expect(canTensorify({a: 1, b: 2, c: 3})).toBeFalsy();
     });
+  });
+});
+
+describe('typed deep mapping contracts', () => {
+  it('memoises a mapped leaf even when its value is undefined', () => {
+    let calls = 0;
+    const leaf = {};
+    const output = deepMap([leaf, leaf], value => {
+      if (value === leaf) {
+        calls++;
+        return {value: undefined, recurse: false};
+      }
+      return {value: null, recurse: true};
+    });
+    expectMappedValue(output, [undefined, undefined]);
+    expect(calls).toBe(1);
+  });
+  it('preserves a custom zip function and the empty-input result', () => {
+    expectMappedValue(deepZip([], rows => ({value: rows.length, recurse: false})), 0);
+    expectMappedValue(deepZip([]), []);
   });
 });

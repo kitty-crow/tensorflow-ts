@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {memory, Tensor, test_util} from '@tensorflow/tfjs-core';
+import {memory, Tensor} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -23,19 +23,37 @@ import * as dynamic from '../op_list/dynamic';
 import {Node} from '../types';
 
 import {executeOp} from './dynamic_executor';
-import {RecursiveSpy, spyOnAllFunctions} from './spy_ops';
 import {createBoolAttr, createNumberAttrFromIndex, createTensorAttr, validateParam} from './test_helper';
+
+/** Keep the dispatch spies tied to the concrete operation signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps,
+    image: {...tfOps.image}
+  };
+  return {
+    ops,
+    spies: {
+      setdiff1dAsync: spyOn(ops, 'setdiff1dAsync').and.callThrough(),
+      whereAsync: spyOn(ops, 'whereAsync').and.callThrough(),
+      image: {
+        nonMaxSuppressionAsync: spyOn(ops.image, 'nonMaxSuppressionAsync').and.callThrough(),
+        nonMaxSuppressionPaddedAsync: spyOn(ops.image, 'nonMaxSuppressionPaddedAsync').and.callThrough(),
+        nonMaxSuppressionWithScoreAsync: spyOn(ops.image, 'nonMaxSuppressionWithScoreAsync').and.callThrough()
+      }
+    }
+  };
+}
 
 describe('dynamic', () => {
   let node: Node;
   const input1 = [tfOps.tensor1d([1])] satisfies [ReturnType<typeof tfOps.tensor1d>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'input1',
       op: '',
@@ -62,7 +80,7 @@ describe('dynamic', () => {
         const input3 = [tfOps.tensor1d([1])];
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
-        spyOps.image.nonMaxSuppressionAsync.and.returnValue({});
+        spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input1[0]));
 
         const result = executeOp(
             node, {input1, input2, input3, input4, input5}, context, undefined,
@@ -97,7 +115,7 @@ describe('dynamic', () => {
         const input3 = [tfOps.tensor1d([1])];
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
-        spyOps.image.nonMaxSuppressionAsync.and.returnValue({});
+        spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input1[0]));
 
         const result = executeOp(
             node, {input1, input2, input3, input4, input5}, context, undefined,
@@ -135,7 +153,7 @@ describe('dynamic', () => {
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
 
-        spyOps.image.nonMaxSuppressionPaddedAsync.and.returnValue({});
+        spyOps.image.nonMaxSuppressionPaddedAsync.and.returnValue(Promise.resolve({selectedIndices: input1[0], validOutputs: input2[0]}));
 
         const result = executeOp(
             node, {input1, input2, input3, input4, input5}, context, undefined,
@@ -175,7 +193,7 @@ describe('dynamic', () => {
         const input4 = [tfOps.tensor1d([1])];
         const input5 = [tfOps.tensor1d([1])];
         const input6 = [tfOps.tensor1d([1])];
-        spyOps.image.nonMaxSuppressionWithScoreAsync.and.returnValue({});
+        spyOps.image.nonMaxSuppressionWithScoreAsync.and.returnValue(Promise.resolve({selectedIndices: input1[0], selectedScores: input2[0]}));
         const result = executeOp(
             node, {input1, input2, input3, input4, input5, input6}, context,
             undefined, spyOpsAsTfOps);
@@ -208,8 +226,7 @@ describe('dynamic', () => {
 
         const result =
             executeOp(node, {input1}, context, undefined, spyOpsAsTfOps);
-        const args: unknown[] = spyOps.whereAsync.calls.mostRecent().args;
-        const condition = test_util.requiredTestElement(args, 0);
+        const [condition] = spyOps.whereAsync.calls.mostRecent().args;
         if (!(condition instanceof Tensor)) {
           throw new Error('Expected whereAsync to receive a tensor.');
         }
@@ -218,6 +235,8 @@ describe('dynamic', () => {
         expect(condition.arraySync())
             .toEqual(1);
         expect(result instanceof Promise).toBeTruthy();
+        const outputs = await result;
+        outputs.forEach(output => output.dispose());
       });
       it('should match json def', () => {
         node.op = 'Where';
@@ -244,7 +263,7 @@ describe('dynamic', () => {
         node.inputParams = {'x': createTensorAttr(0), 'y': createTensorAttr(1)};
         const input1 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
         const input2 = [tfOps.scalar(1)] satisfies [ReturnType<typeof tfOps.scalar>];
-        spyOps.setdiff1dAsync.and.returnValue({});
+        spyOps.setdiff1dAsync.and.returnValue(Promise.resolve([input1[0], input2[0]]));
 
         const result = executeOp(
             node, {input1, input2}, context, undefined, spyOpsAsTfOps);

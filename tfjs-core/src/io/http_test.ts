@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {requiredTestElement, requiredTestValue, requiredTestErrorMessage, testFailureDescription} from '../test_util';
+import {requiredTestElement, requiredTestValue, requiredTestErrorMessage, rejectedErrorMessage} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, CHROME_ENVS, describeWithFlags, NODE_ENVS} from '../jasmine_util';
 import {HTTPRequest, httpRouter, parseUrl} from './http';
@@ -245,137 +245,92 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
         });
   });
 
-  it('Save topology and weights, default POST method', (done) => {
+  it('Save topology and weights, default POST method', async () => {
     const testStartDate = new Date();
     const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('http://model-upload-test'), 0);
-    handler.save(artifacts1)
-        .then(saveResult => {
-          expect(saveResult.modelArtifactsInfo.dateSaved.getTime())
-              .toBeGreaterThanOrEqual(testStartDate.getTime());
-          // Note: The following two assertions work only because there is no
-          //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
-          // CG305: modelTopologyBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
-              .toEqual(JSON.stringify(modelTopology1).length);
-          // CG305: weightSpecsBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
-              .toEqual(JSON.stringify(weightSpecs1).length);
-          // CG305: weightDataBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'))
-              .toEqual(weightData1.byteLength);
+    const saveResult = await handler.save(artifacts1);
+    expect(saveResult.modelArtifactsInfo.dateSaved.getTime())
+        .toBeGreaterThanOrEqual(testStartDate.getTime());
+    // Note: The following two assertions work only because there is no
+    //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
+    // CG305: modelTopologyBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
+        .toEqual(JSON.stringify(modelTopology1).length);
+    // CG305: weightSpecsBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
+        .toEqual(JSON.stringify(weightSpecs1).length);
+    // CG305: weightDataBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'))
+        .toEqual(weightData1.byteLength);
 
-          expect(requestInits.length).toEqual(1);
-          const init = requiredTestElement(requestInits, 0);
-          expect(requiredTestValue(init.method, 'method')).toEqual('POST');
-          const body = init.body as FormData;
-          const jsonFile = body.get('model.json') as File;
-          const jsonFileReader = new FileReader();
-          jsonFileReader.onload = () => {
-            const jsonText = jsonFileReader.result;
-            if (typeof jsonText !== 'string') {
-              done.fail('Expected a text result from FileReader.');
-              return;
-            }
-            const modelJSON = JSON.parse(jsonText) as tf.io.ModelJSON;
-            expect(modelJSON.modelTopology).toEqual(modelTopology1);
-            expect(modelJSON.weightsManifest.length).toEqual(1);
-            expect(requiredTestElement(modelJSON.weightsManifest, 0).weights).toEqual(weightSpecs1);
-            // CG305: trainingConfig is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    expect(requestInits.length).toEqual(1);
+    const init = requiredTestElement(requestInits, 0);
+    expect(requiredTestValue(init.method, 'method')).toEqual('POST');
+    const body = init.body as FormData;
+    const jsonFile = body.get('model.json') as File;
+    const jsonText = await jsonFile.text();
+    const modelJSON = JSON.parse(jsonText) as tf.io.ModelJSON;
+    expect(modelJSON.modelTopology).toEqual(modelTopology1);
+    expect(modelJSON.weightsManifest.length).toEqual(1);
+    expect(requiredTestElement(modelJSON.weightsManifest, 0).weights).toEqual(weightSpecs1);
+    // CG305: trainingConfig is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
 
-            const weightsFile = body.get('model.weights.bin') as File;
-            const weightsFileReader = new FileReader();
-            weightsFileReader.onload = () => {
-              const weightData = weightsFileReader.result;
-              if (!(weightData instanceof ArrayBuffer)) {
-                done.fail('Expected an ArrayBuffer result from FileReader.');
-                return;
-              }
-              expect(new Uint8Array(weightData))
-                  .toEqual(new Uint8Array(weightData1));
-              done();
-            };
-            weightsFileReader.onerror = ev => {
-              done.fail(weightsFileReader.error.message);
-            };
-            weightsFileReader.readAsArrayBuffer(weightsFile);
-          };
-          jsonFileReader.onerror = ev => {
-            done.fail(jsonFileReader.error.message);
-          };
-          jsonFileReader.readAsText(jsonFile);
-        })
-        .catch((err: unknown) => {
-          done.fail(testFailureDescription(err));
-        });
+    const weightsFile = body.get('model.weights.bin') as File;
+    const weightData = await weightsFile.arrayBuffer();
+    expect(new Uint8Array(weightData)).toEqual(new Uint8Array(weightData1));
+
   });
 
-  it('Save topology only, default POST method', (done) => {
+  it('Save topology only, default POST method', async () => {
     const testStartDate = new Date();
     const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('http://model-upload-test'), 0);
     const topologyOnlyArtifacts = {modelTopology: modelTopology1};
-    handler.save(topologyOnlyArtifacts)
-        .then(saveResult => {
-          expect(saveResult.modelArtifactsInfo.dateSaved.getTime())
-              .toBeGreaterThanOrEqual(testStartDate.getTime());
-          // Note: The following two assertions work only because there is no
-          //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
-          // CG305: modelTopologyBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
-              .toEqual(JSON.stringify(modelTopology1).length);
-          // CG305: weightSpecsBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes')).toEqual(0);
-          // CG305: weightDataBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes')).toEqual(0);
+    const saveResult = await handler.save(topologyOnlyArtifacts);
+    expect(saveResult.modelArtifactsInfo.dateSaved.getTime())
+        .toBeGreaterThanOrEqual(testStartDate.getTime());
+    // Note: The following two assertions work only because there is no
+    //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
+    // CG305: modelTopologyBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
+        .toEqual(JSON.stringify(modelTopology1).length);
+    // CG305: weightSpecsBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes')).toEqual(0);
+    // CG305: weightDataBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes')).toEqual(0);
 
-          expect(requestInits.length).toEqual(1);
-          const init = requiredTestElement(requestInits, 0);
-          expect(requiredTestValue(init.method, 'method')).toEqual('POST');
-          const body = init.body as FormData;
-          const jsonFile = body.get('model.json') as File;
-          const jsonFileReader = new FileReader();
-          jsonFileReader.onload = () => {
-            const jsonText = jsonFileReader.result;
-            if (typeof jsonText !== 'string') {
-              done.fail('Expected a text result from FileReader.');
-              return;
-            }
-            const modelJSON: unknown = JSON.parse(jsonText);
-            if (modelJSON == null || typeof modelJSON !== 'object' ||
-                !('modelTopology' in modelJSON)) {
-              done.fail('Expected model topology in the JSON result.');
-              return;
-            }
-            expect(modelJSON.modelTopology).toEqual(modelTopology1);
-            // No weights should have been sent to the server.
-            expect(body.get('model.weights.bin')).toEqual(null);
-            done();
-          };
-          jsonFileReader.onerror = event => {
-            done.fail(jsonFileReader.error.message);
-          };
-          jsonFileReader.readAsText(jsonFile);
-        })
-        .catch((err: unknown) => {
-          done.fail(testFailureDescription(err));
-        });
+    expect(requestInits.length).toEqual(1);
+    const init = requiredTestElement(requestInits, 0);
+    expect(requiredTestValue(init.method, 'method')).toEqual('POST');
+    const body = init.body as FormData;
+    const jsonFile = body.get('model.json') as File;
+    const jsonText = await jsonFile.text();
+    const modelJSON: unknown = JSON.parse(jsonText);
+    if (modelJSON == null || typeof modelJSON !== 'object' ||
+        !('modelTopology' in modelJSON)) {
+      throw new Error('Expected model topology in the JSON result.');
+    }
+    expect(modelJSON.modelTopology).toEqual(modelTopology1);
+    // No weights should have been sent to the server.
+    expect(body.get('model.weights.bin')).toEqual(null);
+
   });
 
-  it('Save topology and weights, PUT method, extra headers', (done) => {
+  it('Save topology and weights, PUT method, extra headers', async () => {
     const testStartDate = new Date();
     const handler = tf.io.http('model-upload-test', {
       requestInit: {
@@ -384,111 +339,75 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
             {'header_key_1': 'header_value_1', 'header_key_2': 'header_value_2'}
       }
     });
-    handler.save(artifacts1)
-        .then(saveResult => {
-          expect(saveResult.modelArtifactsInfo.dateSaved.getTime())
-              .toBeGreaterThanOrEqual(testStartDate.getTime());
-          // Note: The following two assertions work only because there is no
-          //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
-          // CG305: modelTopologyBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
-              .toEqual(JSON.stringify(modelTopology1).length);
-          // CG305: weightSpecsBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
-              .toEqual(JSON.stringify(weightSpecs1).length);
-          // CG305: weightDataBytes is optional in the public IO contract;
-          // requiredTestValue rejects its absence before the assertion.
-          //@cg-expect-error
-          expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'))
-              .toEqual(weightData1.byteLength);
+    const saveResult = await handler.save(artifacts1);
+    expect(saveResult.modelArtifactsInfo.dateSaved.getTime())
+        .toBeGreaterThanOrEqual(testStartDate.getTime());
+    // Note: The following two assertions work only because there is no
+    //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
+    // CG305: modelTopologyBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
+        .toEqual(JSON.stringify(modelTopology1).length);
+    // CG305: weightSpecsBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
+        .toEqual(JSON.stringify(weightSpecs1).length);
+    // CG305: weightDataBytes is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'))
+        .toEqual(weightData1.byteLength);
 
-          expect(requestInits.length).toEqual(1);
-          const init = requiredTestElement(requestInits, 0);
-          expect(requiredTestValue(init.method, 'method')).toEqual('PUT');
+    expect(requestInits.length).toEqual(1);
+    const init = requiredTestElement(requestInits, 0);
+    expect(requiredTestValue(init.method, 'method')).toEqual('PUT');
 
-          // Check headers.
-          expect(init.headers).toEqual({
-            'header_key_1': 'header_value_1',
-            'header_key_2': 'header_value_2'
-          });
+    // Check headers.
+    expect(init.headers).toEqual({
+      'header_key_1': 'header_value_1',
+      'header_key_2': 'header_value_2'
+    });
 
-          const body = init.body as FormData;
-          const jsonFile = body.get('model.json') as File;
-          const jsonFileReader = new FileReader();
-          jsonFileReader.onload = () => {
-            const jsonText = jsonFileReader.result;
-            if (typeof jsonText !== 'string') {
-              done.fail('Expected a text result from FileReader.');
-              return;
-            }
-            const modelJSON = JSON.parse(jsonText) as tf.io.ModelJSON;
-            // CG305: format is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            expect(requiredTestValue(modelJSON.format, 'format')).toEqual('layers-model');
-            // CG305: generatedBy is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            expect(requiredTestValue(modelJSON.generatedBy, 'generatedBy')).toEqual('TensorFlow.js v0.0.0');
-            // CG305: convertedBy is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            expect(requiredTestValue(modelJSON.convertedBy, 'convertedBy')).toEqual(null);
-            expect(modelJSON.modelTopology).toEqual(modelTopology1);
-            // CG305: modelInitializer is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            expect(requiredTestValue(modelJSON.modelInitializer, 'modelInitializer')).toEqual({});
-            expect(modelJSON.weightsManifest.length).toEqual(1);
-            expect(requiredTestElement(modelJSON.weightsManifest, 0).weights).toEqual(weightSpecs1);
-            // CG305: trainingConfig is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    const body = init.body as FormData;
+    const jsonFile = body.get('model.json') as File;
+    const jsonText = await jsonFile.text();
+    const modelJSON = JSON.parse(jsonText) as tf.io.ModelJSON;
+    // CG305: format is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(modelJSON.format, 'format')).toEqual('layers-model');
+    // CG305: generatedBy is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(modelJSON.generatedBy, 'generatedBy')).toEqual('TensorFlow.js v0.0.0');
+    // CG305: convertedBy is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(modelJSON.convertedBy, 'convertedBy')).toEqual(null);
+    expect(modelJSON.modelTopology).toEqual(modelTopology1);
+    // CG305: modelInitializer is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(modelJSON.modelInitializer, 'modelInitializer')).toEqual({});
+    expect(modelJSON.weightsManifest.length).toEqual(1);
+    expect(requiredTestElement(modelJSON.weightsManifest, 0).weights).toEqual(weightSpecs1);
+    // CG305: trainingConfig is optional in the public IO contract;
+    // requiredTestValue rejects its absence before the assertion.
+    //@cg-expect-error
+    expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
 
-            const weightsFile = body.get('model.weights.bin') as File;
-            const weightsFileReader = new FileReader();
-            weightsFileReader.onload = () => {
-              const weightData = weightsFileReader.result;
-              if (!(weightData instanceof ArrayBuffer)) {
-                done.fail('Expected an ArrayBuffer result from FileReader.');
-                return;
-              }
-              expect(new Uint8Array(weightData))
-                  .toEqual(new Uint8Array(weightData1));
-              done();
-            };
-            weightsFileReader.onerror = event => {
-              done.fail(weightsFileReader.error.message);
-            };
-            weightsFileReader.readAsArrayBuffer(weightsFile);
-          };
-          jsonFileReader.onerror = event => {
-            done.fail(jsonFileReader.error.message);
-          };
-          jsonFileReader.readAsText(jsonFile);
-        })
-        .catch((err: unknown) => {
-          done.fail(testFailureDescription(err));
-        });
+    const weightsFile = body.get('model.weights.bin') as File;
+    const weightData = await weightsFile.arrayBuffer();
+    expect(new Uint8Array(weightData)).toEqual(new Uint8Array(weightData1));
+
   });
 
-  it('404 response causes Error', (done) => {
+  it('404 response causes Error', async () => {
     const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('http://invalid/path'), 0);
-    handler.save(artifacts1)
-        .then(saveResult => {
-          done.fail(
-              'Calling http at invalid URL succeeded ' +
-              'unexpectedly');
-        })
-        .catch((err: unknown) => {
-          expect().nothing();
-          done();
-        });
+    expect(await rejectedErrorMessage(handler.save(artifacts1)))
+        .toMatch(/HTTP response status 404/);
   });
 
   it('getLoadHandlers with one URL string', () => {
@@ -926,17 +845,8 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
           },
           requestInits);
       const handler = tf.io.http('path1/model.json');
-      handler.load()
-          .then(modelTopology1 => {
-            fail(
-                'Loading from missing modelTopology and weightsManifest ' +
-                'succeeded unexpectedly.');
-          })
-          .catch((err: unknown) => {
-            expect(requiredTestErrorMessage(err))
-                .toMatch(/contains neither model topology or manifest/);
-          });
-      expect().nothing();
+      expect(await rejectedErrorMessage(handler.load()))
+          .toMatch(/contains neither model topology or manifest/);
     });
 
     it('with fetch rejection leads to error', async () => {

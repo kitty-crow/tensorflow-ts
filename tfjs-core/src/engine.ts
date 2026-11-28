@@ -293,7 +293,7 @@ export class Engine implements TensorTracker, DataMover {
     if (!initialised) {
       return false;
     }
-    this.backendInstance = this.registry[backendName];
+    this.backendInstance = util.requiredNamedEntry(this.registry, backendName);
     this.setupRegisteredKernels();
     // Reset the profiler.
     this.profiler = new Profiler(this.backendInstance);
@@ -314,7 +314,7 @@ export class Engine implements TensorTracker, DataMover {
     const kernels = getKernelsForBackend(backendName);
     kernels.forEach(kernel => {
       if (kernel.disposeFunc != null) {
-        kernel.disposeFunc(this.registry[backendName]);
+        kernel.disposeFunc(util.requiredNamedEntry(this.registry, backendName));
       }
     });
   }
@@ -447,10 +447,12 @@ export class Engine implements TensorTracker, DataMover {
     srcBackend.disposeData(dataId, true);
     info.backend = backend;
     backend.move(dataId, values, info.shape, info.dtype, refCount);
-    if (this.shouldCheckForMemLeaks()) {
+    if (this.shouldCheckForMemLeaks() && this.state.numDataMovesStack.length > 0) {
       // Track the number of moves during a kernel execution to correctly
       // detect memory leaks.
-      this.state.numDataMovesStack[this.state.numDataMovesStack.length - 1]++;
+      const stack = this.state.numDataMovesStack;
+      const last = stack.length - 1;
+      stack[last] = util.requiredNumericEntry(stack, last) + 1;
     }
   }
 
@@ -593,7 +595,7 @@ export class Engine implements TensorTracker, DataMover {
     // always remove the data from the old backend), we have to cancel them out
     // when detecting memory leaks.
     const numMoves =
-        this.state.numDataMovesStack[this.state.numDataMovesStack.length - 1];
+        util.requiredNumericEntry(this.state.numDataMovesStack, this.state.numDataMovesStack.length - 1);
     const dataIdsLeaked =
         numDataIdsAfter - numDataIdsBefore - numOutputDataIds - numMoves;
     if (dataIdsLeaked > 0) {
@@ -644,14 +646,6 @@ export class Engine implements TensorTracker, DataMover {
 
     if (isRegisteredKernelInvocation(kernelParams)) {
       const {kernelName, inputs, attrs} = kernelParams;
-      if (this.backendName == null) {
-        // backend has not been initialized yet (backend initialization is lazy
-        // can be deferred until an op/ kernel is run).
-        // The below getter has side effects that will try to initialize the
-        // backend and set properties like this.backendName
-        // tslint:disable-next-line: no-unused-expression
-        this.backend;
-      }
       const kernel = getKernel(kernelName, this.backendName);
       util.assert(
           kernel != null,
@@ -1043,7 +1037,7 @@ export class Engine implements TensorTracker, DataMover {
         });
         // Grad functions of ops with single outputs expect a dy, while ops
         // with multiple outputs expect dys (array of dy).
-        return gradientsFunc(dys.length > 1 ? dys : dys[0], saved, attrs);
+        return gradientsFunc(dys.length > 1 ? dys : requiredKernelEntry(dys, 0), saved, attrs);
       };
     }
     this.state.activeTape.push(tapeNode);

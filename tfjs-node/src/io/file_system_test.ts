@@ -94,11 +94,11 @@ describe('File system IOHandler', () => {
 
   it('rejects binary topology before writing model and weight files', async () => {
     const handler = new NodeFileSystem(testDir);
-    await expectAsync(handler.save({
+    expect(await tf.test_util.rejectedErrorMessage(handler.save({
       modelTopology: new ArrayBuffer(1),
       weightSpecs: weightSpecs1,
       weightData: weightData1
-    })).toBeRejectedWithError(/does not support saving model topology/);
+    }))).toMatch(/does not support saving model topology/);
     expect(fs.readdirSync(testDir)).toEqual([]);
   });
 
@@ -150,39 +150,30 @@ describe('File system IOHandler', () => {
     // Create a file at the locatin.
     await writeFile(dir, 'foo');
     const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers(`file://${dir}`), 0);
-    await expectAsync(handler.save({
+    expect(await tf.test_util.rejectedErrorMessage(handler.save({
       modelTopology: modelTopology1,
       weightSpecs: weightSpecs1,
       weightData: weightData1,
-    })).toBeRejectedWithError(/.*exists as a file.*directory.*/);
+    }))).toMatch(/.*exists as a file.*directory.*/);
   });
 
-  it('save-load round trip: one weight file', done => {
+  it('save-load round trip: one weight file', async () => {
     const handler1 = tf.test_util.requiredTestElement(tf.io.getSaveHandlers(`file://${testDir}`), 0);
-    handler1
-        .save({
-          modelTopology: modelTopology1,
-          weightSpecs: weightSpecs1,
-          weightData: weightData1,
-          trainingConfig: trainingConfig1,
-        })
-        .then(saveResult => {
-          const modelJSONPath = path.join(testDir, 'model.json');
-          const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(`file://${modelJSONPath}`), 0);
-          handler2.load()
-              .then(modelArtifacts => {
-                expect(tf.test_util.requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-                expect(tf.test_util.requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-                expect(tf.test_util.requiredTestValue(modelArtifacts.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
-
-                expect(new Float32Array(tf.io.CompositeArrayBuffer.join(
-                  tf.test_util.requiredTestValue(modelArtifacts.weightData, 'weightData'))))
-                    .toEqual(new Float32Array([0, 0, 0, 0]));
-                done();
-              })
-              .catch(err => done.fail(err.stack));
-        })
-        .catch(err => done.fail(err.stack));
+    await handler1.save({
+      modelTopology: modelTopology1,
+      weightSpecs: weightSpecs1,
+      weightData: weightData1,
+      trainingConfig: trainingConfig1,
+    });
+    const modelJSONPath = path.join(testDir, 'model.json');
+    const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(`file://${modelJSONPath}`), 0);
+    const modelArtifacts = await handler2.load();
+    expect(tf.test_util.requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
+    expect(tf.test_util.requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
+    expect(tf.test_util.requiredTestValue(modelArtifacts.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    expect(new Float32Array(tf.io.CompositeArrayBuffer.join(
+      tf.test_util.requiredTestValue(modelArtifacts.weightData, 'weightData'))))
+        .toEqual(new Float32Array([0, 0, 0, 0]));
   });
 
   describe('load json model', () => {
@@ -247,20 +238,10 @@ describe('File system IOHandler', () => {
         new Float32Array([-1.1, -3.3, -3.3, -7.7]));
     });
 
-    it('loading from nonexistent model.json path fails', done => {
+    it('loading from nonexistent model.json path fails', async () => {
       const handler =
           tf.test_util.requiredTestElement(tf.io.getLoadHandlers(`file://${testDir}/foo/model.json`), 0);
-      handler.load()
-          .then(getModelArtifactsInfoForJSON => {
-            done.fail(
-                'Loading from nonexisting model.json path succeeded ' +
-                'unexpectedly.');
-          })
-          .catch(err => {
-            expect(err.message)
-                .toMatch(/model\.json.*does not exist.*loading failed/);
-            done();
-          });
+      expect(await tf.test_util.rejectedErrorMessage(handler.load())).toMatch(/model\.json.*does not exist.*loading failed/);
     });
 
     it('loading from missing weights path fails', async () => {
@@ -301,8 +282,7 @@ describe('File system IOHandler', () => {
       // Load the artifacts consisting of a model.json and two binary weight
       // files.
       const handler = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(`file://${modelJSONPath}`), 0);
-      await expectAsync(handler.load()).toBeRejectedWithError(
-        /Weight file .*weights\.2\.bin does not exist/);
+      expect(await tf.test_util.rejectedErrorMessage(handler.load())).toMatch(/Weight file .*weights\.2\.bin does not exist/);
     });
   });
 
@@ -379,20 +359,10 @@ describe('File system IOHandler', () => {
               /file paths must have a length of 2.*actual length is 1.*/);
     });
 
-    it('loading from nonexistent model.json path fails', done => {
+    it('loading from nonexistent model.json path fails', async () => {
       const handler = new NodeFileSystem(
           [`${testDir}/foo/model.pb`, `${testDir}/foo/manifest.json`]);
-      handler.load()
-          .then(getModelArtifactsInfoForJSON => {
-            done.fail(
-                'Loading from nonexisting model.pb path succeeded ' +
-                'unexpectedly.');
-          })
-          .catch(err => {
-            expect(err.message)
-                .toMatch(/model\.pb.*does not exist.*loading failed/);
-            done();
-          });
+      expect(await tf.test_util.rejectedErrorMessage(handler.load())).toMatch(/model\.pb.*does not exist.*loading failed/);
     });
 
     it('loading from missing weights path fails', async () => {
@@ -435,8 +405,7 @@ describe('File system IOHandler', () => {
       // files.
       const handler =
           new NodeFileSystem([`${modelPath}`, `${modelManifestJSONPath}`]);
-      await expectAsync(handler.load()).toBeRejectedWithError(
-        /Weight file .*weights\.2\.bin does not exist/);
+      expect(await tf.test_util.rejectedErrorMessage(handler.load())).toMatch(/Weight file .*weights\.2\.bin does not exist/);
     });
   });
 

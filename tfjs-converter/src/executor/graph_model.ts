@@ -135,7 +135,11 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       handlers.push(
           this.io.browserHTTPRequest(path as string, this.loadOptions));
     }
-    this.handler = handlers[0] as IOHandler;
+    const handler = handlers[0];
+    if (handler == null) {
+      throw new Error(`Missing load handler for ${path}`);
+    }
+    this.handler = handler as IOHandler;
   }
 
   /**
@@ -465,13 +469,13 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       const resourceId = this.signature?.inputs?.[inputName]?.resourceId;
       if (resourceId != null) {
         map[inputName] = this.requireCapturedInput(resourceId);
-      } else {
-        const tensor = inputTensors[inputIndex++];
-        if (tensor == null) {
-          throw new Error(`Missing input tensor for '${inputName}'`);
-        }
-        map[inputName] = tensor;
+        return map;
       }
+      const tensor = inputTensors[inputIndex++];
+      if (tensor == null) {
+        throw new Error(`Missing input tensor for '${inputName}'`);
+      }
+      map[inputName] = tensor;
       return map;
     }, {} as NamedTensorMap);
   }

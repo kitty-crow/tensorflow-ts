@@ -23,18 +23,35 @@ import {Node} from '../types';
 
 import {executeOp} from './image_executor';
 import {createBoolAttr, createNumberAttr, createNumberAttrFromIndex, createNumericArrayAttrFromIndex, createStrAttr, createTensorAttr, validateParam} from './test_helper';
-import {spyOnAllFunctions, RecursiveSpy} from './spy_ops';
+
+/** Keep the dispatch spies tied to the concrete operation signatures. */
+function createOperationSpies() {
+  const ops: typeof tfOps = {
+    ...tfOps,
+    image: {...tfOps.image}
+  };
+  return {
+    ops,
+    spies: {
+      image: {
+        cropAndResize: spyOn(ops.image, 'cropAndResize').and.callThrough(),
+        resizeBilinear: spyOn(ops.image, 'resizeBilinear').and.callThrough(),
+        resizeNearestNeighbor: spyOn(ops.image, 'resizeNearestNeighbor').and.callThrough(),
+        transform: spyOn(ops.image, 'transform').and.callThrough()
+      }
+    }
+  };
+}
 
 describe('image', () => {
   let node: Node;
   const input1 = [tfOps.tensor1d([1])] satisfies [ReturnType<typeof tfOps.tensor1d>];
   const context = new ExecutionContext({}, {}, {});
-  let spyOps: RecursiveSpy<typeof tfOps>;
+  let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
   beforeEach(() => {
-    spyOps = spyOnAllFunctions(tfOps);
-    spyOpsAsTfOps = spyOps as unknown as typeof tfOps;
+    ({ops: spyOpsAsTfOps, spies: spyOps} = createOperationSpies());
     node = {
       name: 'input1',
       op: '',
@@ -57,11 +74,13 @@ describe('image', () => {
         node.attrParams['halfPixelCenters'] = createBoolAttr(true);
         node.inputNames = ['input1', 'input2'];
         const input2 = [tfOps.tensor1d([1, 2])] satisfies [ReturnType<typeof tfOps.tensor1d>];
-        spyOps.image.resizeBilinear.and.returnValue({});
+        const output = tfOps.tensor4d([0], [1, 1, 1, 1]);
+        spyOps.image.resizeBilinear.and.returnValue(output);
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
         expect(spyOps.image.resizeBilinear)
             .toHaveBeenCalledWith(input1[0], [1, 2], true, true);
+        output.dispose();
       });
       it('should match json def', () => {
         node.op = 'ResizeBilinear';
@@ -82,11 +101,13 @@ describe('image', () => {
         node.attrParams['halfPixelCenters'] = createBoolAttr(true);
         node.inputNames = ['input1', 'input2'];
         const input2 = [tfOps.tensor1d([1, 2])] satisfies [ReturnType<typeof tfOps.tensor1d>];
-        spyOps.image.resizeNearestNeighbor.and.returnValue({});
+        const output = tfOps.tensor4d([0], [1, 1, 1, 1]);
+        spyOps.image.resizeNearestNeighbor.and.returnValue(output);
 
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
         expect(spyOps.image.resizeNearestNeighbor)
             .toHaveBeenCalledWith(input1[0], [1, 2], true, true);
+        output.dispose();
       });
       it('should match json def', () => {
         node.op = 'ResizeNearestNeighbor';
@@ -109,7 +130,8 @@ describe('image', () => {
         node.attrParams['extrapolationValue'] = createNumberAttr(0.5);
         node.inputNames = ['input1', 'input2', 'input3', 'input4'];
 
-        spyOps.image.cropAndResize.and.returnValue({});
+        const output = tfOps.tensor4d([0], [1, 1, 1, 1]);
+        spyOps.image.cropAndResize.and.returnValue(output);
         const input2 = [tfOps.tensor1d([2])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input3 = [tfOps.tensor1d([3])] satisfies [ReturnType<typeof tfOps.tensor1d>];
         const input4 = [tfOps.tensor1d([4, 5])];
@@ -119,6 +141,7 @@ describe('image', () => {
         expect(spyOps.image.cropAndResize)
             .toHaveBeenCalledWith(
                 input1[0], input2[0], input3[0], [4, 5], 'bilinear', 0.5);
+        output.dispose();
       });
 
       it('should match json def', () => {
