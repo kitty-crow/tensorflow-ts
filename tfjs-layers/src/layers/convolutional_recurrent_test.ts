@@ -745,6 +745,30 @@ describeMathCPU('should run BPTT correctly', () => {
   });
 });
 
+describeMathCPU('ConvLSTM2D bias initialisation', () => {
+  it('preserves the forget gate bias and the no-bias contract', () => {
+    const cell = tfl.layers.convLstm2dCell({
+      filters: 2, kernelSize: 1, useBias: true, unitForgetBias: true,
+      biasInitializer: 'zeros'
+    });
+    cell.build([1, 4, 4, 1]);
+    const weights = cell.getWeights();
+    expect(weights.length).toBe(3);
+    expectTensorsClose(requiredTestElement(weights, 2), tfc.tensor1d([0, 0, 1, 1, 0, 0, 0, 0]));
+    const plain = tfl.layers.convLstm2dCell({
+      filters: 2, kernelSize: 1, useBias: true, unitForgetBias: false,
+      biasInitializer: 'zeros'
+    });
+    plain.build([1, 4, 4, 1]);
+    expectTensorsClose(requiredTestElement(plain.getWeights(), 2), tfc.tensor1d(new Array<number>(8).fill(0)));
+    const noBias = tfl.layers.convLstm2dCell({
+      filters: 2, kernelSize: 1, useBias: false, unitForgetBias: true
+    });
+    noBias.build([1, 4, 4, 1]);
+    expect(noBias.getWeights().length).toBe(2);
+  });
+});
+
 describeMathCPU('ConvLSTM2D Serialization and Deserialization', () => {
   const cellConfig: ConvLSTM2DCellArgs = {
     filters: 32,

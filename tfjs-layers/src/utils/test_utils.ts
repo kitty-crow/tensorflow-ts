@@ -12,7 +12,7 @@
  * Testing utilities.
  */
 
-import {memory, Tensor, test_util, util} from '@tensorflow/tfjs-core';
+import {memory, serialization, Tensor, test_util, util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import {ALL_ENVS, describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
@@ -39,6 +39,16 @@ export function requireTestJsonDict(
     value: PyJsonValue|undefined, name: string): PyJsonDict {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`Expected a JSON dictionary for ${name}.`);
+  }
+  return value;
+}
+
+/** Read a required nested serialized configuration without asserting its type. */
+export function requiredTestConfigDict(
+    config: serialization.ConfigDict, key: string): serialization.ConfigDict {
+  const value = requiredTestEntry(config, key);
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`Expected a configuration dictionary for ${key}.`);
   }
   return value;
 }

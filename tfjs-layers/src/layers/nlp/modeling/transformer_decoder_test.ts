@@ -18,11 +18,11 @@
 /**
  * Unit Tests for Transformer Decoder.
  */
-import { Tensor, memory, randomUniform, randomUniformInt, serialization, zeros, zerosLike } from '@tensorflow/tfjs-core';
+import { Tensor, memory, randomUniform, randomUniformInt, zeros, zerosLike } from '@tensorflow/tfjs-core';
 
 import { SymbolicTensor } from '../../../engine/topology';
 import { input, model } from '../../../exports';
-import { expectTensorsClose } from '../../../utils/test_utils';
+import { expectTensorsClose, requiredTestConfigDict } from '../../../utils/test_utils';
 import { Dense } from '../../core';
 import { sliceUpdate } from '../utils';
 
@@ -107,10 +107,10 @@ describe('TransformerDecoder', () => {
     const restored = TransformerDecoder.fromConfig(TransformerDecoder, config);
 
     // Initializers don't get serialized with customObjects.
-    delete ((config['kernelInitializer'] as serialization.ConfigDict
-      )['config'] as serialization.ConfigDict)['customObjects'];
-    delete ((config['biasInitializer'] as serialization.ConfigDict
-      )['config'] as serialization.ConfigDict)['customObjects'];
+    delete requiredTestConfigDict(
+        requiredTestConfigDict(config, 'kernelInitializer'), 'config')['customObjects'];
+    delete requiredTestConfigDict(
+        requiredTestConfigDict(config, 'biasInitializer'), 'config')['customObjects'];
 
     expect(restored.getConfig()).toEqual(config);
   });

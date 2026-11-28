@@ -96,14 +96,10 @@ export function mergePaddingAndAttentionMask(
       // (not including the batch axis).
       mask = paddingMask.expandDims(1).cast('int32');
     }
-    if (attentionMask != null) {
-      attentionMask = attentionMask.cast('int32');
-      if (mask == null) {
-        return attentionMask;
-      } else {
-        return mask.minimum(attentionMask);
-      }
+    if (attentionMask == null) {
+      return mask;
     }
-    return mask;
+    attentionMask = attentionMask.cast('int32');
+    return mask == null ? attentionMask : mask.minimum(attentionMask);
   });
 }

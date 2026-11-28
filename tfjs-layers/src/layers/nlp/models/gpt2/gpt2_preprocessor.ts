@@ -170,15 +170,15 @@ export class GPT2Preprocessor extends Preprocessor {
     kwargs: GPT2PreprocessorOptions
   ): NamedTensorMap {
     return tidy(() => {
+      if (inputs instanceof Array && inputs.length !== 1) {
+        throw new ValueError(
+          'GPT2 requires each input feature to contain only ' +
+          `one segment, but received ${inputs.length}. If you are using ` +
+          'GPT2 for a multi-segment classification task, please refer to ' +
+          'classification models like BERT or RoBERTa.'
+        );
+      }
       if (inputs instanceof Array) {
-        if (inputs.length !== 1) {
-          throw new ValueError(
-            'GPT2 requires each input feature to contain only ' +
-            `one segment, but received ${inputs.length}. If you are using ` +
-            'GPT2 for a multi-segment classification task, please refer to ' +
-            'classification models like BERT or RoBERTa.'
-          );
-        }
         inputs = inputs[0];
       }
 

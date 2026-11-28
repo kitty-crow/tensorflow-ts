@@ -1835,33 +1835,34 @@ export class LSTMCell extends RNNCell {
         'recurrent_kernel', [this.units, this.units * 4], null,
         this.recurrentInitializer, this.recurrentRegularizer, true,
         this.recurrentConstraint);
-    let biasInitializer: Initializer;
-    if (this.useBias) {
-      if (this.unitForgetBias) {
-        const capturedBiasInit = this.biasInitializer;
-        const capturedUnits = this.units;
-        biasInitializer = new (class CustomInit extends Initializer {
-          /** @nocollapse */
-          static className = 'CustomInit';
-
-          apply(shape: Shape, dtype?: DataType): Tensor {
-            // TODO(cais): More informative variable names?
-            const bI = capturedBiasInit.apply([capturedUnits]);
-            const bF = (new Ones()).apply([capturedUnits]);
-            const bCAndH = capturedBiasInit.apply([capturedUnits * 2]);
-            return K.concatAlongFirstAxis(
-                K.concatAlongFirstAxis(bI, bF), bCAndH);
-          }
-        })();
-      } else {
-        biasInitializer = this.biasInitializer;
-      }
-      this.bias = this.addWeight(
-          'bias', [this.units * 4], null, biasInitializer, this.biasRegularizer,
-          true, this.biasConstraint);
-    } else {
+    if (!this.useBias) {
       this.bias = null;
+      this.built = true;
+      return;
     }
+    let biasInitializer: Initializer;
+    if (this.unitForgetBias) {
+      const capturedBiasInit = this.biasInitializer;
+      const capturedUnits = this.units;
+      biasInitializer = new (class CustomInit extends Initializer {
+        /** @nocollapse */
+        static className = 'CustomInit';
+
+        apply(shape: Shape, dtype?: DataType): Tensor {
+          // TODO(cais): More informative variable names?
+          const bI = capturedBiasInit.apply([capturedUnits]);
+          const bF = (new Ones()).apply([capturedUnits]);
+          const bCAndH = capturedBiasInit.apply([capturedUnits * 2]);
+          return K.concatAlongFirstAxis(
+              K.concatAlongFirstAxis(bI, bF), bCAndH);
+        }
+      })();
+    } else {
+      biasInitializer = this.biasInitializer;
+    }
+    this.bias = this.addWeight(
+        'bias', [this.units * 4], null, biasInitializer, this.biasRegularizer,
+        true, this.biasConstraint);
     // Porting Notes: Unlike the PyKeras implementation, we perform slicing
     //   of the weights and bias in the call() method, at execution time.
     this.built = true;

@@ -18,11 +18,11 @@ import {RandomHeight} from '../layers/preprocessing/random_height';
 import {RandomWidth} from '../layers/preprocessing/random_width';
 import {randomResizeBounds} from './base_random_layer';
 import {Shape} from '../keras_format/common';
-import {getSourceInputs} from './topology';
+import {getSourceInputs, SymbolicTensor} from './topology';
 import {Input, InputLayer, InputLayerArgs} from './input_layer';
 import {disposeTensorsInLogs, resolveScalarsInLogs, UnresolvedLogs} from '../logs';
 import {analyzeEinsumString} from '../layers/nlp/einsum_dense';
-import {BytePairTokenizerCache, StaticHashTable} from '../layers/nlp/tokenizers_utils';
+import {BytePairTokenizerCache, StaticHashTable, regexSplit} from '../layers/nlp/tokenizers_utils';
 import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
 import '../flags_layers';
 
@@ -42,7 +42,7 @@ import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, St
 import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {cloneTestJsonDict, LayerForTest, parseTestJsonDict, requireTestJsonDict} from '../utils/test_utils';
 import {min, max, sum, variance} from '../utils/math_utils';
-import {Conv2D} from '../layers/convolutional';
+import {Conv2D, Cropping2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
 import {Sequential} from '../models';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
@@ -50,6 +50,36 @@ import {getOptimizer} from '../optimizers';
 import {collectMetrics, LayersModel, standardizeInputData} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {disposeNewTensors, ensureTensorsRank2OrHigher} from './training_tensors';
+
+describe('cropping, tokenizer and symbolic shape regressions', () => {
+  it('expands scalar, symmetric and asymmetric cropping', () => {
+    expect(new Cropping2D({cropping: 1}).computeOutputShape([2, 8, 9, 3]))
+        .toEqual([2, 6, 7, 3]);
+    expect(new Cropping2D({cropping: [1, 2]}).computeOutputShape([2, 8, 9, 3]))
+        .toEqual([2, 6, 5, 3]);
+    expect(new Cropping2D({cropping: [[1, 2], [0, 3]], dataFormat: 'channelsFirst'})
+        .computeOutputShape([2, 3, 8, 9])).toEqual([2, 3, 5, 6]);
+  });
+
+  it('retains or discards string and regex delimiters as requested', () => {
+    expect(regexSplit(['a,b,,c'], ',')).toEqual([['a', 'b', 'c']]);
+    expect(regexSplit(['a,b,,c'], ',', true)).toEqual([['a', ',', 'b', ',', ',', 'c']]);
+    expect(regexSplit(['a,b'], /,/)).toEqual([['a', 'b']]);
+    expect(regexSplit(['a,b'], /,/, true)).toEqual([['a', ',', 'b']]);
+  });
+
+  it('preserves identity and multi-depth symbolic output shapes', () => {
+    const input = Input({shape: [8, 9, 3]});
+    const identity = new LayersModel({inputs: input, outputs: input});
+    expect(identity.computeOutputShape([2, 8, 9, 3])).toEqual([2, 8, 9, 3]);
+    const output = new Cropping2D({cropping: [1, 2]}).apply(input);
+    if (!(output instanceof SymbolicTensor)) {
+      throw new Error('Expected a symbolic output.');
+    }
+    const model = new LayersModel({inputs: input, outputs: output});
+    expect(model.computeOutputShape([2, 8, 9, 3])).toEqual([2, 6, 5, 3]);
+  });
+});
 
 describe('training conditional regression coverage', () => {
   it('retains shared metric arrays and dictionary output order', () => {

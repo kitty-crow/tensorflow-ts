@@ -432,7 +432,8 @@ describe('File system IOHandler', () => {
     const model2 = await tf.loadLayersModel(loadURL);
     const optimizerConfig = model2.optimizer.getConfig();
     expect(model2.optimizer.getClassName()).toEqual('Adam');
-    expect(optimizerConfig['learningRate']).toEqual(2.5e-2);
+    expect(tf.test_util.requiredTestEntry(optimizerConfig, 'learningRate'))
+        .toEqual(2.5e-2);
 
     // Test that model2 can be trained immediately, without a compile() call
     // due to the loaded optimizer and loss information.

@@ -44,6 +44,19 @@ describe('TransformerLayerUtils', () => {
     );
   });
 
+  it('preserves each single-mask path and the absent-mask result', () => {
+    const inputs = tensor([[[1, 2], [3, 4]]]);
+    const paddingMask = tensor([[1, 0]]);
+    const attentionMask = tensor([[[1, 1], [0, 1]]]);
+    const paddingOnly = mergePaddingAndAttentionMask(inputs, paddingMask, null);
+    expect(paddingOnly.dtype).toBe('int32');
+    expect(paddingOnly.arraySync()).toEqual([[[1, 0]]]);
+    const attentionOnly = mergePaddingAndAttentionMask(inputs, null, attentionMask);
+    expect(attentionOnly.dtype).toBe('int32');
+    expect(attentionOnly.arraySync()).toEqual([[[1, 1], [0, 1]]]);
+    expect(mergePaddingAndAttentionMask(inputs, null, null)).toBeUndefined();
+  });
+
   it('bad mask shapes', () => {
     let paddingMask = tensor([[[1, 1, 0], [1, 0, 0]]]);
     let attentionMask = tensor([[[0, 0, 1], [0, 1, 0], [1, 0, 0]]]);

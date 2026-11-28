@@ -1186,11 +1186,10 @@ export class SeparableConv extends Conv {
         throw new NotImplementedError(
             '1D separable convolution is not implemented yet.');
       }
+      if (this.rank === 2 && this.dataFormat === 'channelsFirst') {
+        inputs = tfc.transpose(inputs, [0, 2, 3, 1]);  // NCHW -> NHWC.
+      }
       if (this.rank === 2) {
-        if (this.dataFormat === 'channelsFirst') {
-          inputs = tfc.transpose(inputs, [0, 2, 3, 1]);  // NCHW -> NHWC.
-        }
-
         output = tfc.separableConv2d(
             inputs as Tensor4D, this.depthwiseKernel.read() as Tensor4D,
             this.pointwiseKernel.read() as Tensor4D,
@@ -1304,6 +1303,19 @@ export declare interface Cropping2DLayerArgs extends LayerArgs {
   dataFormat?: DataFormat;
 }
 
+/** Expand scalar and per-axis symmetric cropping to explicit edge pairs. */
+function normalizeCropping2D(
+    cropping: Cropping2DLayerArgs['cropping']): [[number, number], [number, number]] {
+  if (typeof cropping === 'number') {
+    return [[cropping, cropping], [cropping, cropping]];
+  }
+  if (typeof cropping[0] === 'number') {
+    return [[cropping[0], cropping[0]],
+            [cropping[1] as number, cropping[1] as number]];
+  }
+  return cropping as [[number, number], [number, number]];
+}
+
 export class Cropping2D extends Layer {
   /** @nocollapse */
   static className = 'Cropping2D';
@@ -1312,17 +1324,7 @@ export class Cropping2D extends Layer {
 
   constructor(args: Cropping2DLayerArgs) {
     super(args);
-    if (typeof args.cropping === 'number') {
-      this.cropping =
-          [[args.cropping, args.cropping], [args.cropping, args.cropping]];
-    } else if (typeof args.cropping[0] === 'number') {
-      this.cropping = [
-        [args.cropping[0], args.cropping[0]],
-        [args.cropping[1] as number, args.cropping[1] as number]
-      ];
-    } else {
-      this.cropping = args.cropping as [[number, number], [number, number]];
-    }
+    this.cropping = normalizeCropping2D(args.cropping);
     this.dataFormat =
         args.dataFormat === undefined ? 'channelsLast' : args.dataFormat;
     this.inputSpec = [{ndim: 4}];

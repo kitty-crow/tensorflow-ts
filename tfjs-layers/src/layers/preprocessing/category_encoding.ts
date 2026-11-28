@@ -78,16 +78,14 @@ export class CategoryEncoding extends Layer {
 
         let countWeights: Tensor1D | Tensor2D;
 
-        if((typeof kwargs['countWeights']) !== 'undefined') {
-
-          if(this.outputMode !== 'count') {
-            throw new ValueError(
+        const hasCountWeights = typeof kwargs['countWeights'] !== 'undefined';
+        if (hasCountWeights && this.outputMode !== 'count') {
+          throw new ValueError(
               `countWeights is not used when outputMode !== count.
               Received countWeights=${kwargs['countWeights']}`);
-          }
-
-          countWeights
-            =  getExactlyOneTensor(kwargs['countWeights']) as Tensor1D|Tensor2D;
+        }
+        if (hasCountWeights) {
+          countWeights = getExactlyOneTensor(kwargs['countWeights']) as Tensor1D|Tensor2D;
         }
 
         const maxValue = max(inputs);

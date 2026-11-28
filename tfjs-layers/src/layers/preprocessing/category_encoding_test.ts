@@ -119,6 +119,14 @@ describeMathCPUAndGPU('Category Encoding', () => {
     expectTensorsClose(computedOutput, expectedOutput);
   });
 
+  it('rejects count weights in non-count modes', () => {
+    const categoryData = tensor([0, 1], [2], 'int32');
+    const countWeights = tensor([1, 2]);
+    const layer = new CategoryEncoding({numTokens: 3, outputMode: 'multiHot'});
+    expect(() => layer.apply(categoryData, {countWeights}))
+        .toThrowError(/countWeights is not used when outputMode !== count/);
+  });
+
   it('Raises Value Error if input Tensor has Rank > 2', () =>{
     const categoryData = tensor([[[1], [2]], [[3], [4]]]);
     const numTokens = 6;

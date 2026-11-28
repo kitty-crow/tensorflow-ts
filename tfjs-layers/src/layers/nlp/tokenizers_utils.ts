@@ -214,10 +214,9 @@ export function regexSplit(
   strs = strs as string[];
 
   if (!(delimRegexPattern instanceof RegExp)) {
-    if (keepDelimRegexPattern) {
-      delimRegexPattern = new RegExp(`(${delimRegexPattern})`);
-    }
-    return strs.map(str => str.split(delimRegexPattern).filter(s => s));
+    const delimiter = keepDelimRegexPattern ?
+        new RegExp(`(${delimRegexPattern})`) : delimRegexPattern;
+    return strs.map(str => str.split(delimiter).filter(s => s));
   }
 
   const regexPattern = delimRegexPattern.flags.includes('g') ?

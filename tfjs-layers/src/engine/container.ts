@@ -791,37 +791,35 @@ export abstract class Container extends Layer {
     const depthKeys = Object.keys(this.nodesByDepth)
                           .map(x => parseInt(x, 10))
                           .sort(generic_utils.reverseNumberCompare);
-    // Iterate over nodes, by depth level.
-    if (depthKeys.length > 1) {
-      for (const depth of depthKeys) {
-        const nodes = generic_utils.requiredEntry(this.nodesByDepth, depth);
-        for (const node of nodes) {
-          // This is always a single layer, never a list.
-          const layer = node.outboundLayer;
-          if (this.inputLayers.map(x => x.id).indexOf(layer.id) !== -1) {
-            // We've already covered the input layers a few lines above.
-            continue;
-          }
-          // Potentially redundant list, same size of node.inputTensors.
-          const inputShapes: Shape[] = [];
-          for (let j = 0; j < node.inboundLayers.length; j++) {
-            const inboundLayer = generic_utils.requiredElement(node.inboundLayers, j);
-            const nodeIndex = generic_utils.requiredElement(node.nodeIndices, j);
-            const tensorIndex = generic_utils.requiredElement(node.tensorIndices, j);
-            const shapeKey = `${inboundLayer.name}_${nodeIndex}_${tensorIndex}`;
-            const inputShape = generic_utils.requiredEntry(layersToOutputShapes, shapeKey);
-            inputShapes.push(inputShape);
-          }
+    // Input-only graphs already have all their shapes.
+    for (const depth of depthKeys.length > 1 ? depthKeys : []) {
+      const nodes = generic_utils.requiredEntry(this.nodesByDepth, depth);
+      for (const node of nodes) {
+        // This is always a single layer, never a list.
+        const layer = node.outboundLayer;
+        if (this.inputLayers.map(x => x.id).indexOf(layer.id) !== -1) {
+          // We've already covered the input layers a few lines above.
+          continue;
+        }
+        // Potentially redundant list, same size of node.inputTensors.
+        const inputShapes: Shape[] = [];
+        for (let j = 0; j < node.inboundLayers.length; j++) {
+          const inboundLayer = generic_utils.requiredElement(node.inboundLayers, j);
+          const nodeIndex = generic_utils.requiredElement(node.nodeIndices, j);
+          const tensorIndex = generic_utils.requiredElement(node.tensorIndices, j);
+          const shapeKey = `${inboundLayer.name}_${nodeIndex}_${tensorIndex}`;
+          const inputShape = generic_utils.requiredEntry(layersToOutputShapes, shapeKey);
+          inputShapes.push(inputShape);
+        }
 
-          const outputShape = layer.computeOutputShape(
-              generic_utils.singletonOrArray(inputShapes));
+        const outputShape = layer.computeOutputShape(
+            generic_utils.singletonOrArray(inputShapes));
 
-          const outputShapes = types_utils.normalizeShapeList(outputShape);
-          const nodeIndex = layer.inboundNodes.indexOf(node);
-          for (let j = 0; j < outputShapes.length; j++) {
-            const shapeKey = `${layer.name}_${nodeIndex}_${j}`;
-            layersToOutputShapes[shapeKey] = generic_utils.requiredElement(outputShapes, j);
-          }
+        const outputShapes = types_utils.normalizeShapeList(outputShape);
+        const nodeIndex = layer.inboundNodes.indexOf(node);
+        for (let j = 0; j < outputShapes.length; j++) {
+          const shapeKey = `${layer.name}_${nodeIndex}_${j}`;
+          layersToOutputShapes[shapeKey] = generic_utils.requiredElement(outputShapes, j);
         }
       }
     }

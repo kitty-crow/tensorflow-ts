@@ -314,33 +314,35 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
         this.recurrentInitializer, this.recurrentRegularizer, true,
         this.recurrentConstraint);
 
-    if (this.useBias) {
-      let biasInitializer: Initializer;
-
-      if (this.unitForgetBias) {
-        const init = this.biasInitializer;
-
-        const filters = this.filters;
-
-        biasInitializer = new (class CustomInit extends Initializer {
-          /** @nocollapse */
-          static className = 'CustomInit';
-
-          apply(shape: Shape, dtype?: DataType): tfc.Tensor {
-            const biasI = init.apply([filters]);
-            const biasF = tfc.ones([filters]);
-            const biasCAndO = init.apply([filters * 2]);
-            return K.concatenate([biasI, biasF, biasCAndO]);
-          }
-        })();
-      } else {
-        biasInitializer = this.biasInitializer;
-      }
-
-      this.bias = this.addWeight(
-          'bias', [this.filters * numOfKernels], null, biasInitializer,
-          this.biasRegularizer, true, this.biasConstraint);
+    if (!this.useBias) {
+      this.built = true;
+      return;
     }
+    let biasInitializer: Initializer;
+
+    if (this.unitForgetBias) {
+      const init = this.biasInitializer;
+
+      const filters = this.filters;
+
+      biasInitializer = new (class CustomInit extends Initializer {
+        /** @nocollapse */
+        static className = 'CustomInit';
+
+        apply(shape: Shape, dtype?: DataType): tfc.Tensor {
+          const biasI = init.apply([filters]);
+          const biasF = tfc.ones([filters]);
+          const biasCAndO = init.apply([filters * 2]);
+          return K.concatenate([biasI, biasF, biasCAndO]);
+        }
+      })();
+    } else {
+      biasInitializer = this.biasInitializer;
+    }
+
+    this.bias = this.addWeight(
+        'bias', [this.filters * numOfKernels], null, biasInitializer,
+        this.biasRegularizer, true, this.biasConstraint);
 
     this.built = true;
   }
