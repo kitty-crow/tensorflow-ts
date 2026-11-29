@@ -68,21 +68,22 @@ describeMathCPUAndGPU('Dropout Layer', () => {
             expect(x.shape).toEqual(y.shape);
             const xValue = x.dataSync();
             const yValue = y.dataSync();
-            let nKept = 0;
-            if (noiseShape === requiredTestElement(noiseShapes, 2)) {  // customized noiseShape
-              for (let i = 0; i < requiredTestElement(x.shape, 0); ++i) {
-                for (let j = 0; j < requiredTestElement(x.shape, 1); ++j) {
-                  const maskedValue =
-                      requiredTestElement(yValue, i * requiredTestElement(x.shape, 1) * requiredTestElement(x.shape, 2) + j * requiredTestElement(x.shape, 2));
-                  for (let k = 0; k < requiredTestElement(x.shape, 2); ++k) {
-                    const indice =
-                        i * requiredTestElement(x.shape, 1) * requiredTestElement(x.shape, 2) + j * requiredTestElement(x.shape, 2) + k;
+            const countCustomMask = (): number => {
+              let kept = 0;
+              const batch = requiredTestElement(x.shape, 0);
+              const rows = requiredTestElement(x.shape, 1);
+              const columns = requiredTestElement(x.shape, 2);
+              for (let i = 0; i < batch; ++i) {
+                for (let j = 0; j < rows; ++j) {
+                  const offset = i * rows * columns + j * columns;
+                  const maskedValue = requiredTestElement(yValue, offset);
+                  for (let k = 0; k < columns; ++k) {
+                    const value = requiredTestElement(yValue, offset + k);
                     if (training && maskedValue === 0) {
-                      expect(requiredTestElement(yValue, indice)).toEqual(0);
+                      expect(value).toEqual(0);
                       continue;
                     }
-                    nKept++;
-                    const value = requiredTestElement(yValue, indice);
+                    kept++;
                     if (training) {
                       expect(value).toBeCloseTo(1 / (1 - rate));
                     } else {
@@ -91,19 +92,22 @@ describeMathCPUAndGPU('Dropout Layer', () => {
                   }
                 }
               }
-            } else {  // default noiseShape
+              return kept;
+            };
+            const countDefaultMask = (): number => {
+              let kept = 0;
               for (let i = 0; i < xValue.length; ++i) {
-                if (!(requiredTestElement(yValue, i) !== 0)) continue;
-                {
-                  nKept++;
-                  if (training) {
-                    expect(requiredTestElement(yValue, i)).toBeCloseTo(1 / (1 - rate));
-                  } else {
-                    expect(requiredTestElement(yValue, i)).toBeCloseTo(1);
-                  }
+                const value = requiredTestElement(yValue, i);
+                if (value === 0) {
+                  continue;
                 }
+                kept++;
+                expect(value).toBeCloseTo(training ? 1 / (1 - rate) : 1);
               }
-            }
+              return kept;
+            };
+            const nKept = noiseShape === requiredTestElement(noiseShapes, 2) ?
+                countCustomMask() : countDefaultMask();
             const numel = K.countParams(x);
             if (rate === 0 || !training) {
               expect(nKept).toEqual(numel);

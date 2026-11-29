@@ -18,21 +18,19 @@
 import {monitorPromisesProgress} from './progress';
 
 describe('util.monitorPromisesProgress', () => {
-  it('Default progress from 0 to 1', (done) => {
+  it('Default progress from 0 to 1', async () => {
     const expectFractions: number[] = [0.25, 0.50, 0.75, 1.00];
     const fractionList: number[] = [];
     const tasks = Array<number>(4).fill(0).map(() => {
       return Promise.resolve();
     });
-    monitorPromisesProgress(tasks, (progress: number) => {
+    await monitorPromisesProgress(tasks, (progress: number) => {
       fractionList.push(parseFloat(progress.toFixed(2)));
-    }).then(() => {
-      expect(fractionList).toEqual(expectFractions);
-      done();
     });
+    expect(fractionList).toEqual(expectFractions);
   });
 
-  it('Progress with pre-defined range', (done) => {
+  it('Progress with pre-defined range', async () => {
     const startFraction = 0.2;
     const endFraction = 0.8;
     const expectFractions: number[] = [0.35, 0.50, 0.65, 0.80];
@@ -40,12 +38,18 @@ describe('util.monitorPromisesProgress', () => {
     const tasks = Array<number>(4).fill(0).map(() => {
       return Promise.resolve();
     });
-    monitorPromisesProgress(tasks, (progress: number) => {
+    await monitorPromisesProgress(tasks, (progress: number) => {
       fractionList.push(parseFloat(progress.toFixed(2)));
-    }, startFraction, endFraction).then(() => {
-      expect(fractionList).toEqual(expectFractions);
-      done();
-    });
+    }, startFraction, endFraction);
+    expect(fractionList).toEqual(expectFractions);
+  });
+
+  it('returns values in input order and reports completed tasks', async () => {
+    const fractions: number[] = [];
+    const values = await monitorPromisesProgress(
+        [Promise.resolve(0), Promise.resolve(7)], progress => {fractions.push(progress);});
+    expect(values).toEqual([0, 7]);
+    expect(fractions).toEqual([0.5, 1]);
   });
 
   it('throws error when progress fraction is out of range', () => {

@@ -252,45 +252,25 @@ describeMathCPU('Bidirectional Layer: Symbolic', () => {
         });
         // TODO(cais): Remove recurrentInitializer once Orthogonal initializer
         // is available.
-        let outputs = bidi.apply(input);
+        const outputs = bidi.apply(input);
         expect(bidi.trainable).toEqual(true);
         // {kernel, recurrentKernel, bias} * {forward, backward}.
         expect(bidi.getWeights().length).toEqual(6);
-        if (!returnState) {
-          if (mergeMode === null) {
-            outputs = outputs as tfl.SymbolicTensor[];
-            expect(outputs.length).toEqual(2);
-            expect(requiredTestElement(outputs, 0).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 1).shape).toEqual([10, 3]);
-          } else if (mergeMode === 'concat') {
-            outputs = outputs as tfl.SymbolicTensor;
-            expect(outputs.shape).toEqual([10, 6]);
-          } else {
-            outputs = outputs as tfl.SymbolicTensor;
-            expect(outputs.shape).toEqual([10, 3]);
-          }
-        } else {
-          if (mergeMode === null) {
-            outputs = outputs as tfl.SymbolicTensor[];
-            expect(outputs.length).toEqual(4);
-            expect(requiredTestElement(outputs, 0).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 1).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 2).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 3).shape).toEqual([10, 3]);
-          } else if (mergeMode === 'concat') {
-            outputs = outputs as tfl.SymbolicTensor[];
-            expect(outputs.length).toEqual(3);
-            expect(requiredTestElement(outputs, 0).shape).toEqual([10, 6]);
-            expect(requiredTestElement(outputs, 1).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 2).shape).toEqual([10, 3]);
-          } else {
-            outputs = outputs as tfl.SymbolicTensor[];
-            expect(outputs.length).toEqual(3);
-            expect(requiredTestElement(outputs, 0).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 1).shape).toEqual([10, 3]);
-            expect(requiredTestElement(outputs, 2).shape).toEqual([10, 3]);
-          }
+        const outputWidth = mergeMode === 'concat' ? 6 : 3;
+        if (!Array.isArray(outputs)) {
+          expect(returnState).toBe(false);
+          expect(mergeMode).not.toBeNull();
+          expect(outputs.shape).toEqual([10, outputWidth]);
+          return;
         }
+        expect(returnState || mergeMode === null).toBe(true);
+        const expectedWidths = mergeMode === null ? [3, 3] : [outputWidth];
+        if (returnState) {
+          expectedWidths.push(3, 3);
+        }
+        expect(outputs.length).toEqual(expectedWidths.length);
+        expect(outputs.map(output => output.shape)).toEqual(
+            expectedWidths.map(width => [10, width]));
       });
     }
   }
