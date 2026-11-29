@@ -38,7 +38,7 @@ export function argMinMaxImpl(
     axes = backend_util.getInnerMostAxes(axes.length, $x.shape.length);
   }
 
-  axes = [axes[0]];
+  axes = [util.requiredNumericEntry(axes, 0)];
   backend_util.assertAxesAreInnerMostDims(opName, axes, $x.shape.length);
   const [outShape, reduceShape] =
       backend_util.computeOutAndReduceShapes($x.shape, axes);

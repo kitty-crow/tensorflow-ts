@@ -1092,10 +1092,12 @@ export class Engine implements TensorTracker, DataMover {
       }
     }
 
-    const oldScope = this.state.scopeStack.pop();
+    const oldScope = requiredKernelEntry(
+        this.state.scopeStack, this.state.scopeStack.length - 1);
+    this.state.scopeStack.splice(-1, 1);
     this.state.activeScope = this.state.scopeStack.length === 0 ?
-        null :
-        this.state.scopeStack[this.state.scopeStack.length - 1];
+        null : requiredKernelEntry(
+            this.state.scopeStack, this.state.scopeStack.length - 1);
 
     // Track the current result in the parent scope.
     tensorsToTrackInParent.forEach(tensor => {

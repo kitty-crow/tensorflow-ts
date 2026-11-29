@@ -9,6 +9,7 @@
  */
 
 import {Rank, Tensor} from '@tensorflow/tfjs-core';
+import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
 import {Identity, VarianceScaling} from '../initializers';
 import {getUniqueTensorName} from '../common';
@@ -52,6 +53,14 @@ import {getOptimizer} from '../optimizers';
 import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {disposeNewTensors, ensureTensorsRank2OrHigher} from './training_tensors';
+
+describe('layers concatenation input contract', () => {
+  it('rejects missing required inputs before selecting the concatenation axis', () => {
+    expect(() => concatenate([])).toThrowError(/Missing required element/);
+    expect(() => concatenate([], 0)).toThrowError(/Missing required element/);
+  });
+});
+
 
 describe('cropping, tokenizer and symbolic shape regressions', () => {
   it('expands scalar, symmetric and asymmetric cropping', () => {

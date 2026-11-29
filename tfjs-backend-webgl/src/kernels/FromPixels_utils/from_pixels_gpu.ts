@@ -17,6 +17,7 @@
 
 import {getGlslDifferences} from '../../glsl_version';
 import {GPGPUProgram} from '../../gpgpu_math';
+import {shaderEntry} from '../../packing_util';
 
 export class FromPixelsProgram implements GPGPUProgram {
   variableNames = ['A'];
@@ -25,7 +26,8 @@ export class FromPixelsProgram implements GPGPUProgram {
 
   constructor(outputShape: number[]) {
     const glsl = getGlslDifferences();
-    const [height, width, ] = outputShape;
+    const height = shaderEntry(outputShape, 0);
+    const width = shaderEntry(outputShape, 1);
     this.outputShape = outputShape;
     this.userCode = `
       void main() {

@@ -19,6 +19,7 @@ import {NotImplementedError, ValueError} from '../errors';
 import {DataFormat, Shape} from '../keras_format/common';
 import {HasShape} from '../types';
 import * as math_utils from '../utils/math_utils';
+import {requiredElement} from '../utils/generic_utils';
 
 import {imageDataFormat} from './common';
 
@@ -289,10 +290,11 @@ export function sliceAlongAxis(
  * @returns The result of the concatenation.
  */
 export function concatenate(tensors: Tensor[], axis = -1): Tensor {
+  const rank = requiredElement(tensors, 0).rank;
   if (axis < 0) {
-    axis = tensors[0].rank;
+    axis = rank;
   }
-  if (axis === tensors[0].rank) {
+  if (axis === rank) {
     // Porting Note: This is necessary because tfc.concat() requires axis to be
     //   in the interval [-rank, rank).
     axis = -1;

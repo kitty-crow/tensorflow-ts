@@ -343,6 +343,19 @@ describe('optional backend and I/O extension contracts', () => {
 
 
 describe('checked engine storage and tape membership', () => {
+  it('restores parent scope identity and clears the final scope', () => {
+    const engine = new Engine(new Environment({}));
+    engine.startScope('outer');
+    const outer = engine.state.activeScope;
+    engine.startScope('inner');
+    expect(engine.state.activeScope.id).not.toBe(outer.id);
+    engine.endScope();
+    expect(engine.state.activeScope).toBe(outer);
+    expect(engine.state.scopeStack).toEqual([outer]);
+    engine.endScope();
+    expect(engine.state.activeScope).toBeNull();
+    expect(engine.state.scopeStack).toEqual([]);
+  });
   it('routes registered reads and rejects missing data without disposal side effects', () => {
     const engine = new Engine(new Environment({}));
     const backend = new KernelBackend();

@@ -16,6 +16,8 @@
  */
 
 import {SelectProgram} from './select_gpu';
+import {FromPixelsProgram} from './kernels/FromPixels_utils/from_pixels_gpu';
+import {FromPixelsPackedProgram} from './kernels/FromPixels_utils/from_pixels_packed_gpu';
 import {ConcatPackedProgram} from './concat_packed_gpu';
 import {ConcatProgram} from './concat_gpu';
 import {TileProgram} from './tile_gpu';
@@ -48,6 +50,22 @@ import {linSpace, linSpaceConfig} from './kernels/LinSpace';
 import {range, rangeConfig} from './kernels/Range';
 import {resizeBilinearGrad, resizeBilinearGradConfig} from './kernels/ResizeBilinearGrad';
 import {resizeNearestNeighborGrad, resizeNearestNeighborGradConfig} from './kernels/ResizeNearestNeighborGrad';
+
+describe('pixel shader output geometry', () => {
+  it('preserves width, height and zero dimensions in both shader layouts', () => {
+    spyOn(env(), 'getNumber').and.returnValue(1);
+    const shape = [0, 5, 3];
+    const unpacked = new FromPixelsProgram(shape);
+    const packed = new FromPixelsPackedProgram(shape);
+    expect(unpacked.outputShape).toBe(shape);
+    expect(packed.outputShape).toBe(shape);
+    expect(unpacked.userCode).toContain('vec2(5.0, 0.0)');
+    expect(packed.userCode).toContain('vec2(5.0, 0.0)');
+    expect(() => new FromPixelsProgram([2])).toThrowError(/Missing shader entry/);
+    expect(() => new FromPixelsPackedProgram([2])).toThrowError(/Missing shader entry/);
+  });
+});
+
 
 describe('packed convolution sampling source', () => {
   it('does not emit a sample beyond the filter boundary', () => {

@@ -59,6 +59,23 @@ describe('custom node attribute conditional dispatch', () => {
   });
 });
 
+describe('execution context frame invariants', () => {
+  it('preserves root, frame and iteration identifiers through transitions', () => {
+    const context = new ExecutionContext();
+    expect(context.currentContextId).toBe('');
+    context.enterFrame('loop');
+    expect(context.currentContextId).toBe('/loop-0');
+    expect(context.currentContextIds).toEqual(['/loop-0', '']);
+    context.nextIteration();
+    expect(context.currentContextId).toBe('/loop-1');
+    context.exitFrame();
+    expect(context.currentContextId).toBe('');
+    expect(context.currentContextIds).toEqual(['']);
+    expect(() => context.exitFrame()).toThrowError(/Cannot exit frame/);
+  });
+});
+
+
 describe('graph executor map contracts', () => {
   it('retains function signatures and ordered input/output names', () => {
     const input: Node = {name: 'first', op: 'Placeholder', category: 'graph',

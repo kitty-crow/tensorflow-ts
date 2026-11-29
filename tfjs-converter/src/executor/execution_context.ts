@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {Tensor} from '@tensorflow/tfjs-core';
+import {backend_util, Tensor, util} from '@tensorflow/tfjs-core';
 
 import {NamedTensorsMap, TensorArrayMap, TensorListMap} from '../data/types';
 
@@ -77,7 +77,7 @@ export class ExecutionContext {
    * Returns the current context in string format.
    */
   get currentContextId(): string {
-    return this._currentContextIds[0];
+    return backend_util.requiredKernelEntry(this._currentContextIds, 0);
   }
 
   /**
@@ -145,7 +145,8 @@ export class ExecutionContext {
       this.contexts = this.contexts.slice();
       this.lastId++;
       const context =
-          Object.assign({}, this.contexts[this.contexts.length - 1]);
+          Object.assign({}, backend_util.requiredKernelEntry(
+              this.contexts, this.contexts.length - 1));
       context.iterationId += 1;
       context.id = this.lastId;
       this.contexts.splice(-1, 1, context);
@@ -178,11 +179,11 @@ export class ExecutionContext {
 
   dispose(keepIds: Set<number>) {
     for (const key in this.tensorArrayMap) {
-      this.tensorArrayMap[key].clearAndClose(keepIds);
+      util.requiredNamedEntry(this.tensorArrayMap, key).clearAndClose(keepIds);
     }
 
     for (const key in this.tensorListMap) {
-      this.tensorListMap[key].clearAndClose(keepIds);
+      util.requiredNamedEntry(this.tensorListMap, key).clearAndClose(keepIds);
     }
   }
 }

@@ -1259,6 +1259,22 @@ describe('CPU gatherND shape metadata', () => {
 });
 
 
+describe('CPU extremum reduction normalised axes', () => {
+  it('preserves negative axis order and first ties', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([2, 3], 'float32',
+        new Float32Array([0, -1, -1, 4, 4, 2]));
+    const args = {inputs: {x}, backend, attrs: {axis: -1}};
+    const minimum = argMin(args);
+    const maximum = argMax(args);
+    expect(backend.readSync(minimum.dataId)).toEqual(new Int32Array([1, 2]));
+    expect(backend.readSync(maximum.dataId)).toEqual(new Int32Array([0, 0]));
+    [x, minimum, maximum].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
 describe('CPU batch normalisation optional operands', () => {
   it('uses identical defaults for undefined and null operands', () => {
     const backend = new MathBackendCPU();
