@@ -29,6 +29,7 @@ import { Initializer, InitializerIdentifier, getInitializer, serializeInitialize
 import { ActivationIdentifier } from '../../../keras_format/activation_config';
 import { Shape } from '../../../keras_format/common';
 import { requiredElement } from '../../../utils/generic_utils';
+import { getExactlyOneTensor } from '../../../utils/types_utils';
 import { Dense, Dropout } from '../../core';
 import { LayerNormalization } from '../../normalization';
 
@@ -310,8 +311,14 @@ export class TransformerDecoder extends Layer {
   }
 
   override apply(
-      decoderSequence: Tensor|SymbolicTensor,
+      inputs: Tensor|SymbolicTensor|Tensor[]|SymbolicTensor[],
       kwargs?: TransformerDecoderOptions): Tensor|SymbolicTensor {
+    // The Layers graph executor supplies a list even for single-input layers.
+    if (Array.isArray(inputs) && inputs.length !== 1) {
+      throw new ValueError(`Expected Tensor length to be 1; got ${inputs.length}`);
+    }
+    const decoderSequence = Array.isArray(inputs) ?
+        requiredElement<Tensor|SymbolicTensor>(inputs, 0) : inputs;
     if (!this.built) {
       const decoderSequenceShape = decoderSequence.shape;
       const encoderSequenceShape =
@@ -322,8 +329,8 @@ export class TransformerDecoder extends Layer {
   }
 
   override call(
-      decoderSequence: Tensor, kwargs: TransformerDecoderOptions): Tensor {
-    return this.callAndReturnCaches(decoderSequence, kwargs)[0];
+      inputs: Tensor|Tensor[], kwargs: TransformerDecoderOptions): Tensor {
+    return this.callAndReturnCaches(getExactlyOneTensor(inputs), kwargs)[0];
   }
 
   /**

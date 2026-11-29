@@ -68,6 +68,21 @@ describe('TransformerDecoder', () => {
     testDecoderOnlyCall('with_norm_first', true);
   });
 
+  it('accepts a singleton input list from the graph executor', () => {
+    const decoderInput = randomUniform([2, 4, 6]);
+    const decoder = new TransformerDecoder({intermediateDim: 4, numHeads: 2});
+    const fromList = decoder.apply([decoderInput]) as Tensor;
+    const fromTensor = decoder.apply(decoderInput) as Tensor;
+    const fromCall = decoder.call([decoderInput], {});
+    expect(fromList.shape).toEqual(decoderInput.shape);
+    expectTensorsClose(fromList, fromTensor);
+    expectTensorsClose(fromCall, fromTensor);
+    expect(() => decoder.apply([])).toThrowError(/Expected Tensor length/);
+    expect(() => decoder.apply([decoderInput, decoderInput]))
+        .toThrowError(/Expected Tensor length/);
+    [decoderInput, fromList, fromTensor, fromCall].forEach(t => t.dispose());
+  });
+
   it('invalid call', () => {
     const encoderInput = zeros([4, 6]);
     const decoderInput = zeros([4, 6]);
