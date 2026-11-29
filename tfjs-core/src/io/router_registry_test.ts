@@ -65,18 +65,13 @@ describeWithFlags('IORouterRegistry', BROWSER_ENVS, () => {
     }
   };
 
-  let tempRegistryInstance: IORouterRegistry = null;
+  let restoreRegistry: () => void;
   beforeEach(() => {
-    // Force reset registry for testing.
-    // tslint:disable:no-any
-    tempRegistryInstance = (IORouterRegistry as any).instance;
-    (IORouterRegistry as any).instance = null;
-    // tslint:enable:no-any
+    restoreRegistry = IORouterRegistry.isolateForTest();
   });
 
   afterEach(() => {
-    // tslint:disable-next-line:no-any
-    (IORouterRegistry as any).instance = tempRegistryInstance;
+    restoreRegistry();
   });
 
   it('getSaveHandler succeeds', () => {
@@ -134,7 +129,10 @@ describeWithFlags('IORouterRegistry', BROWSER_ENVS, () => {
     async load(): Promise<ModelArtifacts> {
       return {};
     }
-    get loadOptionsData() {
+    get loadOptionsData(): LoadOptions {
+      if (this.loadOptions == null) {
+        throw new Error('Expected fixture load options.');
+      }
       return this.loadOptions;
     }
   }
@@ -151,13 +149,14 @@ describeWithFlags('IORouterRegistry', BROWSER_ENVS, () => {
 
     const loadOptions: LoadOptions = {
       onProgress: (fraction: number) => {},
-      fetchFunc: ((() => {}) as unknown as typeof fetch),
+      fetchFunc: async () => { throw new Error('Unexpected fixture fetch.'); },
     };
     const loadHandler = tf.io.getLoadHandlers('foo:///123', loadOptions);
     expect(loadHandler.length).toEqual(1);
-    expect(requiredTestElement(loadHandler, 0) instanceof FakeLoadOptionsHandler).toEqual(true);
-    // Check callback function passed to IOHandler
-    expect((requiredTestElement(loadHandler, 0) as FakeLoadOptionsHandler).loadOptionsData)
-        .toBe(loadOptions);
+    const handler = requiredTestElement(loadHandler, 0);
+    if (!(handler instanceof FakeLoadOptionsHandler)) {
+      throw new Error('Expected a fake load-options handler.');
+    }
+    expect(handler.loadOptionsData).toBe(loadOptions);
   });
 });

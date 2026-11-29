@@ -86,7 +86,7 @@ describeWithFlags('selu', ALL_ENVS, () => {
 
     const gradients = tf.grad(a => tf.selu(a))(a, dy);
 
-    const expected = [];
+    const expected: number[] = [];
     for (let i = 0; i < a.size; i++) {
       if (requiredTestElement(aValues, i) > 0) {
         expected[i] = requiredTestElement(dyValues, i) * scale;
@@ -108,7 +108,7 @@ describeWithFlags('selu', ALL_ENVS, () => {
 
     const gradients = tf.grad(a => tf.selu(a))(a, dy);
 
-    const expected = [];
+    const expected: number[] = [];
     for (let i = 0; i < a.size; i++) {
       if (requiredTestElement(aValues, i) > 0) {
         expected[i] = requiredTestElement(dyValues, i) * scale;

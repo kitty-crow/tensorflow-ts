@@ -154,7 +154,7 @@ describe('MPRandGauss', () => {
   it('should handle a mean/stdv of float32 numbers', () => {
     const rand =
         new MPRandGauss(0, 1.5, 'float32', false /* truncated */, SEED);
-    const values = [];
+    const values: number[] = [];
     const size = 10000;
     for (let i = 0; i < size; i++) {
       values.push(rand.nextValue());
@@ -170,7 +170,7 @@ describe('MPRandGauss', () => {
 
   it('should handle a mean/stdv of int32 numbers', () => {
     const rand = new MPRandGauss(0, 2, 'int32', false /* truncated */, SEED);
-    const values = [];
+    const values: number[] = [];
     const size = 10000;
     for (let i = 0; i < size; i++) {
       values.push(rand.nextValue());
@@ -199,7 +199,7 @@ describe('RandGamma', () => {
 
   it('should handle an alpha/beta of float32 numbers', () => {
     const rand = new RandGamma(2, 2, 'float32', SEED);
-    const values = [];
+    const values: number[] = [];
     const size = 10000;
     for (let i = 0; i < size; i++) {
       values.push(rand.nextValue());
@@ -214,7 +214,7 @@ describe('RandGamma', () => {
 
   it('should handle an alpha/beta of int32 numbers', () => {
     const rand = new RandGamma(2, 2, 'int32', SEED);
-    const values = [];
+    const values: number[] = [];
     const size = 10000;
     for (let i = 0; i < size; i++) {
       values.push(rand.nextValue());

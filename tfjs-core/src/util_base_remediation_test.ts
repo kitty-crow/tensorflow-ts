@@ -24,6 +24,7 @@ import {Rank} from './types';
 import {env} from './environment';
 import {getGradient, GradConfig, registerGradient, unregisterGradient} from './kernel_registry';
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
+import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
 import {requiredNamedEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
@@ -156,7 +157,7 @@ describe('flatten traversal', () => {
     expect(flatten<number|Float32Array>([1, values])).toEqual([1, 0, 2]);
     const preserved = flatten<Float32Array>(values, [], true);
     expect(preserved.length).toBe(1);
-    expect(requiredTestValue(preserved[0], 'preserved typed array')).toBe(values);
+    expect(requiredTestElement(preserved, 0)).toBe(values);
   });
 });
 
@@ -332,5 +333,31 @@ describe('JSON fixture manifest matching', () => {
     expect(parseTestJsonObject('{"format":"layers-model","convertedBy":null,"weightsManifest":[{"weights":[{"name":"w"}],"paths":["w.bin"]}]}')).toEqual(expected);
     expect(parseTestJsonObject('{"format":"layers-model","weightsManifest":[{"weights":[{"name":"w"}]}]}')).not.toEqual(expected);
     expect(parseTestJsonObject('{"format":"layers-model","convertedBy":null,"weightsManifest":[{"weights":[{"name":"w"}]},{"weights":[]}]}')).not.toEqual(expected);
+  });
+});
+
+
+describe('isolated IO router registration', () => {
+  it('restores the outer registry after nested isolated registrations', () => {
+    const restoreOuter = IORouterRegistry.isolateForTest();
+    const first = {load: async () => ({})};
+    const second = {load: async () => ({})};
+    try {
+      IORouterRegistry.registerLoadRouter(() => first);
+      expect(IORouterRegistry.getLoadHandlers('fixture://model')).toEqual([first]);
+      const restoreInner = IORouterRegistry.isolateForTest();
+      try {
+        expect(IORouterRegistry.getLoadHandlers('fixture://model')).toEqual([]);
+        IORouterRegistry.registerLoadRouter(() => second);
+        expect(requiredTestElement(IORouterRegistry.getLoadHandlers('fixture://model'), 0))
+            .toBe(second);
+      } finally {
+        restoreInner();
+      }
+      expect(requiredTestElement(IORouterRegistry.getLoadHandlers('fixture://model'), 0))
+          .toBe(first);
+    } finally {
+      restoreOuter();
+    }
   });
 });

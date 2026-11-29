@@ -103,7 +103,7 @@ describeWebGPU('fromPixels', () => {
       expect(resImage.shape).toEqual([10, 10, 3]);
 
       const dataImage = await resImage.data();
-      expect(dataImage[0]).toEqual(0);
+      expect(test_util.requiredTestElement(dataImage, 0)).toEqual(0);
       expect(dataImage.length).toEqual(10 * 10 * 3);
       const freeTexturesAfterFromPixels = textureManager.getNumFreeTextures();
       expect(freeTexturesAfterFromPixels).toEqual(1);
@@ -122,7 +122,7 @@ describeWebGPU('fromPixels', () => {
       expect(resImage.shape).toEqual([10, 10, 3]);
 
       const dataImage = await resImage.data();
-      expect(dataImage[0]).toEqual(255);
+      expect(test_util.requiredTestElement(dataImage, 0)).toEqual(255);
       expect(dataImage.length).toEqual(10 * 10 * 3);
       const freeTexturesAfterFromPixels = textureManager.getNumFreeTextures();
       expect(freeTexturesAfterFromPixels).toEqual(1);

@@ -154,8 +154,8 @@ export class PReLU extends Layer {
     this.supportsMasking = true;
     this.alphaInitializer =
         getInitializer(args.alphaInitializer || this.DEFAULT_ALPHA_INITIALIZER);
-    this.alphaRegularizer = getRegularizer(args.alphaRegularizer);
-    this.alphaConstraint = getConstraint(args.alphaConstraint);
+    this.alphaRegularizer = getRegularizer(args.alphaRegularizer ?? null);
+    this.alphaConstraint = getConstraint(args.alphaConstraint ?? null);
     if (args.sharedAxes == null) {
       this.sharedAxes = null;
       return;

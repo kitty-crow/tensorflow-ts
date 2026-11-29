@@ -32,7 +32,7 @@ import {Conv2DMMProgram} from './conv2d_mm_webgpu';
 import {SoftmaxProgram} from './softmax_webgpu';
 import {Pool2DProgram, Pool3DProgram} from './pool_webgpu';
 import {CropAndResizeProgram} from './crop_and_resize_webgpu';
-import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, TensorInfo, test_util} from '@tensorflow/tfjs-core';
 import {pool2DBackpropUniforms, pool3DBackpropUniforms} from './kernels/pool_backprop_uniforms';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {ClipVec4Program} from './clip_vec4_webgpu';
@@ -223,11 +223,11 @@ describe('WebGPU pooling backprop uniform layout', () => {
     const info = backend_util.computePool3DInfo(
         [1, 4, 4, 4, 1], 2, 1, 1, 'valid');
     const average = pool3DBackpropUniforms(info);
-    average[0].data[0] = 99;
+    test_util.requiredTestElement(average, 0).data[0] = 99;
     average.push({type: 'float32', data: [0.125]});
     const maximum = pool3DBackpropUniforms(info);
     expect(maximum.length).toBe(6);
-    expect(maximum[0]).toEqual({type: 'int32', data: [1, 1, 1]});
+    expect(test_util.requiredTestElement(maximum, 0)).toEqual({type: 'int32', data: [1, 1, 1]});
   });
 });
 

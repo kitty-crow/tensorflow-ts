@@ -243,7 +243,7 @@ export class Dense extends Layer {
 
     this.units = args.units;
     assertPositiveInteger(this.units, 'units');
-    this.activation = getActivation(args.activation);
+    this.activation = getActivation(args.activation ?? null);
     if (args.useBias != null) {
       this.useBias = args.useBias;
     }
@@ -251,11 +251,11 @@ export class Dense extends Layer {
         args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.biasInitializer =
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.biasConstraint = getConstraint(args.biasConstraint);
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
-    this.activityRegularizer = getRegularizer(args.activityRegularizer);
+    this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
+    this.biasConstraint = getConstraint(args.biasConstraint ?? null);
+    this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
+    this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
+    this.activityRegularizer = getRegularizer(args.activityRegularizer ?? null);
     this.supportsMasking = true;
 
     this.inputSpec = [{minNDim: 2}];

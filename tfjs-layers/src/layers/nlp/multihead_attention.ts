@@ -366,11 +366,11 @@ export class MultiHeadAttention extends Layer {
     this.kernelInitializer = getInitializer(
       args.kernelInitializer ?? 'glorotUniform');
     this.biasInitializer = getInitializer(args.biasInitializer ?? 'zeros');
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
-    this.activityRegularizer = getRegularizer(args.activityRegularizer);
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.biasConstraint = getConstraint(args.biasConstraint);
+    this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
+    this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
+    this.activityRegularizer = getRegularizer(args.activityRegularizer ?? null);
+    this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
+    this.biasConstraint = getConstraint(args.biasConstraint ?? null);
     if (args.attentionAxes != null && !Array.isArray(args.attentionAxes)) {
       this.attentionAxes = [args.attentionAxes];
     } else {

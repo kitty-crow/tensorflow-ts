@@ -922,3 +922,24 @@ describe('checked layer configuration fixtures', () => {
         .toThrowError();
   });
 });
+
+describe('optional layer resolver inputs', () => {
+  it('uses the same defaults for omitted and explicit null configuration', () => {
+    const omitted = new Dense({units: 2});
+    const explicit = new Dense({
+      units: 2, activation: null, kernelRegularizer: null,
+      biasRegularizer: null, activityRegularizer: null,
+      kernelConstraint: null, biasConstraint: null
+    });
+    for (const layer of [omitted, explicit]) {
+      const config = layer.getConfig();
+      expect(requiredEntry(config, 'activation')).toBe('linear');
+      for (const key of [
+        'kernelRegularizer', 'biasRegularizer', 'activityRegularizer',
+        'kernelConstraint', 'biasConstraint'
+      ]) {
+        expect(requiredEntry(config, key)).toBeNull();
+      }
+    }
+  });
+});

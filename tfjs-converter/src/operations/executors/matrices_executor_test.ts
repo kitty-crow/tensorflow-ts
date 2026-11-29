@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {Tensor} from '@tensorflow/tfjs-core';
+import {Tensor, test_util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -204,8 +204,8 @@ describe('matrices', () => {
         executeOp(node, {input1, input2}, context, spyOpsAsTfOps);
         const res = executeOp(node, {input1, input2}, context) as Tensor[];
         expect(spyOps.einsum).toHaveBeenCalledWith(',->', input1[0], input2[0]);
-        expect(res[0].dtype).toBe('float32');
-        expect(res[0].shape).toEqual([]);
+        expect(test_util.requiredTestElement(res, 0).dtype).toBe('float32');
+        expect(test_util.requiredTestElement(res, 0).shape).toEqual([]);
       });
     });
     describe('Transpose', () => {

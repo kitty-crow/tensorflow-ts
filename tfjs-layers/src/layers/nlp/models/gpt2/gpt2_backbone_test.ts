@@ -17,6 +17,7 @@
 
 import { Tensor, memory, ones } from '@tensorflow/tfjs-core';
 import { GPT2Backbone } from './gpt2_backbone';
+import { requiredTestElement } from '../../../../utils/test_utils';
 
 /**
  *  Tests for GPT-2 backbone models.
@@ -47,7 +48,7 @@ describe('GPT2Backbone', () => {
   });
 
   it('token embedding', () => {
-    const output = backbone.tokenEmbedding.apply(inputBatch[0]) as Tensor;
+    const output = backbone.tokenEmbedding.apply(requiredTestElement(inputBatch, 0)) as Tensor;
     expect(output.shape).toEqual([2, 5, 2]);
   });
 

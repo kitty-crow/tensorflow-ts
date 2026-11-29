@@ -117,7 +117,7 @@ describeMathCPUAndGPU('RandomWidth Layer', () => {
 
   it('Throws an error if factor is an array, upper width < lower width', () => {
     // test for upper width < lower width
-    const factor = [0.5, 0.3];
+    const factor: [number, number] = [0.5, 0.3];
     const interpolation = 'nearest';
     const seed = 42;
     const incorrectArgs = { factor, interpolation, seed };

@@ -340,7 +340,7 @@ describe('getCartesianProductOfValues', () => {
     expect(product.length).toBe(72);
     // expect(product[0].length).toBe(5);
     expect(product.every(p => p.length === 5)).toBe(true);
-    expect(product[0].map(p => typeof p)).toEqual([
+    expect(utils.requiredElement(product, 0).map(p => typeof p)).toEqual([
       'number', 'number', 'string', 'string', 'number'
     ]);
   });

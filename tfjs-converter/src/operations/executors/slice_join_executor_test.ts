@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {Tensor} from '@tensorflow/tfjs-core';
+import {Tensor, test_util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -162,9 +162,9 @@ describe('slice join', () => {
         expect(spyOps.stack).toHaveBeenCalled();
         const [tensors, axis] = spyOps.stack.calls.mostRecent().args;
         expect(tensors.length).toBe(3);
-        expect(tensors[0] === input1[0]).toBe(true);
-        expect(tensors[1] === input2[0]).toBe(true);
-        expect(tensors[2] === input3[0]).toBe(true);
+        expect(test_util.requiredTestElement(tensors, 0) === input1[0]).toBe(true);
+        expect(test_util.requiredTestElement(tensors, 1) === input2[0]).toBe(true);
+        expect(test_util.requiredTestElement(tensors, 2) === input3[0]).toBe(true);
         expect(axis).toBe(4);
       });
       it('should match json def for unstack', () => {
@@ -185,10 +185,10 @@ describe('slice join', () => {
 
         const [tensors, axis] = spyOps.stack.calls.mostRecent().args;
         expect(tensors.length).toBe(4);
-        expect(tensors[0] === input1[0]).toBe(true);
-        expect(tensors[1] === input2[0]).toBe(true);
-        expect(tensors[2] === input3[0]).toBe(true);
-        const reshaped = tensors[3];
+        expect(test_util.requiredTestElement(tensors, 0) === input1[0]).toBe(true);
+        expect(test_util.requiredTestElement(tensors, 1) === input2[0]).toBe(true);
+        expect(test_util.requiredTestElement(tensors, 2) === input3[0]).toBe(true);
+        const reshaped = test_util.requiredTestElement(tensors, 3);
         if (!(reshaped instanceof Tensor)) {
           throw new Error('Expected a reshaped tensor.');
         }

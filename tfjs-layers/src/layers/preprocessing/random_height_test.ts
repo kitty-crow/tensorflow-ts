@@ -118,7 +118,7 @@ describeMathCPUAndGPU('RandomHeight Layer', () => {
 
   it('Throws error if factor is an array, upper height < lower height', () => {
     // test for upper height < lower height
-    const factor = [0.5, 0.3];
+    const factor: [number, number] = [0.5, 0.3];
     const interpolation = 'nearest';
     const seed = 42;
     const incorrectArgs = { factor, interpolation, seed };

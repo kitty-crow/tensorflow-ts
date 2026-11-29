@@ -47,6 +47,13 @@ export class IORouterRegistry {
     return IORouterRegistry.instance;
   }
 
+  /** Isolate router registrations for a test, returning the exact restore action. */
+  static isolateForTest(): () => void {
+    const previous = IORouterRegistry.instance;
+    IORouterRegistry.instance = new IORouterRegistry();
+    return () => { IORouterRegistry.instance = previous; };
+  }
+
   /**
    * Register a save-handler router.
    *

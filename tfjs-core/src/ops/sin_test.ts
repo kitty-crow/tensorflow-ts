@@ -26,7 +26,7 @@ describeWithFlags('sin', ALL_ENVS, () => {
     const a = tf.tensor1d(values);
     const result = tf.sin(a);
 
-    const expected = [];
+    const expected: number[] = [];
     for (let i = 0; i < a.size; i++) {
       expected[i] = Math.sin(values[i]);
     }
@@ -98,7 +98,7 @@ describeWithFlags('sin', ALL_ENVS, () => {
     const values = [1, -3, 2, 7, -4];
     const result = tf.sin(values);
 
-    const expected = [];
+    const expected: number[] = [];
     for (let i = 0; i < values.length; i++) {
       expected[i] = Math.sin(values[i]);
     }

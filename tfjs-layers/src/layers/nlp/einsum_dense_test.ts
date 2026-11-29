@@ -24,6 +24,7 @@ import { memory, Tensor } from '@tensorflow/tfjs-core';
 import { analyzeEinsumString, EinsumDense } from './einsum_dense';
 import { Shape } from '../../keras_format/common';
 import { input } from '../../exports';
+import { requiredTestElement } from '../../utils/test_utils';
 
 declare interface EinsumDenseTestCaseArgs {
   testcaseName: string;
@@ -298,7 +299,7 @@ describe('EinsumDense', () => {
   }
 
   it('Does not leak memory', () => {
-    const combo = combinations[0];
+    const combo = requiredTestElement(combinations, 0);
     const layer = new EinsumDense({
       equation: combo.equation,
       biasAxes: combo.biasAxes,

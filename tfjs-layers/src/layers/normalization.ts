@@ -314,10 +314,10 @@ export class BatchNormalization extends Layer {
         getInitializer(args.movingMeanInitializer || 'zeros');
     this.movingVarianceInitializer =
         getInitializer(args.movingVarianceInitializer || 'ones');
-    this.betaConstraint = getConstraint(args.betaConstraint);
-    this.gammaConstraint = getConstraint(args.gammaConstraint);
-    this.betaRegularizer = getRegularizer(args.betaRegularizer);
-    this.gammaRegularizer = getRegularizer(args.gammaRegularizer);
+    this.betaConstraint = getConstraint(args.betaConstraint ?? null);
+    this.gammaConstraint = getConstraint(args.gammaConstraint ?? null);
+    this.betaRegularizer = getRegularizer(args.betaRegularizer ?? null);
+    this.gammaRegularizer = getRegularizer(args.gammaRegularizer ?? null);
   }
 
   public override build(inputShape: Shape|Shape[]): void {
@@ -563,8 +563,8 @@ export class LayerNormalization extends Layer {
     this.scale = args.scale ?? true;
     this.betaInitializer = getInitializer(args.betaInitializer || 'zeros');
     this.gammaInitializer = getInitializer(args.gammaInitializer || 'ones');
-    this.betaRegularizer = getRegularizer(args.betaRegularizer);
-    this.gammaRegularizer = getRegularizer(args.gammaRegularizer);
+    this.betaRegularizer = getRegularizer(args.betaRegularizer ?? null);
+    this.gammaRegularizer = getRegularizer(args.gammaRegularizer ?? null);
 
     this.supportsMasking = true;
   }

@@ -123,8 +123,8 @@ export class DepthwiseConv2D extends BaseConv {
         args.depthMultiplier == null ? 1 : args.depthMultiplier;
     this.depthwiseInitializer = getInitializer(
         args.depthwiseInitializer || this.DEFAULT_KERNEL_INITIALIZER);
-    this.depthwiseConstraint = getConstraint(args.depthwiseConstraint);
-    this.depthwiseRegularizer = getRegularizer(args.depthwiseRegularizer);
+    this.depthwiseConstraint = getConstraint(args.depthwiseConstraint ?? null);
+    this.depthwiseRegularizer = getRegularizer(args.depthwiseRegularizer ?? null);
   }
 
   override build(inputShape: Shape|Shape[]): void {

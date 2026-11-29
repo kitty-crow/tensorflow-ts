@@ -1104,13 +1104,13 @@ export class SimpleRNNCell extends RNNCell {
     this.biasInitializer =
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
 
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
-    this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
+    this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
+    this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer ?? null);
+    this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
 
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.recurrentConstraint = getConstraint(args.recurrentConstraint);
-    this.biasConstraint = getConstraint(args.biasConstraint);
+    this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
+    this.recurrentConstraint = getConstraint(args.recurrentConstraint ?? null);
+    this.biasConstraint = getConstraint(args.biasConstraint ?? null);
 
     this.dropout = math_utils.min(
         [1, math_utils.max([0, args.dropout ?? 0])]);
@@ -1481,13 +1481,13 @@ export class GRUCell extends RNNCell {
     this.biasInitializer =
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
 
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
-    this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
+    this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
+    this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer ?? null);
+    this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
 
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.recurrentConstraint = getConstraint(args.recurrentConstraint);
-    this.biasConstraint = getConstraint(args.biasConstraint);
+    this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
+    this.recurrentConstraint = getConstraint(args.recurrentConstraint ?? null);
+    this.biasConstraint = getConstraint(args.biasConstraint ?? null);
 
     this.dropout = math_utils.min(
         [1, math_utils.max([0, args.dropout ?? 0])]);
@@ -1803,13 +1803,13 @@ export class LSTMCell extends RNNCell {
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
     this.unitForgetBias = args.unitForgetBias;
 
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
-    this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
+    this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
+    this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer ?? null);
+    this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
 
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.recurrentConstraint = getConstraint(args.recurrentConstraint);
-    this.biasConstraint = getConstraint(args.biasConstraint);
+    this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
+    this.recurrentConstraint = getConstraint(args.recurrentConstraint ?? null);
+    this.biasConstraint = getConstraint(args.biasConstraint ?? null);
 
     this.dropout = math_utils.min(
         [1, math_utils.max([0, args.dropout ?? 0])]);

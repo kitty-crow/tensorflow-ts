@@ -915,7 +915,7 @@ describeMathCPUAndWebGL2('SimpleRNN Tensor', () => {
     const masks = rnn.computeMask(x, m) as Tensor[];
     expect(masks.length).toEqual(2);
     expectTensorsClose(requiredTestElement(masks, 0), m);
-    expect(masks[1]).toBeNull();
+    expect(requiredTestElement(masks, 1)).toBeNull();
   });
 
   // The reference values can be obtained with the following PyKeras code:

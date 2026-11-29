@@ -108,9 +108,9 @@ export class Embedding extends Layer {
     generic_utils.assertPositiveInteger(this.outputDim, 'outputDim');
     this.embeddingsInitializer = getInitializer(
         args.embeddingsInitializer || this.DEFAULT_EMBEDDINGS_INITIALIZER);
-    this.embeddingsRegularizer = getRegularizer(args.embeddingsRegularizer);
-    this.activityRegularizer = getRegularizer(args.activityRegularizer);
-    this.embeddingsConstraint = getConstraint(args.embeddingsConstraint);
+    this.embeddingsRegularizer = getRegularizer(args.embeddingsRegularizer ?? null);
+    this.activityRegularizer = getRegularizer(args.activityRegularizer ?? null);
+    this.embeddingsConstraint = getConstraint(args.embeddingsConstraint ?? null);
     this.maskZero = args.maskZero;
     this.supportsMasking = args.maskZero;
     this.inputLength = args.inputLength;

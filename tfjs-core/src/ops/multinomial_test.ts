@@ -18,7 +18,7 @@
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {Tensor1D} from '../tensor';
-import {expectArraysClose} from '../test_util';
+import {expectArraysClose, requiredTestElement} from '../test_util';
 
 describeWithFlags('multinomial', ALL_ENVS, () => {
   const NUM_SAMPLES = 1000;
@@ -122,17 +122,18 @@ describeWithFlags('multinomial', ALL_ENVS, () => {
 
   function computeProbs(
       events: Float32Array|Uint8Array|Int32Array, numOutcomes: number) {
-    const counts = [];
+    const counts: number[] = [];
     for (let i = 0; i < numOutcomes; ++i) {
       counts[i] = 0;
     }
     const numSamples = events.length;
     for (let i = 0; i < events.length; ++i) {
-      counts[events[i]]++;
+      const event = requiredTestElement(events, i);
+      counts[event] = requiredTestElement(counts, event) + 1;
     }
     // Normalize counts to be probabilities between [0, 1].
     for (let i = 0; i < counts.length; i++) {
-      counts[i] /= numSamples;
+      counts[i] = requiredTestElement(counts, i) / numSamples;
     }
     return counts;
   }

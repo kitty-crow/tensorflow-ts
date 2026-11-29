@@ -30,7 +30,7 @@ describeWithFlags('log', ALL_ENVS, () => {
     const a = tf.range(1, 65).reshape([2, 2, 2, 2, 2, 2]);
     const r = tf.log(a);
 
-    const expectedResult = [];
+    const expectedResult: number[] = [];
     for (let i = 1; i < 65; i++) {
       expectedResult[i - 1] = Math.log(i);
     }

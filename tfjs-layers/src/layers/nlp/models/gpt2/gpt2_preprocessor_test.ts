@@ -23,7 +23,7 @@ import { NamedTensorMap, Tensor, memory, tensor, tensor2d } from '@tensorflow/tf
 
 import { GPT2Preprocessor } from './gpt2_preprocessor';
 import { GPT2Tokenizer } from './gpt2_tokenizer';
-import { expectTensorsClose, requiredTestConfigDict } from '../../../../utils/test_utils';
+import { expectTensorsClose, requiredTestConfigDict, requiredTestEntry } from '../../../../utils/test_utils';
 
 describe('GPT2Preprocessor', () => {
   let vocabulary: Map<string, number>;
@@ -116,8 +116,8 @@ describe('GPT2Preprocessor', () => {
       inputData, {y: yIn, sampleWeight: swIn}
     ) as [NamedTensorMap, Tensor, Tensor];
 
-    expectTensorsClose(output[0].tokenIds, expectedX.tokenIds);
-    expectTensorsClose(output[0].paddingMask, expectedX.paddingMask);
+    expectTensorsClose(requiredTestEntry(output[0], 'tokenIds'), expectedX.tokenIds);
+    expectTensorsClose(requiredTestEntry(output[0], 'paddingMask'), expectedX.paddingMask);
     expectTensorsClose(output[1], yIn);
     expectTensorsClose(output[2], swIn);
   });

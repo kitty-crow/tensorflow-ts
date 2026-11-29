@@ -87,7 +87,7 @@ describeWithFlags('abs', ALL_ENVS, () => {
 
   it('is underflow-safe for complex64', async () => {
     const floatBits = tf.backend().floatPrecision();
-    let small;
+    let small: number;
     switch (floatBits) {
       case 32:
         small = 1e-30;

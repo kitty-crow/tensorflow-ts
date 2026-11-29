@@ -390,7 +390,7 @@ export class EinsumDense extends Layer {
     this.biasAxes = args.biasAxes;
     this.partialOutputShape =
       Array.isArray(args.outputShape) ? args.outputShape : [args.outputShape];
-    this.activation = getActivation(args.activation);
+    this.activation = getActivation(args.activation ?? null);
     this.kernelInitializer = getInitializer(
       args.kernelInitializer ?? 'glorotUniform');
     this.biasInitializer = getInitializer(args.biasInitializer ?? 'zeros');

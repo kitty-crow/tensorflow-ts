@@ -16,6 +16,8 @@
  * =============================================================================
  */
 
+import {test_util} from '@tensorflow/tfjs-core';
+
 import {array, zip} from '../dataset';
 import {resolveMicrophoneSampleRate} from '../iterators/microphone_iterator';
 import {computeDatasetStatistics} from '../statistics';
@@ -37,8 +39,10 @@ describe('recursive mapping contracts without a tensor backend', () => {
       throw new Error('Expected a mapped array.');
     }
     expect(result.length).toBe(2);
-    expect(result[0] === replacement).toBe(true);
-    expect(result[0] === result[1]).toBe(true);
+    const first = test_util.requiredTestElement(result, 0);
+    const second = test_util.requiredTestElement(result, 1);
+    expect(first === replacement).toBe(true);
+    expect(first === second).toBe(true);
     expect(calls).toBe(1);
   });
 
@@ -57,8 +61,10 @@ describe('recursive mapping contracts without a tensor backend', () => {
       throw new Error('Expected a mapped array.');
     }
     expect(result.length).toBe(2);
-    expect(result[0] === replacement).toBe(true);
-    expect(result[0] === result[1]).toBe(true);
+    const first = test_util.requiredTestElement(result, 0);
+    const second = test_util.requiredTestElement(result, 1);
+    expect(first === replacement).toBe(true);
+    expect(first === second).toBe(true);
     expect(calls).toBe(1);
   });
 

@@ -459,13 +459,13 @@ export abstract class BaseConv extends Layer {
     this.dataFormat =
         args.dataFormat ?? 'channelsLast';
     checkDataFormat(this.dataFormat);
-    this.activation = getActivation(args.activation);
+    this.activation = getActivation(args.activation ?? null);
     this.useBias = args.useBias ?? true;
     this.biasInitializer =
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
-    this.biasConstraint = getConstraint(args.biasConstraint);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
-    this.activityRegularizer = getRegularizer(args.activityRegularizer);
+    this.biasConstraint = getConstraint(args.biasConstraint ?? null);
+    this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
+    this.activityRegularizer = getRegularizer(args.activityRegularizer ?? null);
     this.dilationRate = normalizeArray(
         args.dilationRate ?? 1, rank,
         'dilationRate');
@@ -538,8 +538,8 @@ export abstract class Conv extends BaseConv {
     generic_utils.assertPositiveInteger(this.filters, 'filters');
     this.kernelInitializer = getInitializer(
         args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
+    this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
+    this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
   }
 
   override build(inputShape: Shape|Shape[]): void {
@@ -1123,12 +1123,12 @@ export class SeparableConv extends Conv {
         config.depthMultiplier ?? 1;
     this.depthwiseInitializer = getInitializer(
         config.depthwiseInitializer || this.DEFAULT_DEPTHWISE_INITIALIZER);
-    this.depthwiseRegularizer = getRegularizer(config.depthwiseRegularizer);
-    this.depthwiseConstraint = getConstraint(config.depthwiseConstraint);
+    this.depthwiseRegularizer = getRegularizer(config.depthwiseRegularizer ?? null);
+    this.depthwiseConstraint = getConstraint(config.depthwiseConstraint ?? null);
     this.pointwiseInitializer = getInitializer(
         config.depthwiseInitializer || this.DEFAULT_POINTWISE_INITIALIZER);
-    this.pointwiseRegularizer = getRegularizer(config.pointwiseRegularizer);
-    this.pointwiseConstraint = getConstraint(config.pointwiseConstraint);
+    this.pointwiseRegularizer = getRegularizer(config.pointwiseRegularizer ?? null);
+    this.pointwiseConstraint = getConstraint(config.pointwiseConstraint ?? null);
   }
 
   override build(inputShape: Shape|Shape[]): void {

@@ -15,6 +15,8 @@
  * =============================================================================
  */
 
+import {test_util} from '@tensorflow/tfjs-core';
+
 import {symbolicallyComputeStrides} from './shader_util';
 
 describe('shader util', () => {
@@ -23,8 +25,8 @@ describe('shader util', () => {
      () => {
        const layout = [0, 2, 1];
        const strides = symbolicallyComputeStrides(layout, 'output');
-       expect(strides[0]).toEqual('(output[1] * output[2])');
-       expect(strides[1]).toEqual('output[1]');
+       expect(test_util.requiredTestElement(strides, 0)).toEqual('(output[1] * output[2])');
+       expect(test_util.requiredTestElement(strides, 1)).toEqual('output[1]');
      });
 
   it('symbolicallyComputeStrides throws if given a dimension ' +
