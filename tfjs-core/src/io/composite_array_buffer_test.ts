@@ -195,7 +195,7 @@ describe('model artifact loading', () => {
   });
 
   it('requests weights even for an empty manifest', async () => {
-    const manifest = [];
+    const manifest: ModelJSON['weightsManifest'] = [];
     const json: ModelJSON = {modelTopology: {}, weightsManifest: manifest};
     const specs: WeightsManifestEntry[] = [];
     const data = new ArrayBuffer(0);

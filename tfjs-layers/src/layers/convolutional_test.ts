@@ -82,33 +82,34 @@ describeMathCPUAndGPU('conv1dWithBias', () => {
           switch (paddingMode) {
             case undefined:
             case 'valid':
-            switch (outChannels) {
-              case 1: {
-                yExpectedShape = [1, 3, 1];
-                yExpectedData = [-7.8, -17.8, -37.8];
-                break;
+              switch (outChannels) {
+                case 1: {
+                  yExpectedShape = [1, 3, 1];
+                  yExpectedData = [-7.8, -17.8, -37.8];
+                  break;
+                }
+                case 2: {
+                  yExpectedShape = [1, 3, 2];
+                  yExpectedData = [-7.8, -6.8, -17.8, -16.8, -37.8, -36.8];
+                  break;
+                }
               }
-              case 2: {
-                yExpectedShape = [1, 3, 2];
-                yExpectedData = [-7.8, -6.8, -17.8, -16.8, -37.8, -36.8];
-                break;
-              }
-            }
               break;
             case 'same':
-            switch (outChannels) {
-              case 1: {
-                yExpectedShape = [1, 4, 1];
-                yExpectedData = [-7.8, -17.8, -37.8, 82.2];
-                break;
+              switch (outChannels) {
+                case 1: {
+                  yExpectedShape = [1, 4, 1];
+                  yExpectedData = [-7.8, -17.8, -37.8, 82.2];
+                  break;
+                }
+                case 2: {
+                  yExpectedShape = [1, 4, 2];
+                  yExpectedData =
+                      [-7.8, -6.8, -17.8, -16.8, -37.8, -36.8, 82.2, 83.2];
+                  break;
+                }
               }
-              case 2: {
-                yExpectedShape = [1, 4, 2];
-                yExpectedData =
-                    [-7.8, -6.8, -17.8, -16.8, -37.8, -36.8, 82.2, 83.2];
-                break;
-              }
-            }
+              break;
           }
           expectTensorsClose(y, tensor3d(yExpectedData, yExpectedShape));
         });
