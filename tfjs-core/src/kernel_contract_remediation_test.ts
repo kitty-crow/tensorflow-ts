@@ -34,7 +34,7 @@ import {getTensorsInContainer} from './tensor_util';
 import {getFilteredNodesXToY, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
 import {TensorInfo} from './tensor_info';
-import {complexComponentViews, requiredComplexParts} from './backends/complex_util';
+import {complexComponentViews, requiredComplexParts, retainComplexComponent, retainTensorInfo} from './backends/complex_util';
 import {Rank} from './types';
 import {sparseReshape} from './ops/sparse/sparse_reshape';
 import {maxPoolWithArgmax} from './ops/max_pool_with_argmax';
@@ -477,5 +477,32 @@ describe('padding slice gradient contract', () => {
     expect(result.x()).toBe(x);
     expect(dispatch).toHaveBeenCalledWith(Slice, {x: dy}, {begin: [1, 3], size: [2, 3]});
     expect(() => paddingSliceGradient(dy, [], {paddings})).toThrowError();
+  });
+});
+
+describe('GPU tensor reference retention', () => {
+  it('retains only the selected data ID and preserves its metadata', () => {
+    const real: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const imag: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const retain = jasmine.createSpy('retain');
+    const data = {complexTensorInfos: {real, imag}};
+    const result = retainComplexComponent(data, 'imag', retain);
+    expect(result).not.toBe(imag);
+    expect(result.dataId).toBe(imag.dataId);
+    expect(result.shape).toBe(imag.shape);
+    expect(result.dtype).toBe(imag.dtype);
+    expect(retain.calls.count()).toBe(1);
+    expect(retain).toHaveBeenCalledWith(imag.dataId);
+    retain.calls.reset();
+    const realView = retainTensorInfo(real, retain);
+    expect(realView).not.toBe(real);
+    expect(realView.dataId).toBe(real.dataId);
+    expect(realView.shape).toBe(real.shape);
+    expect(retain.calls.count()).toBe(1);
+    expect(retain).toHaveBeenCalledWith(real.dataId);
+    retain.calls.reset();
+    expect(() => retainComplexComponent({}, 'real', retain)).toThrowError(
+        'Missing complex tensor components.');
+    expect(retain).not.toHaveBeenCalled();
   });
 });

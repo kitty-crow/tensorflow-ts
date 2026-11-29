@@ -18,7 +18,6 @@
 import {backend_util, KernelConfig, Real, RealInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {identity} from './Identity';
 
 export function real(args: {inputs: RealInputs, backend: WebGPUBackend}):
     TensorInfo {
@@ -26,8 +25,8 @@ export function real(args: {inputs: RealInputs, backend: WebGPUBackend}):
   const {input} = inputs;
   const inputData = backend.tensorMap.get(input.dataId);
 
-  const parts = backend_util.requiredComplexParts(inputData);
-  return identity({inputs: {x: parts.real}, backend});
+  return backend_util.retainComplexComponent(
+      inputData, 'real', id => backend.incRef(id));
 }
 
 export const realConfig: KernelConfig = {

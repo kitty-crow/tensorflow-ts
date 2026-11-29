@@ -249,7 +249,7 @@ describeWithFlags('conv1d', ALL_ENVS, () => {
     expectArraysClose(await result.data(), [3, 6, 9, 12]);
   });
 
-  it('throws when x is not rank 3', () => {
+  it('throws when rank-2 input depth does not match filter depth', () => {
     const inputDepth = 1;
     const outputDepth = 1;
     const fSize = 2;
@@ -258,8 +258,7 @@ describeWithFlags('conv1d', ALL_ENVS, () => {
     const dataFormat = 'NWC';
     const dilation = 1;
 
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor2d([1, 2, 3, 4], [2, 2]);
+    const x = tf.tensor2d([1, 2, 3, 4], [2, 2]);
     const w = tf.tensor3d([3, 1], [fSize, inputDepth, outputDepth]);
 
     expect(() => tf.conv1d(x, w, stride, pad, dataFormat, dilation))

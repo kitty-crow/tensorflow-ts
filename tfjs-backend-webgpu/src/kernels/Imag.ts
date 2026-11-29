@@ -18,7 +18,6 @@
 import {backend_util, Imag, ImagInputs, KernelConfig, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {identity} from './Identity';
 
 export function imag(args: {inputs: ImagInputs, backend: WebGPUBackend}):
     TensorInfo {
@@ -26,8 +25,8 @@ export function imag(args: {inputs: ImagInputs, backend: WebGPUBackend}):
   const {input} = inputs;
   const inputData = backend.tensorMap.get(input.dataId);
 
-  const parts = backend_util.requiredComplexParts(inputData);
-  return identity({inputs: {x: parts.imag}, backend});
+  return backend_util.retainComplexComponent(
+      inputData, 'imag', id => backend.incRef(id));
 }
 
 export const imagConfig: KernelConfig = {

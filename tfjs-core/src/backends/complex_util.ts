@@ -35,6 +35,21 @@ export function requiredComplexParts(data: {complexTensorInfos?: ComplexTensorPa
   return parts;
 }
 
+/** Retain a data reference and return a separate tensor metadata view. */
+export function retainTensorInfo(
+    info: TensorInfo, retain: (id: TensorInfo['dataId']) => void): TensorInfo {
+  retain(info.dataId);
+  return {dataId: info.dataId, shape: info.shape, dtype: info.dtype};
+}
+
+/** Retain exactly the requested component of complex GPU storage. */
+export function retainComplexComponent(
+    data: Parameters<typeof requiredComplexParts>[0],
+    component: keyof ComplexTensorParts,
+    retain: (id: TensorInfo['dataId']) => void): TensorInfo {
+  return retainTensorInfo(requiredComplexParts(data)[component], retain);
+}
+
 /** View the original data IDs with the caller's logical (possibly reshaped) shape. */
 export function complexComponentViews(parts: ComplexTensorParts, shape: number[]):
     [TensorInfo, TensorInfo] {

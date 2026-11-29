@@ -13,7 +13,7 @@ import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
 import {Identity, VarianceScaling} from '../initializers';
 import {getUniqueTensorName} from '../common';
-import {BaseLogger, CustomCallback, History} from '../base_callbacks';
+import {BaseLogger, CallbackConstructorRegistry, CustomCallback, History} from '../base_callbacks';
 import {EarlyStopping} from '../callbacks';
 import {Resizing} from '../layers/preprocessing/image_resizing';
 import {RandomHeight} from '../layers/preprocessing/random_height';
@@ -1032,5 +1032,32 @@ describe('convolution filter count validation', () => {
     expect(() => new Conv2D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
     expect(() => new Conv3D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
     expect(() => new SeparableConv2D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
+  });
+});
+
+describe('callback registry isolation', () => {
+  it('restores outer registrations after a nested isolated test', () => {
+    class First extends BaseLogger {}
+    class Second extends BaseLogger {}
+    const restoreOuter = CallbackConstructorRegistry.isolateForTest();
+    try {
+      CallbackConstructorRegistry.registerCallbackConstructor(1, First);
+      const restoreInner = CallbackConstructorRegistry.isolateForTest();
+      try {
+        expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([]);
+        CallbackConstructorRegistry.registerCallbackConstructor(1, Second);
+        expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([
+          jasmine.any(Second)
+        ]);
+      } finally {
+        restoreInner();
+      }
+      expect(CallbackConstructorRegistry.createCallbacks(0)).toEqual([]);
+      expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([
+        jasmine.any(First)
+      ]);
+    } finally {
+      restoreOuter();
+    }
   });
 });

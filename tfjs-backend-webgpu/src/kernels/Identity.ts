@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {Identity, IdentityInputs, KernelConfig, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, Identity, IdentityInputs, KernelConfig, TensorInfo} from '@tensorflow/tfjs-core';
 import {WebGPUBackend} from '../backend_webgpu';
 
 export function identity(
@@ -23,8 +23,7 @@ export function identity(
   const {inputs} = args;
   const {x} = inputs;
 
-  args.backend.incRef(x.dataId);
-  return {dataId: x.dataId, shape: x.shape, dtype: x.dtype};
+  return backend_util.retainTensorInfo(x, id => args.backend.incRef(id));
 }
 
 export const identityConfig: KernelConfig = {

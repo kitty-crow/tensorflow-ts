@@ -227,10 +227,11 @@ class FakeCallback2 extends BaseCallback {
 }
 
 describe('CallbackConstructorRegistry', () => {
+  let restoreRegistry: () => void;
   beforeEach(() => {
-    // tslint:disable-next-line:no-any
-    (CallbackConstructorRegistry as any).clear();
+    restoreRegistry = CallbackConstructorRegistry.isolateForTest();
   });
+  afterEach(() => restoreRegistry());
 
   it('Empty registry creates empty list of callbacks', () => {
     expect(CallbackConstructorRegistry.createCallbacks(0)).toEqual([]);
@@ -309,22 +310,24 @@ describe('CallbackConstructorRegistry', () => {
 });
 
 describeMathCPUAndGPU('CallbackConstructorRegistry initialization', () => {
+  let restoreRegistry: () => void;
   beforeEach(() => {
-    // tslint:disable-next-line:no-any
-    (CallbackConstructorRegistry as any).clear();
+    restoreRegistry = CallbackConstructorRegistry.isolateForTest();
   });
+  afterEach(() => restoreRegistry());
   it('CallbackConstructorRegistry is initialized properly', () => {
     expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([]);
   });
 });
 
 describeMathCPUAndGPU('LayersModel.fit and CallbackConstructorRegistry', () => {
+  let restoreRegistry: () => void;
   beforeEach(() => {
-    // tslint:disable-next-line:no-any
-    (CallbackConstructorRegistry as any).clear();
+    restoreRegistry = CallbackConstructorRegistry.isolateForTest();
     fake1Epochs = [];
     fake2Epochs = [];
   });
+  afterEach(() => restoreRegistry());
 
   it('LayersModel.fit call with no callback ctor registered', async () => {
     const model = tfl.sequential();

@@ -589,6 +589,13 @@ export class CallbackConstructorRegistry {
     CallbackConstructorRegistry.constructors = {};
   }
 
+  /** Isolate test registrations and restore the previous registry afterwards. */
+  static isolateForTest(): () => void {
+    const previous = CallbackConstructorRegistry.constructors;
+    CallbackConstructorRegistry.clear();
+    return () => { CallbackConstructorRegistry.constructors = previous; };
+  }
+
   /**
    * Create callbacks using the registered callback constructors.
    *

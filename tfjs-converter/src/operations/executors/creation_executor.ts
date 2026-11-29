@@ -86,8 +86,7 @@ export const executeOp: InternalOpExecutor =
         }
         case 'RandomUniform': {
           return [ops.randomUniform(
-              // tslint:disable-next-line:no-any
-              getParamValue('shape', node, tensorMap, context) as any,
+              getParamValue('shape', node, tensorMap, context) as number[],
               getParamValue('minval', node, tensorMap, context) as number,
               getParamValue('maxval', node, tensorMap, context) as number,
               getParamValue('dtype', node, tensorMap, context) as DataType)];
