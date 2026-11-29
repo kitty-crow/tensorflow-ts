@@ -111,3 +111,21 @@ export function mergeElementShape(
   }
   return result;
 }
+
+/** Computes split offsets and verifies that all rows are covered. */
+export function validatedSplitLengths(length: number[], tensor: Tensor): {
+  totalLength: number, cumulativeLengths: number[]
+} {
+  let totalLength = 0;
+  const cumulativeLengths = length.map(len => {
+    totalLength += len;
+    return totalLength;
+  });
+
+  if (totalLength !== tensor.shape[0]) {
+    throw new Error(`Expected sum of lengths to be equal to
+          tensor.shape[0], but sum of lengths is
+        ${totalLength}, and tensor's shape is: ${tensor.shape}`);
+  }
+  return {totalLength, cumulativeLengths};
+}

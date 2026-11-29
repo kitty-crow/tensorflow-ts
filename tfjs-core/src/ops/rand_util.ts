@@ -51,8 +51,8 @@ export class MPRandGauss implements RandomBase {
   private random: seedrandom.prng;
 
   constructor(
-      mean: number, stdDeviation: number, dtype?: keyof RandNormalDataTypes,
-      truncated?: boolean, seed?: number) {
+      mean: number, stdDeviation: number, dtype: keyof RandNormalDataTypes = 'float32',
+      truncated = false, seed?: number) {
     this.mean = mean;
     this.stdDev = stdDeviation;
     this.dtype = dtype ?? 'float32';

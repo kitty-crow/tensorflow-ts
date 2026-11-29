@@ -17,6 +17,8 @@
 
 import {nonMaxSuppressionV3Impl, nonMaxSuppressionV4Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
 import {TensorInfo} from '../tensor_info';
+import {Tensor} from '../tensor';
+import {nonMaxSuppSanityCheck, readNonMaxSuppressionInputs} from './nonmax_util';
 import {nextFrame} from '../browser_util';
 import {Rank} from '../types';
 import {gaussianBuffer} from './gaussian_buffer';
@@ -257,5 +259,26 @@ describe('random sampler state defaults', () => {
       expect(Number.isInteger(gamma.nextValue())).toBe(true);
       expect(uniform.nextValue()).toBe(sameUniform.nextValue());
     }
+  });
+});
+
+
+describe('async NMS operand contracts', () => {
+  it('starts both reads and preserves boxes/scores order', async () => {
+    const boxes = new Tensor<Rank.R2>([1, 4], 'float32', {}, 101);
+    const scores = new Tensor<Rank.R1>([1], 'float32', {}, 102);
+    const boxValues = new Float32Array([0, 0, 1, 1]);
+    const scoreValues = new Float32Array([0.5]);
+    const readBoxes = spyOn(boxes, 'data').and.returnValue(Promise.resolve(boxValues));
+    const readScores = spyOn(scores, 'data').and.returnValue(Promise.resolve(scoreValues));
+    const pending = readNonMaxSuppressionInputs(boxes, scores);
+    expect(readBoxes).toHaveBeenCalledTimes(1);
+    expect(readScores).toHaveBeenCalledTimes(1);
+    expect(await pending).toEqual([boxValues, scoreValues]);
+    expect(nonMaxSuppSanityCheck(boxes, scores, 3, 0.5, 0)).toEqual({
+      maxOutputSize: 1, iouThreshold: 0.5, scoreThreshold: 0, softNmsSigma: 0
+    });
+    expect(nonMaxSuppSanityCheck(boxes, scores, 3, 0.5, 0, 0.25).softNmsSigma)
+        .toBe(0.25);
   });
 });

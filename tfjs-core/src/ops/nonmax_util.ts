@@ -22,7 +22,7 @@ import {TensorLike} from '../types';
 
 function nonMaxSuppSanityCheck(
     boxes: Tensor2D, scores: Tensor1D, maxOutputSize: number,
-    iouThreshold: number, scoreThreshold: number, softNmsSigma?: number): {
+    iouThreshold: number, scoreThreshold: number, softNmsSigma = 0.0): {
   maxOutputSize: number,
   iouThreshold: number,
   scoreThreshold: number,
@@ -77,4 +77,9 @@ export function prepareNonMaxSuppressionInputs(
       boxTensor, scoreTensor, options.maxOutputSize, options.iouThreshold,
       options.scoreThreshold, options.softNmsSigma);
   return {boxTensor, scoreTensor, params};
+}
+
+/** Read both operands concurrently without changing their ordering. */
+export function readNonMaxSuppressionInputs(boxes: Tensor2D, scores: Tensor1D) {
+  return Promise.all([boxes.data(), scores.data()]);
 }

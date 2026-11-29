@@ -20,6 +20,7 @@ import {memory, Tensor, tensor2d, tensor3d} from '@tensorflow/tfjs-core';
 import {test_util} from '@tensorflow/tfjs-core';
 
 import {TensorArray} from './tensor_array';
+import {validatedSplitLengths} from './tensor_utils';
 
 let tensorArray: TensorArray;
 let tensor: Tensor;
@@ -297,5 +298,34 @@ describe('TensorArray', () => {
       tensorArray.split([1, 1, 1], input);
       expect(memory().numTensors).toEqual(numTensors + 3);
     });
+  });
+});
+
+
+describe('shared split length validation', () => {
+  it('retains zero-length offsets, row count and input lengths', () => {
+    const input = tensor2d([1, 2, 3], [3, 1], 'int32');
+    const lengths = [1, 0, 2];
+    try {
+      expect(validatedSplitLengths(lengths, input)).toEqual({
+        totalLength: 3, cumulativeLengths: [1, 1, 3]
+      });
+      expect(lengths).toEqual([1, 0, 2]);
+      expect(() => validatedSplitLengths([1, 1], input)).toThrowError(
+          /Expected sum of lengths to be equal to/);
+    } finally {
+      input.dispose();
+    }
+  });
+
+  it('accepts an empty split for a zero-row tensor', () => {
+    const input = tensor2d([], [0, 1], 'int32');
+    try {
+      expect(validatedSplitLengths([], input)).toEqual({
+        totalLength: 0, cumulativeLengths: []
+      });
+    } finally {
+      input.dispose();
+    }
   });
 });

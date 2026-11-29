@@ -18,7 +18,7 @@
 import {nonMaxSuppressionV3Impl} from '../../backends/non_max_suppression_impl';
 import {Tensor1D, Tensor2D} from '../../tensor';
 import {TensorLike} from '../../types';
-import {prepareNonMaxSuppressionInputs} from '../nonmax_util';
+import {prepareNonMaxSuppressionInputs, readNonMaxSuppressionInputs} from '../nonmax_util';
 import {tensor1d} from '../tensor1d';
 
 /**
@@ -52,9 +52,8 @@ async function nonMaxSuppressionAsync_(
         functionName: 'nonMaxSuppressionAsync',
         parseAsDtype: 'numeric'
       });
-  const boxesAndScores = await Promise.all([$boxes.data(), $scores.data()]);
-  const boxesVals = boxesAndScores[0];
-  const scoresVals = boxesAndScores[1];
+  const [boxesVals, scoresVals] =
+      await readNonMaxSuppressionInputs($boxes, $scores);
 
   // We call a cpu based impl directly with the typedarray data  here rather
   // than a kernel because all kernels are synchronous (and thus cannot await

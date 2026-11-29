@@ -17,7 +17,7 @@
 
 import {backend_util, concat, DataType, keep, reshape, scalar, slice, stack, Tensor, tensor, tidy, unstack, util} from '@tensorflow/tfjs-core';
 
-import {assertShapesMatchAllowUndefinedSize, inferElementShape, mergeElementShape} from './tensor_utils';
+import {assertShapesMatchAllowUndefinedSize, inferElementShape, mergeElementShape, validatedSplitLengths} from './tensor_utils';
 
 /**
  * TensorList stores a container of `tf.Tensor` objects, which are accessible
@@ -389,17 +389,7 @@ export function scatter(
  */
 export function split(
     tensor: Tensor, length: number[], elementShape: number[]) {
-  let totalLength = 0;
-  const cumulativeLengths = length.map(len => {
-    totalLength += len;
-    return totalLength;
-  });
-
-  if (totalLength !== tensor.shape[0]) {
-    throw new Error(`Expected sum of lengths to be equal to
-          tensor.shape[0], but sum of lengths is
-        ${totalLength}, and tensor's shape is: ${tensor.shape}`);
-  }
+  const {totalLength, cumulativeLengths} = validatedSplitLengths(length, tensor);
 
   const shapeWithoutFirstDim = tensor.shape.slice(1);
   const outputElementShape =
