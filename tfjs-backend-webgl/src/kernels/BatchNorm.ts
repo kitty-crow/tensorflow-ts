@@ -27,7 +27,7 @@ export const batchNorm: (params: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<FusedBatchNormAttrs>
 }) => TensorInfo = ({inputs, backend, attrs}) => {
-  const {x, mean, variance, offset, scale} = inputs;
+  const {x, mean, variance, offset = null, scale = null} = inputs;
 
   util.assert(
       mean.shape.length === variance.shape.length,
@@ -49,13 +49,13 @@ export const batchNorm: (params: {
 
   const finalInputs = [x, mean, variance];
 
-  let offsetShape = null;
+  let offsetShape: number[]|null = null;
   if (offset != null) {
     offsetShape = offset.shape;
     finalInputs.push(offset);
   }
 
-  let scaleShape = null;
+  let scaleShape: number[]|null = null;
   if (scale != null) {
     scaleShape = scale.shape;
     finalInputs.push(scale);
@@ -69,7 +69,7 @@ export const batchNorm: (params: {
           x.shape, mean.shape, variance.shape, offsetShape, scaleShape,
           varianceEpsilon);
   const output =
-      backend.runWebGLProgram(program, finalInputs, finalInputs[0].dtype);
+      backend.runWebGLProgram(program, finalInputs, x.dtype);
 
   return output;
 };

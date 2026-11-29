@@ -23,7 +23,7 @@ import {Pool2DProgram} from '../pool_gpu';
 export function maxPoolWithArgmaxImpl(
     x: TensorInfo, includeBatchInIndex: boolean,
     convInfo: backend_util.Conv2DInfo,
-    backend: MathBackendWebGL): TensorInfo[] {
+    backend: MathBackendWebGL): [TensorInfo, TensorInfo] {
   let program = new Pool2DProgram(convInfo, 'max', false);
   const poolOutput = backend.runWebGLProgram(program, [x], 'float32');
 

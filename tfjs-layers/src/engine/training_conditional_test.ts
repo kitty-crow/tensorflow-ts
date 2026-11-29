@@ -10,7 +10,8 @@
 
 import {Rank, Tensor} from '@tensorflow/tfjs-core';
 import {LayerVariable} from '../variables';
-import {Identity} from '../initializers';
+import {Identity, VarianceScaling} from '../initializers';
+import {getUniqueTensorName} from '../common';
 import {BaseLogger, CustomCallback, History} from '../base_callbacks';
 import {EarlyStopping} from '../callbacks';
 import {Resizing} from '../layers/preprocessing/image_resizing';
@@ -941,5 +942,22 @@ describe('optional layer resolver inputs', () => {
         expect(requiredEntry(config, key)).toBeNull();
       }
     }
+  });
+});
+
+
+describe('layer naming and variance scaling defaults', () => {
+  it('keeps independent naming counters and reserves generated suffixes', () => {
+    expect(getUniqueTensorName('remediation/a')).toBe('remediation/a');
+    expect(getUniqueTensorName('remediation/b')).toBe('remediation/b');
+    expect(getUniqueTensorName('remediation/a')).toBe('remediation/a_1');
+    expect(getUniqueTensorName('remediation/a_1')).toBe('remediation/a_1_1');
+    expect(getUniqueTensorName('remediation/b')).toBe('remediation/b_1');
+    expect(getUniqueTensorName('remediation/a')).toBe('remediation/a_2');
+  });
+  it('defaults omitted scale, preserves zero, and rejects negative scale', () => {
+    expect(requiredEntry(new VarianceScaling({}).getConfig(), 'scale')).toBe(1);
+    expect(requiredEntry(new VarianceScaling({scale: 0}).getConfig(), 'scale')).toBe(0);
+    expect(() => new VarianceScaling({scale: -1})).toThrowError(/scale must be a positive float/);
   });
 });

@@ -1257,3 +1257,25 @@ describe('CPU gatherND shape metadata', () => {
     expect(backend.numDataIds()).toBe(0);
   });
 });
+
+
+describe('CPU batch normalisation optional operands', () => {
+  it('uses identical defaults for omitted and null operands', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([2], 'float32', new Float32Array([3, 5]));
+    const mean = backend.makeTensorInfo([2], 'float32', new Float32Array([1, 1]));
+    const variance = backend.makeTensorInfo([2], 'float32', new Float32Array([4, 4]));
+    const scale = backend.makeTensorInfo([2], 'float32', new Float32Array([0, 2]));
+    const offset = backend.makeTensorInfo([2], 'float32', new Float32Array([3, -1]));
+    const attrs = {varianceEpsilon: 0};
+    const omitted = batchNorm({inputs: {x, mean, variance}, backend, attrs});
+    const absent = batchNorm({inputs: {x, mean, variance, scale: null, offset: null}, backend, attrs});
+    const supplied = batchNorm({inputs: {x, mean, variance, scale, offset}, backend, attrs});
+    expect(backend.readSync(omitted.dataId)).toEqual(new Float32Array([1, 2]));
+    expect(backend.readSync(absent.dataId)).toEqual(new Float32Array([1, 2]));
+    expect(backend.readSync(supplied.dataId)).toEqual(new Float32Array([3, 3]));
+    [x, mean, variance, scale, offset, omitted, absent, supplied].forEach(
+        t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});

@@ -310,11 +310,12 @@ export class VarianceScaling extends Initializer {
    */
   constructor(args: VarianceScalingArgs) {
     super();
-    if (args.scale < 0.0) {
+    const scale = args.scale ?? 1.0;
+    if (scale < 0.0) {
       throw new ValueError(
-          `scale must be a positive float. Got: ${args.scale}`);
+          `scale must be a positive float. Got: ${scale}`);
     }
-    this.scale = args.scale ?? 1.0;
+    this.scale = scale;
     this.mode = args.mode ?? 'fanIn';
     checkFanMode(this.mode);
     this.distribution =

@@ -31,7 +31,8 @@ import {reshape} from './Reshape';
 
 export function concatImpl(
     inputs: ConcatInputs, axis: number, backend: MathBackendWebGL): TensorInfo {
-  const dtype = inputs[0].dtype;
+  const firstInput = backend_util.requiredKernelEntry(inputs, 0);
+  const dtype = firstInput.dtype;
   if (dtype === 'complex64') {
     const reals = inputs.map((t) => real({inputs: {input: t}, backend}));
     const imags = inputs.map((t) => imag({inputs: {input: t}, backend}));
@@ -83,7 +84,7 @@ export function concatImpl(
     // Concats 2d tensors along axis=1.
     const outShape =
         backend_util.computeOutShape(tensors2D.map(t => t.shape), 1 /* axis */);
-    const simplyConcat = tensors2D[0].shape[0] === 1;
+    const simplyConcat = util.requiredNumericEntry(backend_util.requiredKernelEntry(tensors2D, 0).shape, 0) === 1;
     const outVals =
         concatImplCPU(inputsValShapes, outShape, dtype, simplyConcat);
 
@@ -101,13 +102,13 @@ export function concatImpl(
   const $inputs = inputs.filter(t => util.sizeFromShape(t.shape) > 0);
 
   const shouldPack: boolean = env().getBool('WEBGL_PACK_ARRAY_OPERATIONS') &&
-      $inputs[0].shape.length > 1;
+      backend_util.requiredKernelEntry($inputs, 0).shape.length > 1;
 
   if ($inputs.length === 1) {
     // Clone tensor.
     const program = shouldPack ?
-        new UnaryOpProgram(inputs[0].shape, CLONE) :
-        new UnaryOpPackedProgram(inputs[0].shape, CLONE);
+        new UnaryOpProgram(firstInput.shape, CLONE) :
+        new UnaryOpPackedProgram(firstInput.shape, CLONE);
     return backend.runWebGLProgram(program, inputs, dtype);
   }
 

@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {add, fill, FusedBatchNorm, FusedBatchNormAttrs, FusedBatchNormInputs, KernelAttributes, KernelConfig, mul, Rank, rsqrt, scalar, sub, Tensor, Tensor4D, tidy, util} from '@tensorflow/tfjs';
+import {add, backend_util, fill, FusedBatchNorm, FusedBatchNormAttrs, FusedBatchNormInputs, KernelAttributes, KernelConfig, mul, Rank, rsqrt, scalar, sub, Tensor, Tensor4D, tidy, util} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -27,7 +27,7 @@ export const fusedBatchNormConfig: KernelConfig = {
     attrs: KernelAttributes<FusedBatchNormAttrs>
   }) => {
     const {x, mean, variance} = args.inputs;
-    let {scale, offset} = args.inputs;
+    let {scale = null, offset = null} = args.inputs;
     const backend = args.backend;
     const {varianceEpsilon} = args.attrs;
 
@@ -63,9 +63,9 @@ export const fusedBatchNormConfig: KernelConfig = {
       if (offset == null) {
         offset = fill<Rank.R1>([depth], 0);
       }
-      return backend.executeMultipleOutputs(
+      return backend_util.requiredKernelEntry(backend.executeMultipleOutputs(
           FusedBatchNorm, opAttrs, [x, scale, offset, mean, variance],
-          numOutputs)[0];
+          numOutputs), 0);
     });
   }
 };

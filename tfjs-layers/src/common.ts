@@ -91,11 +91,8 @@ export function getUniqueTensorName(scopedName: string): string {
   if (!isValidTensorName(scopedName)) {
     throw new Error('Not a valid tensor name: \'' + scopedName + '\'');
   }
-  if (!nameMap.has(scopedName)) {
-    nameMap.set(scopedName, 0);
-  }
-  const index = nameMap.get(scopedName);
-  nameMap.set(scopedName, nameMap.get(scopedName) + 1);
+  const index = nameMap.get(scopedName) ?? 0;
+  nameMap.set(scopedName, index + 1);
 
   if (index > 0) {
     const result = `${scopedName}_${index}`;

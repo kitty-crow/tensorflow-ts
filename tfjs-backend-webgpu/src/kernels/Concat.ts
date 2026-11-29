@@ -27,8 +27,9 @@ export function concat(
     TensorInfo {
   const {inputs, backend, attrs} = args;
   const {axis} = attrs;
+  const firstInput = backend_util.requiredKernelEntry(inputs, 0);
 
-  const $axis = util.requiredNumericEntry(util.parseAxisParam(axis, inputs[0].shape), 0);
+  const $axis = util.requiredNumericEntry(util.parseAxisParam(axis, firstInput.shape), 0);
 
   const shapes = inputs.map(t => t.shape);
   backend_util.assertParamsConsistent(shapes, $axis);
@@ -36,13 +37,13 @@ export function concat(
   const outShape =
       backend_util.computeOutShape(inputs.map(t => t.shape), $axis);
   if (util.sizeFromShape(outShape) === 0) {
-    return backend.makeTensorInfo(outShape, inputs[0].dtype, []);
+    return backend.makeTensorInfo(outShape, firstInput.dtype, []);
   }
 
   // Keep only non-empty tensors (ignore tensors with 0 in their shape).
   const $inputs = inputs.filter(t => util.sizeFromShape(t.shape) > 0);
   if ($inputs.length === 1) {
-    return identity({inputs: {x: $inputs[0]}, backend});
+    return identity({inputs: {x: backend_util.requiredKernelEntry($inputs, 0)}, backend});
   }
 
   return concatImpl($inputs, $axis, backend);

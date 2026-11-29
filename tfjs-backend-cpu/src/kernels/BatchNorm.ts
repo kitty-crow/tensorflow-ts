@@ -26,7 +26,7 @@ export function batchNorm(args: {
   attrs: KernelAttributes<FusedBatchNormAttrs>
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
-  const {x, scale, offset, mean, variance} = inputs;
+  const {x, scale = null, offset = null, mean, variance} = inputs;
 
   util.assert(
       mean.shape.length === variance.shape.length,
