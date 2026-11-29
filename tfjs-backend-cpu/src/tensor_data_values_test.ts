@@ -49,6 +49,8 @@ import {depthToSpace} from './kernels/DepthToSpace';
 import {concat} from './kernels/Concat';
 import {pack} from './kernels/Pack';
 import {einsum} from './kernels/Einsum';
+import {expandDims} from './kernels/ExpandDims';
+import {unsortedSegmentSum} from './kernels/UnsortedSegmentSum';
 import {flipLeftRightConfig} from './kernels/FlipLeftRight';
 import {imageDimensions, matrixBatchStrides, matrixDimensions, rankFiveStrides, spatialStrides2D} from './cpu_util';
 import {batchMatMul} from './kernels/BatchMatMul';
@@ -1366,6 +1368,32 @@ describe('CPU shared stack and einsum algorithms', () => {
     expect(dot.shape).toEqual([]);
     expect(backend.readSync(dot.dataId)).toEqual(new Float32Array([11]));
     [a, b, stacked, single, dot].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+describe('shared progression and dimension expansion', () => {
+  it('accumulates the stored float32 value rather than multiplying the index', () => {
+    expect(linSpaceImpl(16777216, 16777220, 5))
+        .toEqual(new Float32Array(5).fill(16777216));
+    expect(rangeImpl(0, 4, 1.5, 'int32')).toEqual(new Int32Array([0, 1, 2]));
+    expect(linSpaceImpl(0, 1, 0)).toEqual(new Float32Array(0));
+  });
+
+  it('keeps CPU reshape storage and segment scalar dispatch intact', () => {
+    const backend = new MathBackendCPU();
+    const input = backend.makeTensorInfo([3], 'float32',
+        new Float32Array([2, 3, 5]));
+    const ids = backend.makeTensorInfo([3], 'int32', new Int32Array([0, 1, 0]));
+    const expanded = expandDims({inputs: {input}, backend, attrs: {dim: -1}});
+    expect(expanded.shape).toEqual([3, 1]);
+    expect(expanded.dataId).toBe(input.dataId);
+    expect(backend.refCount(input.dataId)).toBe(2);
+    const result = unsortedSegmentSum({inputs: {x: input, segmentIds: ids},
+      backend, attrs: {numSegments: 2}});
+    expect(result.shape).toEqual([2]);
+    expect(backend.readSync(result.dataId)).toEqual(new Float32Array([7, 3]));
+    [expanded, input, ids, result].forEach(t => backend.disposeData(t.dataId));
     expect(backend.numDataIds()).toBe(0);
   });
 });

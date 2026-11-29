@@ -17,12 +17,16 @@
 import {KernelBackend} from './backends/backend';
 import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
-import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Slice, Sum} from './kernel_names';
+import {ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {Engine, ENGINE} from './engine';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
 import {GradConfig, KernelAttributes, KernelConfig, KernelFunc} from './kernel_registry';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
+import {dilation2dGradConfig} from './gradients/Dilation2D_grad';
+import {eluGradConfig} from './gradients/Elu_grad';
+import {resizeBilinearGradConfig} from './gradients/ResizeBilinear_grad';
+import {resizeNearestNeighborGradConfig} from './gradients/ResizeNearestNeighbor_grad';
 import {padV2GradConfig} from './gradients/PadV2_grad';
 import {mirrorPadGradConfig} from './gradients/MirrorPad_grad';
 import {paddingSliceGradient} from './gradients/pad_grad_util';
@@ -551,5 +555,30 @@ describe('shared stack and GPU concat dispatch contracts', () => {
     expect(concatenate).not.toHaveBeenCalled();
     expect(concatGpuTensorInfos([first, second], -1, makeEmpty, retain, concatenate)).toBe(output);
     expect(concatenate).toHaveBeenCalledWith([first, second], 0);
+  });
+});
+
+describe('typed gradient dispatch without input erasure', () => {
+  it('preserves named operands, attribute identity and kernel selection', () => {
+    const dy = new Tensor<Rank.R4>([1, 2, 2, 1], 'float32', {}, 31);
+    const x = new Tensor<Rank.R4>([1, 2, 2, 1], 'float32', {}, 32);
+    const filter = new Tensor<Rank.R3>([1, 1, 1], 'float32', {}, 33);
+    const attrs = {alignCorners: true, halfPixelCenters: false};
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValue(dy);
+    for (const gradients of [
+      eluGradConfig.gradFunc(dy, [x], {}),
+      resizeBilinearGradConfig.gradFunc(dy, [x], attrs),
+      resizeNearestNeighborGradConfig.gradFunc(dy, [x], attrs),
+      dilation2dGradConfig.gradFunc(dy, [x, filter], attrs)
+    ]) {
+      Object.values(gradients).forEach(gradient => expect(gradient()).toBe(dy));
+    }
+    expect(dispatch.calls.allArgs()).toEqual([
+      [EluGrad, {dy, y: x}],
+      [ResizeBilinearGrad, {dy, images: x}, attrs],
+      [ResizeNearestNeighborGrad, {dy, images: x}, attrs],
+      [Dilation2DBackpropInput, {x, filter, dy}, attrs],
+      [Dilation2DBackpropFilter, {x, filter, dy}, attrs]
+    ]);
   });
 });

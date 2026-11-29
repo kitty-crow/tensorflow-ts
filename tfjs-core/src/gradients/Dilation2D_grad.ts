@@ -19,7 +19,6 @@ import {Dilation2D, Dilation2DBackpropFilter, Dilation2DBackpropFilterInputs, Di
 import {GradConfig} from '../kernel_registry';
 import {NamedAttrMap} from '../kernel_registry';
 import {Tensor, Tensor3D, Tensor4D} from '../tensor';
-import {NamedTensorMap} from '../tensor_types';
 
 export const dilation2dGradConfig: GradConfig = {
   kernelName: Dilation2D,
@@ -27,16 +26,16 @@ export const dilation2dGradConfig: GradConfig = {
   gradFunc: (dy: Tensor4D, saved: Tensor[], attrs: NamedAttrMap) => {
     const [x, filter] = saved as [Tensor4D, Tensor3D];
 
-    const inputInputs: Dilation2DBackpropInputInputs = {x, filter, dy};
-    const filterInputs: Dilation2DBackpropFilterInputs = {x, filter, dy};
+    const inputInputs = {x, filter, dy} satisfies Dilation2DBackpropInputInputs;
+    const filterInputs = {x, filter, dy} satisfies Dilation2DBackpropFilterInputs;
 
     return {
       x: () => ENGINE.runKernel(
           Dilation2DBackpropInput,
-          inputInputs as unknown as NamedTensorMap, attrs),
+          inputInputs, attrs),
       filter: () => ENGINE.runKernel(
           Dilation2DBackpropFilter,
-          filterInputs as unknown as NamedTensorMap, attrs)
+          filterInputs, attrs)
     };
   }
 };

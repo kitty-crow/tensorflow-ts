@@ -19,7 +19,6 @@ import {ResizeNearestNeighbor, ResizeNearestNeighborGrad, ResizeNearestNeighborG
 import {GradConfig} from '../kernel_registry';
 import {NamedAttrMap} from '../kernel_registry';
 import {Tensor, Tensor4D} from '../tensor';
-import {NamedTensorMap} from '../tensor_types';
 import {assertArrayLength} from '../util_base';
 
 export const resizeNearestNeighborGradConfig: GradConfig = {
@@ -29,11 +28,11 @@ export const resizeNearestNeighborGradConfig: GradConfig = {
     assertArrayLength(saved, 1);
     const [images] = saved;
 
-    const inputs: ResizeNearestNeighborGradInputs = {dy, images};
+    const inputs = {dy, images} satisfies ResizeNearestNeighborGradInputs;
     const imagesDer = () =>
         // tslint:disable-next-line: no-unnecessary-type-assertion
         ENGINE.runKernel(
-            ResizeNearestNeighborGrad, inputs as unknown as NamedTensorMap,
+            ResizeNearestNeighborGrad, inputs,
             attrs) as Tensor4D;
 
     return {images: imagesDer};

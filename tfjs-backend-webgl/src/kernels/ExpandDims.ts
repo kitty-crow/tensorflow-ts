@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {ExpandDims, ExpandDimsAttrs, ExpandDimsInputs, KernelConfig, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {ExpandDims, ExpandDimsAttrs, ExpandDimsInputs, KernelConfig, KernelAttributes, TensorInfo, backend_util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {reshape} from './Reshape';
@@ -29,18 +29,7 @@ export function expandDims(args: {
   const {dim} = attrs;
   const {input} = inputs;
 
-  const inputRank = input.shape.length;
-  const newShape = input.shape.slice();
-  let $dim = dim;
-  if (dim < 0) {
-    // Negative value is counted from the tail of rank.
-    util.assert(
-        -(inputRank + 1) <= dim,
-        () => `Axis must be in the interval [${- (inputRank + 1)}, ${
-            inputRank}]`);
-    $dim = inputRank + dim + 1;
-  }
-  newShape.splice($dim, 0, 1);
+  const newShape = backend_util.expandedShape(input.shape, dim);
 
   return reshape({inputs: {x: input}, backend, attrs: {shape: newShape}});
 }

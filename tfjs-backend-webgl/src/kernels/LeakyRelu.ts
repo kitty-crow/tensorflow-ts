@@ -37,7 +37,7 @@ export function leakyRelu(args: {
 
   const $alpha = backend.makeTensorInfo(
       [], 'float32',
-      util.createScalarValue(alpha as unknown as 'float32', 'float32'));
+      util.toTypedArray([alpha], 'float32'));
 
   const program = env().getBool('WEBGL_PACK_BINARY_OPERATIONS') ?
       new BinaryOpPackedProgram(LEAKYRELU_PACKED, x.shape, $alpha.shape) :

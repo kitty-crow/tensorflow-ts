@@ -16,17 +16,12 @@
  */
 
 import {TypedArray, util} from '@tensorflow/tfjs-core';
-import {requiredCpuEntry} from '../cpu_util';
+import {fillNumericProgression} from '../cpu_util';
 
 export function linSpaceImpl(
     start: number, stop: number, num: number): TypedArray {
   const step = (stop - start) / (num - 1);
 
   const values = util.makeZerosTypedArray(num, 'float32');
-  values[0] = start;
-  for (let i = 1; i < values.length; i++) {
-    values[i] = requiredCpuEntry(values, i - 1) + step;
-  }
-
-  return values;
+  return fillNumericProgression(values, start, step);
 }

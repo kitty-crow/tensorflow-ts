@@ -15,35 +15,21 @@
  * =============================================================================
  */
 
-import {DataTypeMap, RangeAttrs, TensorInfo, util} from '@tensorflow/tfjs-core';
-import {requiredCpuEntry} from '../cpu_util';
+import {backend_util, DataTypeMap, RangeAttrs, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {fillNumericProgression} from '../cpu_util';
 
 export function rangeImpl(
     start: number, stop: number, step: number,
     dtype: 'float32'|'int32'): DataTypeMap['float32' | 'int32'] {
-  const sameStartStop = start === stop;
-  const increasingRangeNegativeStep = start < stop && step < 0;
-  const decreasingRangePositiveStep = stop < start && step > 1;
-
-  if (sameStartStop || increasingRangeNegativeStep ||
-      decreasingRangePositiveStep) {
+  if (backend_util.isEmptyRange(start, stop, step)) {
     return util.makeZerosTypedArray(0, dtype);
   }
 
   const numElements = Math.abs(Math.ceil((stop - start) / step));
   const values = util.makeZerosTypedArray(numElements, dtype);
 
-  if (stop < start && step === 1) {
-    // Auto adjust the step's sign if it hasn't been set
-    // (or was set to 1)
-    step = -1;
-  }
-
-  values[0] = start;
-  for (let i = 1; i < values.length; i++) {
-    values[i] = requiredCpuEntry(values, i - 1) + step;
-  }
-  return values;
+  return fillNumericProgression(
+      values, start, backend_util.effectiveRangeStep(start, stop, step));
 }
 
 /** Create the range payload once, retaining the destination backend's storage. */

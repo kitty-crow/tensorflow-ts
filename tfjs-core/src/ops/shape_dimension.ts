@@ -197,3 +197,19 @@ export function shaderEntry<T>(entries: readonly T[], index: number): T {
   }
   return entry;
 }
+
+/** Insert a singleton dimension using the backends' existing axis semantics. */
+export function expandedShape(shape: readonly number[], dim: number): number[] {
+  const inputRank = shape.length;
+  const newShape = shape.slice();
+  let axis = dim;
+  if (dim < 0) {
+    // Negative value is counted from the tail of rank.
+    assert(
+        -(inputRank + 1) <= dim,
+        () => `Axis must be in the interval [${- (inputRank + 1)}, ${inputRank}]`);
+    axis = inputRank + dim + 1;
+  }
+  newShape.splice(axis, 0, 1);
+  return newShape;
+}

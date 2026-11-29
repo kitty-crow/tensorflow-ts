@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, Range, RangeAttrs, scalar, zeros} from '@tensorflow/tfjs';
+import {backend_util, KernelAttributes, KernelConfig, Range, RangeAttrs, scalar, zeros} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -25,29 +25,18 @@ export const rangeConfig: KernelConfig = {
   kernelFunc: (args) => {
     const backend = args.backend as NodeJSKernelBackend;
     const attrs = args.attrs as KernelAttributes<RangeAttrs>;
-    const {start, stop, dtype} = attrs;
-    let {step} = attrs;
+    const {start, stop, step, dtype} = attrs;
 
     // TensorFlow.js specific allowances
-    const sameStartStop = start === stop;
-    const increasingRangeNegativeStep = start < stop && step < 0;
-    const decreasingRangePositiveStep = stop < start && step > 1;
-
-    if (sameStartStop || increasingRangeNegativeStep ||
-        decreasingRangePositiveStep) {
+    if (backend_util.isEmptyRange(start, stop, step)) {
       return zeros([0], dtype);
     }
 
-    if (stop < start && step === 1) {
-      // Auto adjust the step's sign if it hasn't been set
-      // (or was set to 1)
-      step = -1;
-    }
-
+    const effectiveStep = backend_util.effectiveRangeStep(start, stop, step);
     const opAttrs = [createTensorsTypeOpAttr('Tidx', dtype)];
     const startTensor = scalar(start, dtype);
     const stopTensor = scalar(stop, dtype);
-    const stepTensor = scalar(step, dtype);
+    const stepTensor = scalar(effectiveStep, dtype);
     const res = backend.executeSingleOutput(
         Range, opAttrs, [startTensor, stopTensor, stepTensor]);
 

@@ -30,7 +30,7 @@ import {calculateShapes} from './scatter_nd_util';
 import {collectGatherOpShapeInfo, computeOutShape} from './segment_util';
 import * as concat from './concat_util';
 import * as slice from './slice_util';
-import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, matMulDimensions, batchMatMulGeometry, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry} from './shape_dimension';
+import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, matMulDimensions, batchMatMulGeometry, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry, expandedShape} from './shape_dimension';
 
 describe('checked shape utility regressions', () => {
   it('interleaves coordinates including zero', () => {
@@ -423,5 +423,30 @@ describe('optional backend convolution rounding geometry', () => {
     expect(absent.outShape).toEqual([1, 2, 2, 2, 1]);
     expect(computePool3DInfo(shape, 1, 2, 1, 0, 'ceil').outShape)
         .toEqual([1, 3, 3, 3, 1]);
+  });
+});
+
+describe('shared range and expanded-shape contracts', () => {
+  it('retains axis insertion, zero dimensions and the negative-axis bound', () => {
+    const shape = [0, 3];
+    expect(expandedShape(shape, 0)).toEqual([1, 0, 3]);
+    expect(expandedShape(shape, -1)).toEqual([0, 3, 1]);
+    expect(expandedShape(shape, -3)).toEqual([1, 0, 3]);
+    expect(expandedShape([], 0)).toEqual([1]);
+    expect(expandedShape(shape, 3)).toEqual([0, 3, 1]);
+    expect(() => expandedShape(shape, -4))
+        .toThrowError('Axis must be in the interval [-3, 2]');
+    expect(shape).toEqual([0, 3]);
+  });
+
+  it('retains the direction-specific empty range and default step rules', () => {
+    expect(arrayOps.isEmptyRange(2, 2, 1)).toBeTrue();
+    expect(arrayOps.isEmptyRange(0, 3, -1)).toBeTrue();
+    expect(arrayOps.isEmptyRange(3, 0, 2)).toBeTrue();
+    expect(arrayOps.isEmptyRange(3, 0, 1)).toBeFalse();
+    expect(arrayOps.isEmptyRange(3, 0, 0.5)).toBeFalse();
+    expect(arrayOps.effectiveRangeStep(3, 0, 1)).toBe(-1);
+    expect(arrayOps.effectiveRangeStep(0, 3, 1)).toBe(1);
+    expect(arrayOps.effectiveRangeStep(3, 0, -2)).toBe(-2);
   });
 });

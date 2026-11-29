@@ -96,3 +96,13 @@ export function requiredCpuEntry<T>(values: ArrayLike<T>, index: number): T {
   }
   return value;
 }
+
+/** Fill a numeric progression using the rounded value stored at each step. */
+export function fillNumericProgression<T extends Float32Array|Int32Array|Uint8Array>(
+    values: T, start: number, step: number): T {
+  values[0] = start;
+  for (let i = 1; i < values.length; i++) {
+    values[i] = requiredCpuEntry(values, i - 1) + step;
+  }
+  return values;
+}

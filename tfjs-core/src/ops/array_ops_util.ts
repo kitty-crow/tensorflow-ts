@@ -162,3 +162,14 @@ export function getSliceSize(
 
   return sliceSize;
 }
+
+/** Whether the requested range is empty under TensorFlow.js range semantics. */
+export function isEmptyRange(start: number, stop: number, step: number): boolean {
+  return start === stop || (start < stop && step < 0) ||
+      (stop < start && step > 1);
+}
+
+/** A descending range with the default unit step runs backwards. */
+export function effectiveRangeStep(start: number, stop: number, step: number): number {
+  return stop < start && step === 1 ? -1 : step;
+}

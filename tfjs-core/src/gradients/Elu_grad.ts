@@ -18,7 +18,6 @@ import {ENGINE} from '../engine';
 import {Elu, EluGrad, EluGradInputs} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
 import {Tensor} from '../tensor';
-import {NamedTensorMap} from '../tensor_types';
 import {assertArrayLength} from '../util_base';
 
 export const eluGradConfig: GradConfig = {
@@ -28,9 +27,9 @@ export const eluGradConfig: GradConfig = {
     assertArrayLength(saved, 1);
     const [y] = saved;
 
-    const inputs: EluGradInputs = {dy, y};
+    const inputs = {dy, y} satisfies EluGradInputs;
 
     return {x: () => ENGINE.runKernel(EluGrad,
-                                      inputs as unknown as NamedTensorMap)};
+                                      inputs)};
   }
 };
