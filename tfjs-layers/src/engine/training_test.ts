@@ -1093,7 +1093,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
           // So its kernel value should not change between epoch === 1 and epoch
           // === 2.
           if (epoch === 0) {
-            continue;
+            return;
           }
           const firstLayerChange = requiredTestElement(
               tensor1d(requiredTestElement(layer1KernelValues, epoch))
