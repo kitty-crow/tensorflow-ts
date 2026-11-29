@@ -12,8 +12,7 @@ import { image, Rank, serialization, Tensor, tidy } from '@tensorflow/tfjs-core'
 import { getExactlyOneTensor, getExactlyOneShape } from '../../utils/types_utils';
 import { Shape } from '../../keras_format/common';
 import { Kwargs } from '../../types';
-import { ValueError } from '../../errors';
-import { BaseRandomLayer, randomResizeBounds } from '../../engine/base_random_layer';
+import { BaseRandomLayer, randomResizeBounds, validateRandomResizeInterpolation } from '../../engine/base_random_layer';
 import { randomUniform, util } from '@tensorflow/tfjs-core';
 import type {RandomResizeArgs as RandomWidthArgs} from '../../engine/base_random_layer';
 
@@ -58,15 +57,10 @@ export class RandomWidth extends BaseRandomLayer {
 
     [this.widthLower, this.widthUpper] = randomResizeBounds(this.factor);
 
-    if (!(interpolation)) return;
-    {
-      if (INTERPOLATION_METHODS.has(interpolation)) {
-        this.interpolation = interpolation;
-      } else {
-        throw new ValueError(`Invalid interpolation parameter: ${
-            interpolation} is not implemented`);
-      }
-    } 
+    validateRandomResizeInterpolation(interpolation, INTERPOLATION_METHODS);
+    if (interpolation) {
+      this.interpolation = interpolation;
+    }
   }
 
   override getConfig(): serialization.ConfigDict {

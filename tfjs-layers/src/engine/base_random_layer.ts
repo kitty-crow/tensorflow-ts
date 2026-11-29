@@ -36,6 +36,15 @@ function readRandomResizeBounds(factor: RandomResizeArgs['factor']): [number, nu
   return [-factor, factor];
 }
 
+/** Validate the requested interpolation against the individual layer's methods. */
+export function validateRandomResizeInterpolation(
+    interpolation: RandomResizeArgs['interpolation'],
+    methods: ReadonlySet<NonNullable<RandomResizeArgs['interpolation']>>): void {
+  if (interpolation && !methods.has(interpolation)) {
+    throw new ValueError(`Invalid interpolation parameter: ${interpolation} is not implemented`);
+  }
+}
+
 /** Shared range validation for random height and width layers. */
 export function randomResizeBounds(factor: RandomResizeArgs['factor']): [number, number] {
   const [lower, upper] = readRandomResizeBounds(factor);

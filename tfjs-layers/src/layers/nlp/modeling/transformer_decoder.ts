@@ -390,23 +390,23 @@ export class TransformerDecoder extends Layer {
       );
 
       let x = decoderSequence; // Intermediate result.
-      let selfAttentionCache = kwargs.selfAttentionCache;
+      const initialSelfAttentionCache = kwargs.selfAttentionCache;
 
       // Self attention block.
       let residual = x;
       if (this.normalizeFirst) {
         x = this.selfAttentionLayernorm.apply(x) as Tensor;
       }
-      [x, selfAttentionCache] = this.selfAttentionLayer.callAndReturnCache(
+      const [attentionOutput, selfAttentionCache] = this.selfAttentionLayer.callAndReturnCache(
         x,
         {
           value: x,
           attentionMask: selfAttentionMask,
-          cache: selfAttentionCache,
+          cache: initialSelfAttentionCache,
           cacheUpdateIndex: kwargs.selfAttentionCacheUpdateIndex,
         }
       );
-      x = this.selfAttentionDropout.apply(x) as Tensor;
+      x = this.selfAttentionDropout.apply(attentionOutput) as Tensor;
       x = add(x, residual);
       if (!this.normalizeFirst) {
         x = this.selfAttentionLayernorm.apply(x) as Tensor;

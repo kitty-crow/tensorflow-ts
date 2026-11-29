@@ -8,7 +8,7 @@
  * =============================================================================
  */
 
-import {BaseLayerSerialization, LayerConfig} from '../topology_config';
+import {AxisLayerConfig, BaseLayerSerialization, LayerConfig} from '../topology_config';
 
 export type AddLayerSerialization = BaseLayerSerialization<'Add', LayerConfig>;
 
@@ -24,11 +24,7 @@ export type MaximumLayerSerialization =
 export type MinimumLayerSerialization =
     BaseLayerSerialization<'Minimum', LayerConfig>;
 
-export interface ConcatenateLayerConfig extends LayerConfig {
-  // CG305: Concatenate supplies its default axis; serialized JSON may omit axis.
-  //@cg-expect-error
-  axis?: number;
-}
+export interface ConcatenateLayerConfig extends AxisLayerConfig {}
 
 export type ConcatenateLayerSerialization =
     BaseLayerSerialization<'Concatenate', ConcatenateLayerConfig>;

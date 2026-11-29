@@ -17,7 +17,7 @@ import {any, cast, mul, notEqual, reshape, serialization, Tensor, tidy, transpos
 import {Activation as ActivationFn, getActivation, serializeActivation} from '../activations';
 import * as K from '../backend/tfjs_backend';
 import {Constraint, ConstraintIdentifier, getConstraint, serializeConstraint} from '../constraints';
-import {DisposeResult, InputSpec, Layer, LayerArgs} from '../engine/topology';
+import {DisposeResult, ImageDataFormatLayerArgs, InputSpec, Layer, LayerArgs} from '../engine/topology';
 import {ValueError} from '../errors';
 import {getInitializer, Initializer, InitializerIdentifier, serializeInitializer} from '../initializers';
 import {ActivationIdentifier} from '../keras_format/activation_config';
@@ -330,12 +330,7 @@ export class Dense extends Layer {
 }
 serialization.registerClass(Dense);
 
-export declare interface FlattenLayerArgs extends LayerArgs {
-  /** Image data format: channelsLast (default) or channelsFirst. */
-  // CG305: The layer supplies its default channel ordering when not requested.
-  //@cg-expect-error
-  dataFormat?: DataFormat;
-}
+export declare interface FlattenLayerArgs extends ImageDataFormatLayerArgs {}
 
 export class Flatten extends Layer {
   private dataFormat: DataFormat;

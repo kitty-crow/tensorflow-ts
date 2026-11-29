@@ -25,7 +25,7 @@ import {gatherV2} from './GatherV2';
 import {reshape} from './Reshape';
 import {slice} from './Slice';
 
-function disposeIntermediateTensorInfoOrNull(
+function disposeIntermediate(
     backend: WebGPUBackend, tensorInfo: TensorInfo) {
   if (tensorInfo !== null) {
     backend.disposeData(tensorInfo.dataId);
@@ -104,7 +104,7 @@ export function topK(
     const prevIndices = indices;
     indices = backend.runWebGPUProgram(
         program, inputs, 'int32', uniformDataSwap);
-    disposeIntermediateTensorInfoOrNull(backend, prevIndices);
+    disposeIntermediate(backend, prevIndices);
   };
 
   // Step 1: local sort
@@ -128,7 +128,7 @@ export function topK(
     const prevIndices = indices;
     indices = backend.runWebGPUProgram(
         mergeProgram, inputs, 'int32', uniformDataMerge);
-    disposeIntermediateTensorInfoOrNull(backend, prevIndices);
+    disposeIntermediate(backend, prevIndices);
 
     // Step 3: rebuild
     const len = kPow2 / 2;
@@ -142,12 +142,12 @@ export function topK(
   let prevIndices = indices;
   indices = slice(
       {inputs: {x: indices}, backend, attrs: {begin: 0, size: [batch, k]}});
-  disposeIntermediateTensorInfoOrNull(backend, prevIndices);
+  disposeIntermediate(backend, prevIndices);
 
   // Gather values on last dimension
   let values = gatherV2(
       {inputs: {x: x2D, indices}, backend, attrs: {axis: 1, batchDims: 1}});
-  disposeIntermediateTensorInfoOrNull(backend, x2D);
+  disposeIntermediate(backend, x2D);
 
   // Reshape back to the original input shape, except that the last
   // dimension is k.
@@ -156,11 +156,11 @@ export function topK(
 
   prevIndices = indices;
   indices = reshape({inputs: {x: indices}, attrs: {shape: newShape}, backend});
-  disposeIntermediateTensorInfoOrNull(backend, prevIndices);
+  disposeIntermediate(backend, prevIndices);
 
   const prevValues = values;
   values = reshape({inputs: {x: values}, attrs: {shape: newShape}, backend});
-  disposeIntermediateTensorInfoOrNull(backend, prevValues);
+  disposeIntermediate(backend, prevValues);
 
   return [values, indices];
 }

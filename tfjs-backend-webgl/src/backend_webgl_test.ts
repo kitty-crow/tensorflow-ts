@@ -92,13 +92,13 @@ describeWithFlags('lazy packing and unpacking', WEBGL_ENVS, () => {
     const startNumTensors = tf.memory().numTensors;
     const startNumBytesInGPU = (tf.memory() as WebGLMemoryInfo).numBytesInGPU;
 
-    const webglPackBinaryOperationsFlagSaved =
+    const savedBinaryPackFlag =
         tf.env().getBool('WEBGL_PACK_BINARY_OPERATIONS');
     tf.env().set('WEBGL_PACK_BINARY_OPERATIONS', false);
     // Add will unpack c before the operation to 2
     tf.add(c, 1);
     tf.env().set(
-        'WEBGL_PACK_BINARY_OPERATIONS', webglPackBinaryOperationsFlagSaved);
+        'WEBGL_PACK_BINARY_OPERATIONS', savedBinaryPackFlag);
 
     expect(tf.memory().numBytes - startNumBytes).toEqual(16);
     expect(tf.memory().numTensors - startNumTensors).toEqual(1);

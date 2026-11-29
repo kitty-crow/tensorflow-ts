@@ -18,7 +18,7 @@ import {EarlyStopping} from '../callbacks';
 import {Resizing} from '../layers/preprocessing/image_resizing';
 import {RandomHeight} from '../layers/preprocessing/random_height';
 import {RandomWidth} from '../layers/preprocessing/random_width';
-import {randomResizeBounds} from './base_random_layer';
+import {randomResizeBounds, validateRandomResizeInterpolation} from './base_random_layer';
 import {Shape} from '../keras_format/common';
 import {getSourceInputs, SymbolicTensor} from './topology';
 import {Input, InputLayer, InputLayerArgs} from './input_layer';
@@ -28,15 +28,16 @@ import {BytePairTokenizerCache, StaticHashTable, regexSplit} from '../layers/nlp
 import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
 import '../flags_layers';
 
-import {ReLULayerConfig} from '../keras_format/layers/advanced_activation_serialization';
+import {ReLULayerConfig, SoftmaxLayerConfig} from '../keras_format/layers/advanced_activation_serialization';
+import {ConcatenateLayerConfig} from '../keras_format/layers/merge_serialization';
 import {RepeatVectorLayerConfig} from '../keras_format/layers/core_serialization';
 import {LayerMetadata} from '../keras_format/topology_config';
 import {ReLU} from '../layers/advanced_activations';
-import {Dense, Dropout, RepeatVector, Reshape} from '../layers/core';
+import {Dense, Dropout, Flatten, FlattenLayerArgs, RepeatVector, Reshape} from '../layers/core';
 import {Embedding} from '../layers/embeddings';
 import {getLossOrMetricName, metricsMap} from '../metrics';
 import {lossesMap} from '../losses';
-import {MaxPooling1D, MaxPooling2D, MaxPooling3D} from '../layers/pooling';
+import {GlobalMaxPooling2D, GlobalPooling2DLayerArgs, MaxPooling1D, MaxPooling2D, MaxPooling3D} from '../layers/pooling';
 import {ZeroPadding2D} from '../layers/padding';
 import {Dot} from '../layers/merge';
 import {TimeDistributed, Bidirectional} from '../layers/wrappers';
@@ -989,5 +990,37 @@ describe('shared recurrent layer and cell options', () => {
     const layer = new SimpleRNN({...args});
     expect(cell.getConfig()['useBias']).toBe(false);
     expect(layer.getConfig()['returnSequences']).toBe(true);
+  });
+});
+
+
+describe('shared axis and channel-order configuration', () => {
+  it('keeps omitted axes and explicit zero distinct on both wire contracts', () => {
+    const softmax: SoftmaxLayerConfig = {axis: 0};
+    const concatenate: ConcatenateLayerConfig = {};
+    expect(softmax.axis).toBe(0);
+    expect(Object.keys(concatenate)).not.toContain('axis');
+    concatenate.axis = softmax.axis;
+    expect(concatenate.axis).toBe(0);
+  });
+
+  it('accepts the same channel-order options for distinct layer operations', () => {
+    const flattenArgs: FlattenLayerArgs = {dataFormat: 'channelsFirst'};
+    const poolingArgs: GlobalPooling2DLayerArgs = flattenArgs;
+    expect(new Flatten(flattenArgs).computeOutputShape([2, 3, 4, 5]))
+        .toEqual([2, 60]);
+    expect(new GlobalMaxPooling2D(poolingArgs).computeOutputShape([2, 3, 4, 5]))
+        .toEqual([2, 3]);
+  });
+});
+
+
+describe('random resize interpolation validation', () => {
+  it('honours the individual layer method set and omitted interpolation', () => {
+    const methods = new Set<'nearest'|'bilinear'>(['nearest']);
+    expect(() => validateRandomResizeInterpolation('nearest', methods)).not.toThrow();
+    expect(() => validateRandomResizeInterpolation(null, methods)).not.toThrow();
+    expect(() => validateRandomResizeInterpolation('bilinear', methods))
+        .toThrowError('Invalid interpolation parameter: bilinear is not implemented');
   });
 });

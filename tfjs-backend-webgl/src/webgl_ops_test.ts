@@ -337,7 +337,7 @@ describeWithFlags('conv2d webgl', WEBGL_ENVS, () => {
 
     const webglLazilyUnpackFlagSaved = tf.env().getBool('WEBGL_LAZILY_UNPACK');
     tf.env().set('WEBGL_LAZILY_UNPACK', true);
-    const webglPackBinaryOperationsFlagSaved =
+    const savedBinaryPackFlag =
         tf.env().getBool('WEBGL_PACK_BINARY_OPERATIONS');
     tf.env().set('WEBGL_PACK_BINARY_OPERATIONS', true);
 
@@ -348,7 +348,7 @@ describeWithFlags('conv2d webgl', WEBGL_ENVS, () => {
 
     tf.env().set('WEBGL_LAZILY_UNPACK', webglLazilyUnpackFlagSaved);
     tf.env().set(
-        'WEBGL_PACK_BINARY_OPERATIONS', webglPackBinaryOperationsFlagSaved);
+        'WEBGL_PACK_BINARY_OPERATIONS', savedBinaryPackFlag);
 
     expectArraysClose(await result.data(), [7, 10, 15, 22]);
     expectArraysClose(await result1.data(), [37, 54, 81, 118]);
@@ -371,7 +371,7 @@ describeWithFlags('conv2d webgl', WEBGL_ENVS, () => {
        const webglLazilyUnpackFlagSaved =
            tf.env().getBool('WEBGL_LAZILY_UNPACK');
        tf.env().set('WEBGL_LAZILY_UNPACK', true);
-       const webglPackBinaryOperationsFlagSaved =
+       const savedBinaryPackFlag =
            tf.env().getBool('WEBGL_PACK_BINARY_OPERATIONS');
        tf.env().set('WEBGL_PACK_BINARY_OPERATIONS', true);
 
@@ -380,7 +380,7 @@ describeWithFlags('conv2d webgl', WEBGL_ENVS, () => {
 
        tf.env().set('WEBGL_LAZILY_UNPACK', webglLazilyUnpackFlagSaved);
        tf.env().set(
-           'WEBGL_PACK_BINARY_OPERATIONS', webglPackBinaryOperationsFlagSaved);
+           'WEBGL_PACK_BINARY_OPERATIONS', savedBinaryPackFlag);
 
        expectArraysClose(await result.data(), [7, 10]);
        result.dispose();
@@ -633,7 +633,7 @@ describeWithFlags('Reduction: webgl packed input', WEBGL_ENVS, () => {
   it('argmax 3D, odd number of rows, axis = -1', async () => {
     const webglLazilyUnpackFlagSaved = tf.env().getBool('WEBGL_LAZILY_UNPACK');
     tf.env().set('WEBGL_LAZILY_UNPACK', true);
-    const webglPackBinaryOperationsFlagSaved =
+    const savedBinaryPackFlag =
         tf.env().getBool('WEBGL_PACK_BINARY_OPERATIONS');
     tf.env().set('WEBGL_PACK_BINARY_OPERATIONS', true);
 
@@ -641,7 +641,7 @@ describeWithFlags('Reduction: webgl packed input', WEBGL_ENVS, () => {
     const r = tf.argMax(a, -1);
     tf.env().set('WEBGL_LAZILY_UNPACK', webglLazilyUnpackFlagSaved);
     tf.env().set(
-        'WEBGL_PACK_BINARY_OPERATIONS', webglPackBinaryOperationsFlagSaved);
+        'WEBGL_PACK_BINARY_OPERATIONS', savedBinaryPackFlag);
 
     expect(r.dtype).toBe('int32');
     expectArraysEqual(await r.data(), [2, 0]);
@@ -650,7 +650,7 @@ describeWithFlags('Reduction: webgl packed input', WEBGL_ENVS, () => {
   it('argmin 4D, odd number of rows, axis = -1', async () => {
     const webglLazilyUnpackFlagSaved = tf.env().getBool('WEBGL_LAZILY_UNPACK');
     tf.env().set('WEBGL_LAZILY_UNPACK', true);
-    const webglPackBinaryOperationsFlagSaved =
+    const savedBinaryPackFlag =
         tf.env().getBool('WEBGL_PACK_BINARY_OPERATIONS');
     tf.env().set('WEBGL_PACK_BINARY_OPERATIONS', true);
 
@@ -662,14 +662,14 @@ describeWithFlags('Reduction: webgl packed input', WEBGL_ENVS, () => {
     const r = tf.argMin(a, -1);
     tf.env().set('WEBGL_LAZILY_UNPACK', webglLazilyUnpackFlagSaved);
     tf.env().set(
-        'WEBGL_PACK_BINARY_OPERATIONS', webglPackBinaryOperationsFlagSaved);
+        'WEBGL_PACK_BINARY_OPERATIONS', savedBinaryPackFlag);
 
     expect(r.dtype).toBe('int32');
     expectArraysEqual(await r.data(), [1, 1, 2, 2, 1, 2]);
   });
 
   it('should not leak memory when called after unpacked op', async () => {
-    const webglPackBinaryOperationsFlagSaved =
+    const savedBinaryPackFlag =
         tf.env().getBool('WEBGL_PACK_BINARY_OPERATIONS');
     tf.env().set('WEBGL_PACK_BINARY_OPERATIONS', false);
 
@@ -682,7 +682,7 @@ describeWithFlags('Reduction: webgl packed input', WEBGL_ENVS, () => {
     const startNumTensors = tf.memory().numTensors;
     const r = tf.argMin(a, -1);
     tf.env().set(
-        'WEBGL_PACK_BINARY_OPERATIONS', webglPackBinaryOperationsFlagSaved);
+        'WEBGL_PACK_BINARY_OPERATIONS', savedBinaryPackFlag);
     const endNumBytes = tf.memory().numBytes;
     const endNumTensors = tf.memory().numTensors;
     expect(endNumBytes - startNumBytes).toEqual(24);

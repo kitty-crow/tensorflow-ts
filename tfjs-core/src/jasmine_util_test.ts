@@ -18,8 +18,9 @@
 import {Environment} from './environment';
 import {envSatisfiesConstraints, matchesTestFilters, parseTestEnvFromKarmaFlags, selectKarmaTestEnvs, TestEnv} from './jasmine_util';
 
+const backendName = 'test-backend';
+
 describe('jasmine_util.envSatisfiesConstraints', () => {
-  const backendName = 'test-backend';
 
   it('ENV satisfies empty constraints', () => {
     const env = new Environment({});
@@ -36,7 +37,7 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
     const env = new Environment({});
     env.setFlags({'TEST-FLAG': false});
     const predicate = jasmine.createSpy('predicate').and.returnValue(true);
-    expect(envSatisfiesConstraints(env, {name: 'test', backendName: 'test-backend'},
+    expect(envSatisfiesConstraints(env, {name: 'test', backendName},
         {flags: {'TEST-FLAG': true}, predicate})).toBe(false);
     expect(predicate).not.toHaveBeenCalled();
   });
@@ -99,7 +100,7 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
 
 describe('jasmine_util.parseKarmaFlags', () => {
   const registeredTestEnvs: TestEnv[] = [
-    {name: 'test-env', backendName: 'test-backend', isDataSync: true, flags: {}}
+    {name: 'test-env', backendName, isDataSync: true, flags: {}}
   ];
 
   it('parse empty args', () => {
@@ -112,7 +113,7 @@ describe('jasmine_util.parseKarmaFlags', () => {
         ['--testEnv', 'test-env', '--flags', '{"IS_NODE": true}'],
         registeredTestEnvs);
     expect(res.name).toBe('test-env');
-    expect(res.backendName).toBe('test-backend');
+    expect(res.backendName).toBe(backendName);
     expect(res.flags).toEqual({IS_NODE: true});
   });
 

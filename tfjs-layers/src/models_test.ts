@@ -884,7 +884,7 @@ describeMathCPU('loadLayersModel from URL', () => {
   it('loadLayersModel: no memory leak with nested LayersModel layer',
      async () => {
        const modelTopology =
-           cloneTestJsonDict(fakeSequentialModelWithNestedContainer.modelTopology);
+           cloneTestJsonDict(nestedSequentialFixture.modelTopology);
 
        const weightsManifest: io.WeightsManifestConfig = [{
          'paths': ['weight_0'],
@@ -1020,7 +1020,7 @@ describeMathCPU('loadLayersModel from URL', () => {
 
   it('load topology and weights: non-array Sequential config', async () => {
     const modelTopology =
-        cloneTestJsonDict(fakeNonArrayConfigSequentialModelFromHDF5.modelTopology);
+        cloneTestJsonDict(hdf5SequentialFixture.modelTopology);
     const weightsManifest: io.WeightsManifestConfig = [
       {
         'paths': ['weight_0'],
@@ -2342,7 +2342,7 @@ const fakeSequentialModel: ModelAndWeightsConfig = {
   }
 };
 
-const fakeSequentialModelWithNestedContainer: ModelAndWeightsConfig = {
+const nestedSequentialFixture: ModelAndWeightsConfig = {
   modelTopology: {
     'keras_version': '2.2.4',
     'backend': 'tensorflow',
@@ -2498,7 +2498,7 @@ const fakeSequentialModelFromHDF5: ModelAndWeightsConfig = {
   }
 };
 
-const fakeNonArrayConfigSequentialModelFromHDF5: ModelAndWeightsConfig = {
+const hdf5SequentialFixture: ModelAndWeightsConfig = {
   modelTopology: {
     'backend': 'tensorflow',
     'keras_version': '2.1.6-tf',

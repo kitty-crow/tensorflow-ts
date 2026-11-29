@@ -577,7 +577,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     targets = ones([numSamples, 1]);
   }
 
-  function createDenseCategoricalModelAndData(useBias = false): void {
+  function setupCategoricalModel(useBias = false): void {
     const layer =
         tfl.layers.dense({units: 2, useBias, kernelInitializer: 'ones'});
     const output = layer.apply(inputTensor) as tfl.SymbolicTensor;
@@ -599,7 +599,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     return [layer1, layer2];
   }
 
-  function createDenseModelWithTwoOutputsAndData(): void {
+  function setupDualOutputModel(): void {
     const layer1 =
         tfl.layers.dense({units: 1, useBias: false, kernelInitializer: 'ones'});
     const layer2 =
@@ -668,7 +668,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
   });
 
   it('training with cosineProximity loss', async () => {
-    createDenseCategoricalModelAndData();
+    setupCategoricalModel();
     model.compile({optimizer: 'SGD', loss: 'cosineProximity'});
     // Use batchSize === numSamples to get exactly one batch.
     const history = await model.fit(
@@ -886,7 +886,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     const testTitle = `categoricalCrossentropy model, validationSplit = 0.2, ` +
         `${JSON.stringify(metrics)}`;
     it(testTitle, async () => {
-      createDenseCategoricalModelAndData();
+      setupCategoricalModel();
       model.compile(
           {optimizer: 'SGD', loss: 'categoricalCrossentropy', metrics});
       if (stringsEqual(metrics, ['acc']) ||
@@ -915,7 +915,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
   it('categoricalCrossentropy model, validationSplit = 0.2, ' +
          'tf.metrics.meanSquareError metric function',
      async () => {
-       createDenseCategoricalModelAndData();
+       setupCategoricalModel();
        model.compile({
          optimizer: 'SGD',
          loss: 'categoricalCrossentropy',
@@ -936,7 +936,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
   it('categoricalCrossentropy model, validationSplit = 0.2, ' +
          'tf.metrics.meanSquareError metric function && acc',
      async () => {
-       createDenseCategoricalModelAndData();
+       setupCategoricalModel();
        model.compile({
          optimizer: 'SGD',
          loss: 'categoricalCrossentropy',
@@ -1107,7 +1107,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
   });
 
   it('Unknown metric', () => {
-    createDenseCategoricalModelAndData();
+    setupCategoricalModel();
     expect(() => model.compile({
       optimizer: 'SGD',
       loss: 'categoricalCrossentropy',
@@ -1203,7 +1203,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
   });
 
   it('2 inputs, 2 outputs, dense, optimizer object, 1 batch', async () => {
-    createDenseModelWithTwoOutputsAndData();
+    setupDualOutputModel();
 
     const lr = 0.01;
     twoOutputModel.compile({
@@ -1683,7 +1683,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
   });
 
   it('Invalid Array loss: missing loss for an output', () => {
-    createDenseModelWithTwoOutputsAndData();
+    setupDualOutputModel();
     expect(() => twoOutputModel.compile({
       optimizer: 'SGD',
       loss: ['meanSquaredError']

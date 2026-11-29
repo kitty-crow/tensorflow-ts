@@ -11,7 +11,7 @@
 import {ConstraintSerialization} from '../constraint_config';
 import {InitializerSerialization} from '../initializer_config';
 import {RegularizerSerialization} from '../regularizer_config';
-import {BaseLayerSerialization, LayerConfig} from '../topology_config';
+import {AxisLayerConfig, BaseLayerSerialization, LayerConfig} from '../topology_config';
 
 // CG103: ReLULayerConfig has no independently matching fields in its reported pairs.
 // The wire-only max_value field is not alpha, theta, cells, activation, n,
@@ -73,11 +73,7 @@ export interface ThresholdedReLULayerConfig extends LayerConfig {
 export type ThresholdedReLULayerSerialization =
     BaseLayerSerialization<'ThresholdedReLU', ThresholdedReLULayerConfig>;
 
-export interface SoftmaxLayerConfig extends LayerConfig {
-  // CG305: Softmax supplies its default axis; serialized JSON may omit axis.
-  //@cg-expect-error
-  axis?: number;
-}
+export interface SoftmaxLayerConfig extends AxisLayerConfig {}
 
 export type SoftmaxLayerSerialization =
     BaseLayerSerialization<'Softmax', SoftmaxLayerConfig>;

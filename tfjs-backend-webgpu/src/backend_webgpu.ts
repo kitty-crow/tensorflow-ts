@@ -65,24 +65,24 @@ const CPU_HANDOFF_SIZE_THRESHOLD =
 const reshapeDispatch =
     (device: GPUDevice,
      program: webgpu_program.WebGPUProgram): [number, number, number] => {
-      const MAX_COMPUTE_PER_DIMENSION_DISPATCH_SIZE =
+      const MAX_DISPATCH_DIMENSION =
           device.limits.maxComputeWorkgroupsPerDimension;
       const layout = program.dispatchLayout;
       const dispatch = program.dispatch;
-      if (dispatch.every((d) => d <= MAX_COMPUTE_PER_DIMENSION_DISPATCH_SIZE)) {
+      if (dispatch.every((d) => d <= MAX_DISPATCH_DIMENSION)) {
         return dispatch;
       }
 
       util.assert(
-          dispatch[0] > MAX_COMPUTE_PER_DIMENSION_DISPATCH_SIZE &&
+          dispatch[0] > MAX_DISPATCH_DIMENSION &&
               layout.y === undefined && layout.z === undefined,
           () => 'Dispatch size exceeds WebGPU limits in Y or Z dimension.');
 
       let dispatchAverage = Math.ceil(Math.sqrt(dispatch[0]));
-      if (dispatchAverage > MAX_COMPUTE_PER_DIMENSION_DISPATCH_SIZE) {
+      if (dispatchAverage > MAX_DISPATCH_DIMENSION) {
         dispatchAverage = Math.ceil(Math.cbrt(dispatch[0]));
         util.assert(
-            dispatchAverage <= MAX_COMPUTE_PER_DIMENSION_DISPATCH_SIZE,
+            dispatchAverage <= MAX_DISPATCH_DIMENSION,
             () => 'Total dispatch size exceeds WebGPU maximum.');
         return [dispatchAverage, dispatchAverage, dispatchAverage];
       } else {

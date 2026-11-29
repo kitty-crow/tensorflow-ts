@@ -294,7 +294,7 @@ export class GraphExecutor implements FunctionExecutor {
         if (this.keepIntermediateTensors) {
           this.clonedTensorsMap[node.name] = this.cloneTensorList(tensors);
         }
-        this.checkTensorForDisposalWithNodeLiveUntilInfo(
+        this.checkLiveTensorDisposal(
             node, tensorsMap, context, tensorsToKeep, outputNodeNameSet,
             nodeLiveUntilMap.get(node.name));
       }
@@ -373,7 +373,7 @@ export class GraphExecutor implements FunctionExecutor {
     }
   }
 
-  private checkTensorForDisposalWithNodeLiveUntilInfo(
+  private checkLiveTensorDisposal(
       node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
       tensorsToKeep: Set<number>, outputNodeNameSet: Set<string>,
       liveUntilNodes?: Node[]) {

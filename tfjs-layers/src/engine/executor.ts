@@ -271,7 +271,7 @@ export function execute(
   if (sorted == null) {
     // Cache doesn't contain the desired combination of fetches. Compute
     // topological sort for the combination for the first time.
-    const out = getTopologicalSortAndRecipientCounts(fetchArray, feedDict);
+    const out = sortAndCountRecipients(fetchArray, feedDict);
     sorted = out.sorted;
     recipientCounts = out.recipientCounts;
 
@@ -384,7 +384,7 @@ export type RecipientMap = {
  * @returns sorted: Topologically-sorted array of SymbolicTensors.
  *   recipientCounts: Recipient counts for all SymbolicTensors in `sorted`.
  */
-function getTopologicalSortAndRecipientCounts(
+function sortAndCountRecipients(
     fetches: SymbolicTensor[], feedDict: FeedDict):
     {sorted: SymbolicTensor[], recipientCounts: RecipientCounts} {
   util.assert(

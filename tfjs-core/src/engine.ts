@@ -1081,13 +1081,13 @@ export class Engine implements TensorTracker, DataMover {
    * as scope() without the need for a function closure.
    */
   endScope(result?: TensorContainer) {
-    const tensorsToTrackInParent = getTensorsInContainer(result);
-    const tensorsToTrackInParentSet =
-        new Set(tensorsToTrackInParent.map(t => t.id));
+    const parentTensors = getTensorsInContainer(result);
+    const parentTensorIds =
+        new Set(parentTensors.map(t => t.id));
 
     // Dispose the arrays tracked in this scope.
     for (const tensor of this.state.activeScope.track) {
-      if (!tensor.kept && !tensorsToTrackInParentSet.has(tensor.id)) {
+      if (!tensor.kept && !parentTensorIds.has(tensor.id)) {
         tensor.dispose();
       }
     }
@@ -1100,7 +1100,7 @@ export class Engine implements TensorTracker, DataMover {
             this.state.scopeStack, this.state.scopeStack.length - 1);
 
     // Track the current result in the parent scope.
-    tensorsToTrackInParent.forEach(tensor => {
+    parentTensors.forEach(tensor => {
       // Only track the tensor if was allocated in the inner scope and is not
       // globally kept.
       if (!tensor.kept && tensor.scopeId === oldScope.id) {

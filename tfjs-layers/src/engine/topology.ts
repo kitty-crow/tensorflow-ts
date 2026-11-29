@@ -17,7 +17,7 @@ import {getScopedTensorName, getUniqueTensorName, nameScope} from '../common';
 import {Constraint} from '../constraints';
 import {AttributeError, NotImplementedError, RuntimeError, ValueError} from '../errors';
 import {getInitializer, Initializer} from '../initializers';
-import {Shape} from '../keras_format/common';
+import {DataFormat, Shape} from '../keras_format/common';
 import {LayerMetadata} from '../keras_format/topology_config';
 import {Regularizer} from '../regularizers';
 import {Kwargs, RegularizerFn} from '../types';
@@ -394,6 +394,14 @@ export declare interface LayerArgs extends LayerMetadata {
   // CG305: The layer constructor falls back to its dtype or float32.
   //@cg-expect-error
   inputDType?: DataType;
+}
+
+/** Layer options for image operations that support both channel orderings. */
+export interface ImageDataFormatLayerArgs extends LayerArgs {
+  /** Image data format: channelsLast (default) or channelsFirst. */
+  // CG305: The layer supplies its default channel ordering when not requested.
+  //@cg-expect-error
+  dataFormat?: DataFormat;
 }
 
 // If necessary, add `output` arguments to the CallHook function.

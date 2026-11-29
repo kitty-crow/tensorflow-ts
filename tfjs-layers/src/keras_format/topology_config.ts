@@ -53,6 +53,13 @@ export interface LayerConfig extends PyJsonDict, LayerMetadata {
   input_dtype?: DataType;
 }
 
+/** A serialised layer that accepts a single axis, defaulted by the layer. */
+export interface AxisLayerConfig extends LayerConfig {
+  // CG305: Layers supply their own axis default when serialised JSON omits it.
+  //@cg-expect-error
+  axis?: number;
+}
+
 /**
  * Converts a subtype of `LayerConfig` to a variant with restricted keys.
  *

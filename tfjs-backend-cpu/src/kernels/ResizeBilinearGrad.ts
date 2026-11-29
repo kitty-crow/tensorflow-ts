@@ -85,22 +85,22 @@ export function resizeBilinearGrad(args: {
         const bottomRightRCOffset =
             bottomDxROffset + rightDxCIndex * imageColStride;
 
-        const inverseDxRLerpTimesInverseDxCLerp =
+        const topLeftWeight =
             inverseDxRLerp * inverseDxCLerp;
-        const inverseDxRLerpTimesDxCLerp = inverseDxRLerp * dxCLerp;
-        const dxRLerpTimesInverseDxCLerp = dxRLerp * inverseDxCLerp;
+        const topRightWeight = inverseDxRLerp * dxCLerp;
+        const bottomLeftWeight = dxRLerp * inverseDxCLerp;
         const dxRLerpTimesDxCLerp = dxRLerp * dxCLerp;
         for (let d = 0; d < depth; d++) {
           const dyVal = util.requiredNumericEntry(dyValues, offset++);
           output[topLeftRCOffset + d] =
               util.requiredNumericEntry(output, topLeftRCOffset + d) +
-              dyVal * inverseDxRLerpTimesInverseDxCLerp;
+              dyVal * topLeftWeight;
           output[topRightRCOffset + d] =
               util.requiredNumericEntry(output, topRightRCOffset + d) +
-              dyVal * inverseDxRLerpTimesDxCLerp;
+              dyVal * topRightWeight;
           output[bottomLeftRCOffset + d] =
               util.requiredNumericEntry(output, bottomLeftRCOffset + d) +
-              dyVal * dxRLerpTimesInverseDxCLerp;
+              dyVal * bottomLeftWeight;
           output[bottomRightRCOffset + d] =
               util.requiredNumericEntry(output, bottomRightRCOffset + d) +
               dyVal * dxRLerpTimesDxCLerp;

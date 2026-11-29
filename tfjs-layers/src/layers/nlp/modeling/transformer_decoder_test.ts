@@ -43,7 +43,7 @@ describe('TransformerDecoder', () => {
   afterAll(() => jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout);
 
   describe('valid call', () => {
-    function testValidCallWithoutCrossAttention(
+    function testDecoderOnlyCall(
         testcaseName: string, normalizeFirst: boolean) {
       it(`${testcaseName} without cross attention`, () => {
         const decoderInput = randomUniform([4, 6]);
@@ -56,8 +56,8 @@ describe('TransformerDecoder', () => {
       });
     }
 
-    testValidCallWithoutCrossAttention('without_norm_first', false);
-    testValidCallWithoutCrossAttention('with_norm_first', true);
+    testDecoderOnlyCall('without_norm_first', false);
+    testDecoderOnlyCall('with_norm_first', true);
   });
 
   it('invalid call', () => {

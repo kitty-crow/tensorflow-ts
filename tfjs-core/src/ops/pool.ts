@@ -95,7 +95,7 @@ function pool_<T extends Tensor3D|Tensor4D>(
 
   let basePadding: number[][];
   if (pad === 'same') {
-    basePadding = withSpaceToBatchBasePaddings(
+    basePadding = spaceToBatchPaddings(
         [convInfo.filterHeight, convInfo.filterWidth], dilation);
   } else {
     basePadding = [[0, 0], [0, 0]];
@@ -143,7 +143,7 @@ function requiredSpaceToBatchPaddings(
 // Helper function to compute base paddings for pool with dilation > 1.
 // tslint:disable-next-line:max-line-length
 // https://github.com/tensorflow/tensorflow/blob/50f6bb67dc98c9b74630b6047aae7a4f8a40fd02/tensorflow/python/ops/nn_ops.py#L524
-function withSpaceToBatchBasePaddings(
+function spaceToBatchPaddings(
     filterShape: [number, number], dilation: [number, number]): number[][] {
   // Spatial dimensions of the filters and the upsampled filters in which we
   // introduce (rate - 1) zeros between consecutive filter values.

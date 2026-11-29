@@ -19,7 +19,7 @@ import {imageDataFormat} from '../backend/common';
 import * as K from '../backend/tfjs_backend';
 import {checkDataFormat, checkPaddingMode, checkPoolMode} from '../common';
 import {InputSpec} from '../engine/topology';
-import {Layer, LayerArgs} from '../engine/topology';
+import {ImageDataFormatLayerArgs, Layer, LayerArgs} from '../engine/topology';
 import {NotImplementedError, ValueError} from '../errors';
 import {DataFormat, PaddingMode, PoolMode, Shape} from '../keras_format/common';
 import {Kwargs} from '../types';
@@ -622,19 +622,11 @@ export class GlobalMaxPooling1D extends GlobalPooling1D {
 }
 serialization.registerClass(GlobalMaxPooling1D);
 
-export declare interface GlobalPooling2DLayerArgs extends LayerArgs {
-  /**
-   * One of `CHANNEL_LAST` (default) or `CHANNEL_FIRST`.
-   *
-   * The ordering of the dimensions in the inputs. `CHANNEL_LAST` corresponds
-   * to inputs with shape `[batch, height, width, channels]` while
-   * `CHANNEL_FIRST` corresponds to inputs with shape
-   * `[batch, channels, height, width]`.
-   */
-  // CG305: The layer supplies its default channel ordering when not requested.
-  //@cg-expect-error
-  dataFormat?: DataFormat;
-}
+/**
+ * Channel-last inputs have shape [batch, height, width, channels];
+ * channel-first inputs have shape [batch, channels, height, width].
+ */
+export declare interface GlobalPooling2DLayerArgs extends ImageDataFormatLayerArgs {}
 
 /**
  * Abstract class for different global pooling 2D layers.
