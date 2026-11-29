@@ -378,3 +378,23 @@ describe('operation mapper list attribute defaults', () => {
     expect(getBoolArrayParam(attrs, 'values', [])).toEqual([false, true]);
   });
 });
+
+
+describe('graph signature mapping', () => {
+  it('preserves signature order, aliases and missing-node filtering', () => {
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: 'first', op: 'Placeholder'},
+      {name: 'second', op: 'Placeholder'},
+      {name: 'result', op: 'Identity', input: ['first']}
+    ]}, {
+      inputs: {secondAlias: {name: 'second:0'}, missing: {name: 'absent:0'},
+        firstAlias: {name: 'first:0'}},
+      outputs: {resultAlias: {name: 'result:0'}, missing: {name: 'absent:0'}}
+    });
+    expect(graph.inputs.map(node => node.name)).toEqual(['second', 'first']);
+    expect(graph.inputs.map(node => node.signatureKey)).toEqual(['secondAlias', 'firstAlias']);
+    expect(graph.outputs.map(node => node.name)).toEqual(['result']);
+    expect(graph.outputs.map(node => node.signatureKey)).toEqual(['resultAlias']);
+    expect(graph.outputs.map(node => node.inputs.map(input => input.name))).toEqual([['first']]);
+  });
+});

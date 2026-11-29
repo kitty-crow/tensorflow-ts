@@ -732,3 +732,16 @@ export function reshapeForBatchMatMul(
   intermediates.push(result);
   return result;
 }
+
+/** Validate the batched rank before checking the supported pooling layout. */
+export function validatePool3DRankAndFormat(
+    opName: 'avgPool3d'|'maxPool3d', rank: number,
+    dataFormat: 'NDHWC'|'NCDHW'): void {
+  util.assert(
+      rank === 5,
+      () => `Error in ${opName}: x must be rank 5 but got rank ${rank}.`);
+  util.assert(
+      dataFormat === 'NDHWC',
+      () => `Error in ${opName}: Only NDHWC is currently supported, ` +
+          `but got dataFormat of ${dataFormat}`);
+}

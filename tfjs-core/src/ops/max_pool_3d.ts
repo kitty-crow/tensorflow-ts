@@ -20,9 +20,8 @@ import {MaxPool3D, MaxPool3DAttrs, MaxPool3DInputs} from '../kernel_names';
 import {Tensor4D, Tensor5D} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
-import * as util from '../util';
 
-import {checkPadOnDimRoundingMode} from './conv_util';
+import {checkPadOnDimRoundingMode, validatePool3DRankAndFormat} from './conv_util';
 import {batchImage5D} from './batch_image';
 import {op} from './operation';
 import {reshape} from './reshape';
@@ -72,13 +71,7 @@ function maxPool3d_<T extends Tensor4D|Tensor5D>(
 
   const {tensor: x5D, reshaped: reshapedTo5D} = batchImage5D($x);
 
-  util.assert(
-      x5D.rank === 5,
-      () => `Error in maxPool3d: x must be rank 5 but got rank ${x5D.rank}.`);
-  util.assert(
-      dataFormat === 'NDHWC',
-      () => `Error in maxPool3d: Only NDHWC is currently supported, ` +
-          `but got dataFormat of ${dataFormat}`);
+  validatePool3DRankAndFormat('maxPool3d', x5D.rank, dataFormat);
   checkPadOnDimRoundingMode('maxPool3d', pad, dimRoundingMode);
   const inputs = {x: x5D} satisfies MaxPool3DInputs;
   const attrs = {filterSize, strides, pad, dimRoundingMode, dataFormat} satisfies MaxPool3DAttrs;

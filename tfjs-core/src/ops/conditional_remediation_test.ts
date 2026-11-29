@@ -27,7 +27,7 @@ import {assertArrayLength} from '../util_base';
 import {sequentialConvolutionTestInputs, requiredTestElement, requiredTestEntry, rejectedErrorMessage, testFailureDescription} from '../test_util';
 
 import {prepareSplitSize} from './split_util';
-import {checkPadOnDimRoundingMode, reshapeForBatchMatMul} from './conv_util';
+import {checkPadOnDimRoundingMode, reshapeForBatchMatMul, validatePool3DRankAndFormat} from './conv_util';
 
 describe('conditional branch regression coverage', () => {
   const input: TensorInfo = {dataId: {}, shape: [2, 6], dtype: 'float32'};
@@ -215,5 +215,17 @@ describe('versioned non-maximum suppression result contracts', () => {
         .toEqual({selectedIndices: [0, 0], validOutputs: 0});
     expect(nonMaxSuppressionV5Impl(boxes, scores, 2, 0.5, 1, 0))
         .toEqual({selectedIndices: [], selectedScores: []});
+  });
+});
+
+
+describe('3D pooling rank and layout validation', () => {
+  it('preserves the rank-first error order and operation names', () => {
+    expect(() => validatePool3DRankAndFormat('avgPool3d', 3, 'NCDHW'))
+        .toThrowError('Error in avgPool3d: x must be rank 5 but got rank 3.');
+    expect(() => validatePool3DRankAndFormat('maxPool3d', 5, 'NCDHW'))
+        .toThrowError('Error in maxPool3d: Only NDHWC is currently supported, but got dataFormat of NCDHW');
+    expect(() => validatePool3DRankAndFormat('avgPool3d', 5, 'NDHWC')).not.toThrow();
+    expect(() => validatePool3DRankAndFormat('maxPool3d', 5, 'NDHWC')).not.toThrow();
   });
 });

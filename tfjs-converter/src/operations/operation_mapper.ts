@@ -52,6 +52,37 @@ function readMappedAttribute<T>(
   return value === undefined && deprecatedName ? readDeprecated(deprecatedName) : value;
 }
 
+/** Resolve edges once, after every node has been registered. */
+function linkNodes(nodes: {[key: string]: Node}): void {
+  for (const node of Object.values(nodes)) {
+    node.inputNames.forEach((name, index) => {
+      const [nodeName, , outputName] = getNodeNameAndIndex(name);
+      const inputNode = nodes[nodeName] ?? null;
+      if (inputNode == null) {
+        throw new Error(`Missing input node "${nodeName}" for "${node.name}".`);
+      }
+      const outputIndex = inputNode.outputs == null ? -1 :
+          inputNode.outputs.indexOf(outputName);
+      if (outputIndex !== -1) {
+        node.inputNames[index] = `${nodeName}:${outputIndex}`;
+      }
+      node.inputs.push(inputNode);
+      inputNode.children.push(node);
+    });
+  }
+}
+
+function mapSignatureEntries(entries: {[k: string]: tensorflow.ITensorInfo}) {
+  return Object.entries(entries || {})
+      .reduce<{[key: string]: string}>((prev, [key, entry]) => {
+        if (entry.name == null) {
+          throw new Error(`Signature entry "${key}" is missing its tensor name.`);
+        }
+        prev[entry.name] = key;
+        return prev;
+      }, {});
+}
+
 export class OperationMapper {
   private static _instance: OperationMapper;
 
@@ -113,10 +144,10 @@ export class OperationMapper {
     let inputNodeNameToKey: {[key: string]: string} = {};
     let outputNodeNameToKey: {[key: string]: string} = {};
     if (signature != null) {
-      inputNodeNameToKey = this.mapSignatureEntries(signature.inputs);
-      outputNodeNameToKey = this.mapSignatureEntries(signature.outputs);
+      inputNodeNameToKey = mapSignatureEntries(signature.inputs);
+      outputNodeNameToKey = mapSignatureEntries(signature.outputs);
     }
-    this.linkNodes(nodes);
+    linkNodes(nodes);
 
     // if signature has not outputs set, add any node that does not have
     // outputs.
@@ -127,22 +158,22 @@ export class OperationMapper {
         }
       });
     } else {
-      Object.keys(outputNodeNameToKey).forEach(name => {
+      Object.entries(outputNodeNameToKey).forEach(([name, key]) => {
         const [nodeName, ] = getNodeNameAndIndex(name);
         const node = nodes[nodeName] ?? null;
         if (node != null) {
-          node.signatureKey = outputNodeNameToKey[name];
+          node.signatureKey = key;
           outputs.push(node);
         }
       });
     }
 
     if (Object.keys(inputNodeNameToKey).length > 0) {
-      Object.keys(inputNodeNameToKey).forEach(name => {
+      Object.entries(inputNodeNameToKey).forEach(([name, key]) => {
         const [nodeName, ] = getNodeNameAndIndex(name);
         const node = nodes[nodeName] ?? null;
         if (node) {
-          node.signatureKey = inputNodeNameToKey[name];
+          node.signatureKey = key;
           inputs.push(node);
         }
       });
@@ -168,37 +199,6 @@ export class OperationMapper {
     }
 
     return result;
-  }
-
-  /** Resolve edges once, after every node has been registered. */
-  private linkNodes(nodes: {[key: string]: Node}): void {
-    for (const node of Object.values(nodes)) {
-      node.inputNames.forEach((name, index) => {
-        const [nodeName, , outputName] = getNodeNameAndIndex(name);
-        const inputNode = nodes[nodeName] ?? null;
-        if (inputNode == null) {
-          throw new Error(`Missing input node "${nodeName}" for "${node.name}".`);
-        }
-        const outputIndex = inputNode.outputs == null ? -1 :
-            inputNode.outputs.indexOf(outputName);
-        if (outputIndex !== -1) {
-          node.inputNames[index] = `${nodeName}:${outputIndex}`;
-        }
-        node.inputs.push(inputNode);
-        inputNode.children.push(node);
-      });
-    }
-  }
-
-  private mapSignatureEntries(entries: {[k: string]: tensorflow.ITensorInfo}) {
-    return Object.entries(entries || {})
-        .reduce<{[key: string]: string}>((prev, [key, entry]) => {
-          if (entry.name == null) {
-            throw new Error(`Signature entry "${key}" is missing its tensor name.`);
-          }
-          prev[entry.name] = key;
-          return prev;
-        }, {});
   }
 
   private mapNode(node: tensorflow.INodeDef): Node {
@@ -300,7 +300,7 @@ export class OperationMapper {
                 break;
               default:
                 throw new Error(
-                    `Unsupported param type: ${param.type} for op: ${node.op}`);
+                    `Unsupported param type: ${param.type} for op: ${op}`);
             }
             map[param.name] = {value, type};
             return map;
@@ -359,7 +359,7 @@ export class OperationMapper {
       inputSignature[name] = {name, dtype: arg.type};
     });
 
-    this.linkNodes(nodes);
+    linkNodes(nodes);
 
     const returnNodeMap = functionDef.ret ?? {};
 

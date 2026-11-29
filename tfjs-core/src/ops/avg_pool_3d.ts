@@ -23,7 +23,7 @@ import {TensorLike} from '../types';
 import * as util from '../util';
 
 import {cast} from './cast';
-import {checkPadOnDimRoundingMode} from './conv_util';
+import {checkPadOnDimRoundingMode, validatePool3DRankAndFormat} from './conv_util';
 import {batchImage5D} from './batch_image';
 import {op} from './operation';
 import {reshape} from './reshape';
@@ -74,13 +74,7 @@ function avgPool3d_<T extends Tensor4D|Tensor5D>(
 
   const {tensor: x5D, reshaped: reshapedTo5D} = batchImage5D($x);
 
-  util.assert(
-      x5D.rank === 5,
-      () => `Error in avgPool3d: x must be rank 5 but got rank ${x5D.rank}.`);
-  util.assert(
-      dataFormat === 'NDHWC',
-      () => `Error in avgPool3d: Only NDHWC is currently supported, ` +
-          `but got dataFormat of ${dataFormat}`);
+  validatePool3DRankAndFormat('avgPool3d', x5D.rank, dataFormat);
   util.assert(
       (typeof strides === 'number' && strides > 0) ||
           (Array.isArray(strides) && strides[0] > 0 && strides[1] > 0 &&
