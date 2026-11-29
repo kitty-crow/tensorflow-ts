@@ -29,7 +29,7 @@ import {OnProgressCallback} from './types';
  */
 export function monitorPromisesProgress<T>(
     promises: Array<Promise<T>>, onProgress: OnProgressCallback,
-    startFraction?: number, endFraction?: number) {
+    startFraction = 0, endFraction = 1) {
   checkPromises(promises);
   startFraction = startFraction == null ? 0 : startFraction;
   endFraction = endFraction == null ? 1 : endFraction;

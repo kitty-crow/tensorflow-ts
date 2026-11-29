@@ -20,15 +20,16 @@ function _isNavigatorDefined(): boolean {
   return typeof navigator !== 'undefined' && navigator != null;
 }
 
-let isMobileMockValue: boolean|undefined;
+type MobileMock = {kind: 'unset'}|{kind: 'mock', value: boolean};
+let isMobileMock: MobileMock = {kind: 'unset'};
 
 export function mockIsMobile(value: boolean|undefined) {
-  isMobileMockValue = value;
+  isMobileMock = value === undefined ? {kind: 'unset'} : {kind: 'mock', value};
 }
 
 export function isMobile(nav?: Navigator): boolean {
-  if (isMobileMockValue !== undefined) {
-    return isMobileMockValue;
+  if (isMobileMock.kind === 'mock') {
+    return isMobileMock.value;
   }
   if (!nav && !_isNavigatorDefined()) {
     return false;

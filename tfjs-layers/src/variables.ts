@@ -251,7 +251,7 @@ export function randomUniformVariable(
  * @return The truncated-normal-random Variable.
  */
 export function truncatedNormalVariable(
-    shape: Shape, mean = 0.0, stddev = 1.0, dtype?: DataType, seed?: number,
+    shape: Shape, mean = 0.0, stddev = 1.0, dtype: DataType = 'float32', seed?: number,
     name = 'truncatedNormal'): LayerVariable {
   // TODO(cais): Implement logic for dtype and seed once they are supported
   // by deeplearn.js.
@@ -274,7 +274,7 @@ export function truncatedNormalVariable(
  * @return The truncated-normal-random Variable.
  */
 export function randomNormalVariable(
-    shape: Shape, mean = 0.0, stddev = 1.0, dtype?: DataType, seed?: number,
+    shape: Shape, mean = 0.0, stddev = 1.0, dtype: DataType = 'float32', seed?: number,
     name = 'randomNormal'): LayerVariable {
   dtype = dtype || 'float32';
   if (dtype !== 'float32' && dtype !== 'int32') {

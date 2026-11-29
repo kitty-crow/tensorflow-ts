@@ -22,6 +22,7 @@ import {ValueError} from '../errors';
 import {getInitializer, Initializer, InitializerIdentifier, serializeInitializer} from '../initializers';
 import {ActivationIdentifier} from '../keras_format/activation_config';
 import {DataFormat, Shape} from '../keras_format/common';
+import {RepeatVectorCount} from '../keras_format/layers/core_serialization';
 import {LayerConfig} from '../keras_format/topology_config';
 import {getRegularizer, Regularizer, RegularizerIdentifier, serializeRegularizer} from '../regularizers';
 import {Kwargs, trainingMode} from '../types';
@@ -433,12 +434,7 @@ export declare interface ReshapeLayerArgs extends LayerArgs {
   targetShape: Shape;
 }
 
-export declare interface RepeatVectorLayerArgs extends LayerArgs {
-  /**
-   * The integer number of times to repeat the input.
-   */
-  n: number;
-}
+export declare interface RepeatVectorLayerArgs extends LayerArgs, RepeatVectorCount {}
 
 export class RepeatVector extends Layer {
   /** @nocollapse */

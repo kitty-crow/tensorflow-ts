@@ -52,6 +52,15 @@ describe('util.monitorPromisesProgress', () => {
     expect(fractions).toEqual([0.5, 1]);
   });
 
+  it('preserves null bounds as the default range', async () => {
+    const fractions: number[] = [];
+    const values = await monitorPromisesProgress(
+        [Promise.resolve(4), Promise.resolve(9)],
+        fraction => { fractions.push(fraction); }, null, null);
+    expect(values).toEqual([4, 9]);
+    expect(fractions).toEqual([0.5, 1]);
+  });
+
   it('throws error when progress fraction is out of range', () => {
     expect(() => {
       const startFraction = -1;

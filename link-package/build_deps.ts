@@ -208,7 +208,9 @@ function copyRecursive(src: string, dest: string) {
   const stat = fs.lstatSync(src);
   if (stat.isFile()) {
     fs.copyFileSync(src, dest);
-  } else if (stat.isDirectory()) {
+    return;
+  }
+  if (stat.isDirectory()) {
     const contents = fs.readdirSync(src);
     fs.mkdirSync(dest);
     for (let name of contents) {

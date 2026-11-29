@@ -199,6 +199,20 @@ describeMathCPUAndGPU('Create Variable', () => {
   });
 });
 
+describeMathCPU('Random variable dtype defaults', () => {
+  it('defaults normal and truncated normal to float32', () => {
+    const normal = V.randomNormalVariable([2]);
+    const truncated = V.truncatedNormalVariable([2]);
+    try {
+      expect(normal.read().dtype).toBe('float32');
+      expect(truncated.read().dtype).toBe('float32');
+    } finally {
+      normal.dispose();
+      truncated.dispose();
+    }
+  });
+});
+
 describeMathCPUAndGPU('ZerosVariable', () => {
   it('Scalar', () => {
     const s = V.zerosVariable([], 'float32', 'Scalar');

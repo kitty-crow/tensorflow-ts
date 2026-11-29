@@ -44,18 +44,18 @@ parser.addArgument(['-o', '--output'], {
 const raw = requireRecord(parser.parseArgs(process.argv.slice(2)), 'cloudbuild arguments');
 const args = {packages: requireStringArray(raw.packages, 'packages'), output: requireString(raw.output, 'output')};
 
-let packages: string[];
-const nightly = Boolean(process.env['NIGHTLY']);
-if (args.packages.length > 0) {
-  // Test packages specified in command line args.
-  packages = args.packages;
-} else if (nightly) {
-  // Test all packages during the nightly build.
-  packages = allPackages;
-} else {
-  // Test packages that have changed.
-  packages = findPackagesWithDiff();
+function selectPackages(explicit: string[], nightly: boolean): string[] {
+  if (explicit.length > 0) {
+    return explicit;
+  }
+  if (nightly) {
+    return allPackages;
+  }
+  return findPackagesWithDiff();
 }
+
+const nightly = Boolean(process.env['NIGHTLY']);
+const packages = selectPackages(args.packages, nightly);
 
 const cloudbuild = generateCloudbuild(packages, nightly);
 // The repository uses js-yaml 3.x, whereas its declaration package describes

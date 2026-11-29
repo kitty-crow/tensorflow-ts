@@ -204,6 +204,20 @@ describeMathCPU('RandomUniform initializer', () => {
 });
 
 describeMathCPU('RandomNormal initializer', () => {
+  it('defaults to float32 and preserves explicit int32', () => {
+    const initializer = getInitializer('RandomNormal');
+    const defaultWeights = initializer.apply([2]);
+    const intWeights = initializer.apply([2], 'int32');
+    try {
+      expect(defaultWeights.dtype).toBe('float32');
+      expect(intWeights.dtype).toBe('int32');
+      expect(defaultWeights.shape).toEqual([2]);
+      expect(intWeights.shape).toEqual([2]);
+    } finally {
+      defaultWeights.dispose();
+      intWeights.dispose();
+    }
+  });
   const shape = [7, 2];
   it('default', () => {
     const init = getInitializer('randomNormal');
@@ -429,6 +443,20 @@ describeMathCPU('LeCunUniform initializer', () => {
 });
 
 describeMathCPU('TruncatedNormal initializer', () => {
+  it('defaults to float32 and preserves explicit int32', () => {
+    const initializer = getInitializer('TruncatedNormal');
+    const defaultWeights = initializer.apply([2]);
+    const intWeights = initializer.apply([2], 'int32');
+    try {
+      expect(defaultWeights.dtype).toBe('float32');
+      expect(intWeights.dtype).toBe('int32');
+      expect(defaultWeights.shape).toEqual([2]);
+      expect(intWeights.shape).toEqual([2]);
+    } finally {
+      defaultWeights.dispose();
+      intWeights.dispose();
+    }
+  });
   const shape = [7, 2];
   it('default', () => {
     const init = getInitializer('truncatedNormal');

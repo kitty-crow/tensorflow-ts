@@ -149,7 +149,7 @@ export class RandomNormal extends Initializer {
     this.seed = args.seed;
   }
 
-  apply(shape: Shape, dtype?: DataType): Tensor {
+  apply(shape: Shape, dtype: DataType = 'float32'): Tensor {
     dtype = dtype || 'float32';
     if (dtype !== 'float32' && dtype !== 'int32') {
       throw new NotImplementedError(
@@ -184,7 +184,7 @@ export class TruncatedNormal extends Initializer {
     this.seed = args.seed;
   }
 
-  apply(shape: Shape, dtype?: DataType): Tensor {
+  apply(shape: Shape, dtype: DataType = 'float32'): Tensor {
     dtype = dtype || 'float32';
     if (dtype !== 'float32' && dtype !== 'int32') {
       throw new NotImplementedError(
