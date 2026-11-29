@@ -29,9 +29,10 @@ import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
 import '../flags_layers';
 
 import {ReLULayerConfig} from '../keras_format/layers/advanced_activation_serialization';
+import {RepeatVectorLayerConfig} from '../keras_format/layers/core_serialization';
 import {LayerMetadata} from '../keras_format/topology_config';
 import {ReLU} from '../layers/advanced_activations';
-import {Dense, Dropout, Reshape} from '../layers/core';
+import {Dense, Dropout, RepeatVector, Reshape} from '../layers/core';
 import {Embedding} from '../layers/embeddings';
 import {getLossOrMetricName, metricsMap} from '../metrics';
 import {lossesMap} from '../losses';
@@ -168,6 +169,16 @@ describe('recurrent argument parsing regression coverage', () => {
     expect(standardizeArgs(input, state, constant).initialState).toEqual([state]);
     expect(() => standardizeArgs([input], state, null)).toThrowError(/neither initialState or constants/);
     expect(() => standardizeArgs([], null, null)).toThrowError(/requires its input tensor/);
+  });
+});
+
+describe('RepeatVector runtime and serialisation contracts', () => {
+  it('retains repeat count, unknown batch size and serialised count', () => {
+    const config: RepeatVectorLayerConfig = {n: 3};
+    const layer = new RepeatVector({n: config.n});
+    expect(layer.computeOutputShape([null, 4])).toEqual([null, 3, 4]);
+    expect(layer.n).toBe(config.n);
+    expect(requiredEntry(layer.getConfig(), 'n') === config.n).toBeTrue();
   });
 });
 

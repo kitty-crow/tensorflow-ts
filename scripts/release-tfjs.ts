@@ -85,13 +85,9 @@ async function getNewVersion(
   }
 
   if (newVersion != null) {
-    if (!ask) {
-      return newVersion;
-    }
-    newVersion = await question(`New version for ${
+    return ask ? await question(`New version for ${
                      packageName} (leave empty for ${newVersion}): `) ||
-        newVersion;
-    return newVersion;
+        newVersion : newVersion;
   }
 
   if (!ask) {
@@ -111,6 +107,17 @@ async function getNewVersion(
     console.log(
         `${packageName} has no version on npm. ` +
         'Please provide an initial version.');
+  }
+}
+
+function assertReleaseAllowed(force: boolean): void {
+  if (force) {
+    console.warn('Ignoring any potential release blockerse due to \'--force\'');
+    return;
+  }
+  const blockers = getReleaseBlockers();
+  if (blockers) {
+    throw new Error(`Can not release due to release blockers:\n ${blockers}`);
   }
 }
 
@@ -139,14 +146,7 @@ async function main() {
   const dir = `${TMP_DIR}/tfjs`;
   makeReleaseDir(dir);
 
-  if (args.force) {
-    console.warn('Ignoring any potential release blockerse due to \'--force\'');
-  } else {
-    const blockers = getReleaseBlockers();
-    if (blockers) {
-      throw new Error(`Can not release due to release blockers:\n ${blockers}`);
-    }
-  }
+  assertReleaseAllowed(args.force);
 
   // Guess release version from tfjs-core's latest version, with a minor update.
   const newVersion = await getNewVersion(
@@ -174,16 +174,14 @@ async function main() {
 
   // Get release candidate commit.
   let commit = args.commit_hash;
-  if (!args.use_local_changes) {
-    if (!commit) {
-      commit = await question(
-          'Commit of release candidate (the last ' +
-          'successful nightly build): ');
-    }
-    if (commit === '') {
-      console.log(chalk.red('Commit cannot be empty.'));
-      process.exit(1);
-    }
+  if (!args.use_local_changes && !commit) {
+    commit = await question(
+        'Commit of release candidate (the last ' +
+        'successful nightly build): ');
+  }
+  if (!args.use_local_changes && commit === '') {
+    console.log(chalk.red('Commit cannot be empty.'));
+    process.exit(1);
   }
 
   // Create a release branch in remote.
@@ -229,12 +227,13 @@ async function main() {
       console.log(chalk.magenta.bold(`~~~ Processing ${packageName} ~~~`));
       const newVersion = versions.get(packageName) ?? null;
       // e2e is not published and does not have an assigned release version.
+      if (newVersion === null && packageName !== 'e2e') {
+        throw new Error(`Missing release version for ${packageName}`);
+      }
       if (newVersion !== null) {
         pkg = pkg.replace(
             `"version": "${requireString(parsedPkg.version, 'package version')}"`, `"version": "${newVersion}"`);
         fs.writeFileSync(packageJsonPath, pkg);
-      } else if (packageName !== 'e2e') {
-        throw new Error(`Missing release version for ${packageName}`);
       }
 
       // Update dependency versions of all package.json files found in the

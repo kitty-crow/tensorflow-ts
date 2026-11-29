@@ -15,7 +15,7 @@
  * =============================================================================
  */
 import {ENGINE} from '../engine';
-import {Add, All, Any, Asinh, Atan2, BatchMatMul, Ceil, Equal, FloorDiv, Greater, Identity, Imag, LogicalNot, Maximum, Minimum, Mod, Multiply, Pow, Real, RealDiv, Relu, SquaredDifference, Sub} from '../kernel_names';
+import {Add, All, Any, Asinh, Atan2, BatchMatMul, Ceil, Equal, FFT, FloorDiv, Greater, Identity, IFFT, Imag, LogicalNot, Maximum, Minimum, Mod, Multiply, Pow, Real, RealDiv, Relu, SquaredDifference, Sub} from '../kernel_names';
 import {Tensor} from '../tensor';
 import {Rank} from '../types';
 
@@ -42,6 +42,8 @@ import {mul} from './mul';
 import {real} from './real';
 import {relu} from './relu';
 import {sub} from './sub';
+import {fft} from './spectral/fft';
+import {ifft} from './spectral/ifft';
 
 describe('unary operation dispatch contracts', () => {
   const float = new Tensor<Rank.R1>([1], 'float32', {}, 0);
@@ -85,6 +87,20 @@ describe('unary operation dispatch contracts', () => {
     expect(ENGINE.runKernel).toHaveBeenCalledWith(Real, {input: float});
     expect(() => imag(string)).toThrowError(
         "Argument 'input' passed to 'imag' must be numeric tensor, but got string tensor");
+  });
+
+  it('preserves Fourier kernel identity, complex input and scope', () => {
+    const complex = new Tensor<Rank.R1>([1], 'complex64', {}, 22);
+    expect(fft(complex)).toBe(float);
+    expect(ENGINE.startScope).toHaveBeenCalledWith('fft__op');
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(FFT, {input: complex});
+    expect(ifft(complex)).toBe(float);
+    expect(ENGINE.startScope).toHaveBeenCalledWith('ifft__op');
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(IFFT, {input: complex});
+    expect(() => fft(float)).toThrowError(
+        'The dtype for tf.spectral.fft() must be complex64 but got float32.');
+    expect(() => ifft(integer)).toThrowError(
+        'The dtype for tf.spectral.ifft() must be complex64 but got int32.');
   });
 
   it('retains distinct binary kernel identities and operand order', () => {

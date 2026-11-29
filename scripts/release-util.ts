@@ -298,41 +298,37 @@ export async function updateDependency(
     deps: string[], pkg: string, parsedPkg: PackageManifest): Promise<string> {
   console.log(chalk.magenta.bold(`~~~ Update dependency versions ~~~`));
 
-  if (deps != null) {
-    const depsLatestVersion: string[] = deps.map(
-        dep => $(`npm view ${
-            dep.includes('@') ? dep : '@tensorflow/' + dep} dist-tags.latest`));
+  if (deps == null) return pkg;
+  const depsLatestVersion: string[] = deps.map(
+      dep => $(`npm view ${
+          dep.includes('@') ? dep : '@tensorflow/' + dep} dist-tags.latest`));
 
-    for (let j = 0; j < deps.length; j++) {
-      const dep = requiredEntry(deps, j, 'dependency');
+  for (let j = 0; j < deps.length; j++) {
+    const dep = requiredEntry(deps, j, 'dependency');
 
-      const depNpmName = dep.includes('@') ? dep : `@tensorflow/${dep}`;
-      const version = parsedPkg.dependencies[depNpmName] ??
-          parsedPkg.peerDependencies[depNpmName] ??
-          parsedPkg.devDependencies[depNpmName] ?? null;
-      if (version == null) {
-        throw new Error(`No dependency found for ${dep}.`);
-      }
-
-      let relaxedVersionPrefix = '';
-      if (version.startsWith('~') || version.startsWith('^')) {
-        relaxedVersionPrefix = version.slice(0, 1);
-      }
-      const depVersionLatest = relaxedVersionPrefix + requiredEntry(depsLatestVersion, j, 'latest dependency version');
-
-      let depVersion = await question(
-          `Updated version for ` +
-          `${dep} (current is ${version}, leave empty for latest ${
-              depVersionLatest}): `);
-      if (depVersion === '') {
-        depVersion = depVersionLatest;
-      }
-      console.log(chalk.blue(`Using version ${depVersion}`));
-
-      pkg = `${pkg}`.replace(
-          new RegExp(`"${depNpmName}": "${version}"`, 'g'),
-          `"${depNpmName}": "${depVersion}"`);
+    const depNpmName = dep.includes('@') ? dep : `@tensorflow/${dep}`;
+    const version = parsedPkg.dependencies[depNpmName] ??
+        parsedPkg.peerDependencies[depNpmName] ??
+        parsedPkg.devDependencies[depNpmName] ?? null;
+    if (version == null) {
+      throw new Error(`No dependency found for ${dep}.`);
     }
+
+    const relaxedVersionPrefix =
+        version.startsWith('~') || version.startsWith('^') ?
+        version.slice(0, 1) : '';
+    const depVersionLatest = relaxedVersionPrefix + requiredEntry(depsLatestVersion, j, 'latest dependency version');
+
+    const response = await question(
+        `Updated version for ` +
+        `${dep} (current is ${version}, leave empty for latest ${
+            depVersionLatest}): `);
+    const depVersion = response === '' ? depVersionLatest : response;
+    console.log(chalk.blue(`Using version ${depVersion}`));
+
+    pkg = `${pkg}`.replace(
+        new RegExp(`"${depNpmName}": "${version}"`, 'g'),
+        `"${depNpmName}": "${depVersion}"`);
   }
 
   return pkg;
@@ -414,14 +410,13 @@ export async function getReleaseBranch(name: string): Promise<string> {
   releaseBranch = await question(
       `Which release branch (leave empty for ` +
       `${maybeBranch}):`);
-  if (releaseBranch === '') {
-    if (maybeBranch === null) {
-      throw new Error(`No release branch found for ${name}`);
-    }
-    releaseBranch = maybeBranch;
+  if (releaseBranch !== '') {
+    return releaseBranch;
   }
-
-  return releaseBranch;
+  if (maybeBranch === null) {
+    throw new Error(`No release branch found for ${name}`);
+  }
+  return maybeBranch;
 }
 
 export function checkoutReleaseBranch(

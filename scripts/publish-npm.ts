@@ -144,6 +144,22 @@ async function publish(pkg: string, registry: string, otp?: string,
     return run(`yarn --registry '${registry}' ${args}`);
   }
 
+  async function preparePackage(): Promise<void> {
+    console.log(chalk.magenta.bold(`~~~ Preparing package ${pkg}~~~`));
+    console.log(chalk.magenta('~~~ Installing packages ~~~'));
+    // Without a delay, this sometimes has issues downloading dependencies.
+    await delay(5_000);
+    // tfjs-node-gpu needs to get some files from tfjs-node.
+    if (pkg === 'tfjs-node-gpu') {
+      yarn('prep-gpu');
+    }
+    // Yarn above the other checks to make sure yarn doesn't change the lock
+    // file.
+    await retry(() => console.log(run(`yarn --registry '${registry}'`)));
+    console.log(chalk.magenta('~~~ Build npm ~~~'));
+    yarn(pkg === 'tfjs-react-native' ? 'build-npm' : 'build-npm for-publish');
+  }
+
   const startDir = process.cwd();
   try {
     // Use a try block so cwd can be restored in 'finally' if an error occurs.
@@ -152,27 +168,7 @@ async function publish(pkg: string, registry: string, otp?: string,
     checkPublishable('./package.json');
 
     if (build && !BAZEL_PACKAGES.has(pkg)) {
-      console.log(chalk.magenta.bold(`~~~ Preparing package ${pkg}~~~`));
-      console.log(chalk.magenta('~~~ Installing packages ~~~'));
-      // Without a delay, this sometimes has issues downloading dependencies.
-      await delay(5_000);
-
-      // tfjs-node-gpu needs to get some files from tfjs-node.
-      if (pkg === 'tfjs-node-gpu') {
-        yarn('prep-gpu');
-      }
-
-      // Yarn above the other checks to make sure yarn doesn't change the lock
-      // file.
-      await retry(() =>
-          console.log(run(`yarn --registry '${registry}'`)));
-      console.log(chalk.magenta('~~~ Build npm ~~~'));
-
-      if (pkg === 'tfjs-react-native') {
-        yarn('build-npm');
-      } else {
-        yarn('build-npm for-publish');
-      }
+      await preparePackage();
     }
 
     // Used for nightly dev releases.
@@ -194,22 +190,17 @@ async function publish(pkg: string, registry: string, otp?: string,
       login = 'npx npm-cli-login -u user -p password -e user@example.com && ';
     }
 
-    if (BAZEL_PACKAGES.has(pkg)) {
-      let dashes = '-- --';
-      if (pkg === 'tfjs-backend-webgpu') {
-        // Special case for webgpu, which has an additional call to `yarn`
-        // in publish-npm.
-        dashes = '-- -- --';
-      }
+    const bazelPackage = BAZEL_PACKAGES.has(pkg);
+    // Node packages upload the addon only when publishing to NPM.
+    if (!bazelPackage && registry === NPM_REGISTRY && pkg.startsWith('tfjs-node')) {
+      $('yarn build-and-upload-addon publish');
+    }
+    if (bazelPackage) {
+      // Special case for webgpu, which has an additional call to `yarn`.
+      const dashes = pkg === 'tfjs-backend-webgpu' ? '-- -- --' : '-- --';
       await retry(() =>
           run(`${login}yarn --registry '${registry}' publish-npm ${dashes} ${otpFlag} --tag=${tag} --force`));
     } else {
-      // Special case for tfjs-node(-gpu), which must upload the node addon
-      // to GCP as well. Only do this when publishing to NPM.
-      if (registry === NPM_REGISTRY && pkg.startsWith('tfjs-node')) {
-        $('yarn build-and-upload-addon publish');
-      }
-
       // Publish the package to the registry.
       await retry(() =>
           run(`${login}npm --registry '${registry}' publish --tag=${tag} ${otpFlag}`));
@@ -219,6 +210,27 @@ async function publish(pkg: string, registry: string, otp?: string,
   } finally {
     shell.cd(startDir);
   }
+}
+
+function requestedPackagesInOrder(requested: string[]): string[] {
+  const allPackages = getPackages(PUBLISHABLE_RELEASE_UNITS);
+  const requestedPackages = new Set(requested);
+  const packages = allPackages.filter(pkg => requestedPackages.has(pkg));
+  const unsupportedPackages = setDifference(requestedPackages, new Set(packages));
+  if (unsupportedPackages.size > 0) {
+    throw new Error(`Can not publish ${[...unsupportedPackages]}. `
+        + `Supported packages are:\n${[...ALL_PACKAGES].join('\n')}`);
+  }
+  return packages;
+}
+
+function validateReleaseUnitIndex(releaseUnitStr: string): number {
+  const releaseUnitInt = Number(releaseUnitStr);
+  if (releaseUnitInt < 0 || releaseUnitInt >= PUBLISHABLE_RELEASE_UNITS.length) {
+    console.log(chalk.red(`Invalid release unit: ${releaseUnitStr}`));
+    process.exit(1);
+  }
+  return releaseUnitInt;
 }
 
 async function main() {
@@ -246,24 +258,16 @@ async function main() {
 
     const releaseUnitStr =
       await question('Which release unit (leave empty for 0): ');
-    const releaseUnitInt = Number(releaseUnitStr);
-    if (releaseUnitInt < 0 || releaseUnitInt >= PUBLISHABLE_RELEASE_UNITS.length) {
-      console.log(chalk.red(`Invalid release unit: ${releaseUnitStr}`));
-      process.exit(1);
-    }
+    const releaseUnitInt = validateReleaseUnitIndex(releaseUnitStr);
     console.log(chalk.blue(`Using release unit ${releaseUnitInt}`));
     console.log();
 
     const releaseUnit = requiredEntry(PUBLISHABLE_RELEASE_UNITS, releaseUnitInt, 'release unit');
     const {name, } = releaseUnit;
 
-    let releaseBranch: string;
-    if (releaseUnit === ALPHA_RELEASE_UNIT) {
-      // Alpha release unit is published with the tfjs release unit.
-      releaseBranch = await getReleaseBranch(TFJS_RELEASE_UNIT.name);
-    } else {
-      releaseBranch = await getReleaseBranch(name);
-    }
+    // Alpha release unit is published with the tfjs release unit.
+    const releaseBranch = await getReleaseBranch(
+        releaseUnit === ALPHA_RELEASE_UNIT ? TFJS_RELEASE_UNIT.name : name);
     console.log();
 
     releaseUnits = [releaseUnit];
@@ -310,24 +314,20 @@ async function main() {
     // Get packages to publish from the 'packages' arg
     // Filter from the set of all packages to make sure they end up
     // in topological order.
-    const allPackages = getPackages(PUBLISHABLE_RELEASE_UNITS);
-    const requestedPackages = new Set(args.packages);
-    packages = allPackages.filter(pkg => requestedPackages.has(pkg));
-
-    // Check if there are any unsupported packages requested by the user
-    const unsupportedPackages = setDifference(requestedPackages,
-                                              new Set(packages));
-    if (unsupportedPackages.size > 0) {
-      throw new Error(`Can not publish ${[...unsupportedPackages]}. `
-              + `Supported packages are:\n${[...ALL_PACKAGES].join('\n')}`);
-    }
-  } else if (args.auto_publish_local_newer) {
-    // Automatically select packages based on npm versions
-    packages = await filterPackages(packageSelected, PUBLISHABLE_RELEASE_UNITS);
-    console.log(`Publishing ${packages}`);
+    packages = requestedPackagesInOrder(args.packages);
   } else {
+    packages = await selectUnspecifiedPackages();
+  }
+
+  async function selectUnspecifiedPackages(): Promise<string[]> {
+    if (args.auto_publish_local_newer) {
+    // Automatically select packages based on npm versions
+      const selected = await filterPackages(packageSelected, PUBLISHABLE_RELEASE_UNITS);
+      console.log(`Publishing ${selected}`);
+      return selected;
+    }
     // Select packages interactively
-    packages = await selectPackages({
+    return selectPackages({
       message: 'Select packages to publish',
       releaseUnits,
       selected: packageSelected,
@@ -389,47 +389,51 @@ async function main() {
 
   if (args.dry) {
     console.log('Not publishing packages due to \'--dry\'');
-    if (!args.ci) {
-      await question('Press enter to quit verdaccio.');
-    }
-    killVerdaccio();
-  } else {
-    // Publish all built packages to the selected registry
-    let otp = '';
-    if (!args.no_otp) {
-      otp = await question(`Enter one-time password from your authenticator: `);
-    }
-    console.log(`Publishing packages to ${args.registry}`);
-
-    killVerdaccio();
-
-    const toPublish = [...packages];
-    while (toPublish.length > 0) {
-      // Using a while loop instead of .map since a stale OTP will require
-      // a retry.
-      const pkg = requiredEntry(toPublish, 0, 'package to publish');
-      if (args.no_otp) {
-        await publish(pkg, args.registry, '', false);
-        toPublish.shift(); // Remove the published package from 'toPublish'.
-        continue;
-      }
-
-      try {
-        await publish(pkg, args.registry, otp, false)
-        toPublish.shift(); // Remove the published package from 'toPublish'.
-      } catch (err) {
-        if ((err as Error).message.includes('code EOTP')) {
-          // Try again with a new otp
-          otp = await question(`OTP ${otp} failed. Enter a new one-time `
-                               + `password from your authenticator: `);
-          continue; // Don't shift the package since it failed to publish.
-        }
-        throw err;
-      }
-    }
-
-    console.log(`Published packages to ${args.registry}`);
   }
+  if (args.dry && !args.ci) {
+    await question('Press enter to quit verdaccio.');
+  }
+  if (args.dry) {
+    killVerdaccio();
+    process.exit(0);
+    return;
+  }
+  // Publish all built packages to the selected registry
+  let otp = '';
+  if (!args.no_otp) {
+    otp = await question(`Enter one-time password from your authenticator: `);
+  }
+  console.log(`Publishing packages to ${args.registry}`);
+
+  killVerdaccio();
+
+  const toPublish = [...packages];
+  while (toPublish.length > 0) {
+    // Using a while loop instead of .map since a stale OTP will require
+    // a retry.
+    const pkg = requiredEntry(toPublish, 0, 'package to publish');
+    if (args.no_otp) {
+      await publish(pkg, args.registry, '', false);
+      toPublish.shift(); // Remove the published package from 'toPublish'.
+      continue;
+    }
+
+    try {
+      await publish(pkg, args.registry, otp, false)
+      toPublish.shift(); // Remove the published package from 'toPublish'.
+    } catch (err) {
+      if ((err as Error).message.includes('code EOTP')) {
+        // Try again with a new otp
+        otp = await question(`OTP ${otp} failed. Enter a new one-time `
+                             + `password from your authenticator: `);
+        continue; // Don't shift the package since it failed to publish.
+      }
+      throw err;
+    }
+  }
+
+  console.log(`Published packages to ${args.registry}`);
+
   process.exit(0);
 }
 

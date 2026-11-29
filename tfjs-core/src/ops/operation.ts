@@ -15,12 +15,13 @@
  * =============================================================================
  */
 import {ENGINE} from '../engine';
+import {FFT, FFTInputs, IFFT, IFFTInputs} from '../kernel_names';
 import {Tensor} from '../tensor';
 import {NamedTensorMap} from '../tensor_types';
 import {makeTypesMatch} from '../tensor_util';
 import {convertToTensor} from '../tensor_util_env';
 import {DataType, TensorLike} from '../types';
-import {isPromise} from '../util';
+import {assert, isPromise} from '../util';
 
 import {assertAndGetBroadcastShape} from './broadcast_util';
 
@@ -115,4 +116,15 @@ export function runBooleanReduction<T extends Tensor>(
     operationName: string, kernelName: string): T {
   const input = convertToTensor(x, 'x', operationName, 'bool');
   return ENGINE.runKernel<T>(kernelName, {x: input}, {axis, keepDims});
+}
+
+/** Fourier transforms share the complex input contract, not their kernel identity. */
+export function runComplexTransform(input: Tensor, kernel: typeof FFT|typeof IFFT): Tensor {
+  const name = kernel === FFT ? 'fft' : 'ifft';
+  assert(
+      input.dtype === 'complex64',
+      () => `The dtype for tf.spectral.${name}() must be complex64 ` +
+          `but got ${input.dtype}.`);
+  const inputs = {input} satisfies FFTInputs & IFFTInputs;
+  return ENGINE.runKernel(kernel, inputs);
 }

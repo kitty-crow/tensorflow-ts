@@ -15,11 +15,9 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../../engine';
-import {FFT, FFTInputs} from '../../kernel_names';
+import {FFT} from '../../kernel_names';
 import {Tensor} from '../../tensor';
-import {assert} from '../../util';
-import {op} from '../operation';
+import {op, runComplexTransform} from '../operation';
 
 /**
  * Fast Fourier transform.
@@ -39,14 +37,7 @@ import {op} from '../operation';
  * @doc {heading: 'Operations', subheading: 'Spectral', namespace: 'spectral'}
  */
 function fft_(input: Tensor): Tensor {
-  assert(
-      input.dtype === 'complex64',
-      () => `The dtype for tf.spectral.fft() must be complex64 ` +
-          `but got ${input.dtype}.`);
-
-  const inputs = {input} satisfies FFTInputs;
-
-  return ENGINE.runKernel(FFT, inputs);
+  return runComplexTransform(input, FFT);
 }
 
 export const fft = /* @__PURE__ */ op({fft_});

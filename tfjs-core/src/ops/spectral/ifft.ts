@@ -15,11 +15,9 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../../engine';
-import {IFFT, IFFTInputs} from '../../kernel_names';
+import {IFFT} from '../../kernel_names';
 import {Tensor} from '../../tensor';
-import {assert} from '../../util';
-import {op} from '../operation';
+import {op, runComplexTransform} from '../operation';
 
 /**
  * Inverse fast Fourier transform.
@@ -39,14 +37,7 @@ import {op} from '../operation';
  * @doc {heading: 'Operations', subheading: 'Spectral', namespace: 'spectral'}
  */
 function ifft_(input: Tensor): Tensor {
-  assert(
-      input.dtype === 'complex64',
-      () => `The dtype for tf.spectral.ifft() must be complex64 ` +
-          `but got ${input.dtype}.`);
-
-  const inputs = {input} satisfies IFFTInputs;
-
-  return ENGINE.runKernel(IFFT, inputs);
+  return runComplexTransform(input, IFFT);
 }
 
 export const ifft = /* @__PURE__ */ op({ifft_});

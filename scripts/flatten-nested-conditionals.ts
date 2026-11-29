@@ -93,8 +93,8 @@ function liftFinalGuard(node: ts.IfStatement, source: ts.SourceFile): Edit | nul
       ts.forEachChild(entry, inspect);
     };
     inspect(block);
-    if ((returnType === '' && !returnsValue) ||
-        returnType === 'void' || returnType === 'Promise<void>') exit = 'return;';
+    exit = (returnType === '' && !returnsValue) ||
+        returnType === 'void' || returnType === 'Promise<void>' ? 'return;' : exit;
   }
   if (exit === null) return null;
   const pad = indentation(source, node.getStart(source));
@@ -176,18 +176,18 @@ function foldSimpleNestedBranches(node: ts.IfStatement, source: ts.SourceFile): 
   const nextReturn = returnValue(alternate);
   const firstAssignment = assignmentValue(inner.thenStatement);
   const nextAssignment = assignmentValue(alternate);
-  let expression: string;
+  let expression: string|null = null;
   if (firstReturn !== null && nextReturn !== null) {
     expression = 'return (' + chosen + ') ? ' +
       firstReturn.getText(source) + ' : ' + nextReturn.getText(source) + ';';
-  } else if (firstAssignment !== null && nextAssignment !== null &&
-             firstAssignment.name === nextAssignment.name) {
+  }
+  if (expression === null && firstAssignment !== null && nextAssignment !== null &&
+      firstAssignment.name === nextAssignment.name) {
     expression = firstAssignment.name + ' = (' + chosen + ') ? ' +
       firstAssignment.value.getText(source) + ' : ' +
       nextAssignment.value.getText(source) + ';';
-  } else {
-    return null;
   }
+  if (expression === null) return null;
   return {
     start: node.getStart(source),
     end: node.end,
@@ -203,6 +203,14 @@ function foldSimpleNestedBranches(node: ts.IfStatement, source: ts.SourceFile): 
  * exactly one result. A conditional expression preserves evaluation order,
  * short circuiting, and type narrowing while removing the inner control flow.
  */
+function hasReturnComments(
+    branch: ts.Block, returnNode: ts.ReturnStatement, source: ts.SourceFile): boolean {
+  const beforeReturn = source.text.slice(branch.getStart(source) + 1,
+      returnNode.getStart(source));
+  const afterReturn = source.text.slice(returnNode.end, branch.end - 1);
+  return hasComments(beforeReturn) || hasComments(afterReturn);
+}
+
 function foldGuardedReturns(node: ts.IfStatement, source: ts.SourceFile): Edit | null {
   const outer = node.thenStatement;
   if (node.elseStatement !== undefined || !ts.isBlock(outer) ||
@@ -219,12 +227,7 @@ function foldGuardedReturns(node: ts.IfStatement, source: ts.SourceFile): Edit |
   const between = source.text.slice(first.end, last.getStart(source));
   const tail = source.text.slice(last.end, outer.end - 1);
   if (hasComments(between) || hasComments(tail)) return null;
-  if (ts.isBlock(branch)) {
-    const beforeReturn = source.text.slice(branch.getStart(source) + 1,
-        returnNode.getStart(source));
-    const afterReturn = source.text.slice(returnNode.end, branch.end - 1);
-    if (hasComments(beforeReturn) || hasComments(afterReturn)) return null;
-  }
+  if (ts.isBlock(branch) && hasReturnComments(branch, returnNode, source)) return null;
   const pad = indentation(source, node.getStart(source));
   const branchPad = indentation(source, first.getStart(source));
   return {
@@ -325,18 +328,20 @@ function switchDispatch(node: ts.IfStatement, source: ts.SourceFile): Edit | nul
 function findEdits(source: ts.SourceFile): Edit[] {
   const options: Edit[] = [];
   const walk = (node: ts.Node): void => {
-    if (ts.isIfStatement(node)) {
-      const guardedOnly = process.argv.includes('--guarded-returns-only');
-      const replacement = guardedOnly ? foldGuardedReturns(node, source) :
-        mergeConjunction(node, source) ??
-        foldSimpleNestedBranches(node, source) ??
-        foldGuardedReturns(node, source) ??
-        switchDispatch(node, source) ??
-        liftTerminalFallback(node, source) ??
-        liftFinalGuard(node, source) ??
-        flattenTerminalElse(node, source);
-      if (replacement !== null) options.push(replacement);
+    if (!ts.isIfStatement(node)) {
+      ts.forEachChild(node, walk);
+      return;
     }
+    const guardedOnly = process.argv.includes('--guarded-returns-only');
+    const replacement = guardedOnly ? foldGuardedReturns(node, source) :
+      mergeConjunction(node, source) ??
+      foldSimpleNestedBranches(node, source) ??
+      foldGuardedReturns(node, source) ??
+      switchDispatch(node, source) ??
+      liftTerminalFallback(node, source) ??
+      liftFinalGuard(node, source) ??
+      flattenTerminalElse(node, source);
+    if (replacement !== null) options.push(replacement);
     ts.forEachChild(node, walk);
   };
   walk(source);

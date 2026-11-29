@@ -55,6 +55,31 @@ parser.add_argument('--bazel_options', {
  *
  * @example 'yarn build-deps-for --all' builds all bazel packages.
  */
+async function buildTargets(targets: string[], bazelOptions: string) {
+  if (process.platform === 'win32') {
+    const child = exec('yarn bazel build --color=yes '
+      + `${bazelOptions} ${targets.join(' ')}`);
+    await new Promise<number|null>((resolve, reject) => {
+      child.stdout.pipe(process.stdout);
+      child.stderr.pipe(process.stderr);
+      child.on('exit', code => {
+        if (code !== 0) {
+          reject(code);
+        }
+        resolve(code);
+      });
+    });
+    return;
+  }
+  // Use spawnSync instead of exec for prettier printing.
+  const bazelArgs = ['bazel', 'build'];
+  if (bazelOptions) {
+    bazelArgs.push(bazelOptions);
+  }
+  bazelArgs.push(...targets);
+  spawnSync('yarn', bazelArgs, {stdio:'inherit'});
+}
+
 async function main() {
   const args = parser.parse_args();
   const packageNames: string[] = args.tfjs_package;
@@ -68,28 +93,7 @@ async function main() {
   }
 
   if (targets.length > 0) {
-    if (process.platform === 'win32') {
-      const child = exec('yarn bazel build --color=yes '
-        + `${args.bazel_options} ${targets.join(' ')}`);
-      await new Promise<number|null>((resolve, reject) => {
-        child.stdout.pipe(process.stdout);
-        child.stderr.pipe(process.stderr);
-        child.on('exit', code => {
-          if (code !== 0) {
-            reject(code);
-          }
-          resolve(code);
-        });
-      });
-    } else {
-      // Use spawnSync intead of exec for prettier printing.
-      const bazelArgs = ['bazel', 'build'];
-      if (args.bazel_options) {
-        bazelArgs.push(args.bazel_options);
-      }
-      bazelArgs.push(...targets);
-      spawnSync('yarn', bazelArgs, {stdio:'inherit'});
-    }
+    await buildTargets(targets, args.bazel_options);
   }
 
   const tfjsDir = `${__dirname}/node_modules/@tensorflow`;

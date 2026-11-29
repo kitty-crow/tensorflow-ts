@@ -81,12 +81,9 @@ export interface ActivationLayerConfig extends LayerConfig {
 export type ActivationLayerSerialization =
     BaseLayerSerialization<'Activation', ActivationLayerConfig>;
 
-/** Number of repetitions, identical in runtime and serialised RepeatVector. */
-export interface RepeatVectorCount {
+export interface RepeatVectorLayerConfig extends LayerConfig {
   n: number;
 }
-
-export interface RepeatVectorLayerConfig extends LayerConfig, RepeatVectorCount {}
 
 export type RepeatVectorLayerSerialization =
     BaseLayerSerialization<'RepeatVector', RepeatVectorLayerConfig>;
