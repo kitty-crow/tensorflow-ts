@@ -40,7 +40,7 @@ import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
 import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
-import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
+import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {min, max, sum, variance} from '../utils/math_utils';
 import {Conv2D, Cropping2D} from '../layers/convolutional';
@@ -346,6 +346,12 @@ describe('checked model graph reconstruction', () => {
 
 
 describe('typed JSON test fixture boundaries', () => {
+  it('extracts a model topology without losing nested fields or falsy values', () => {
+    expect(parseTestModelTopology('{"modelTopology":{"config":{"units":0,"trainable":false},"shape":[null,2]}}'))
+        .toEqual({config: {units: 0, trainable: false}, shape: [null, 2]});
+    expect(() => parseTestModelTopology('{}')).toThrowError(/modelTopology/);
+    expect(() => parseTestModelTopology('{"modelTopology":[]}')).toThrowError(/modelTopology/);
+  });
   it('preserves JSON values and makes independent nested copies', () => {
     const source = {config: {name: 'original', count: 0, enabled: false},
       shape: [null, 2]};

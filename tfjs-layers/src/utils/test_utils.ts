@@ -34,6 +34,12 @@ export function parseTestJsonDict(json: string): PyJsonDict {
   return requireTestJsonDict(parsed, 'JSON fixture');
 }
 
+/** Extract the required topology from an enveloped model fixture. */
+export function parseTestModelTopology(json: string): PyJsonDict {
+  const envelope = parseTestJsonDict(json);
+  return requireTestJsonDict(envelope['modelTopology'], 'modelTopology');
+}
+
 /** A fixture field expected to contain a JSON dictionary, not an array. */
 export function requireTestJsonDict(
     value: PyJsonValue|undefined, name: string): PyJsonDict {

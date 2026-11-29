@@ -12,7 +12,7 @@ import {io, linalg, randomNormal, Tensor, zeros, test_util} from '@tensorflow/tf
 
 import * as tfl from './index';
 // tslint:disable-next-line:max-line-length
-import {describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestElement, requiredTestEntry} from './utils/test_utils';
+import {parseTestJsonDict, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestElement, requiredTestEntry} from './utils/test_utils';
 import {version} from './version';
 
 describeMathCPUAndGPU('LayersModel.save', () => {
@@ -558,7 +558,7 @@ describeMathCPUAndWebGL2('Save-load round trips', () => {
       'backend': 'tensorflow'
     });
     const model =
-        await tfl.models.modelFromJSON({modelTopology: JSON.parse(modelJSON)});
+        await tfl.models.modelFromJSON({modelTopology: parseTestJsonDict(modelJSON)});
     expect(model.layers.length).toEqual(3);
     expect(requiredTestEntry(requiredTestElement(model.layers, 1).getConfig(), 'maxValue')).toEqual(6);
 

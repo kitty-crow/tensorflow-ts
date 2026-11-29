@@ -61,7 +61,23 @@ const modelTopology1: {} = {
   'backend': 'tensorflow'
 };
 
+function fakeWeightFileContentType(path: string): string {
+  if (path.endsWith('model.json')) {
+    return JSON_TYPE;
+  }
+  if (path.endsWith('weightfile0') || path.endsWith('weightfile1')) {
+    return OCTET_STREAM_TYPE;
+  }
+  return '';
+}
+
 describe('nodeHTTPRequest-load', () => {
+  it('classifies supported fixture paths and rejects other suffixes', () => {
+    expect(fakeWeightFileContentType('/model.json')).toBe(JSON_TYPE);
+    expect(fakeWeightFileContentType('/weightfile0')).toBe(OCTET_STREAM_TYPE);
+    expect(fakeWeightFileContentType('/weightfile1')).toBe(OCTET_STREAM_TYPE);
+    expect(fakeWeightFileContentType('/weightfile2')).toBe('');
+  });
   let requestInits: RequestInit[];
   const setupFakeWeightFiles = (fileBufferMap: {
     [filename: string]: string|Float32Array|Int32Array|ArrayBuffer|Uint8Array|
@@ -70,13 +86,8 @@ describe('nodeHTTPRequest-load', () => {
     spyOn(tf.env().platform, 'fetch')
         .and.callFake((path: string, init: RequestInit) => {
           return new Promise((resolve, reject) => {
-            let contentType = '';
-            if (path.endsWith('model.json')) {
-              contentType = JSON_TYPE;
-            } else if (
-                path.endsWith('weightfile0') || path.endsWith('weightfile1')) {
-              contentType = OCTET_STREAM_TYPE;
-            } else {
+            const contentType = fakeWeightFileContentType(path);
+            if (contentType === '') {
               reject(new Error(`Invalid path: ${path}`));
             }
             requestInits.push(init);
