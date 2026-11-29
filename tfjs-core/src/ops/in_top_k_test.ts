@@ -102,34 +102,18 @@ describeWithFlags('inTopKAsync', ALL_ENVS, async () => {
     const predictions = tensor1d([20, 10, 40, 30]);
     const targets = [2];
 
-    // expect(...).toThrowError() does not support async functions.
-    // See https://github.com/jasmine/jasmine/issues/1410
-    try {
-      await tf.inTopKAsync(predictions, targets);
-      throw new Error('The line above should have thrown an error');
-    } catch (ex) {
-      expect(ex.message)
-          .toEqual(
+    await expectAsync(tf.inTopKAsync(predictions, targets)).toBeRejectedWithError(
               'inTopK() expects the predictions to ' +
               'be of rank 2 or higher, but got 1');
-    }
   });
 
   it('throws when prediction.rank != targets.rank + 1', async () => {
     const predictions = tensor2d([[20, 10, 40, 30], [30, 50, -20, 10]]);
     const targets = tensor2d([[0], [0]]);
 
-    // expect(...).toThrowError() does not support async functions.
-    // See https://github.com/jasmine/jasmine/issues/1410
-    try {
-      await tf.inTopKAsync(predictions, targets);
-      throw new Error('The line above should have thrown an error');
-    } catch (ex) {
-      expect(ex.message)
-          .toEqual(
+    await expectAsync(tf.inTopKAsync(predictions, targets)).toBeRejectedWithError(
               'predictions rank should be 1 larger than targets rank,' +
               ' but got predictions rank 2 and targets rank 2');
-    }
   });
 
   it('throws when k > size of last dimension of predictions', async () => {
@@ -137,16 +121,8 @@ describeWithFlags('inTopKAsync', ALL_ENVS, async () => {
     const targets = tensor1d([2, 0]);
     const k = 5;
 
-    // expect(...).toThrowError() does not support async functions.
-    // See https://github.com/jasmine/jasmine/issues/1410
-    try {
-      await tf.inTopKAsync(predictions, targets, k);
-      throw new Error('The line above should have thrown an error');
-    } catch (ex) {
-      expect(ex.message)
-          .toEqual(
+    await expectAsync(tf.inTopKAsync(predictions, targets, k)).toBeRejectedWithError(
               '\'k\' passed to inTopK() must be > 0 && <= the predictions ' +
               'last dimension (4), but got 5');
-    }
   });
 });

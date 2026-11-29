@@ -47,7 +47,7 @@ import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
 import {Sequential} from '../models';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
 import {getOptimizer} from '../optimizers';
-import {collectMetrics, LayersModel, standardizeInputData} from './training';
+import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {disposeNewTensors, ensureTensorsRank2OrHigher} from './training_tensors';
 
@@ -82,6 +82,20 @@ describe('cropping, tokenizer and symbolic shape regressions', () => {
 });
 
 describe('training conditional regression coverage', () => {
+  it('selects explicit validation data before split and step settings', () => {
+    const x = new Tensor([2, 1], 'float32', {}, 101);
+    const y = new Tensor([2, 1], 'float32', {}, 102);
+    const mode = selectValidationMode({validationData: [x, y], validationSplit: 0.5, validationSteps: 1});
+    expect(mode).toEqual({kind: 'data', data: [x, y]});
+    expect(selectValidationMode({validationSplit: 0.5, validationSteps: 1}))
+        .toEqual({kind: 'split', fraction: 0.5});
+    expect(selectValidationMode({validationSplit: 0, validationSteps: 0}))
+        .toEqual({kind: 'steps'});
+    expect(selectValidationMode({validationSplit: 1})).toEqual({kind: 'none'});
+    expect(selectValidationMode({validationSplit: NaN})).toEqual({kind: 'none'});
+    expect(selectValidationMode({})).toEqual({kind: 'none'});
+  });
+
   it('retains shared metric arrays and dictionary output order', () => {
     const shared = ['accuracy'];
     const result = collectMetrics(shared, ['first', 'second']);

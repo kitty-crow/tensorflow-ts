@@ -15,7 +15,7 @@
  * =============================================================================
  */
 import {KernelBackend} from './backends/backend';
-import {binaryInputValues} from './backends/backend_util';
+import {binaryInputPair, binaryInputValues} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Sum} from './kernel_names';
 import {Engine, ENGINE} from './engine';
@@ -410,6 +410,20 @@ describe('optimizer gradient lookup', () => {
 });
 
 describe('CPU-forwarded binary input storage', () => {
+  it('validates both operands before decoding and preserves numeric identity', () => {
+    const a = new Float32Array([0, 2]);
+    const b = new Int32Array([-1, 3]);
+    const error = 'Invalid binary pair storage';
+    const [first, second] = binaryInputPair([a, b], [false, false], error);
+    expect(first).toBe(a);
+    expect(second).toBe(b);
+    expect(() => binaryInputPair([a, undefined], [true, false], error))
+        .toThrowError(error);
+    expect(() => binaryInputPair([undefined, b], [false, false], error))
+        .toThrowError(error);
+    expect(binaryInputPair([[], []], [true, true], error)).toEqual([[], []]);
+  });
+
   it('preserves numeric storage identity and rejects mismatched representations', () => {
     const numbers = new Float32Array([0, -1, 2]);
     const error = 'Invalid binary storage';

@@ -1572,11 +1572,11 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       sampleWeights = standardizedOuts[2];
 
       // Prepare validation data.
-      let doValidation = false;
+      const validation = selectValidationMode(args);
+      const doValidation = validation.kind !== 'none';
       let valIns: Tensor[];
-      if (args.validationData != null && args.validationData.length > 0) {
-        doValidation = true;
-        [inputValX, inputValY] = requireValidationPair(args.validationData);
+      if (validation.kind === 'data') {
+        [inputValX, inputValY] = requireValidationPair(validation.data);
 
         const checkBatchAxis = true;
         const valStandardized =
@@ -1589,12 +1589,10 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         valIns = valX.concat(valY);
         // TODO(cais): Add useLearningPhase data properly.
       }
-      if (!doValidation && args.validationSplit != null &&
-          args.validationSplit > 0 && args.validationSplit < 1) {
-        doValidation = true;
+      if (validation.kind === 'split') {
         // Porting Note: In tfjs-layers, inputs[0] is always a Tensor.
         const splitAt =
-            Math.floor(requiredElement(inputs, 0).shape[0] * (1 - args.validationSplit));
+            Math.floor(requiredElement(inputs, 0).shape[0] * (1 - validation.fraction));
         const originalBatchSize = requiredElement(inputs, 0).shape[0];
         valX = sliceArrays(inputs, splitAt, originalBatchSize) as Tensor[];
         originalInputs = inputs;
@@ -1607,10 +1605,6 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         valIns = valX.concat(valY);
 
         // TODO(cais): Add useLearningPhase data properly.
-      }
-      if (!doValidation && args.validationSteps != null) {
-        doValidation = true;
-        // TODO(cais): Add useLearningPhase.
       }
 
       const ins = inputs.concat(targets).concat(sampleWeights);
@@ -2314,6 +2308,26 @@ function resolveLossFunctions(
 }
 
 /** Validate the explicitly supplied validation data tuple. */
+type ValidationMode =
+    {kind: 'data', data: NonNullable<ModelFitArgs['validationData']>}|
+    {kind: 'split', fraction: number}|{kind: 'steps'}|{kind: 'none'};
+
+/** Select validation in Keras precedence order, retaining zero step counts. */
+export function selectValidationMode(args: ModelFitArgs): ValidationMode {
+  const data = args.validationData;
+  if (data != null && data.length > 0) {
+    return {kind: 'data', data};
+  }
+  const fraction = args.validationSplit;
+  if (fraction != null && fraction > 0 && fraction < 1) {
+    return {kind: 'split', fraction};
+  }
+  if (args.validationSteps != null) {
+    return {kind: 'steps'};
+  }
+  return {kind: 'none'};
+}
+
 function requireValidationPair(
     data: ModelFitArgs['validationData']): [Tensor|Tensor[], Tensor|Tensor[]] {
   if (data.length === 2) {

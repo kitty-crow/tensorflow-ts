@@ -100,18 +100,9 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     const model = tfl.sequential();
     model.add(tfl.layers.dense({units: 3, inputShape: [5]}));
     const handler = new EmptyIOHandler();
-    model.save(handler)
-        .then(saveResult => {
-          fail(
-              'Saving with an IOHandler without `save` succeeded ' +
-              'unexpectedly.');
-        })
-        .catch(err => {
-          expect(err.message)
-              .toEqual(
-                  'LayersModel.save() cannot proceed because the IOHandler ' +
-                  'provided does not have the `save` attribute defined.');
-        });
+    await expectAsync(model.save(handler)).toBeRejectedWithError(
+        'LayersModel.save() cannot proceed because the IOHandler ' +
+        'provided does not have the `save` attribute defined.');
   });
 });
 

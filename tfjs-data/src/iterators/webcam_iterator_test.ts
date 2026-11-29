@@ -70,14 +70,9 @@ describeWithFlags('WebcamIterator', MEDIA_ENVS, () => {
   });
 
   it('create webcamIterator with no html element and no size', async () => {
-    try {
-      await WebcamIterator.create();
-      fail();
-    } catch (e) {
-      expect(e.message).toEqual(
-          'Please provide webcam video element, or resizeWidth and ' +
-          'resizeHeight to create a hidden video element.');
-    }
+    await expectAsync(WebcamIterator.create()).toBeRejectedWithError(
+        'Please provide webcam video element, or resizeWidth and ' +
+        'resizeHeight to create a hidden video element.');
   });
 
   it('resize and center crop has correct shape with html element',

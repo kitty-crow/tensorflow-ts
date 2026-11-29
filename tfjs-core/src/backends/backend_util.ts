@@ -84,3 +84,16 @@ export function binaryInputValues(
   }
   throw new Error(storageError);
 }
+
+/** Validate both operands before decoding either, preserving missing-data priority. */
+export function binaryInputPair(
+    values: [BackendValues|undefined, BackendValues|undefined],
+    stringInputs: [boolean, boolean], storageError: string):
+    [TypedArray|string[], TypedArray|string[]] {
+  const [aValues, bValues] = values;
+  if (aValues == null || bValues == null) {
+    throw new Error(storageError);
+  }
+  return [binaryInputValues(aValues, stringInputs[0], storageError),
+          binaryInputValues(bValues, stringInputs[1], storageError)];
+}

@@ -61,15 +61,8 @@ describeWithFlags('whereAsync', ALL_ENVS, () => {
 
   it('throws error if condition is not of type bool', async () => {
     const condition = tf.tensor1d([1, 0, 1]);
-    // expect(...).toThrowError() does not support async functions.
-    // See https://github.com/jasmine/jasmine/issues/1410
-    try {
-      await tf.whereAsync(condition);
-      throw new Error('The line above should have thrown an error');
-    } catch (ex) {
-      expect(ex.message)
-          .toMatch(/Argument 'condition' passed to 'whereAsync' must be bool/);
-    }
+    await expectAsync(tf.whereAsync(condition)).toBeRejectedWithError(
+        /Argument 'condition' passed to 'whereAsync' must be bool/);
   });
 
   it('returns tensor with 0 in shape when no values are true', async () => {

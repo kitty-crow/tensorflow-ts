@@ -73,33 +73,33 @@ export function argMinMaxReduce(
   backend_util.assertAxesAreInnerMostDims(
       'arg' + reduceType.charAt(0).toUpperCase() + reduceType.slice(1), axes,
       x.shape.length);
-  if (!env().getBool('WEBGL_PACK_REDUCE') || x.shape.length <= 2) {
-    const intermediateTensorInfos: TensorInfo[] = [];
-    // Eagerly unpack x input since it is passed in to all the shaders which
-    // require unpacked inputs.
-    const xtexData = backend.texData.get(x.dataId);
-    const xIsPacked = xtexData !== null && xtexData.isPacked;
-    let xUnPacked = x;
-    if (xIsPacked) {
-      xUnPacked = backend.unpackTensor(x);
-      intermediateTensorInfos.push(xUnPacked);
-    }
-
-    const [outShape, reduceShape] =
-        backend_util.computeOutAndReduceShapes(xUnPacked.shape, axes);
-    const inSize = util.sizeFromShape(reduceShape);
-    const a2D = reshape(
-        {inputs: {x: xUnPacked}, backend, attrs: {shape: [-1, inSize]}});
-    intermediateTensorInfos.push(a2D);
-
-    const reduced = argReduce(backend, a2D, reduceType);
-    intermediateTensorInfos.push(reduced);
-    const reshaped =
-        reshape({inputs: {x: reduced}, backend, attrs: {shape: outShape}});
-
-    intermediateTensorInfos.forEach(
-        t => backend.disposeIntermediateTensorInfo(t));
-    return reshaped;
+  if (env().getBool('WEBGL_PACK_REDUCE') && x.shape.length > 2) {
+    return argReducePacked(backend, x, reduceType);
   }
-  return argReducePacked(backend, x, reduceType);
+  const intermediateTensorInfos: TensorInfo[] = [];
+  // Eagerly unpack x input since it is passed in to all the shaders which
+  // require unpacked inputs.
+  const xtexData = backend.texData.get(x.dataId);
+  const xIsPacked = xtexData !== null && xtexData.isPacked;
+  let xUnPacked = x;
+  if (xIsPacked) {
+    xUnPacked = backend.unpackTensor(x);
+    intermediateTensorInfos.push(xUnPacked);
+  }
+
+  const [outShape, reduceShape] =
+      backend_util.computeOutAndReduceShapes(xUnPacked.shape, axes);
+  const inSize = util.sizeFromShape(reduceShape);
+  const a2D = reshape(
+      {inputs: {x: xUnPacked}, backend, attrs: {shape: [-1, inSize]}});
+  intermediateTensorInfos.push(a2D);
+
+  const reduced = argReduce(backend, a2D, reduceType);
+  intermediateTensorInfos.push(reduced);
+  const reshaped =
+      reshape({inputs: {x: reduced}, backend, attrs: {shape: outShape}});
+
+  intermediateTensorInfos.forEach(
+      t => backend.disposeIntermediateTensorInfo(t));
+  return reshaped;
 }

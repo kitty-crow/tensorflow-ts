@@ -139,13 +139,9 @@ export function binaryKernelFunc({
       const storageError = 'WebGL binary operation has incompatible input storage.';
       const aVals = webglBackend.texData.get(a.dataId).values;
       const bVals = webglBackend.texData.get(b.dataId).values;
-      if (aVals == null || bVals == null) {
-        throw new Error(storageError);
-      }
-      const decodedAVals = backend_util.binaryInputValues(
-          aVals, a.dtype === 'string', storageError);
-      const decodedBVals = backend_util.binaryInputValues(
-          bVals, b.dtype === 'string', storageError);
+      const [decodedAVals, decodedBVals] = backend_util.binaryInputPair(
+          [aVals, bVals], [a.dtype === 'string', b.dtype === 'string'],
+          storageError);
       const [outValues, outShape] =
           cpuKernelImpl(a.shape, b.shape, decodedAVals, decodedBVals, $dtype);
 

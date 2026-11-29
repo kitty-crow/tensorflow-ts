@@ -132,13 +132,9 @@ export function binaryKernelFunc(
       const storageError = 'WebGPU binary operation has incompatible input storage.';
       const aData = webgpuBackend.tensorMap.get(a.dataId).values;
       const bData = webgpuBackend.tensorMap.get(b.dataId).values;
-      if (aData == null || bData == null) {
-        throw new Error(storageError);
-      }
-      const decodedAVals = backend_util.binaryInputValues(
-          aData, a.dtype === 'string', storageError);
-      const decodedBVals = backend_util.binaryInputValues(
-          bData, b.dtype === 'string', storageError);
+      const [decodedAVals, decodedBVals] = backend_util.binaryInputPair(
+          [aData, bData], [a.dtype === 'string', b.dtype === 'string'],
+          storageError);
       const [outValues, outShape] =
           cpuKernelImpl(a.shape, b.shape, decodedAVals, decodedBVals, $dtype);
 
