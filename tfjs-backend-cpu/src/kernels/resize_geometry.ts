@@ -15,14 +15,9 @@
  * =============================================================================
  */
 
-/** Preserve corner alignment only when the output axis has multiple pixels. */
-export function resizeAxisScale(
-    inputSize: number, outputSize: number, alignCorners: boolean): number {
-  if (alignCorners && outputSize > 1) {
-    return (inputSize - 1) / (outputSize - 1);
-  }
-  return inputSize / outputSize;
-}
+import {backend_util} from '@tensorflow/tfjs-core';
+
+export const resizeAxisScale = backend_util.resizeAxisScale;
 
 /** Nearest-neighbour index before any half-pixel-specific lower clamping. */
 export function nearestSourceIndex(

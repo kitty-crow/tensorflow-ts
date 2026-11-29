@@ -15,11 +15,6 @@
  * =============================================================================
  */
 
-/** Align corners only when the output has two or more positions on that axis. */
-export function resizeAxisRatio(
-    inputSize: number, outputSize: number, alignCorners: boolean): number {
-  if (alignCorners && outputSize > 1) {
-    return (inputSize - 1) / (outputSize - 1);
-  }
-  return inputSize / outputSize;
-}
+import {backend_util} from '@tensorflow/tfjs-core';
+
+export const resizeAxisRatio = backend_util.resizeAxisScale;

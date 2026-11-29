@@ -65,7 +65,7 @@ export function fromStringArrayToUint8(strings: string[]) {
   return strings.map(s => encodeString(s));
 }
 
-export {requiredDimension, matrixDimensions, imageDimensions, depthToSpaceOutputShape, requiredKernelEntry, permutedShape, unpackShape} from '../ops/shape_dimension';
+export {requiredDimension, matrixDimensions, imageDimensions, depthToSpaceOutputShape, requiredKernelEntry, permutedShape, unpackShape, resizeAxisScale, shaderEntry} from '../ops/shape_dimension';
 
 export {pixelBytes, pixelGeometry} from '../ops/pixel_util';
 

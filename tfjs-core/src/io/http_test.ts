@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {requiredTestElement, requiredTestValue, requiredTestErrorMessage, rejectedErrorMessage} from '../test_util';
+import {requiredTestElement, requiredTestValue, rejectedErrorMessage} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, CHROME_ENVS, describeWithFlags, NODE_ENVS} from '../jasmine_util';
 import {HTTPRequest, httpRouter, parseUrl} from './http';
@@ -90,33 +90,34 @@ const setupFakeWeightFiles =
      requestInits: {[key: string]: RequestInit}) => {
       fetchSpy = spyOn(tf.env().platform, 'fetch')
                      .and.callFake((path: string, init: RequestInit) => {
-                       if (fileBufferMap[path]) {
-                         requestInits[path] = init;
-                         return Promise.resolve(fakeResponse(
-                             fileBufferMap[path].data,
-                             fileBufferMap[path].contentType, path));
-                       } else {
+                       const file = fileBufferMap[path];
+                       if (!file) {
                          return Promise.reject('path not found');
                        }
+                       requestInits[path] = init;
+                       return Promise.resolve(fakeResponse(
+                           file.data, file.contentType, path));
                      });
     };
 
 describeWithFlags('http-load fetch', NODE_ENVS, () => {
   let requestInits: {[key: string]: {headers: {[key: string]: string}}};
-  // tslint:disable-next-line:no-any
-  let originalFetch: any;
-  // simulate a fetch polyfill, this needs to be non-null for spyOn to work
+  let originalFetch: PropertyDescriptor|null = null;
+  // Simulate a fetch polyfill without leaking the replacement to other specs.
   beforeEach(() => {
-    // tslint:disable-next-line:no-any
-    originalFetch = (global as any).fetch;
-    // tslint:disable-next-line:no-any
-    (global as any).fetch = () => {};
+    originalFetch = Object.getOwnPropertyDescriptor(global, 'fetch') ?? null;
+    Object.defineProperty(global, 'fetch', {
+      configurable: true, writable: true, value: () => {}
+    });
     requestInits = {};
   });
 
-  afterAll(() => {
-    // tslint:disable-next-line:no-any
-    (global as any).fetch = originalFetch;
+  afterEach(() => {
+    if (originalFetch === null) {
+      Reflect.deleteProperty(global, 'fetch');
+      return;
+    }
+    Object.defineProperty(global, 'fetch', originalFetch);
   });
 
   it('1 group, 2 weights, 1 path', async () => {
@@ -189,13 +190,9 @@ describeWithFlags('http-load fetch', NODE_ENVS, () => {
   });
 
   it('throw exception if no fetch polyfill', () => {
-    // tslint:disable-next-line:no-any
-    delete (global as any).fetch;
-    try {
-      tf.io.http('./model.json');
-    } catch (err) {
-      expect(requiredTestErrorMessage(err)).toMatch(/Unable to find fetch polyfill./);
-    }
+    Reflect.deleteProperty(global, 'fetch');
+    expect(() => tf.io.http('./model.json'))
+        .toThrowError(/Unable to find fetch polyfill./);
   });
 });
 

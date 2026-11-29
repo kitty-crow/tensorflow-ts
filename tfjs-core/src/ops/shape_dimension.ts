@@ -131,3 +131,21 @@ export function batchedImageShape(shape: readonly number[], rank: 4|5):
   }
   return [...spatial, requiredDimension(shape, 3)];
 }
+
+/** Preserve corner alignment only when the output axis has multiple pixels. */
+export function resizeAxisScale(
+    inputSize: number, outputSize: number, alignCorners: boolean): number {
+  if (alignCorners && outputSize > 1) {
+    return (inputSize - 1) / (outputSize - 1);
+  }
+  return inputSize / outputSize;
+}
+
+/** Read required shader metadata while preserving zero and empty strings. */
+export function shaderEntry<T>(entries: readonly T[], index: number): T {
+  const entry = entries[index];
+  if (entry == null) {
+    throw new Error(`Missing shader entry at index ${index}.`);
+  }
+  return entry;
+}

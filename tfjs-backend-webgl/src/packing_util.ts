@@ -15,6 +15,10 @@
  * =============================================================================
  */
 
+import {backend_util} from '@tensorflow/tfjs-core';
+
+export const shaderEntry = backend_util.shaderEntry;
+
 export function getVecChannels(name: string, rank: number): string[] {
   return ['x', 'y', 'z', 'w', 'u', 'v'].slice(0, rank).map(d => `${name}.${d}`);
 }
@@ -39,12 +43,4 @@ export function getSourceCoords(rank: number, dims: string[]): string {
     }
   }
   return coords;
-}
-/** Reads a required shader-building entry, preserving zero and empty strings. */
-export function shaderEntry<T>(entries: readonly T[], index: number): T {
-  const entry = entries[index];
-  if (entry == null) {
-    throw new Error(`Missing shader entry at index ${index}.`);
-  }
-  return entry;
 }

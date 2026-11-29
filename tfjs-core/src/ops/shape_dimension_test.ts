@@ -29,7 +29,7 @@ import {calculateShapes} from './scatter_nd_util';
 import {collectGatherOpShapeInfo, computeOutShape} from './segment_util';
 import * as concat from './concat_util';
 import * as slice from './slice_util';
-import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape} from './shape_dimension';
+import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry} from './shape_dimension';
 
 describe('checked shape utility regressions', () => {
   it('interleaves coordinates including zero', () => {
@@ -351,5 +351,23 @@ describe('spatial block divisibility', () => {
     expect(spatialDimensionDivides(0, [[0, 0]], [2], 0)).toBe(true);
     expect(() => spatialDimensionDivides(3, [[]], [2], 0)).toThrow();
     expect(() => spatialDimensionDivides(3, [[0, 1]], [], 0)).toThrow();
+  });
+});
+
+
+describe('shared backend resize and shader metadata', () => {
+  it('preserves aligned, unaligned, singleton and empty output scales', () => {
+    expect(resizeAxisScale(7, 4, true)).toBe(2);
+    expect(resizeAxisScale(7, 4, false)).toBe(1.75);
+    expect(resizeAxisScale(7, 1, true)).toBe(7);
+    expect(resizeAxisScale(7, 0, true)).toBe(Infinity);
+    expect(resizeAxisScale(0, 4, false)).toBe(0);
+  });
+  it('retains falsy shader entries and rejects missing indices', () => {
+    expect(shaderEntry([0], 0)).toBe(0);
+    expect(shaderEntry([''], 0)).toBe('');
+    expect(shaderEntry([false], 0)).toBe(false);
+    expect(() => shaderEntry([], 1)).toThrowError('Missing shader entry at index 1.');
+    expect(() => shaderEntry([null], 0)).toThrowError('Missing shader entry at index 0.');
   });
 });
