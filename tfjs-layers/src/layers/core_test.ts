@@ -77,16 +77,16 @@ describeMathCPUAndGPU('Dropout Layer', () => {
                   for (let k = 0; k < requiredTestElement(x.shape, 2); ++k) {
                     const indice =
                         i * requiredTestElement(x.shape, 1) * requiredTestElement(x.shape, 2) + j * requiredTestElement(x.shape, 2) + k;
+                    if (training && maskedValue === 0) {
+                      expect(requiredTestElement(yValue, indice)).toEqual(0);
+                      continue;
+                    }
+                    nKept++;
+                    const value = requiredTestElement(yValue, indice);
                     if (training) {
-                      if (maskedValue === 0) {
-                        expect(requiredTestElement(yValue, indice)).toEqual(0);
-                      } else {
-                        nKept++;
-                        expect(requiredTestElement(yValue, indice)).toBeCloseTo(1 / (1 - rate));
-                      }
+                      expect(value).toBeCloseTo(1 / (1 - rate));
                     } else {
-                      nKept++;
-                      expect(requiredTestElement(yValue, indice)).toEqual(1);
+                      expect(value).toEqual(1);
                     }
                   }
                 }
@@ -326,15 +326,10 @@ describeMathCPUAndGPU('Dense Layer: Tensor', () => {
                  activation,
                  kernelInitializer: 'ones'
                });
-               let expectedElementValue: number;
-               if (activation === 'softmax') {
-                 expectedElementValue = 1 / units;
-               } else {
-                 expectedElementValue = input.shape[input.shape.length - 1];
-                 if (useBias !== false && biasInitializer === 'ones') {
-                   expectedElementValue += 1;
-                 }
-               }
+               const bias = useBias !== false && biasInitializer === 'ones' ? 1 : 0;
+               const expectedElementValue = activation === 'softmax' ?
+                   1 / units :
+                   requiredTestElement(input.shape, input.shape.length - 1) + bias;
                const expectedShape = input.shape.slice();
                expectedShape[expectedShape.length - 1] = units;
                let expectedOutput;
