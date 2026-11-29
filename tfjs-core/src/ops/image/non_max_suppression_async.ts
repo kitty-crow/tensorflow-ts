@@ -18,7 +18,7 @@
 import {nonMaxSuppressionV3Impl} from '../../backends/non_max_suppression_impl';
 import {Tensor1D, Tensor2D} from '../../tensor';
 import {TensorLike} from '../../types';
-import {prepareNonMaxSuppressionInputs, readNonMaxSuppressionInputs} from '../nonmax_util';
+import {disposeConvertedNmsInputs, prepareNonMaxSuppressionInputs, readNonMaxSuppressionInputs} from '../nonmax_util';
 import {tensor1d} from '../tensor1d';
 
 /**
@@ -61,12 +61,7 @@ async function nonMaxSuppressionAsync_(
   const {selectedIndices} = nonMaxSuppressionV3Impl(
       boxesVals, scoresVals, params.maxOutputSize, params.iouThreshold,
       params.scoreThreshold);
-  if ($boxes !== boxes) {
-    $boxes.dispose();
-  }
-  if ($scores !== scores) {
-    $scores.dispose();
-  }
+  disposeConvertedNmsInputs(boxes, scores, $boxes, $scores);
 
   return tensor1d(selectedIndices, 'int32');
 }

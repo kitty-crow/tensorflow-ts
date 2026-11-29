@@ -30,53 +30,63 @@ export class ReduceProgram implements GPGPUProgram {
     this.outputShape = [batchSize, outSize];
 
     let initializationValue = '0.0';
-    let compareOp = ``;
+    let compareOp = '';
+    let returnValue = `${reduceType}(${reduceType}(${reduceType}(` +
+        'minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])';
+    let vecType = 'vec4';
+    let updateSnippet = '';
 
+    // Select each reduction's identity, accumulator and vector representation
+    // together so that padding uses the same identity as the reduction.
     switch (reduceType) {
+      case 'sum': {
+        returnValue = 'sumValue';
+        break;
+      }
       case 'prod': {
         initializationValue = '1.0';
+        returnValue = 'prodValue';
         break;
       }
       case 'min': {
         // WebGL on Firefox Linux can't compile 1/0 so we do 1/eps.
         initializationValue = '1.0 / 1e-20';
-        compareOp = `min`;
+        compareOp = 'min';
         break;
       }
       case 'max': {
-        // WebGL on Firefox Linux can't compile 1/0 so we do 1/eps.
         initializationValue = '-1.0 / 1e-20';
-        compareOp = `max`;
-        break;
-      }
-    }
-
-    let returnValue = `${reduceType}(${reduceType}(${reduceType}(` +
-        'minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])';
-
-    switch (reduceType) {
-      case 'sum': {
-        returnValue = `sumValue`;
-        break;
-      }
-      case 'prod': {
-        returnValue = `prodValue`;
+        compareOp = 'max';
         break;
       }
       case 'all': {
-        returnValue = `allValue`;
+        initializationValue = '1.0';
+        returnValue = 'allValue';
+        updateSnippet = `
+          bool reducedAllValue = all(values);
+          float floatedReducedAllValue = float(reducedAllValue);
+          allValue = float(allValue >= 1.0 && floatedReducedAllValue >= 1.0);
+        `;
+        vecType = `bvec4`;
         break;
       }
       case 'any': {
-        returnValue = `anyValue`;
+        initializationValue = '0.0';
+        returnValue = 'anyValue';
+        updateSnippet = `
+          bool reducedAnyValue = any(values);
+          float floatedReducedAnyValue = float(reducedAnyValue);
+          anyValue = float(anyValue >= 1.0 || floatedReducedAnyValue >= 1.0);
+        `;
+        vecType = `bvec4`;
         break;
       }
     }
 
     const windowSizeNearestVec4 = Math.floor(windowSize / 4) * 4;
     const windowSizeVec4Remainder = windowSize % 4;
-
-    let updateSnippet = `
+    if (vecType === 'vec4') {
+      updateSnippet = `
       if (${reduceType === 'sum'}) {
         sumValue += dot(values, ones);
       } else if (${reduceType === 'prod'}) {
@@ -93,30 +103,6 @@ export class ReduceProgram implements GPGPUProgram {
         }
       }
     `;
-
-    let vecType = `vec4`;
-
-    switch (reduceType) {
-      case 'all': {
-        initializationValue = '1.0';
-        updateSnippet = `
-          bool reducedAllValue = all(values);
-          float floatedReducedAllValue = float(reducedAllValue);
-          allValue = float(allValue >= 1.0 && floatedReducedAllValue >= 1.0);
-        `;
-        vecType = `bvec4`;
-        break;
-      }
-      case 'any': {
-        initializationValue = '0.0';
-        updateSnippet = `
-          bool reducedAnyValue = any(values);
-          float floatedReducedAnyValue = float(reducedAnyValue);
-          anyValue = float(anyValue >= 1.0 || floatedReducedAnyValue >= 1.0);
-        `;
-        vecType = `bvec4`;
-        break;
-      }
     }
 
     let checkOutOfBounds = '';

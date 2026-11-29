@@ -20,9 +20,8 @@ import {NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs
 import {Tensor, Tensor1D, Tensor2D} from '../../tensor';
 import {NamedTensorMapWith} from '../../tensor_types';
 import {TensorLike} from '../../types';
-import {assertArrayLength} from '../../util_base';
 
-import {prepareNonMaxSuppressionInputs} from '../nonmax_util';
+import {checkedNmsResultPair, prepareNonMaxSuppressionInputs} from '../nonmax_util';
 import {op} from '../operation';
 
 /**
@@ -79,8 +78,8 @@ function nonMaxSuppressionWithScore_(
                      NonMaxSuppressionV5, inputs,
                      attrs) as Tensor[];
 
-  assertArrayLength(result, 2);
-  return {selectedIndices: result[0], selectedScores: result[1]};
+  const [selectedIndices, selectedScores] = checkedNmsResultPair(result);
+  return {selectedIndices, selectedScores};
 }
 
 export const nonMaxSuppressionWithScore = /* @__PURE__ */ op({nonMaxSuppressionWithScore_});

@@ -20,9 +20,8 @@ import {NonMaxSuppressionV4, NonMaxSuppressionV4Attrs, NonMaxSuppressionV4Inputs
 import {Tensor, Tensor1D, Tensor2D} from '../../tensor';
 import {NamedTensorMapWith} from '../../tensor_types';
 import {TensorLike} from '../../types';
-import {assertArrayLength} from '../../util_base';
 
-import {prepareNonMaxSuppressionInputs} from '../nonmax_util';
+import {checkedNmsResultPair, prepareNonMaxSuppressionInputs} from '../nonmax_util';
 import {op} from '../operation';
 
 /**
@@ -73,8 +72,8 @@ function nonMaxSuppressionPadded_(
                      NonMaxSuppressionV4, inputs,
                      attrs) as Tensor[];
 
-  assertArrayLength(result, 2);
-  return {selectedIndices: result[0], validOutputs: result[1]};
+  const [selectedIndices, validOutputs] = checkedNmsResultPair(result);
+  return {selectedIndices, validOutputs};
 }
 
 export const nonMaxSuppressionPadded = /* @__PURE__ */ op({nonMaxSuppressionPadded_});

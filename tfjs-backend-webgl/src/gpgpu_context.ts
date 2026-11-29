@@ -163,7 +163,7 @@ export class GPGPUContext {
   }
 
   private configureHalfFloatColorBuffer(): void {
-    const extension = 'EXT_color_buffer_half_float';
+    const extension = webgl_util.COLOR_BUFFER_HALF_FLOAT;
     if (webgl_util.hasExtension(this.gl, extension)) {
       this.colorBufferHalfFloatExtension =
           webgl_util.getExtensionOrThrow(this.gl, extension);
@@ -177,14 +177,14 @@ export class GPGPUContext {
   }
 
   private configureWebGL2FloatExtensions(): void {
-    const fullFloat = 'EXT_color_buffer_float';
-    const halfFloat = 'EXT_color_buffer_half_float';
-    if (webgl_util.hasExtension(this.gl, fullFloat)) {
-      this.colorBufferFloatExtension = this.gl.getExtension(fullFloat);
+    const extension = webgl_util.selectColorBufferExtension(
+        name => webgl_util.hasExtension(this.gl, name));
+    if (extension === webgl_util.COLOR_BUFFER_FLOAT) {
+      this.colorBufferFloatExtension = this.gl.getExtension(extension);
       return;
     }
-    if (webgl_util.hasExtension(this.gl, halfFloat)) {
-      this.colorBufferHalfFloatExtension = this.gl.getExtension(halfFloat);
+    if (extension === webgl_util.COLOR_BUFFER_HALF_FLOAT) {
+      this.colorBufferHalfFloatExtension = this.gl.getExtension(extension);
       return;
     }
     throw new Error('GL context does not support color renderable floats');

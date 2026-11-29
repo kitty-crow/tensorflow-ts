@@ -597,6 +597,19 @@ export function hasExtension(gl: WebGLRenderingContext, extensionName: string) {
   return ext != null;
 }
 
+export const COLOR_BUFFER_FLOAT = 'EXT_color_buffer_float';
+export const COLOR_BUFFER_HALF_FLOAT = 'EXT_color_buffer_half_float';
+type ColorBufferExtension = typeof COLOR_BUFFER_FLOAT|typeof COLOR_BUFFER_HALF_FLOAT;
+
+/** WebGL 2 prefers full float rendering before checking the half-float fallback. */
+export function selectColorBufferExtension(
+    supports: (name: ColorBufferExtension) => boolean): ColorBufferExtension|null {
+  if (supports(COLOR_BUFFER_FLOAT)) {
+    return COLOR_BUFFER_FLOAT;
+  }
+  return supports(COLOR_BUFFER_HALF_FLOAT) ? COLOR_BUFFER_HALF_FLOAT : null;
+}
+
 export function isWebGLVersionEnabled(webGLVersion: 1|2) {
   try {
     const gl = getWebGLContext(webGLVersion);
@@ -619,7 +632,7 @@ export function isCapableOfRenderingToFloatTexture(webGLVersion: number):
   const gl = getWebGLContext(webGLVersion);
 
   const floatExtension = webGLVersion === 1 ?
-      'OES_texture_float' : 'EXT_color_buffer_float';
+      'OES_texture_float' : COLOR_BUFFER_FLOAT;
   if (!hasExtension(gl, floatExtension)) {
     return false;
   }
@@ -639,11 +652,11 @@ export function isCapableOfRenderingToFloatTexture(webGLVersion: number):
  */
 /** Inspect the two possible colour-buffer extensions on WebGL 2. */
 function downloadFloatTextureWebGL2(gl: WebGLRenderingContext): boolean {
-  if (hasExtension(gl, 'EXT_color_buffer_float')) {
+  const extension = selectColorBufferExtension(name => hasExtension(gl, name));
+  if (extension === COLOR_BUFFER_FLOAT) {
     return createFloatTextureAndBindToFramebuffer(gl);
   }
-  const COLOR_BUFFER_HALF_FLOAT = 'EXT_color_buffer_half_float';
-  if (hasExtension(gl, COLOR_BUFFER_HALF_FLOAT)) {
+  if (extension === COLOR_BUFFER_HALF_FLOAT) {
     const textureHalfFloatExtension = gl.getExtension(COLOR_BUFFER_HALF_FLOAT);
     return createHalfFloatTextureAndBindToFramebuffer(
         gl, textureHalfFloatExtension);

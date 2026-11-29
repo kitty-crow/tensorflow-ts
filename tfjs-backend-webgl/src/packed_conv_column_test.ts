@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {ReduceProgram} from './reduce_gpu';
 import {SelectProgram} from './select_gpu';
 import {FromPixelsProgram} from './kernels/FromPixels_utils/from_pixels_gpu';
 import {FromPixelsPackedProgram} from './kernels/FromPixels_utils/from_pixels_packed_gpu';
@@ -31,7 +32,7 @@ import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFla
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
-import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter} from './webgl_util';
+import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, selectColorBufferExtension} from './webgl_util';
 import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
@@ -489,5 +490,59 @@ describe('WebGL packing metadata for dispatch', () => {
     expect(textureIsPacked(data)).toBe(false);
     data.isPacked = true;
     expect(textureIsPacked(data)).toBe(true);
+  });
+});
+
+
+describe('WebGL 2 colour buffer extension preference', () => {
+  it('checks full float first and probes half float only as a fallback', () => {
+    const probes: string[] = [];
+    const selected = selectColorBufferExtension(name => {
+      probes.push(name);
+      return true;
+    });
+    expect(selected).toBe('EXT_color_buffer_float');
+    expect(probes).toEqual(['EXT_color_buffer_float']);
+    probes.length = 0;
+    const fallback = selectColorBufferExtension(name => {
+      probes.push(name);
+      return name === 'EXT_color_buffer_half_float';
+    });
+    expect(fallback).toBe('EXT_color_buffer_half_float');
+    expect(probes).toEqual(['EXT_color_buffer_float', 'EXT_color_buffer_half_float']);
+    probes.length = 0;
+    expect(selectColorBufferExtension(name => {
+      probes.push(name);
+      return false;
+    })).toBeNull();
+    expect(probes).toEqual(['EXT_color_buffer_float', 'EXT_color_buffer_half_float']);
+  });
+});
+
+
+describe('reduction shader identities', () => {
+  it('preserves the identity, accumulator and vector type for each reduction', () => {
+    const info = {windowSize: 5, batchSize: 2, inSize: 9, outSize: 2};
+    const minMax = (op: string) =>
+        `${op}(${op}(${op}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;
+    const cases: Array<{
+      kind: 'all'|'any'|'max'|'min'|'sum'|'prod', identity: string,
+      output: string, vector: string
+    }> = [
+      {kind: 'all', identity: '1.0', output: 'allValue', vector: 'bvec4'},
+      {kind: 'any', identity: '0.0', output: 'anyValue', vector: 'bvec4'},
+      {kind: 'sum', identity: '0.0', output: 'sumValue', vector: 'vec4'},
+      {kind: 'prod', identity: '1.0', output: 'prodValue', vector: 'vec4'},
+      {kind: 'min', identity: '1.0 / 1e-20', output: minMax('min'), vector: 'vec4'},
+      {kind: 'max', identity: '-1.0 / 1e-20', output: minMax('max'), vector: 'vec4'}
+    ];
+    for (const {kind, identity, output, vector} of cases) {
+      const program = new ReduceProgram(info, kind);
+      expect(program.outputShape).toEqual([2, 2]);
+      expect(program.userCode).toContain(`initializationValue = ${identity};`);
+      expect(program.userCode).toContain(`setOutput(${output});`);
+      expect(program.userCode).toContain(`${vector} values = ${vector}(`);
+      expect(program.userCode).toContain('inIdx >= 9');
+    }
   });
 });

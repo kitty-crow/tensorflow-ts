@@ -18,7 +18,7 @@
 import {nonMaxSuppressionV3Impl, nonMaxSuppressionV4Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
 import {TensorInfo} from '../tensor_info';
 import {Tensor} from '../tensor';
-import {nonMaxSuppSanityCheck, readNonMaxSuppressionInputs} from './nonmax_util';
+import {checkedNmsResultPair, disposeConvertedNmsInputs, nonMaxSuppSanityCheck, readNonMaxSuppressionInputs} from './nonmax_util';
 import {nextFrame} from '../browser_util';
 import {Rank} from '../types';
 import {gaussianBuffer} from './gaussian_buffer';
@@ -354,5 +354,34 @@ describe('shared bincount input validation', () => {
         .toThrowError('Error in bincount: weights must have the same size as input or0-length, but got input shape: 2, weights shape: 1.');
     expect(() => validateBincountInputs('denseBincount', x, mismatched, 2))
         .toThrowError('Error in denseBincount: weights must have the same shape as x or 0-length, but got x shape: 2, weights shape: 1.');
+  });
+});
+
+
+describe('shared NMS result and ownership contracts', () => {
+  it('preserves native result identity and rejects incorrect arity', () => {
+    const indices = new Tensor<Rank.R1>([1], 'int32', {}, 201);
+    const scores = new Tensor<Rank.R1>([1], 'float32', {}, 202);
+    const pair: [Tensor, Tensor] = [indices, scores];
+    expect(checkedNmsResultPair(pair)).toBe(pair);
+    expect(checkedNmsResultPair(pair)).toEqual([indices, scores]);
+    expect(() => checkedNmsResultPair([indices])).toThrowError(
+        'Expected an array with exactly 2 elements.');
+  });
+
+  it('releases only converted operands in box-then-score order', () => {
+    const boxes = new Tensor<Rank.R2>([1, 4], 'float32', {}, 203);
+    const scores = new Tensor<Rank.R1>([1], 'float32', {}, 204);
+    const order: string[] = [];
+    const disposeBoxes = spyOn(boxes, 'dispose').and.callFake(() => {order.push('boxes');});
+    const disposeScores = spyOn(scores, 'dispose').and.callFake(() => {order.push('scores');});
+    disposeConvertedNmsInputs(boxes, scores, boxes, scores);
+    expect(disposeBoxes).not.toHaveBeenCalled();
+    expect(disposeScores).not.toHaveBeenCalled();
+    disposeConvertedNmsInputs(boxes, [0.5], boxes, scores);
+    expect(order).toEqual(['scores']);
+    order.length = 0;
+    disposeConvertedNmsInputs([[0, 0, 1, 1]], [0.5], boxes, scores);
+    expect(order).toEqual(['boxes', 'scores']);
   });
 });

@@ -18,7 +18,7 @@ import {nonMaxSuppressionV5Impl} from '../../backends/non_max_suppression_impl';
 import {Tensor1D, Tensor2D} from '../../tensor';
 import {NamedTensorMapWith} from '../../tensor_types';
 import {TensorLike} from '../../types';
-import {prepareNonMaxSuppressionInputs, readNonMaxSuppressionInputs} from '../nonmax_util';
+import {disposeConvertedNmsInputs, prepareNonMaxSuppressionInputs, readNonMaxSuppressionInputs} from '../nonmax_util';
 import {tensor1d} from '../tensor1d';
 
 /**
@@ -73,12 +73,7 @@ async function nonMaxSuppressionWithScoreAsync_(
       params.scoreThreshold,
       params.softNmsSigma);
 
-  if ($boxes !== boxes) {
-    $boxes.dispose();
-  }
-  if ($scores !== scores) {
-    $scores.dispose();
-  }
+  disposeConvertedNmsInputs(boxes, scores, $boxes, $scores);
 
   return {
     selectedIndices: tensor1d(selectedIndices, 'int32'),

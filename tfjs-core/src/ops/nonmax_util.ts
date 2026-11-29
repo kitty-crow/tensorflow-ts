@@ -15,7 +15,8 @@
  * =============================================================================
  */
 
-import {Tensor1D, Tensor2D} from '../tensor';
+import {Tensor, Tensor1D, Tensor2D} from '../tensor';
+import {assertArrayLength} from '../util_base';
 import * as util from '../util';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
@@ -82,4 +83,22 @@ export function prepareNonMaxSuppressionInputs(
 /** Read both operands concurrently without changing their ordering. */
 export function readNonMaxSuppressionInputs(boxes: Tensor2D, scores: Tensor1D) {
   return Promise.all([boxes.data(), scores.data()]);
+}
+
+/** Preserve native result identity and validate the two-result NMS contract. */
+export function checkedNmsResultPair(results: Tensor[]): [Tensor, Tensor] {
+  assertArrayLength(results, 2);
+  return results;
+}
+
+/** Release only operands created by the conversion, in original operand order. */
+export function disposeConvertedNmsInputs(
+    boxes: Tensor2D|TensorLike, scores: Tensor1D|TensorLike,
+    boxTensor: Tensor2D, scoreTensor: Tensor1D): void {
+  if (boxTensor !== boxes) {
+    boxTensor.dispose();
+  }
+  if (scoreTensor !== scores) {
+    scoreTensor.dispose();
+  }
 }
