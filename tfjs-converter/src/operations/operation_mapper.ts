@@ -485,12 +485,20 @@ export function getDtypeParam(
   return def;
 }
 
+/** Missing list attributes use the caller's default; a present empty list stays empty. */
+function getListParam(
+    attrs: {[key: string]: tensorflow.IAttrValue}, name: string) {
+  const param = attrs[name] ?? null;
+  return param == null ? null : (param.list ?? null);
+}
+
 export function getDtypeArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: DataType[]): DataType[] {
-  const param = attrs[name] ?? null;
-  if (param && param.list && param.list.type) {
-    return param.list.type.map(v => parseDtypeParam(v));
+  const list = getListParam(attrs, name);
+  const values = list == null ? null : (list.type ?? null);
+  if (values) {
+    return values.map(v => parseDtypeParam(v));
   }
   return def;
 }
@@ -537,11 +545,10 @@ export function getNumericArrayParam(
 export function getStringArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string, def: string[],
     keepCase = false): string[] {
-  const param = attrs[name] ?? null;
-  if (param && param.list && param.list.s) {
-    return param.list.s.map((v) => {
-      return parseStringParam(v, keepCase);
-    });
+  const list = getListParam(attrs, name);
+  const values = list == null ? null : (list.s ?? null);
+  if (values) {
+    return values.map(v => parseStringParam(v, keepCase));
   }
   return def;
 }
@@ -549,11 +556,10 @@ export function getStringArrayParam(
 export function getTensorShapeArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: number[][]): number[][] {
-  const param = attrs[name] ?? null;
-  if (param && param.list && param.list.shape) {
-    return param.list.shape.map((v) => {
-      return parseTensorShapeParam(v);
-    });
+  const list = getListParam(attrs, name);
+  const values = list == null ? null : (list.shape ?? null);
+  if (values) {
+    return values.map(v => parseTensorShapeParam(v));
   }
   return def;
 }
@@ -561,9 +567,10 @@ export function getTensorShapeArrayParam(
 export function getBoolArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: boolean[]): boolean[] {
-  const param = attrs[name] ?? null;
-  if (param && param.list && param.list.b) {
-    return param.list.b;
+  const list = getListParam(attrs, name);
+  const values = list == null ? null : (list.b ?? null);
+  if (values) {
+    return values;
   }
   return def;
 }

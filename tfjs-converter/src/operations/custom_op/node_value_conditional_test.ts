@@ -22,7 +22,7 @@ import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../exec
 import {Graph, Node} from '../types';
 import {getExecutionSubgraph, getNodesInTopologicalOrder, getNodeLiveUntilMap} from '../../executor/model_analysis';
 import {GraphExecutor} from '../../executor/graph_executor';
-import {getNumericArrayParam, OperationMapper, parseDtypeParam, parseStringParam} from '../operation_mapper';
+import {getBoolArrayParam, getDtypeArrayParam, getNumericArrayParam, getStringArrayParam, getTensorShapeArrayParam, OperationMapper, parseDtypeParam, parseStringParam} from '../operation_mapper';
 
 import {NodeValueImpl} from './node_value_impl';
 import {spyOnAllFunctions} from '../executors/spy_ops';
@@ -341,5 +341,38 @@ describe('typed executor operation doubles', () => {
     add.and.returnValue(7);
     expect(operations.add(2, 3)).toBe(7);
     expect(original.add(2, 3)).toBe(5);
+  });
+});
+
+
+describe('operation mapper list attribute defaults', () => {
+  it('preserves defaults for absent lists and preserves present empty lists', () => {
+    const attrs = {missingList: {}, emptyList: {list: {}},
+      explicitEmpty: {list: {type: [], s: [], shape: [], b: []}}};
+    const dtypeDefault: Array<'float32'> = ['float32'];
+    const stringDefault = ['fallback'];
+    const shapeDefault = [[2]];
+    const boolDefault = [true];
+    for (const key of ['missing', 'missingList', 'emptyList']) {
+      expect(getDtypeArrayParam(attrs, key, dtypeDefault)).toBe(dtypeDefault);
+      expect(getStringArrayParam(attrs, key, stringDefault)).toBe(stringDefault);
+      expect(getTensorShapeArrayParam(attrs, key, shapeDefault)).toBe(shapeDefault);
+      expect(getBoolArrayParam(attrs, key, boolDefault)).toBe(boolDefault);
+    }
+    expect(getDtypeArrayParam(attrs, 'explicitEmpty', dtypeDefault)).toEqual([]);
+    expect(getStringArrayParam(attrs, 'explicitEmpty', stringDefault)).toEqual([]);
+    expect(getTensorShapeArrayParam(attrs, 'explicitEmpty', shapeDefault)).toEqual([]);
+    expect(getBoolArrayParam(attrs, 'explicitEmpty', boolDefault)).toEqual([]);
+  });
+
+  it('retains case selection, zero dimensions and false boolean values', () => {
+    const attrs = {values: {list: {s: ['TkhXQw=='],
+      shape: [{dim: [{size: 0}, {size: '3'}]}],
+      type: [tensorflow.DataType.DT_INT32], b: [false, true]}}};
+    expect(getStringArrayParam(attrs, 'values', [], true)).toEqual(['NHWC']);
+    expect(getStringArrayParam(attrs, 'values', [])).toEqual(['nhwc']);
+    expect(getTensorShapeArrayParam(attrs, 'values', [])).toEqual([[0, 3]]);
+    expect(getDtypeArrayParam(attrs, 'values', [])).toEqual(['int32']);
+    expect(getBoolArrayParam(attrs, 'values', [])).toEqual([false, true]);
   });
 });
