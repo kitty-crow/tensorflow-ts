@@ -55,7 +55,7 @@ describe('util.monitorPromisesProgress', () => {
       const tasks = Array<number>(4).fill(0).map(() => {
         return Promise.resolve();
       });
-      return monitorPromisesProgress(
+      monitorPromisesProgress(
           tasks, (progress: number) => {}, startFraction, endFraction);
     }).toThrowError();
   });
@@ -67,20 +67,20 @@ describe('util.monitorPromisesProgress', () => {
       const tasks = Array<number>(4).fill(0).map(() => {
         return Promise.resolve();
       });
-      return monitorPromisesProgress(
+      monitorPromisesProgress(
           tasks, (progress: number) => {}, startFraction, endFraction);
     }).toThrowError();
   });
 
   it('throws error when promises is null', () => {
     expect(() => {
-      return monitorPromisesProgress(null, (progress: number) => {});
+      monitorPromisesProgress(null, (progress: number) => {});
     }).toThrowError();
   });
 
   it('throws error when promises is empty array', () => {
     expect(() => {
-      return monitorPromisesProgress([], (progress: number) => {});
+      monitorPromisesProgress([], (progress: number) => {});
     }).toThrowError();
   });
 });

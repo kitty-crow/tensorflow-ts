@@ -2307,7 +2307,6 @@ function resolveLossFunctions(
   return lossFunctions;
 }
 
-/** Validate the explicitly supplied validation data tuple. */
 type ValidationMode =
     {kind: 'data', data: NonNullable<ModelFitArgs['validationData']>}|
     {kind: 'split', fraction: number}|{kind: 'steps'}|{kind: 'none'};
@@ -2323,11 +2322,13 @@ export function selectValidationMode(args: ModelFitArgs): ValidationMode {
     return {kind: 'split', fraction};
   }
   if (args.validationSteps != null) {
+    // TODO(cais): Add useLearningPhase.
     return {kind: 'steps'};
   }
   return {kind: 'none'};
 }
 
+/** Validate the explicitly supplied validation data tuple. */
 function requireValidationPair(
     data: ModelFitArgs['validationData']): [Tensor|Tensor[], Tensor|Tensor[]] {
   if (data.length === 2) {
