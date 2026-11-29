@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {DataTypeMap, util} from '@tensorflow/tfjs-core';
+import {DataTypeMap, RangeAttrs, TensorInfo, util} from '@tensorflow/tfjs-core';
 import {requiredCpuEntry} from '../cpu_util';
 
 export function rangeImpl(
@@ -44,4 +44,15 @@ export function rangeImpl(
     values[i] = requiredCpuEntry(values, i - 1) + step;
   }
   return values;
+}
+
+/** Create the range payload once, retaining the destination backend's storage. */
+export function rangeTensor(
+    attrs: RangeAttrs, backend: {
+      makeTensorInfo(shape: number[], dtype: RangeAttrs['dtype'],
+          values: DataTypeMap['float32'|'int32']): TensorInfo
+    }): TensorInfo {
+  const {start, stop, step, dtype} = attrs;
+  const values = rangeImpl(start, stop, step, dtype);
+  return backend.makeTensorInfo([values.length], dtype, values);
 }

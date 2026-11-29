@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, RaggedRange, RaggedRangeInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {KernelConfig, RaggedRange, RaggedRangeInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {raggedRangeImplCPU} from '../kernel_utils/shared';
@@ -45,5 +45,5 @@ export function raggedRange(
 export const raggedRangeConfig: KernelConfig = {
   kernelName: RaggedRange,
   backendName: 'webgl',
-  kernelFunc: raggedRange as unknown as KernelFunc,
+  kernelFunc: raggedRange,
 };

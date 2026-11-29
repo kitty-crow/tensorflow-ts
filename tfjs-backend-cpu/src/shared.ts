@@ -46,7 +46,7 @@ export {prodImpl} from './kernels/Prod';
 export {raggedGatherImpl} from './kernels/RaggedGather_impl';
 export {raggedRangeImpl} from './kernels/RaggedRange_impl';
 export {raggedTensorToTensorImpl} from './kernels/RaggedTensorToTensor_impl';
-export {rangeImpl} from './kernels/Range_impl';
+export {rangeImpl, rangeTensor} from './kernels/Range_impl';
 export {rsqrtImpl} from './kernels/Rsqrt';
 export {scatterImpl} from './kernels/Scatter_impl';
 export {sigmoidImpl} from './kernels/Sigmoid';

@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, TensorInfo, Unique, UniqueAttrs, UniqueInputs} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, TensorInfo, Unique, UniqueAttrs, UniqueInputs} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex} from '../cpu_util';
@@ -23,7 +23,7 @@ import {assertNotComplex} from '../cpu_util';
 import {uniqueImpl} from './Unique_impl';
 
 export function unique(
-    args: {inputs: UniqueInputs, attrs: UniqueAttrs, backend: MathBackendCPU}):
+    args: {inputs: UniqueInputs, attrs: KernelAttributes<UniqueAttrs>, backend: MathBackendCPU}):
     TensorInfo[] {
   const {inputs, attrs, backend} = args;
   const {axis} = attrs;
@@ -42,5 +42,5 @@ export function unique(
 export const uniqueConfig: KernelConfig = {
   kernelName: Unique,
   backendName: 'cpu',
-  kernelFunc: unique as unknown as KernelFunc,
+  kernelFunc: unique,
 };

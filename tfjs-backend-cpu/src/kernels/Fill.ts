@@ -15,11 +15,11 @@
  * =============================================================================
  */
 
-import {DataType, DataValues, Fill, FillAttrs, KernelConfig, KernelFunc, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {DataType, DataValues, Fill, FillAttrs, KernelConfig, KernelAttributes, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 
-export function fill(args: {backend: MathBackendCPU, attrs: FillAttrs}):
+export function fill(args: {backend: MathBackendCPU, attrs: KernelAttributes<FillAttrs>}):
     TensorInfo {
   const {backend, attrs} = args;
   const {shape, value, dtype} = attrs;
@@ -34,7 +34,7 @@ export function fill(args: {backend: MathBackendCPU, attrs: FillAttrs}):
 export const fillConfig: KernelConfig = {
   kernelName: Fill,
   backendName: 'cpu',
-  kernelFunc: fill as unknown as KernelFunc
+  kernelFunc: fill
 };
 
 function fillValues(

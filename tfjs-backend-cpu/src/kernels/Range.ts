@@ -15,22 +15,18 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, Range, RangeAttrs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, Range, RangeAttrs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
-import {rangeImpl} from './Range_impl';
+import {rangeTensor} from './Range_impl';
 
-export function range(args: {backend: MathBackendCPU, attrs: RangeAttrs}):
+export function range(args: {backend: MathBackendCPU, attrs: KernelAttributes<RangeAttrs>}):
     TensorInfo {
-  const {backend, attrs} = args;
-  const {start, stop, dtype, step} = attrs;
-
-  const values = rangeImpl(start, stop, step, dtype);
-  return backend.makeTensorInfo([values.length], dtype, values);
+  return rangeTensor(args.attrs, args.backend);
 }
 
 export const rangeConfig: KernelConfig = {
   kernelName: Range,
   backendName: 'cpu',
-  kernelFunc: range as unknown as KernelFunc
+  kernelFunc: range
 };

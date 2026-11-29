@@ -18,14 +18,11 @@
 import {KernelConfig, Range, RangeAttrs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {AttributeOnlyKernel, AttributeOnlyKernelArgs} from '../kernel_utils/attribute_only_kernel';
-import {rangeImplCPU} from '../kernel_utils/shared';
+import {rangeTensorCPU} from '../kernel_utils/shared';
 
 export const range: AttributeOnlyKernel<RangeAttrs> =
     (args: AttributeOnlyKernelArgs<RangeAttrs>): TensorInfo => {
-      const {backend, attrs} = args;
-      const {start, stop, step, dtype} = attrs;
-      const values = rangeImplCPU(start, stop, step, dtype);
-      return backend.makeTensorInfo([values.length], dtype, values);
+      return rangeTensorCPU(args.attrs, args.backend);
     };
 
 export const rangeConfig: KernelConfig = {

@@ -19,7 +19,7 @@ import {binaryInputPair, binaryInputValues} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Slice, Sum} from './kernel_names';
 import {Engine, ENGINE} from './engine';
-import {Environment} from './environment';
+import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
 import {GradConfig, KernelAttributes, KernelConfig, KernelFunc} from './kernel_registry';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
@@ -504,5 +504,13 @@ describe('GPU tensor reference retention', () => {
     expect(() => retainComplexComponent({}, 'real', retain)).toThrowError(
         'Missing complex tensor components.');
     expect(retain).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('environment query capture contract', () => {
+  it('decodes names and values and preserves empty or omitted values', () => {
+    expect(getQueryParams('?a%20b=x%3Dy&empty=&missing&repeat=1&repeat=2'))
+        .toEqual({'a b': 'x=y', empty: '', missing: '', repeat: '2'});
   });
 });

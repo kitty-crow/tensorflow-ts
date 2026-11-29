@@ -15,14 +15,14 @@
  * =============================================================================
  */
 
-import {backend_util, KernelConfig, KernelFunc, TensorInfo, Unpack, UnpackAttrs, UnpackInputs} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelAttributes, TensorInfo, Unpack, UnpackAttrs, UnpackInputs} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {reshape} from './Reshape';
 import {slice} from './Slice';
 
 export function unpack(
-    args: {inputs: UnpackInputs, backend: MathBackendCPU, attrs: UnpackAttrs}):
+    args: {inputs: UnpackInputs, backend: MathBackendCPU, attrs: KernelAttributes<UnpackAttrs>}):
     TensorInfo[] {
   const {inputs, backend, attrs} = args;
   const {value} = inputs;
@@ -53,5 +53,5 @@ export function unpack(
 export const unpackConfig: KernelConfig = {
   kernelName: Unpack,
   backendName: 'cpu',
-  kernelFunc: unpack as unknown as KernelFunc
+  kernelFunc: unpack
 };

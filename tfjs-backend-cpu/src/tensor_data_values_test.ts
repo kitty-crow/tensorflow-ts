@@ -59,7 +59,8 @@ import {sum} from './kernels/Sum';
 import {simpleAbsImpl} from './kernels/Abs';
 import {prodImpl} from './kernels/Prod';
 import {linSpaceImpl} from './kernels/LinSpace_impl';
-import {rangeImpl} from './kernels/Range_impl';
+import {rangeImpl, rangeTensor} from './kernels/Range_impl';
+import {range, rangeConfig} from './kernels/Range';
 import {conv2D} from './kernels/Conv2D';
 import {conv2DBackpropInput} from './kernels/Conv2DBackpropInput';
 import {conv3D} from './kernels/Conv3D';
@@ -1296,5 +1297,23 @@ describe('CPU batch normalisation optional operands', () => {
     [x, mean, variance, scale, offset, omitted, absent, supplied].forEach(
         t => backend.disposeData(t.dataId));
     expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
+describe('shared range tensor creation', () => {
+  it('keeps integer and empty float payloads in the destination backend', () => {
+    const backend = new MathBackendCPU();
+    const ints = range({backend, attrs: {start: 3, stop: -2, step: 1, dtype: 'int32'}});
+    const empty = rangeTensor({start: 2, stop: 2, step: 1, dtype: 'float32'}, backend);
+    expect(rangeConfig.kernelFunc).toBe(range);
+    expect(ints.dtype).toBe('int32');
+    expect(ints.shape).toEqual([5]);
+    expect(backend.readSync(ints.dataId)).toEqual(new Int32Array([3, 2, 1, 0, -1]));
+    expect(empty.dtype).toBe('float32');
+    expect(empty.shape).toEqual([0]);
+    expect(backend.readSync(empty.dataId)).toEqual(new Float32Array(0));
+    backend.disposeData(ints.dataId);
+    backend.disposeData(empty.dataId);
   });
 });

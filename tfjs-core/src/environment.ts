@@ -180,10 +180,10 @@ export class Environment {
 }
 
 export function getQueryParams(queryString: string): {[key: string]: string} {
-  const params = {};
-  queryString.replace(/[?&]([^=?&]+)(?:=([^&]*))?/g, (s, ...t) => {
-    decodeParam(params, t[0], t[1]);
-    return t.join('=');
+  const params: {[key: string]: string} = {};
+  queryString.replace(/[?&]([^=?&]+)(?:=([^&]*))?/g, (match, name: string, value: string) => {
+    decodeParam(params, name, value);
+    return match;
   });
   return params;
 }

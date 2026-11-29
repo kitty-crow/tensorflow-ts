@@ -15,12 +15,12 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, LinSpace, LinSpaceAttrs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, LinSpace, LinSpaceAttrs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {linSpaceImpl} from './LinSpace_impl';
 
-export function linSpace(args: {backend: MathBackendCPU, attrs: LinSpaceAttrs}):
+export function linSpace(args: {backend: MathBackendCPU, attrs: KernelAttributes<LinSpaceAttrs>}):
     TensorInfo {
   const {backend, attrs} = args;
   const {start, stop, num} = attrs;
@@ -33,5 +33,5 @@ export function linSpace(args: {backend: MathBackendCPU, attrs: LinSpaceAttrs}):
 export const linSpaceConfig: KernelConfig = {
   kernelName: LinSpace,
   backendName: 'cpu',
-  kernelFunc: linSpace as unknown as KernelFunc
+  kernelFunc: linSpace
 };
