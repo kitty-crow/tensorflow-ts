@@ -52,10 +52,6 @@ async function nonMaxSuppressionAsync_(
         functionName: 'nonMaxSuppressionAsync',
         parseAsDtype: 'numeric'
       });
-  maxOutputSize = params.maxOutputSize;
-  iouThreshold = params.iouThreshold;
-  scoreThreshold = params.scoreThreshold;
-
   const boxesAndScores = await Promise.all([$boxes.data(), $scores.data()]);
   const boxesVals = boxesAndScores[0];
   const scoresVals = boxesAndScores[1];
@@ -64,7 +60,8 @@ async function nonMaxSuppressionAsync_(
   // than a kernel because all kernels are synchronous (and thus cannot await
   // .data()).
   const {selectedIndices} = nonMaxSuppressionV3Impl(
-      boxesVals, scoresVals, maxOutputSize, iouThreshold, scoreThreshold);
+      boxesVals, scoresVals, params.maxOutputSize, params.iouThreshold,
+      params.scoreThreshold);
   if ($boxes !== boxes) {
     $boxes.dispose();
   }

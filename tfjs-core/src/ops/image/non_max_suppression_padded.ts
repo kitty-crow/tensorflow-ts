@@ -60,15 +60,11 @@ function nonMaxSuppressionPadded_(
         functionName: 'nonMaxSuppression',
         parseAsDtype: 'numeric'
       });
-  const $maxOutputSize = params.maxOutputSize;
-  const $iouThreshold = params.iouThreshold;
-  const $scoreThreshold = params.scoreThreshold;
-
   const inputs = {boxes: $boxes, scores: $scores} satisfies NonMaxSuppressionV4Inputs;
   const attrs = {
-    maxOutputSize: $maxOutputSize,
-    iouThreshold: $iouThreshold,
-    scoreThreshold: $scoreThreshold,
+    maxOutputSize: params.maxOutputSize,
+    iouThreshold: params.iouThreshold,
+    scoreThreshold: params.scoreThreshold,
     padToMaxOutputSize
   } satisfies NonMaxSuppressionV4Attrs;
 

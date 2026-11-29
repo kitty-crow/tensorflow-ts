@@ -16,7 +16,7 @@ import {ones, Tensor, tensor1d, tensor2d, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, testConfigNumbers, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
 
 describeMathCPU('ReLU: Symbolic', () => {
   it('Correct output shape', () => {
@@ -29,9 +29,11 @@ describeMathCPU('ReLU: Symbolic', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.reLU({maxValue: 28});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.reLU(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.reLU({
+      ...tsConfig,
+      maxValue: testConfigNumber(tsConfig, 'maxValue')
+    });
     expect(requiredTestEntry(layerPrime.getConfig(), 'maxValue')).toEqual(28);
   });
 });
@@ -71,9 +73,11 @@ describeMathCPU('PReLU: Symbolic', () => {
     const layer =
         tfl.layers.prelu({alphaInitializer: 'ones', sharedAxes: [1, 2]});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.prelu(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.prelu({
+      ...tsConfig,
+      sharedAxes: testConfigNumbers(tsConfig, 'sharedAxes')
+    });
     expect(requiredTestEntry(layerPrime.getConfig(), 'sharedAxes')).toEqual([1, 2]);
   });
 });

@@ -21,7 +21,7 @@ import {ActivationIdentifier} from '../keras_format/activation_config';
 import {pyListRepeat} from '../utils/generic_utils';
 import {arrayProd} from '../utils/math_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestElement, requiredTestValue} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, testConfigChoice, testConfigNumbers, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestElement, requiredTestValue} from '../utils/test_utils';
 
 describe('Dropout Layer: Symbolic', () => {
   const dropoutRates = [0, 0.5];
@@ -173,9 +173,12 @@ describeMathCPUAndGPU('SpatialDropout1D Layer', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.spatialDropout1d({rate: 0.3, seed: 1337});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.spatialDropout1d(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.spatialDropout1d({
+      ...tsConfig,
+      rate: testConfigNumber(tsConfig, 'rate'),
+      seed: testConfigNumber(tsConfig, 'seed')
+    });
     expect(requiredTestValue(layerPrime.getConfig().rate, 'rate')).toEqual(0.3);
     expect(requiredTestValue(layerPrime.getConfig().seed, 'seed')).toEqual(1337);
   });
@@ -448,9 +451,11 @@ describe('Flatten Layer: Symbolic', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.flatten({dataFormat: 'channelsFirst'});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.flatten(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.flatten({
+      ...tsConfig,
+      dataFormat: testConfigChoice(tsConfig, 'dataFormat', ['channelsFirst'] as const)
+    });
     expect(requiredTestValue(layerPrime.getConfig().dataFormat, 'dataFormat')).toEqual('channelsFirst');
   });
 });
@@ -536,9 +541,11 @@ describeMathCPUAndGPU('Activation Layer: Tensor', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.activation({activation: 'relu'});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.activation(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.activation({
+      ...tsConfig,
+      activation: testConfigChoice(tsConfig, 'activation', ['relu'] as const)
+    });
     expect(requiredTestValue(layerPrime.getConfig().activation, 'activation')).toEqual('relu');
   });
 });
@@ -620,9 +627,11 @@ describe('Reshape Layer: Symbolic', () => {
   it('Serialization round-trip', () => {
     const layer = tfl.layers.reshape({targetShape: [2, 3]});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.reshape(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.reshape({
+      ...tsConfig,
+      targetShape: testConfigNumbers(tsConfig, 'targetShape')
+    });
     expect(requiredTestValue(layerPrime.getConfig().targetShape, 'targetShape')).toEqual([2, 3]);
   });
 });
@@ -774,9 +783,11 @@ describe('Permute Layer: Symbolic', () => {
   it('Serialization round-trip', () => {
     const layer = tfl.layers.permute({dims: [1, 3, 2]});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.permute(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.permute({
+      ...tsConfig,
+      dims: testConfigNumbers(tsConfig, 'dims')
+    });
     expect(requiredTestValue(layerPrime.getConfig().dims, 'dims')).toEqual([1, 3, 2]);
   });
 });
@@ -792,9 +803,11 @@ describe('Masking Layer: Symbolic', () => {
   it('Serialization round-trip', () => {
     const layer = tfl.layers.masking({maskValue: -3});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.masking(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.masking({
+      ...tsConfig,
+      maskValue: testConfigNumber(tsConfig, 'maskValue')
+    });
     expect(requiredTestValue(layerPrime.getConfig().maskValue, 'maskValue')).toEqual(-3);
   });
 });

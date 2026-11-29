@@ -51,11 +51,11 @@ function nonMaxSuppression_(
         functionName: 'nonMaxSuppression',
         parseAsDtype: 'float32'
       });
-  maxOutputSize = params.maxOutputSize;
-  iouThreshold = params.iouThreshold;
-  scoreThreshold = params.scoreThreshold;
-
-  const attrs = {maxOutputSize, iouThreshold, scoreThreshold};
+  const attrs = {
+    maxOutputSize: params.maxOutputSize,
+    iouThreshold: params.iouThreshold,
+    scoreThreshold: params.scoreThreshold
+  };
   return ENGINE.runKernel(
       NonMaxSuppressionV3, {boxes: $boxes, scores: $scores}, attrs);
 }

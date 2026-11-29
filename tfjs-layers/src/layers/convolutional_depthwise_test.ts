@@ -19,7 +19,7 @@ import * as tfl from '../index';
 import {InitializerIdentifier} from '../initializers';
 import {DataFormat, PaddingMode} from '../keras_format/common';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../utils/test_utils';
+import {checkedTestConfig, testConfigPair, testConfigNumber, describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../utils/test_utils';
 
 import {depthwiseConv2d} from './convolutional_depthwise';
 
@@ -171,9 +171,12 @@ describeMathCPU('DepthwiseConv2D-Symbolic', () => {
     const layer = tfl.layers.depthwiseConv2d(
         {kernelSize: 3, depthMultiplier: 4, activation: 'relu'});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.depthwiseConv2d(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.depthwiseConv2d({
+      ...tsConfig,
+      kernelSize: testConfigPair(tsConfig, 'kernelSize'),
+      depthMultiplier: testConfigNumber(tsConfig, 'depthMultiplier')
+    });
     const configPrime = layerPrime.getConfig();
     expect(requiredTestEntry(configPrime, 'kernelSize')).toEqual([3, 3]);
     expect(requiredTestEntry(configPrime, 'depthMultiplier')).toEqual(4);

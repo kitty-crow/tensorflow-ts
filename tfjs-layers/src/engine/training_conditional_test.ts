@@ -40,7 +40,8 @@ import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
 import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
-import {cloneTestJsonDict, LayerForTest, parseTestJsonDict, requireTestJsonDict} from '../utils/test_utils';
+import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
+import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {min, max, sum, variance} from '../utils/math_utils';
 import {Conv2D, Cropping2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
@@ -885,5 +886,33 @@ describe('invalid callback configuration', () => {
   it('rejects onYield when yielding is disabled', () => {
     expect(() => new CustomCallback({onYield: () => {}}, 'never'))
         .toThrowError(/yieldEvery is `never` but you provided an `onYield` callback/);
+  });
+});
+
+
+describe('checked layer configuration fixtures', () => {
+  it('retains converted fields and validates constructor arguments', () => {
+    const layer = new Reshape({targetShape: [2, 3], name: 'fixture'});
+    const config = checkedTestConfig(
+        convertPythonicToTs(convertTsToPythonic(layer.getConfig())));
+    const rebuilt = new Reshape({
+      ...config, targetShape: testConfigNumbers(config, 'targetShape')
+    });
+    expect(rebuilt.getConfig()).toEqual(layer.getConfig());
+    expect(testConfigPair(config, 'targetShape')).toEqual([2, 3]);
+    const values = {n: 0, enabled: false, format: 'channelsFirst'};
+    expect(testConfigNumber(values, 'n')).toBe(0);
+    expect(testConfigBoolean(values, 'enabled')).toBe(false);
+    expect(testConfigChoice(values, 'format', ['channelsFirst'] as const))
+        .toBe('channelsFirst');
+  });
+  it('rejects invalid configuration shapes and field types', () => {
+    expect(() => checkedTestConfig([1])).toThrowError();
+    expect(() => testConfigNumber({n: '1'}, 'n')).toThrowError();
+    expect(() => testConfigBoolean({enabled: 0}, 'enabled')).toThrowError();
+    expect(() => testConfigNumbers({dims: [1, '2']}, 'dims')).toThrowError();
+    expect(() => testConfigPair({dims: [1]}, 'dims')).toThrowError();
+    expect(() => testConfigChoice({format: 'invalid'}, 'format', ['channelsFirst'] as const))
+        .toThrowError();
   });
 });

@@ -53,6 +53,62 @@ export function requiredTestConfigDict(
   return value;
 }
 
+/** Validate the shape of the converted fixture before passing it to a layer. */
+export function checkedTestConfig(value: serialization.ConfigDictValue):
+    serialization.ConfigDict {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Expected a converted configuration dictionary.');
+  }
+  return value;
+}
+
+export function testConfigNumber(config: serialization.ConfigDict, key: string):
+    number {
+  const value = requiredTestEntry(config, key);
+  if (typeof value !== 'number') {
+    throw new Error(`Expected a numeric configuration field ${key}.`);
+  }
+  return value;
+}
+
+export function testConfigBoolean(config: serialization.ConfigDict, key: string):
+    boolean {
+  const value = requiredTestEntry(config, key);
+  if (typeof value !== 'boolean') {
+    throw new Error(`Expected a boolean configuration field ${key}.`);
+  }
+  return value;
+}
+
+export function testConfigNumbers(config: serialization.ConfigDict, key: string):
+    number[] {
+  const value = requiredTestEntry(config, key);
+  if (!Array.isArray(value) ||
+      !value.every((item): item is number => typeof item === 'number')) {
+    throw new Error(`Expected a numeric array configuration field ${key}.`);
+  }
+  return value;
+}
+
+export function testConfigPair(config: serialization.ConfigDict, key: string):
+    [number, number] {
+  const values = testConfigNumbers(config, key);
+  if (values.length !== 2) {
+    throw new Error(`Expected two configuration values for ${key}.`);
+  }
+  return [checkedNumericAt(values, 0), checkedNumericAt(values, 1)];
+}
+
+export function testConfigChoice<T extends string>(
+    config: serialization.ConfigDict, key: string, choices: readonly T[]): T {
+  const value = requiredTestEntry(config, key);
+  const choice = choices.find(candidate => candidate === value);
+  if (choice == null) {
+    throw new Error(`Unexpected configuration value for ${key}.`);
+  }
+  return choice;
+}
+
 /** Preserve JSON serialization semantics while returning an independent copy. */
 export function cloneTestJsonDict(value: PyJsonDict): PyJsonDict {
   return parseTestJsonDict(JSON.stringify(value));

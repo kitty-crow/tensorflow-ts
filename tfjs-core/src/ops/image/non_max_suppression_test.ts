@@ -19,6 +19,32 @@ import {ALL_ENVS, describeWithFlags} from '../../jasmine_util';
 import {expectArraysClose, expectArraysEqual} from '../../test_util';
 
 describeWithFlags('nonMaxSuppression', ALL_ENVS, () => {
+  it('uses the validated output limit for every NMS variant', async () => {
+    const boxes = [[0, 0, 1, 1], [0, 0, 1, 1]];
+    const scores = [0.75, 0.5];
+    const sync = tf.image.nonMaxSuppression(boxes, scores, 9);
+    const asyncResult = await tf.image.nonMaxSuppressionAsync(boxes, scores, 9);
+    const padded = tf.image.nonMaxSuppressionPadded(boxes, scores, 9, 0.5, 0, true);
+    const paddedAsync = await tf.image.nonMaxSuppressionPaddedAsync(
+        boxes, scores, 9, 0.5, 0, true);
+    const scored = tf.image.nonMaxSuppressionWithScore(boxes, scores, 9);
+    const scoredAsync = await tf.image.nonMaxSuppressionWithScoreAsync(boxes, scores, 9);
+    try {
+      expectArraysEqual(await sync.data(), [0]);
+      expectArraysEqual(await asyncResult.data(), [0]);
+      for (const result of [padded, paddedAsync]) {
+        expectArraysEqual(await result.selectedIndices.data(), [0, 0]);
+        expectArraysEqual(await result.validOutputs.data(), [1]);
+      }
+      for (const result of [scored, scoredAsync]) {
+        expectArraysEqual(await result.selectedIndices.data(), [0]);
+        expectArraysClose(await result.selectedScores.data(), [0.75]);
+      }
+    } finally {
+      tf.dispose([sync, asyncResult, padded, paddedAsync, scored, scoredAsync]);
+    }
+  });
+
   describe('NonMaxSuppression Basic', () => {
     it('select from three clusters', async () => {
       const boxes = tf.tensor2d(

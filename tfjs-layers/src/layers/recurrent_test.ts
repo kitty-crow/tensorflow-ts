@@ -25,7 +25,7 @@ import {ModelAndWeightsConfig, modelFromJSON} from '../models';
 import {L1L2, serializeRegularizer} from '../regularizers';
 import {Kwargs} from '../types';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, describeMathWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestValue} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, describeMathWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestValue} from '../utils/test_utils';
 
 import {GRUCellLayerArgs, GRULayerArgs, LSTMCellLayerArgs, LSTMLayerArgs, rnn, RNN, RNNCell, SimpleRNNCellLayerArgs, SimpleRNNLayerArgs} from './recurrent';
 
@@ -519,9 +519,11 @@ describeMathCPU('SimpleRNN Symbolic', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.simpleRNN({units: 4});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.simpleRNN(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.simpleRNN({
+      ...tsConfig,
+      units: testConfigNumber(tsConfig, 'units')
+    });
     expect(requiredTestValue(layerPrime.getConfig().units, 'units')).toEqual(4);
   });
 
@@ -1183,9 +1185,11 @@ describeMathCPU('GRU Symbolic', () => {
     it('Serialization round trip', () => {
       const layer = tfl.layers.gru({units: 4, implementation});
       const pythonicConfig = convertTsToPythonic(layer.getConfig());
-      // tslint:disable-next-line:no-any
-      const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-      const layerPrime = tfl.layers.gru(tsConfig);
+      const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+      const layerPrime = tfl.layers.gru({
+        ...tsConfig,
+        units: testConfigNumber(tsConfig, 'units')
+      });
       expect(requiredTestValue(layerPrime.getConfig().units, 'units')).toEqual(4);
       expect(requiredTestValue(layerPrime.getConfig().implementation, 'implementation')).toEqual(implementation);
     });
@@ -1646,9 +1650,11 @@ describeMathCPU('GRU-deserialization', () => {
     const layer = tfl.layers.gru({units: 4});
     const y = layer.apply(x) as Tensor;
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.gru(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.gru({
+      ...tsConfig,
+      units: testConfigNumber(tsConfig, 'units')
+    });
     layerPrime.build(x.shape);
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
@@ -1666,9 +1672,11 @@ describeMathCPU('GRU-deserialization', () => {
     const layer = tfl.layers.gru({units: 4, recurrentActivation: 'tanh'});
     const y = layer.apply(x) as Tensor;
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.gru(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.gru({
+      ...tsConfig,
+      units: testConfigNumber(tsConfig, 'units')
+    });
     layerPrime.build(x.shape);
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
@@ -1835,9 +1843,11 @@ describeMathCPU('LSTM Symbolic', () => {
     it('Serialization round trip', () => {
       const layer = tfl.layers.lstm({units: 4, implementation});
       const pythonicConfig = convertTsToPythonic(layer.getConfig());
-      // tslint:disable-next-line:no-any
-      const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-      const layerPrime = tfl.layers.lstm(tsConfig);
+      const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+      const layerPrime = tfl.layers.lstm({
+        ...tsConfig,
+        units: testConfigNumber(tsConfig, 'units')
+      });
       expect(requiredTestValue(layerPrime.getConfig().units, 'units')).toEqual(4);
       expect(requiredTestValue(layerPrime.getConfig().implementation, 'implementation')).toEqual(implementation);
     });
@@ -2727,9 +2737,11 @@ describeMathCPU('LSTM-deserialization', () => {
     const layer = tfl.layers.lstm({units: 4});
     const y = layer.apply(x) as Tensor;
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.lstm(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.lstm({
+      ...tsConfig,
+      units: testConfigNumber(tsConfig, 'units')
+    });
     layerPrime.build(x.shape);
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
@@ -2747,9 +2759,11 @@ describeMathCPU('LSTM-deserialization', () => {
     const layer = tfl.layers.lstm({units: 4, recurrentActivation: 'tanh'});
     const y = layer.apply(x) as Tensor;
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.lstm(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.lstm({
+      ...tsConfig,
+      units: testConfigNumber(tsConfig, 'units')
+    });
     layerPrime.build(x.shape);
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;

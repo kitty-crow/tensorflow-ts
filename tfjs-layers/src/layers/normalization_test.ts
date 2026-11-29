@@ -17,7 +17,7 @@ import {dispose, div, memory, onesLike, scalar, sub, Tensor, tensor1d, tensor2d,
 import {SymbolicTensor} from '../engine/topology';
 import * as tfl from '../index';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumbers, testConfigBoolean, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
 
 import {batchNormalization, normalizeBatchInTraining} from './normalization';
 
@@ -694,9 +694,13 @@ describeMathCPUAndGPU('LayerNormalization Layer: Symbolic', () => {
     const layer = tfl.layers.layerNormalization(
         {axis: [-2, -1], center: true, scale: false});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.layerNormalization(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.layerNormalization({
+      ...tsConfig,
+      axis: testConfigNumbers(tsConfig, 'axis'),
+      center: testConfigBoolean(tsConfig, 'center'),
+      scale: testConfigBoolean(tsConfig, 'scale')
+    });
     expect(layerPrime.getConfig()).toEqual(layer.getConfig());
   });
 

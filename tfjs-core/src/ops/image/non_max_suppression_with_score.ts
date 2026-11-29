@@ -66,13 +66,13 @@ function nonMaxSuppressionWithScore_(
         functionName: 'nonMaxSuppression',
         parseAsDtype: 'numeric'
       });
-  maxOutputSize = params.maxOutputSize;
-  iouThreshold = params.iouThreshold;
-  scoreThreshold = params.scoreThreshold;
-  softNmsSigma = params.softNmsSigma;
-
   const inputs = {boxes: $boxes, scores: $scores} satisfies NonMaxSuppressionV5Inputs;
-  const attrs = {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma} satisfies NonMaxSuppressionV5Attrs;
+  const attrs = {
+    maxOutputSize: params.maxOutputSize,
+    iouThreshold: params.iouThreshold,
+    scoreThreshold: params.scoreThreshold,
+    softNmsSigma: params.softNmsSigma
+  } satisfies NonMaxSuppressionV5Attrs;
 
   // tslint:disable-next-line: no-unnecessary-type-assertion
   const result = ENGINE.runKernel(

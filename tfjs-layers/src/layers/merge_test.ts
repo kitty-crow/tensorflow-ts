@@ -19,7 +19,7 @@ import * as tfl from '../index';
 import {Shape} from '../keras_format/common';
 import {deserialize} from '../layers/serialization';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestEntry} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, testConfigBoolean, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestEntry} from '../utils/test_utils';
 
 import {Add, Average, Concatenate, Maximum, Minimum, Multiply} from './merge';
 
@@ -301,9 +301,11 @@ describeMathCPU('Concatenate Layer: Symbolic', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.concatenate({axis: 2});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.concatenate(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.concatenate({
+      ...tsConfig,
+      axis: testConfigNumber(tsConfig, 'axis')
+    });
     expect(requiredTestEntry(layerPrime.getConfig(), 'axis')).toEqual(2);
   });
 });
@@ -806,9 +808,12 @@ describeMathCPU('Dot-Layer: Symbolic', () => {
   it('Serialization round trip', () => {
     const layer = tfl.layers.dot({axes: -1, normalize: true});
     const pythonicConfig = convertTsToPythonic(layer.getConfig());
-    // tslint:disable-next-line:no-any
-    const tsConfig = convertPythonicToTs(pythonicConfig) as any;
-    const layerPrime = tfl.layers.dot(tsConfig);
+    const tsConfig = checkedTestConfig(convertPythonicToTs(pythonicConfig));
+    const layerPrime = tfl.layers.dot({
+      ...tsConfig,
+      axes: testConfigNumber(tsConfig, 'axes'),
+      normalize: testConfigBoolean(tsConfig, 'normalize')
+    });
     expect(requiredTestEntry(layerPrime.getConfig(), 'axes')).toEqual(-1);
     expect(requiredTestEntry(layerPrime.getConfig(), 'normalize')).toEqual(true);
   });
