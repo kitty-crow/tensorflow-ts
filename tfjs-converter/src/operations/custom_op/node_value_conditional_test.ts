@@ -398,3 +398,27 @@ describe('graph signature mapping', () => {
     expect(graph.outputs.map(node => node.inputs.map(input => input.name))).toEqual([['first']]);
   });
 });
+
+
+describe('graph executor input and output metadata', () => {
+  it('preserves missing attributes, scalar shape and shape identity', () => {
+    const shape: number[] = [];
+    const input: Node = {name: 'input', op: 'Placeholder', category: 'graph',
+      inputNames: [], inputs: [], inputParams: {}, children: [],
+      attrParams: {shape: {value: shape, type: 'shape'},
+        dtype: {value: 'float32', type: 'dtype'}}};
+    const output: Node = {...input, name: 'output', attrParams: {}};
+    const graph: Graph = {nodes: {input, output}, placeholders: [input],
+      inputs: [input], outputs: [output], weights: []};
+    const executor = new GraphExecutor(graph);
+    const inputInfo = test_util.requiredTestElement(executor.inputs, 0);
+    const outputInfo = test_util.requiredTestElement(executor.outputs, 0);
+    expect(inputInfo.name).toBe('input');
+    expect(inputInfo.shape).toBe(shape);
+    expect(inputInfo.dtype).toBe('float32');
+    expect(outputInfo.name).toBe('output');
+    expect(outputInfo.shape).toBeUndefined();
+    expect(outputInfo.dtype).toBeUndefined();
+    expect(Object.keys(outputInfo)).toEqual(['name', 'shape', 'dtype']);
+  });
+});

@@ -33,6 +33,17 @@ interface NodeWithContexts {
   node: Node;
 }
 
+/** Preserve the public metadata shape, including absent attributes. */
+function nodeTensorInfo(node: Node): TensorInfo {
+  const shape = node.attrParams['shape'];
+  const dtype = node.attrParams['dtype'];
+  return {
+    name: node.name,
+    shape: shape ? shape.value as number[] : undefined,
+    dtype: dtype ? dtype.value as DataType : undefined
+  };
+}
+
 export class GraphExecutor implements FunctionExecutor {
   private compiledMap = new Map<string, ReturnType<typeof this.compile>>();
   private parseNodeNameCache = new Map<string, [string, number, string?]>();
@@ -78,31 +89,11 @@ export class GraphExecutor implements FunctionExecutor {
   }
 
   get inputs(): TensorInfo[] {
-    return this._inputs.map(node => {
-      return {
-        name: node.name,
-        shape: node.attrParams['shape'] ?
-            node.attrParams['shape'].value as number[] :
-            undefined,
-        dtype: node.attrParams['dtype'] ?
-            node.attrParams['dtype'].value as DataType :
-            undefined
-      };
-    });
+    return this._inputs.map(nodeTensorInfo);
   }
 
   get outputs(): TensorInfo[] {
-    return this._outputs.map(node => {
-      return {
-        name: node.name,
-        shape: node.attrParams['shape'] ?
-            node.attrParams['shape'].value as number[] :
-            undefined,
-        dtype: node.attrParams['dtype'] ?
-            node.attrParams['dtype'].value as DataType :
-            undefined
-      };
-    });
+    return this._outputs.map(nodeTensorInfo);
   }
 
   get inputNodes(): string[] {
