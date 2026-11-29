@@ -167,8 +167,7 @@ describeWithFlags('confusionMatrix', ALL_ENVS, () => {
 
   it('Mismatch in lengths leads to Error', () => {
     expect(
-        // tslint:disable-next-line:no-any
-        () => tf.math.confusionMatrix(tf.zeros([3]) as any, tf.zeros([9]), 2))
+        () => tf.math.confusionMatrix(tf.zeros([3]), tf.zeros([9]), 2))
         .toThrowError(/Mismatch .* 3 vs.* 9/);
   });
 });

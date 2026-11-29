@@ -19,6 +19,13 @@
 import {util} from '@tensorflow/tfjs-core';
 import {FileChunkIterator, FileChunkIteratorOptions} from './file_chunk_iterator';
 
+type ChunkFetchResponse = Pick<Response, 'ok'|'arrayBuffer'|'statusText'>|
+    {ok: true, arrayBuffer: () => ArrayBuffer|PromiseLike<ArrayBuffer>}|
+    {ok: false, statusText: string};
+
+type ChunkFetch = (url: string, init?: RequestInit) =>
+    ChunkFetchResponse|PromiseLike<ChunkFetchResponse>;
+
 /**
  * Provide a stream of chunks from a URL.
  *
@@ -28,17 +35,17 @@ import {FileChunkIterator, FileChunkIteratorOptions} from './file_chunk_iterator
  */
 export async function urlChunkIterator(
     url: RequestInfo, options: FileChunkIteratorOptions = {},
-    fetchFunc?: Function) {
-  let urlString;
-  let requestInit;
-  if ((typeof url) === 'string') {
-    urlString = url as string;
+    fetchFunc?: ChunkFetch): Promise<FileChunkIterator> {
+  let urlString: string;
+  let requestInit: RequestInit|undefined;
+  if (typeof url === 'string') {
+    urlString = url;
   } else {
-    urlString = (url as Request).url;
-    requestInit = getRequestInitFromRequest(url as Request);
+    urlString = url.url;
+    requestInit = getRequestInitFromRequest(url);
   }
   const response = await (fetchFunc || util.fetch)(urlString, requestInit);
-  if (response.ok) {
+  if (response.ok === true) {
     const uint8Array = new Uint8Array(await response.arrayBuffer());
     return new FileChunkIterator(uint8Array, options);
   } else {

@@ -354,8 +354,7 @@ describeMathCPU('Conv2D Layers: Symbolic', () => {
         .toThrowError(/filters to be a 'number' > 0/);
   });
   it('bad config.filters value throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.conv2d({kernelSize: 1, filters: 0} as any))
+    expect(() => tfl.layers.conv2d({kernelSize: 1, filters: 0}))
         .toThrowError(/filters to be a 'number' > 0/);
   });
 });
@@ -747,8 +746,7 @@ describeMathCPU('Conv3D Layers: Symbolic', () => {
         .toThrowError(/filters to be a 'number' > 0/);
   });
   it('bad config.filters value throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.conv3d({kernelSize: 1, filters: 0} as any))
+    expect(() => tfl.layers.conv3d({kernelSize: 1, filters: 0}))
         .toThrowError(/filters to be a 'number' > 0/);
   });
 });
@@ -1148,8 +1146,7 @@ describeMathCPUAndGPU('Conv1D Layer: Tensor', () => {
         .toThrowError(/filters to be a 'number' > 0/);
   });
   it('bad config.filters throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.conv1d({kernelSize: 1, filters: 0} as any))
+    expect(() => tfl.layers.conv1d({kernelSize: 1, filters: 0}))
         .toThrowError(/filters to be a 'number' > 0/);
   });
 });
@@ -1358,8 +1355,7 @@ describeMathGPU('SeparableConv2D Layer: Tensor', () => {
         .toThrowError(/filters/);
   });
   it('bad config.filters throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.separableConv2d({kernelSize: 1, filters: 0} as any))
+    expect(() => tfl.layers.separableConv2d({kernelSize: 1, filters: 0}))
         .toThrowError(/filters/);
   });
 });

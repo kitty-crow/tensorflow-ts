@@ -47,7 +47,7 @@ import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/g
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {min, max, sum, variance} from '../utils/math_utils';
-import {Conv2D, Cropping2D} from '../layers/convolutional';
+import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
 import {Sequential} from '../models';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
@@ -1022,5 +1022,15 @@ describe('random resize interpolation validation', () => {
     expect(() => validateRandomResizeInterpolation(null, methods)).not.toThrow();
     expect(() => validateRandomResizeInterpolation('bilinear', methods))
         .toThrowError('Invalid interpolation parameter: bilinear is not implemented');
+  });
+});
+
+
+describe('convolution filter count validation', () => {
+  it('rejects zero filters in each convolution rank and separable convolution', () => {
+    expect(() => new Conv1D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
+    expect(() => new Conv2D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
+    expect(() => new Conv3D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
+    expect(() => new SeparableConv2D({filters: 0, kernelSize: 1})).toThrowError(/filters/);
   });
 });

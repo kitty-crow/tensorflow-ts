@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {getBinaryCache} from './backend_webgl';
 import {ReduceProgram} from './reduce_gpu';
 import {SelectProgram} from './select_gpu';
 import {FromPixelsProgram} from './kernels/FromPixels_utils/from_pixels_gpu';
@@ -544,5 +545,16 @@ describe('reduction shader identities', () => {
       expect(program.userCode).toContain(`${vector} values = ${vector}(`);
       expect(program.userCode).toContain('inIdx >= 9');
     }
+  });
+});
+
+
+describe('WebGL binary cache identity', () => {
+  it('reuses the cache for each version without sharing across versions', () => {
+    const first = getBinaryCache(1);
+    const second = getBinaryCache(2);
+    expect(getBinaryCache(1)).toBe(first);
+    expect(getBinaryCache(2)).toBe(second);
+    expect(first).not.toBe(second);
   });
 });

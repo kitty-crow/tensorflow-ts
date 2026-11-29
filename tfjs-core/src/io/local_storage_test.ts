@@ -175,6 +175,17 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            LS.getItem('tensorflowjs_models/foo/FooModel/weight_specs');
        expect(JSON.stringify(weightSpecs1)).toEqual(weightSpecsString);
 
+       const metadataText =
+           LS.getItem('tensorflowjs_models/foo/FooModel/model_metadata');
+       expect(metadataText).toBe(JSON.stringify({
+         format: 'layers-model',
+         generatedBy: 'TensorFlow.js v0.0.0',
+         convertedBy: '1.13.1',
+         userDefinedMetadata: {},
+         modelInitializer: {},
+         trainingConfig: trainingConfig1
+       }));
+
        const weightDataBase64String =
            LS.getItem('tensorflowjs_models/foo/FooModel/weight_data');
        expect(base64StringToArrayBuffer(weightDataBase64String))

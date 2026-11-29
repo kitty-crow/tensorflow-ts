@@ -69,12 +69,14 @@ export interface WebGLMemoryInfo extends MemoryInfo {
 
 const binaryCaches: {[webGLVersion: string]: {[key: string]: GPGPUBinary}} = {};
 
-export function getBinaryCache(webGLVersion: number) {
-  if (webGLVersion in binaryCaches) {
-    return binaryCaches[webGLVersion];
+export function getBinaryCache(webGLVersion: number): {[key: string]: GPGPUBinary} {
+  const existing = binaryCaches[webGLVersion];
+  if (existing != null) {
+    return existing;
   }
-  binaryCaches[webGLVersion] = {};
-  return binaryCaches[webGLVersion];
+  const cache: {[key: string]: GPGPUBinary} = {};
+  binaryCaches[webGLVersion] = cache;
+  return cache;
 }
 
 // Empirically determined constant used to determine size threshold for handing

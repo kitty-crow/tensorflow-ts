@@ -8,7 +8,7 @@
  * =============================================================================
  */
 
-import {memory, ones, scalar, Tensor, zeros} from '@tensorflow/tfjs-core';
+import {memory, ones, scalar, serialization, Tensor, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {Kwargs} from '../types';
@@ -27,14 +27,12 @@ class ContainerForTest extends Container {
 
 describeMathCPUAndGPU('Container.fromConfig', () => {
   it('creates a minimal Container from simplest config', () => {
-    // tslint:disable:no-any
-    const config = {
+    const config: serialization.ConfigDict = {
       name: 'test',
-      layers: [] as any[],
-      inputLayers: [] as any[],
-      outputLayers: [] as any[]
+      layers: [],
+      inputLayers: [],
+      outputLayers: []
     };
-    // tslint:enable
     const container =
         Container.fromConfig(ContainerForTest, config) as Container;
     expect(container.name).toEqual('test');

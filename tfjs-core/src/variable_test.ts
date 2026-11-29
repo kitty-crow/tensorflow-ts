@@ -205,11 +205,9 @@ describeWithFlags('variable', ALL_ENVS, () => {
 
   it('dtype must match', () => {
     const v = tf.variable(tf.tensor1d([1, 2, 3]));
-    // tslint:disable-next-line:no-any
-    expect(() => v.assign(tf.tensor1d([1, 1, 1], 'int32') as any))
+    expect(() => v.assign(tf.tensor1d([1, 1, 1], 'int32')))
         .toThrowError();
-    // tslint:disable-next-line:no-any
-    expect(() => v.assign(tf.tensor1d([true, false, true], 'bool') as any))
+    expect(() => v.assign(tf.tensor1d([true, false, true], 'bool')))
         .toThrowError();
   });
 });

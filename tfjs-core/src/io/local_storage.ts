@@ -212,28 +212,22 @@ export class BrowserLocalStorage implements IOHandler {
           this.keys.weightData,
           arrayBufferToBase64String(weightBuffer));
 
-      // Note that JSON.stringify doesn't write out keys that have undefined
-      // values, so for some keys, we set undefined instead of a null-ish
-      // value.
-      const metadata: Required<ModelMetadata> = {
+      // Preserve explicit null converter metadata, while omitting absent
+      // signatures, initializers, training configuration and user metadata.
+      const metadata: ModelMetadata = {
         format: modelArtifacts.format,
         generatedBy: modelArtifacts.generatedBy,
         convertedBy: modelArtifacts.convertedBy,
-        signature: modelArtifacts.signature != null ?
-            modelArtifacts.signature :
-            undefined,
-        userDefinedMetadata: modelArtifacts.userDefinedMetadata != null ?
-            modelArtifacts.userDefinedMetadata :
-            undefined,
-        modelInitializer: modelArtifacts.modelInitializer != null ?
-            modelArtifacts.modelInitializer :
-            undefined,
-        initializerSignature: modelArtifacts.initializerSignature != null ?
-            modelArtifacts.initializerSignature :
-            undefined,
-        trainingConfig: modelArtifacts.trainingConfig != null ?
-            modelArtifacts.trainingConfig :
-            undefined
+        ...(modelArtifacts.signature != null ?
+            {signature: modelArtifacts.signature} : {}),
+        ...(modelArtifacts.userDefinedMetadata != null ?
+            {userDefinedMetadata: modelArtifacts.userDefinedMetadata} : {}),
+        ...(modelArtifacts.modelInitializer != null ?
+            {modelInitializer: modelArtifacts.modelInitializer} : {}),
+        ...(modelArtifacts.initializerSignature != null ?
+            {initializerSignature: modelArtifacts.initializerSignature} : {}),
+        ...(modelArtifacts.trainingConfig != null ?
+            {trainingConfig: modelArtifacts.trainingConfig} : {})
       };
       this.LS.setItem(this.keys.modelMetadata, JSON.stringify(metadata));
 

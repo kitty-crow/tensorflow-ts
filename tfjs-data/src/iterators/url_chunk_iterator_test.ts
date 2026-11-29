@@ -22,7 +22,7 @@ import {urlChunkIterator} from './url_chunk_iterator';
 const TEST_STRING = 'abcdefghijklmnopqrstuvwxyz';
 
 describe('URLChunkIterator', () => {
-  const fetchFunc = (path: string) => {
+  const fetchFunc = (path: string): {ok: true, arrayBuffer: () => Promise<ArrayBuffer>} => {
     const buf = new ArrayBuffer(TEST_STRING.length);
     const bufView = new Uint8Array(buf);
     const strLen = TEST_STRING.length;
@@ -44,6 +44,20 @@ describe('URLChunkIterator', () => {
     expect(result.length).toEqual(3);
     const totalBytes = result.map(x => x.length).reduce((a, b) => a + b);
     expect(totalBytes).toEqual(26);
+  });
+
+  it('forwards the request and preserves fetch failure text', async () => {
+    const request = new Request('https://example.test/chunks', {method: 'POST'});
+    const failingFetch = (path: string, init?: RequestInit): {ok: false, statusText: string} => {
+      expect(path).toBe(request.url);
+      if (init == null) {
+        throw new Error('Expected request options.');
+      }
+      expect(init.method).toBe('POST');
+      return {ok: false, statusText: 'Unavailable'};
+    };
+    await expectAsync(urlChunkIterator(request, {}, failingFetch))
+        .toBeRejectedWithError('Unavailable');
   });
 
   it('Reads chunks in order', async () => {
