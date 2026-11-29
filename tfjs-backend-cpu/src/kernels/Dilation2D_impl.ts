@@ -70,3 +70,31 @@ export function accumulateDilationGradient(
     row: number[], channel: number, value: number): void {
   row[channel] = requiredCpuEntry(row, channel) + value;
 }
+
+/** Traverse both gradient kernels in identical NHWC order. */
+export function accumulateDilationGradients(
+    info: backend_util.Conv2DInfo, input: number[][][][],
+    filter: number[][][], dy: number[][][][],
+    gradientRow: (batch: number, maximum: ReturnType<typeof dilation2DWindow>) => number[]): void {
+  // This follows the TF C++ implementation:
+  // https://github.com/tensorflow/tensorflow/blob/d9a3a849edc198e90172bc58eb293de457f9d986/tensorflow/core/kernels/dilation_ops.cc
+  const {batchSize, inChannels, outHeight, outWidth, padInfo,
+    strideHeight, strideWidth} = info;
+  for (let b = 0; b < batchSize; ++b) {
+    for (let hOut = 0; hOut < outHeight; ++hOut) {
+      const hBeg = hOut * strideHeight - padInfo.top;
+      for (let wOut = 0; wOut < outWidth; ++wOut) {
+        const wBeg = wOut * strideWidth - padInfo.left;
+        for (let d = 0; d < inChannels; ++d) {
+          const maximum = dilation2DWindow(info, hBeg, wBeg,
+              (hIn, wIn, h, w) =>
+                  requiredCpuEntry(dilationInputRow(input, b, hIn, wIn), d) +
+                  requiredCpuEntry(dilationFilterRow(filter, h, w), d));
+          const row = gradientRow(b, maximum);
+          accumulateDilationGradient(row, d,
+              requiredCpuEntry(dilationInputRow(dy, b, hOut, wOut), d));
+        }
+      }
+    }
+  }
+}

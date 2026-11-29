@@ -116,7 +116,7 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
 
   it('Explicit file name prefix, with existing anchors', async () => {
     const testStartDate = new Date();
-    const downloadTrigger = tf.io.getSaveHandlers('downloads://test-model')[0];
+    const downloadTrigger = requiredTestElement(tf.io.getSaveHandlers('downloads://test-model'), 0);
     const saveResult = await downloadTrigger.save(artifacts1);
     expect(saveResult.errors).toEqual(undefined);
     const artifactsInfo = saveResult.modelArtifactsInfo;
@@ -144,33 +144,15 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
 
     // Verify the content of the JSON file.
     const jsonContent = await fetch(jsonAnchor.href);
-    const modelJSON = JSON.parse(await jsonContent.text()) as tf.io.ModelJSON;
-    expect(modelJSON.modelTopology).toEqual(modelTopology1);
-    // CG305: format is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.format, 'format')).toEqual('layers-model');
-    // CG305: generatedBy is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.generatedBy, 'generatedBy')).toEqual('TensorFlow.js v0.0.0');
-    // CG305: convertedBy is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.convertedBy, 'convertedBy')).toEqual(null);
-    // CG305: modelInitializer is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.modelInitializer, 'modelInitializer')).toEqual({});
-    // CG305: trainingConfig is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
-
-    const weightsManifest = modelJSON.weightsManifest;
-    expect(weightsManifest.length).toEqual(1);
-    expect(requiredTestElement(weightsManifest, 0).paths).toEqual(['./test-model.weights.bin']);
-    expect(requiredTestElement(weightsManifest, 0).weights).toEqual(weightSpecs1);
+    expect(parseTestJsonObject(await jsonContent.text())).toEqual(
+        jasmine.objectContaining({
+          modelTopology: modelTopology1, format: 'layers-model',
+          generatedBy: 'TensorFlow.js v0.0.0', convertedBy: null,
+          modelInitializer: {}, trainingConfig: trainingConfig1,
+          weightsManifest: [jasmine.objectContaining({
+            paths: ['./test-model.weights.bin'], weights: weightSpecs1
+          })]
+        }));
 
     // Verify the content of the binary weights file.
     const response = await fetch(weightDataAnchor.href);

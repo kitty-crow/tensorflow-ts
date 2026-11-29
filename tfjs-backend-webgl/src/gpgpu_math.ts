@@ -144,6 +144,7 @@ export function compileProgram<T extends Tensor, K extends Tensor>(
 export function getUniformLocations(
     gpgpu: GPGPUContext, program: GPGPUProgram,
     webGLProgram: WebGLProgram): GPGPUBinaryLocations {
+  const {enableShapeUniforms = false} = program;
   const variablesLocations: GPGPUVariableLocations[] = [];
   const customUniformLocations: WebGLUniformLocation[] = [];
   let outShapeLocation: WebGLUniformLocation;
@@ -167,7 +168,7 @@ export function getUniformLocations(
       offset: gpgpu.getUniformLocation(
           webGLProgram, `offset${varName}`, shouldThrow),
     };
-    if (program.enableShapeUniforms) {
+    if (enableShapeUniforms) {
       varLocs.shape = gpgpu.getUniformLocation(
           webGLProgram, `${varName}Shape`, shouldThrow);
       varLocs.texShape = gpgpu.getUniformLocation(
@@ -177,7 +178,7 @@ export function getUniformLocations(
     variablesLocations.push(varLocs);
   }
 
-  if (program.enableShapeUniforms) {
+  if (enableShapeUniforms) {
     outShapeLocation =
         gpgpu.getUniformLocation(webGLProgram, 'outShape', shouldThrow);
     outShapeStridesLocation =
@@ -240,7 +241,8 @@ function validateBinaryAndProgram(
 export function runProgram<T extends Tensor, K extends Tensor>(
     gpgpu: GPGPUContext, binary: GPGPUBinary, inputs: TensorData[],
     output: TensorData, customUniformValues?: number[][]): void {
-  if (!binary.program.enableShapeUniforms) {
+  const {enableShapeUniforms = false, packedInputs = false} = binary.program;
+  if (!enableShapeUniforms) {
     validateBinaryAndProgram(binary.inShapeInfos, inputs);
     validateBinaryAndProgram([binary.outShapeInfo], [output]);
   }
@@ -277,7 +279,7 @@ export function runProgram<T extends Tensor, K extends Tensor>(
 
     if (varShapeLoc) {
       const {uniformShape} = shader_compiler.getUniformInfoFromShape(
-          binary.program.packedInputs, input.shape, requireTextureShape(input.texData));
+          packedInputs, input.shape, requireTextureShape(input.texData));
       switch (uniformShape.length) {
         case 1:
           gpgpu.gl.uniform1iv(varShapeLoc, new Int32Array(uniformShape));
@@ -444,29 +446,30 @@ function uploadUniformInput(
 
 export function makeShaderKey(
     program: GPGPUProgram, inputs: TensorData[], output: TensorData): string {
+  const {enableShapeUniforms = false, packedInputs = false} = program;
   let keyInputs = '';
   inputs.concat(output).forEach(x => {
     const hasOffset = x.texData != null && x.texData.slice != null &&
         x.texData.slice.flatOffset > 0;
     // TODO: Remove the condition of !x.isUniform.
-    if (program.enableShapeUniforms && !x.isUniform) {
+    if (enableShapeUniforms && !x.isUniform) {
       const xTexShape = requireTextureShape(x.texData);
       const {useSqueezeShape, uniformShape, keptDims} =
           shader_compiler.getUniformInfoFromShape(
-              program.packedInputs, x.shape, xTexShape);
+              packedInputs, x.shape, xTexShape);
       const {rank1, rank2, rank34} = shaderKeyShapeFlags(
-          uniformShape, xTexShape, !!program.packedInputs);
+          uniformShape, xTexShape, packedInputs);
       const xRank = x.shape.length;
       const isLogicalShapTexShapeEqual =
           uniformShape.length === 2 && util.arraysEqual(x.shape, xTexShape);
       const isScalar = util.sizeFromShape(x.shape) === 1;
       const broadcastDims =
           backend_util.getBroadcastDims(x.shape, output.shape);
-      const isInOutTexShapeEqual = !program.packedInputs &&
+      const isInOutTexShapeEqual = !packedInputs &&
           xRank === output.shape.length &&
           util.arraysEqual(xTexShape, requireTextureShape(output.texData));
       const isTexShapeGreaterThanOne =
-          program.packedInputs || uniformShape.length > 2 ?
+          packedInputs || uniformShape.length > 2 ?
           '' :
           `${xTexShape[0] > 1}_${xTexShape[1] > 1}`;
       // These key components are needed due to shader_compiler is embedding

@@ -321,3 +321,16 @@ describe('shared canvas and JSON test fixtures', () => {
     expect(() => parseTestJsonObject('{')).toThrowError();
   });
 });
+
+
+describe('JSON fixture manifest matching', () => {
+  it('requires the exact group count and expected fields without rejecting extra fields', () => {
+    const expected = jasmine.objectContaining({
+      format: 'layers-model', convertedBy: null,
+      weightsManifest: [jasmine.objectContaining({weights: [{name: 'w'}]})]
+    });
+    expect(parseTestJsonObject('{"format":"layers-model","convertedBy":null,"weightsManifest":[{"weights":[{"name":"w"}],"paths":["w.bin"]}]}')).toEqual(expected);
+    expect(parseTestJsonObject('{"format":"layers-model","weightsManifest":[{"weights":[{"name":"w"}]}]}')).not.toEqual(expected);
+    expect(parseTestJsonObject('{"format":"layers-model","convertedBy":null,"weightsManifest":[{"weights":[{"name":"w"}]},{"weights":[]}]}')).not.toEqual(expected);
+  });
+});

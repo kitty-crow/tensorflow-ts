@@ -24,13 +24,13 @@ import {TransposeProgram} from './transpose_gpu';
 import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
 import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData} from './tex_util';
-import {shaderKeyShapeFlags} from './gpgpu_math';
+import {makeShaderKey, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
 import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFlatIndexByUniform, getOutputLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
-import {samplerCoords, packedBroadcastReturn} from './shader_compiler';
+import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
 import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter} from './webgl_util';
-import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
 import {packedConvColumnSource} from './packed_conv_column';
@@ -438,5 +438,25 @@ describe('WebGL select coordinate generation', () => {
     expect(rankFour.userCode).toContain('getC(resRC.x,resRC.y,resRC.z)');
     expect(rankFour.userCode).toContain('getB(resRC.x,resRC.y,resRC.z,resRC.w)');
     expect(() => new SelectProgram(1, [1, 1, 1, 1, 1], 5)).toThrowError(/rank 5/);
+  });
+});
+
+
+describe('WebGL shader flag defaults', () => {
+  it('treats omitted program flags like explicit false for source and keys', () => {
+    spyOn(env(), 'getNumber').and.returnValue(1);
+    const shape: ShapeInfo = {logicalShape: [2], texShape: [1, 2],
+      isUniform: false, isPacked: false, flatOffset: 0};
+    const inputs = [{name: 'A', shapeInfo: shape}];
+    const program = {variableNames: ['A'], outputShape: [2],
+      userCode: 'void main() { setOutput(getAAtOutCoords()); }'};
+    const disabled = {...program, enableShapeUniforms: false, packedInputs: false};
+    const enabled = {...program, enableShapeUniforms: true, packedInputs: false};
+    const tensor: TensorData = {shape: [2], isUniform: false,
+      texData: {shape: [2], dtype: 'float32', refCount: 1, texShape: [1, 2]}};
+    expect(makeShader(inputs, shape, program)).toEqual(makeShader(inputs, shape, disabled));
+    expect(makeShaderKey(program, [tensor], tensor)).toEqual(makeShaderKey(disabled, [tensor], tensor));
+    expect(makeShader(inputs, shape, enabled)).toContain('uniform int AShape;');
+    expect(makeShaderKey(enabled, [tensor], tensor)).not.toEqual(makeShaderKey(disabled, [tensor], tensor));
   });
 });

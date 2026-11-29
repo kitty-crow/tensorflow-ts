@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {requiredTestElement, requiredTestValue, rejectedErrorMessage} from '../test_util';
+import {parseTestJsonObject, requiredTestElement, requiredTestValue, rejectedErrorMessage} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, CHROME_ENVS, describeWithFlags, NODE_ENVS} from '../jasmine_util';
 import {HTTPRequest, httpRouter, parseUrl} from './http';
@@ -61,6 +61,23 @@ const trainingConfig1: tf.io.TrainingConfig = {
 };
 
 let fetchSpy: jasmine.Spy;
+
+/** Read the actual multipart fixture instead of asserting its runtime type. */
+function requireUploadBody(init: RequestInit): FormData {
+  const body = init.body;
+  if (!(body instanceof FormData)) {
+    throw new Error('Expected a multipart upload body.');
+  }
+  return body;
+}
+
+function requireUploadFile(body: FormData, name: string): File {
+  const file = body.get(name);
+  if (file == null || typeof file === 'string') {
+    throw new Error(`Expected uploaded file: ${name}.`);
+  }
+  return file;
+}
 
 type TypedArrays = Float32Array|Int32Array|Uint8Array|Uint16Array;
 const fakeResponse =
@@ -269,19 +286,15 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
     expect(requestInits.length).toEqual(1);
     const init = requiredTestElement(requestInits, 0);
     expect(requiredTestValue(init.method, 'method')).toEqual('POST');
-    const body = init.body as FormData;
-    const jsonFile = body.get('model.json') as File;
+    const body = requireUploadBody(init);
+    const jsonFile = requireUploadFile(body, 'model.json');
     const jsonText = await jsonFile.text();
-    const modelJSON = JSON.parse(jsonText) as tf.io.ModelJSON;
-    expect(modelJSON.modelTopology).toEqual(modelTopology1);
-    expect(modelJSON.weightsManifest.length).toEqual(1);
-    expect(requiredTestElement(modelJSON.weightsManifest, 0).weights).toEqual(weightSpecs1);
-    // CG305: trainingConfig is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    expect(parseTestJsonObject(jsonText)).toEqual(jasmine.objectContaining({
+      modelTopology: modelTopology1, trainingConfig: trainingConfig1,
+      weightsManifest: [jasmine.objectContaining({weights: weightSpecs1})]
+    }));
 
-    const weightsFile = body.get('model.weights.bin') as File;
+    const weightsFile = requireUploadFile(body, 'model.weights.bin');
     const weightData = await weightsFile.arrayBuffer();
     expect(new Uint8Array(weightData)).toEqual(new Uint8Array(weightData1));
 
@@ -313,15 +326,11 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
     expect(requestInits.length).toEqual(1);
     const init = requiredTestElement(requestInits, 0);
     expect(requiredTestValue(init.method, 'method')).toEqual('POST');
-    const body = init.body as FormData;
-    const jsonFile = body.get('model.json') as File;
+    const body = requireUploadBody(init);
+    const jsonFile = requireUploadFile(body, 'model.json');
     const jsonText = await jsonFile.text();
-    const modelJSON: unknown = JSON.parse(jsonText);
-    if (modelJSON == null || typeof modelJSON !== 'object' ||
-        !('modelTopology' in modelJSON)) {
-      throw new Error('Expected model topology in the JSON result.');
-    }
-    expect(modelJSON.modelTopology).toEqual(modelTopology1);
+    expect(parseTestJsonObject(jsonText)).toEqual(
+        jasmine.objectContaining({modelTopology: modelTopology1}));
     // No weights should have been sent to the server.
     expect(body.get('model.weights.bin')).toEqual(null);
 
@@ -367,35 +376,17 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
       'header_key_2': 'header_value_2'
     });
 
-    const body = init.body as FormData;
-    const jsonFile = body.get('model.json') as File;
+    const body = requireUploadBody(init);
+    const jsonFile = requireUploadFile(body, 'model.json');
     const jsonText = await jsonFile.text();
-    const modelJSON = JSON.parse(jsonText) as tf.io.ModelJSON;
-    // CG305: format is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.format, 'format')).toEqual('layers-model');
-    // CG305: generatedBy is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.generatedBy, 'generatedBy')).toEqual('TensorFlow.js v0.0.0');
-    // CG305: convertedBy is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.convertedBy, 'convertedBy')).toEqual(null);
-    expect(modelJSON.modelTopology).toEqual(modelTopology1);
-    // CG305: modelInitializer is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.modelInitializer, 'modelInitializer')).toEqual({});
-    expect(modelJSON.weightsManifest.length).toEqual(1);
-    expect(requiredTestElement(modelJSON.weightsManifest, 0).weights).toEqual(weightSpecs1);
-    // CG305: trainingConfig is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelJSON.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    expect(parseTestJsonObject(jsonText)).toEqual(jasmine.objectContaining({
+      modelTopology: modelTopology1, format: 'layers-model',
+      generatedBy: 'TensorFlow.js v0.0.0', convertedBy: null,
+      modelInitializer: {}, trainingConfig: trainingConfig1,
+      weightsManifest: [jasmine.objectContaining({weights: weightSpecs1})]
+    }));
 
-    const weightsFile = body.get('model.weights.bin') as File;
+    const weightsFile = requireUploadFile(body, 'model.weights.bin');
     const weightData = await weightsFile.arrayBuffer();
     expect(new Uint8Array(weightData)).toEqual(new Uint8Array(weightData1));
 

@@ -51,6 +51,7 @@ interface ProgramParams {
 export function makeShader(
     inputsInfo: InputInfo[], outputShape: ShapeInfo,
     program: ProgramParams): string {
+  const {enableShapeUniforms = false, packedInputs = false} = program;
   const prefixSnippets: string[] = [];
   inputsInfo.forEach(x => {
     const size = util.sizeFromShape(x.shapeInfo.logicalShape);
@@ -64,9 +65,9 @@ export function makeShader(
       prefixSnippets.push(`uniform int offset${x.name};`);
     }
 
-    if (program.enableShapeUniforms) {
+    if (enableShapeUniforms) {
       const {uniformShape} = getUniformInfoFromShape(
-          program.packedInputs, x.shapeInfo.logicalShape, x.shapeInfo.texShape);
+          packedInputs, x.shapeInfo.logicalShape, x.shapeInfo.texShape);
       switch (uniformShape.length) {
         case 1:
           prefixSnippets.push(`uniform int ${x.name}Shape;`);
@@ -87,7 +88,7 @@ export function makeShader(
     }
   });
 
-  if (program.enableShapeUniforms) {
+  if (enableShapeUniforms) {
     switch (outputShape.logicalShape.length) {
       case 1:
         prefixSnippets.push(`uniform int outShape;`);
@@ -120,8 +121,8 @@ export function makeShader(
   const inputSamplingSnippet = inputsInfo
                                    .map(
                                        x => getInputSamplingSnippet(
-                                           x, outputShape, program.packedInputs,
-                                           program.enableShapeUniforms))
+                                           x, outputShape, packedInputs,
+                                           enableShapeUniforms))
                                    .join('\n');
   const outTexShape = outputShape.texShape;
   const glsl = getGlslDifferences();
@@ -132,15 +133,15 @@ export function makeShader(
 
   if (outputShape.isPacked) {
     outputSamplingSnippet = getPackedOutputSamplingSnippet(
-        outputShape.logicalShape, outTexShape, program.enableShapeUniforms);
+        outputShape.logicalShape, outTexShape, enableShapeUniforms);
     floatTextureSetOutputSnippet = getFloatTextureSetRGBASnippet(glsl);
   } else {
     outputSamplingSnippet = getOutputSamplingSnippet(
-        outputShape.logicalShape, outTexShape, program.enableShapeUniforms);
+        outputShape.logicalShape, outTexShape, enableShapeUniforms);
     floatTextureSetOutputSnippet = getFloatTextureSetRSnippet(glsl);
   }
 
-  if (program.packedInputs) {
+  if (packedInputs) {
     shaderPrefix += SHADER_PACKED_PREFIX;
   }
 

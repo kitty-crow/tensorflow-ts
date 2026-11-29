@@ -16,7 +16,7 @@
  */
 
 import * as tf from '../index';
-import {requiredTestValue, requiredTestErrorMessage} from '../test_util';
+import {parseTestJsonObject, requiredTestValue, requiredTestErrorMessage} from '../test_util';
 import {BROWSER_ENVS, describeWithFlags, runWithLock} from '../jasmine_util';
 import {arrayBufferToBase64String, base64StringToArrayBuffer} from './io_utils';
 import {browserLocalStorage, BrowserLocalStorage, BrowserLocalStorageManager, localStorageRouter, purgeLocalStorageArtifacts} from './local_storage';
@@ -151,25 +151,21 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
 
        // Check the content of the saved items in local storage.
        const LS = window.localStorage;
-       const info =
-           JSON.parse(LS.getItem('tensorflowjs_models/foo/FooModel/info'));
+       const infoText = LS.getItem('tensorflowjs_models/foo/FooModel/info');
+       if (infoText == null) {
+         throw new Error('Expected saved model information.');
+       }
+       const info = parseTestJsonObject(infoText);
+       if (!('dateSaved' in info) || typeof info.dateSaved !== 'string') {
+         throw new Error('Expected a saved date string.');
+       }
        expect(Date.parse(info.dateSaved))
            .toEqual(saveResult.modelArtifactsInfo.dateSaved.getTime());
-       expect(requiredTestValue(info.modelTopologyBytes, 'modelTopologyBytes'))
-           // CG305: modelTopologyBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
-       expect(requiredTestValue(info.weightSpecsBytes, 'weightSpecsBytes'))
-           // CG305: weightSpecsBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
-       expect(requiredTestValue(info.weightDataBytes, 'weightDataBytes'))
-           // CG305: weightDataBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+       expect(info).toEqual(jasmine.objectContaining({
+         modelTopologyBytes: JSON.stringify(modelTopology1).length,
+         weightSpecsBytes: JSON.stringify(weightSpecs1).length,
+         weightDataBytes: 16
+       }));
 
        const topologyString =
            LS.getItem('tensorflowjs_models/foo/FooModel/model_topology');

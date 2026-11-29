@@ -687,6 +687,14 @@ describe('shared CPU dilation maximum and gradient dispatch', () => {
       filterShape: [1, 2, 1], filter: [0, 0],
       outputShape: [1, 1, 3, 1], dy: [1, 2, 3], pad: 'same',
       output: [3, 3, 2], dx: [0, 3, 3], df: [5, 1]
+    },
+    {
+      name: 'keeps batch and channel gradient coordinates independent',
+      inputShape: [2, 1, 2, 2], input: [1, 5, 3, 2, 4, 0, 2, 6],
+      filterShape: [1, 2, 2], filter: [0, 0, 0, 0],
+      outputShape: [2, 1, 1, 2], dy: [2, 3, 4, 5], pad: 'valid',
+      output: [3, 5, 4, 6], dx: [0, 3, 2, 0, 4, 0, 0, 5],
+      df: [4, 3, 2, 5]
     }
   ];
   for (const testCase of cases) {
