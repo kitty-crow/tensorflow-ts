@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, KernelFunc, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {concatImpl} from './Concat_impl';
@@ -27,27 +27,10 @@ export function concat(
     TensorInfo {
   const {inputs, backend, attrs} = args;
   const {axis} = attrs;
-  const firstInput = backend_util.requiredKernelEntry(inputs, 0);
-
-  const $axis = util.requiredNumericEntry(util.parseAxisParam(axis, firstInput.shape), 0);
-
-  const shapes = inputs.map(t => t.shape);
-  backend_util.assertParamsConsistent(shapes, $axis);
-
-  const outShape =
-      backend_util.computeOutShape(inputs.map(t => t.shape), $axis);
-
-  if (util.sizeFromShape(outShape) === 0) {
-    return backend.makeTensorInfo(outShape, firstInput.dtype, []);
-  }
-
-  // Keep only non-empty tensors (ignore tensors with 0 in their shape).
-  const $inputs = inputs.filter(t => util.sizeFromShape(t.shape) > 0);
-  if ($inputs.length === 1) {
-    return identity({inputs: {x: backend_util.requiredKernelEntry($inputs, 0)}, backend});
-  }
-
-  return concatImpl($inputs, $axis, backend);
+  return backend_util.concatGpuTensorInfos(inputs, axis,
+      (shape, dtype) => backend.makeTensorInfo(shape, dtype, []),
+      x => identity({inputs: {x}, backend}),
+      (tensors, concatAxis) => concatImpl(tensors, concatAxis, backend));
 }
 
 export const concatConfig: KernelConfig = {

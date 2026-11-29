@@ -15,7 +15,10 @@
  * =============================================================================
  */
 
-import {decodeString, encodeString} from '../util';
+import {assert, assertShapesMatch, decodeString, encodeString, parseAxisParam, requiredNumericEntry, sizeFromShape} from '../util';
+import {TensorInfo} from '../tensor_info';
+import {requiredKernelEntry} from '../ops/shape_dimension';
+import {assertParamsConsistent, computeOutShape} from '../ops/concat_util';
 import {BackendValues, TypedArray} from '../types';
 
 // Utilities needed by backend consumers of tf-core.
@@ -96,4 +99,54 @@ export function binaryInputPair(
   }
   return [binaryInputValues(aValues, stringInputs[0], storageError),
           binaryInputValues(bValues, stringInputs[1], storageError)];
+}
+
+/** Stack tensor metadata through the destination backend's own operations. */
+export function packTensorInfos(
+    inputs: TensorInfo[], axis: number,
+    expand: (input: TensorInfo, axis: number) => TensorInfo,
+    concatenate: (inputs: TensorInfo[], axis: number) => TensorInfo,
+    dispose: (input: TensorInfo) => void): TensorInfo {
+  const first = requiredKernelEntry(inputs, 0);
+  if (inputs.length === 1) {
+    return expand(first, axis);
+  }
+  const shape = first.shape;
+  const dtype = first.dtype;
+  inputs.forEach(t => {
+    assertShapesMatch(shape, t.shape,
+        'All tensors passed to stack must have matching shapes');
+    assert(dtype === t.dtype,
+        () => 'All tensors passed to stack must have matching dtypes');
+  });
+  const intermediateTensorInfos: TensorInfo[] = [];
+  const expandedTensors = inputs.map(t => {
+    const expanded = expand(t, axis);
+    intermediateTensorInfos.push(expanded);
+    return expanded;
+  });
+  const result = concatenate(expandedTensors, axis);
+  intermediateTensorInfos.forEach(t => dispose(t));
+  return result;
+}
+
+/** The GPU concat kernels share shape validation and empty-input filtering. */
+export function concatGpuTensorInfos(
+    inputs: TensorInfo[], axis: number,
+    makeEmpty: (shape: number[], dtype: TensorInfo['dtype']) => TensorInfo,
+    retain: (input: TensorInfo) => TensorInfo,
+    concatenate: (inputs: TensorInfo[], axis: number) => TensorInfo): TensorInfo {
+  const firstInput = requiredKernelEntry(inputs, 0);
+  const normalisedAxis = requiredNumericEntry(parseAxisParam(axis, firstInput.shape), 0);
+  const shapes = inputs.map(t => t.shape);
+  assertParamsConsistent(shapes, normalisedAxis);
+  const outShape = computeOutShape(inputs.map(t => t.shape), normalisedAxis);
+  if (sizeFromShape(outShape) === 0) {
+    return makeEmpty(outShape, firstInput.dtype);
+  }
+  const nonEmpty = inputs.filter(t => sizeFromShape(t.shape) > 0);
+  if (nonEmpty.length === 1) {
+    return retain(requiredKernelEntry(nonEmpty, 0));
+  }
+  return concatenate(nonEmpty, normalisedAxis);
 }

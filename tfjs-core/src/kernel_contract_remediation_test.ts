@@ -15,7 +15,7 @@
  * =============================================================================
  */
 import {KernelBackend} from './backends/backend';
-import {binaryInputPair, binaryInputValues} from './backends/backend_util';
+import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Slice, Sum} from './kernel_names';
 import {Engine, ENGINE} from './engine';
@@ -512,5 +512,44 @@ describe('environment query capture contract', () => {
   it('decodes names and values and preserves empty or omitted values', () => {
     expect(getQueryParams('?a%20b=x%3Dy&empty=&missing&repeat=1&repeat=2'))
         .toEqual({'a b': 'x=y', empty: '', missing: '', repeat: '2'});
+  });
+});
+
+
+describe('shared stack and GPU concat dispatch contracts', () => {
+  const first: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+  const second: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+  const empty: TensorInfo = {dataId: {}, shape: [0], dtype: 'float32'};
+  it('preserves stack single-input ownership and ordered intermediate disposal', () => {
+    const expandedFirst: TensorInfo = {dataId: {}, shape: [1, 2], dtype: 'float32'};
+    const expandedSecond: TensorInfo = {dataId: {}, shape: [1, 2], dtype: 'float32'};
+    const output: TensorInfo = {dataId: {}, shape: [2, 2], dtype: 'float32'};
+    const expand = jasmine.createSpy('expand').and.callFake((x: TensorInfo) => x === first ? expandedFirst : expandedSecond);
+    const concatenate = jasmine.createSpy('concatenate').and.returnValue(output);
+    const dispose = jasmine.createSpy('dispose');
+    expect(packTensorInfos([first], 0, expand, concatenate, dispose)).toBe(expandedFirst);
+    expect(concatenate).not.toHaveBeenCalled();
+    expect(dispose).not.toHaveBeenCalled();
+    expand.calls.reset();
+    expect(packTensorInfos([first, second], 0, expand, concatenate, dispose)).toBe(output);
+    expect(expand.calls.allArgs()).toEqual([[first, 0], [second, 0]]);
+    expect(concatenate).toHaveBeenCalledWith([expandedFirst, expandedSecond], 0);
+    expect(dispose.calls.allArgs()).toEqual([[expandedFirst], [expandedSecond]]);
+    expand.calls.reset();
+    expect(() => packTensorInfos([first, empty], 0, expand, concatenate, dispose)).toThrowError(/matching shapes/);
+    expect(expand).not.toHaveBeenCalled();
+  });
+  it('validates GPU concat, keeps empty allocation and retains only surviving input', () => {
+    const output: TensorInfo = {dataId: {}, shape: [4], dtype: 'float32'};
+    const makeEmpty = jasmine.createSpy('makeEmpty').and.returnValue(empty);
+    const retain = jasmine.createSpy('retain').and.returnValue(first);
+    const concatenate = jasmine.createSpy('concatenate').and.returnValue(output);
+    expect(concatGpuTensorInfos([empty, empty], 0, makeEmpty, retain, concatenate)).toBe(empty);
+    expect(makeEmpty).toHaveBeenCalledWith([0], 'float32');
+    expect(concatGpuTensorInfos([empty, first], -1, makeEmpty, retain, concatenate)).toBe(first);
+    expect(retain).toHaveBeenCalledWith(first);
+    expect(concatenate).not.toHaveBeenCalled();
+    expect(concatGpuTensorInfos([first, second], -1, makeEmpty, retain, concatenate)).toBe(output);
+    expect(concatenate).toHaveBeenCalledWith([first, second], 0);
   });
 });

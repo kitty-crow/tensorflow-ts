@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, KernelFunc, Tensor, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 
@@ -29,72 +29,13 @@ export function einsum(
     TensorInfo {
   const {inputs, backend, attrs} = args;
   const {equation} = attrs;
-  const tensors = inputs as Tensor[];
-
-  const {allDims, summedDims, idDims} =
-      backend_util.decodeEinsumEquation(equation, tensors.length);
-  backend_util.checkEinsumDimSizes(allDims.length, idDims, tensors);
-  const {path, steps} = backend_util.getEinsumComputePath(summedDims, idDims);
-
-  const nSteps = steps.length;
-  let out: TensorInfo|null = null;
-  let numDimsRemaining = allDims.length;
-  const tensorsToDispose: TensorInfo[] = [];
-  for (let i = 0; i < nSteps; ++i) {
-    for (const idTerm of backend_util.requiredKernelEntry(steps, i)) {
-      const {permutationIndices: perm, expandDims: dimsToExpand} =
-          backend_util.getEinsumPermutation(numDimsRemaining, backend_util.requiredKernelEntry(idDims, idTerm));
-      let x: TensorInfo;
-      if (backend_util.isIdentityPermutation(perm)) {
-        x = backend_util.requiredKernelEntry(tensors, idTerm);
-      } else {
-        x = transpose({inputs: {x: backend_util.requiredKernelEntry(tensors, idTerm)}, backend, attrs: {perm}});
-        tensorsToDispose.push(x);
-      }
-      const targetShape: number[] = x.shape.slice();
-      for (const dim of dimsToExpand) {
-        targetShape.splice(dim, 0, 1);
-      }
-
-      if (!util.arraysEqual(x.shape, targetShape)) {
-        x = reshape({inputs: {x}, backend, attrs: {shape: targetShape}});
-        tensorsToDispose.push(x);
-      }
-      if (out === null) {
-        out = x;
-      } else {
-        // tslint:disable-next-line: no-unnecessary-type-assertion
-        out = multiply({inputs: {a: x, b: out}, backend}) as TensorInfo;
-        tensorsToDispose.push(out);
-      }
-    }
-    if (!(i < nSteps - 1)) continue;
-    {
-      const axis = backend_util.requiredDimension(path, i);
-      if (axis >= 0) {
-        out = sum({
-          inputs: {x: out},
-          backend,
-          attrs: {
-            axis: axis - (allDims.length - numDimsRemaining),
-            keepDims: false
-          }
-        });
-        tensorsToDispose.push(out);
-      }
-      numDimsRemaining--;
-    }
-  }
-
-  // Clean up intermediate tensors.
-  for (const tensorInfo of tensorsToDispose) {
-    if (tensorInfo === out) {
-      continue;
-    }
-    backend.disposeIntermediateTensorInfo(tensorInfo);
-  }
-
-  return out;
+  return backend_util.einsumTensorInfos(equation, inputs, {
+    transpose: (x, perm) => transpose({inputs: {x}, backend, attrs: {perm}}),
+    reshape: (x, shape) => reshape({inputs: {x}, backend, attrs: {shape}}),
+    multiply: (a, b) => multiply({inputs: {a, b}, backend}) as TensorInfo,
+    sum: (x, axis) => sum({inputs: {x}, backend, attrs: {axis, keepDims: false}}),
+    dispose: t => backend.disposeIntermediateTensorInfo(t)
+  });
 }
 
 export const einsumConfig: KernelConfig = {

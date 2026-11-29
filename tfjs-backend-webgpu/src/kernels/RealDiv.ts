@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, RealDiv} from '@tensorflow/tfjs-core';
+import {KernelConfig, RealDiv} from '@tensorflow/tfjs-core';
 
 import {BinaryOpType} from '../binary_op_util';
 import {binaryKernelFunc} from '../kernel_utils/kernel_funcs_utils';
@@ -25,5 +25,5 @@ export const realDiv = binaryKernelFunc({opType: BinaryOpType.DIV});
 export const realDivConfig: KernelConfig = {
   kernelName: RealDiv,
   backendName: 'webgpu',
-  kernelFunc: realDiv as unknown as KernelFunc
+  kernelFunc: realDiv
 };

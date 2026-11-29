@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, KernelConfig, KernelFunc, Pack, PackAttrs, PackInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelFunc, Pack, PackAttrs, PackInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {concat} from './Concat';
@@ -27,38 +27,10 @@ export function pack(
   const {inputs, backend, attrs} = args;
   const {axis} = attrs;
 
-  const first = backend_util.requiredKernelEntry(inputs, 0);
-  if (inputs.length === 1) {
-    return expandDims(
-        {inputs: {input: first}, backend, attrs: {dim: axis}});
-  }
-
-  const shape = first.shape;
-  const dtype = first.dtype;
-
-  inputs.forEach(t => {
-    util.assertShapesMatch(
-        shape, t.shape,
-        'All tensors passed to stack must have matching shapes');
-    util.assert(
-        dtype === t.dtype,
-        () => 'All tensors passed to stack must have matching dtypes');
-  });
-
-  const intermediateTensorInfos: TensorInfo[] = [];
-  const expandedTensors = inputs.map(t => {
-    const expandedT =
-        expandDims({inputs: {input: t}, backend, attrs: {dim: axis}});
-    intermediateTensorInfos.push(expandedT);
-    return expandedT;
-  });
-
-  const result = concat({inputs: expandedTensors, backend, attrs: {axis}});
-
-  intermediateTensorInfos.forEach(
+  return backend_util.packTensorInfos(inputs, axis,
+      (input, dim) => expandDims({inputs: {input}, backend, attrs: {dim}}),
+      (tensors, concatAxis) => concat({inputs: tensors, backend, attrs: {axis: concatAxis}}),
       t => backend.disposeIntermediateTensorInfo(t));
-
-  return result;
 }
 
 export const packConfig: KernelConfig = {

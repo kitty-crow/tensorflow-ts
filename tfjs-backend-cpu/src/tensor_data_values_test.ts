@@ -47,6 +47,8 @@ import {cumprod} from './kernels/Cumprod';
 import {mirrorPad} from './kernels/MirrorPad';
 import {depthToSpace} from './kernels/DepthToSpace';
 import {concat} from './kernels/Concat';
+import {pack} from './kernels/Pack';
+import {einsum} from './kernels/Einsum';
 import {flipLeftRightConfig} from './kernels/FlipLeftRight';
 import {imageDimensions, matrixBatchStrides, matrixDimensions, rankFiveStrides, spatialStrides2D} from './cpu_util';
 import {batchMatMul} from './kernels/BatchMatMul';
@@ -1344,6 +1346,26 @@ describe('CPU attribute-only kernel invocation', () => {
     expect(backend.readSync(rangedDispatch.dataId)).toEqual(new Int32Array([0, 2]));
     [filled, filledDispatch, spaced, spacedDispatch, ranged, rangedDispatch]
         .forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
+describe('CPU shared stack and einsum algorithms', () => {
+  it('preserves stack ordering, single-input aliasing and contraction values', () => {
+    const backend = new MathBackendCPU();
+    const a = backend.makeTensorInfo([2], 'float32', new Float32Array([1, 2]));
+    const b = backend.makeTensorInfo([2], 'float32', new Float32Array([3, 4]));
+    const stacked = pack({inputs: [a, b], backend, attrs: {axis: 1}});
+    const single = pack({inputs: [a], backend, attrs: {axis: 0}});
+    const dot = einsum({inputs: [a, b], backend, attrs: {equation: 'i,i->'}});
+    expect(stacked.shape).toEqual([2, 2]);
+    expect(backend.readSync(stacked.dataId)).toEqual(new Float32Array([1, 3, 2, 4]));
+    expect(single.shape).toEqual([1, 2]);
+    expect(single.dataId).toBe(a.dataId);
+    expect(dot.shape).toEqual([]);
+    expect(backend.readSync(dot.dataId)).toEqual(new Float32Array([11]));
+    [a, b, stacked, single, dot].forEach(t => backend.disposeData(t.dataId));
     expect(backend.numDataIds()).toBe(0);
   });
 });

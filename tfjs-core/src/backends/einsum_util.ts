@@ -20,9 +20,9 @@
  * based on Einstein summation.)
  */
 
-import {requiredDimension} from '../ops/shape_dimension';
-import {Tensor} from '../tensor';
-import {assert} from '../util_base';
+import {requiredDimension, requiredKernelEntry} from '../ops/shape_dimension';
+import {TensorInfo} from '../tensor_info';
+import {arraysEqual, assert} from '../util_base';
 
 const ARROW = '->';
 const ARROW_REGEX = /->/g;
@@ -150,7 +150,7 @@ export function getEinsumPermutation(nDims: number, idDims: number[]):
  * equation.
  */
 export function checkEinsumDimSizes(
-    nDims: number, idDims: number[][], tensors: Tensor[]) {
+    nDims: number, idDims: number[][], tensors: TensorInfo[]) {
   const dimSizes: number[] = new Array<number>(nDims);
   for (let i = 0; i < tensors.length; ++i) {
     const tensor = tensors[i];
@@ -239,4 +239,74 @@ function findTermsWithDim(idDims: number[][], dim: number): number[] {
     }
   }
   return termIndices;
+}
+
+/** Backend-specific tensor operations used by the shared einsum traversal. */
+export interface EinsumTensorOperations {
+  transpose(input: TensorInfo, perm: number[]): TensorInfo;
+  reshape(input: TensorInfo, shape: number[]): TensorInfo;
+  multiply(a: TensorInfo, b: TensorInfo): TensorInfo;
+  sum(input: TensorInfo, axis: number): TensorInfo;
+  dispose(input: TensorInfo): void;
+}
+
+/** Execute the common contraction order, retaining backend-specific storage. */
+export function einsumTensorInfos(
+    equation: string, tensors: TensorInfo[], operations: EinsumTensorOperations): TensorInfo {
+  const {allDims, summedDims, idDims} =
+      decodeEinsumEquation(equation, tensors.length);
+  checkEinsumDimSizes(allDims.length, idDims, tensors);
+  const {path, steps} = getEinsumComputePath(summedDims, idDims);
+
+  const nSteps = steps.length;
+  let out: TensorInfo|null = null;
+  let numDimsRemaining = allDims.length;
+  const tensorsToDispose: TensorInfo[] = [];
+  for (let i = 0; i < nSteps; ++i) {
+    for (const idTerm of requiredKernelEntry(steps, i)) {
+      const {permutationIndices: perm, expandDims: dimsToExpand} =
+          getEinsumPermutation(numDimsRemaining, requiredKernelEntry(idDims, idTerm));
+      let x: TensorInfo;
+      if (isIdentityPermutation(perm)) {
+        x = requiredKernelEntry(tensors, idTerm);
+      } else {
+        x = operations.transpose(requiredKernelEntry(tensors, idTerm), perm);
+        tensorsToDispose.push(x);
+      }
+      const targetShape: number[] = x.shape.slice();
+      for (const dim of dimsToExpand) {
+        targetShape.splice(dim, 0, 1);
+      }
+
+      if (!arraysEqual(x.shape, targetShape)) {
+        x = operations.reshape(x, targetShape);
+        tensorsToDispose.push(x);
+      }
+      if (out === null) {
+        out = x;
+      } else {
+        out = operations.multiply(x, out);
+        tensorsToDispose.push(out);
+      }
+    }
+    if (!(i < nSteps - 1)) continue;
+    {
+      const axis = requiredDimension(path, i);
+      if (axis >= 0) {
+        out = operations.sum(out, axis - (allDims.length - numDimsRemaining));
+        tensorsToDispose.push(out);
+      }
+      numDimsRemaining--;
+    }
+  }
+
+  // Clean up intermediate tensors.
+  for (const tensorInfo of tensorsToDispose) {
+    if (tensorInfo === out) {
+      continue;
+    }
+    operations.dispose(tensorInfo);
+  }
+
+  return out;
 }
