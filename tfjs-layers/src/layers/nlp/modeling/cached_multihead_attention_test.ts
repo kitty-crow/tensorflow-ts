@@ -83,6 +83,22 @@ describe('CachedMultiHeadAttention', () => {
     expectTensorsClose(outputCache, noLoopCache);
   });
 
+  it('preserves the static cache and rejects an update without a cache', () => {
+    const layer = new CachedMultiHeadAttention({numHeads: 2, keyDim: 4});
+    const query = ones([2, 2, 8]);
+    const cache = zeros([2, 2, 2, 2, 4]);
+    const [first, firstCache] = layer.callAndReturnCache(
+        query, {value: query, cache});
+    const [second, secondCache] = layer.callAndReturnCache(
+        query, {value: zerosLike(query), cache});
+    expect(firstCache).toBe(cache);
+    expect(secondCache).toBe(cache);
+    expectTensorsClose(first, second);
+    expect(() => layer.callAndReturnCache(query, {
+      value: query, cacheUpdateIndex: 0
+    })).toThrowError(/`cacheUpdateIndex` should not be set/);
+  });
+
   it('does not leak memory', () => {
     const layer = new CachedMultiHeadAttention({numHeads: 2, keyDim: 2});
     const query = ones([1, 4, 8]);

@@ -27,7 +27,8 @@ export function draw(
   const {inputs, backend, attrs} = args;
   const {image} = inputs;
   const {canvas, options} = attrs;
-  const [height, width] = image.shape.slice(0, 2);
+  const height = backend_util.requiredDimension(image.shape, 0);
+  const width = backend_util.requiredDimension(image.shape, 1);
   const {imageOptions} = options || {};
   const alpha = imageOptions ?.alpha || 1;
 
@@ -43,7 +44,7 @@ export function draw(
   canvas.height = height;
   const backendName = 'webgpu';
   let gpuContext = canvas.getContext(backendName);
-  let canvasWebGPU;
+  let canvasWebGPU: OffscreenCanvas|null = null;
   if (!gpuContext) {
     canvasWebGPU = new OffscreenCanvas(width, height);
     gpuContext = canvasWebGPU.getContext(backendName);
@@ -67,15 +68,20 @@ export function draw(
   backend.runWebGPUProgram(program, [image], outputDtype, uniformData, output);
 
   if (canvasWebGPU) {
-    const canvas2dContext = canvas.getContext('2d');
-    if (!canvas2dContext) {
-      throw new Error(
-          `Please make sure this canvas has only been used for 2d or webgpu context!`);
-    }
-    canvas2dContext.drawImage(canvasWebGPU, 0, 0);
+    copyOffscreenCanvas(canvas, canvasWebGPU);
   }
   backend.disposeData(output.dataId);
   return image;
+}
+
+function copyOffscreenCanvas(
+    canvas: HTMLCanvasElement, source: OffscreenCanvas): void {
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error(
+        `Please make sure this canvas has only been used for 2d or webgpu context!`);
+  }
+  context.drawImage(source, 0, 0);
 }
 
 export const drawConfig: KernelConfig = {

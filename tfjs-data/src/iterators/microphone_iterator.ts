@@ -28,7 +28,7 @@ export type MicrophoneFrame = {
 
 /** Default to the device rate when no truthy rate was supplied. */
 export function resolveMicrophoneSampleRate(
-    requested: number, available: number): number {
+    requested: number|undefined, available: number): number {
   if (!requested) {
     return available;
   }
@@ -128,9 +128,11 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
       throw new Error('Could not obtain audio from microphone.');
     }
 
+    const audioWindow: typeof window & {
+      webkitAudioContext?: typeof AudioContext
+    } = window;
     const ctxConstructor =
-        // tslint:disable-next-line:no-any
-        (window as any).AudioContext || (window as any).webkitAudioContext;
+        audioWindow.AudioContext || audioWindow.webkitAudioContext;
     this.audioContext = new ctxConstructor();
 
     this.sampleRateHz = resolveMicrophoneSampleRate(

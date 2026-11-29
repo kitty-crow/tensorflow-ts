@@ -84,45 +84,7 @@ export function binaryKernelFunc(
     const webgpuBackend = backend as WebGPUBackend;
 
     if (supportsComplex && a.dtype === 'complex64') {
-      const aData = webgpuBackend.tensorMap.get(a.dataId);
-      const bData = webgpuBackend.tensorMap.get(b.dataId);
-      const aParts = backend_util.requiredComplexParts(aData);
-      const bParts = backend_util.requiredComplexParts(bData);
-      let real: TensorInfo, imag: TensorInfo;
-      if (opType !== BinaryOpType.MUL) {
-        const [aReal, aImag] = backend_util.complexComponentViews(aParts, a.shape);
-        const [bReal, bImag] = backend_util.complexComponentViews(bParts, b.shape);
-        const runComponent = (aPart: TensorInfo, bPart: TensorInfo): TensorInfo => {
-          const program = new BinaryOpProgram(opType, a.shape, b.shape);
-          return webgpuBackend.runWebGPUProgram(
-              program, [aPart, bPart], upcastType(aPart.dtype, bPart.dtype));
-        };
-        real = runComponent(aReal, bReal);
-        imag = runComponent(aImag, bImag);
-      } else {
-        const realProgram = new BinaryOpComplexProgram(
-            BinaryOpType.COMPLEX_MULTIPLY_REAL, a.shape, b.shape);
-        const imagProgram = new BinaryOpComplexProgram(
-            BinaryOpType.COMPLEX_MULTIPLY_IMAG, a.shape, b.shape);
-
-        const inputs = [
-          ...backend_util.complexComponentViews(aParts, a.shape),
-          ...backend_util.complexComponentViews(bParts, b.shape)
-        ];
-
-        real = webgpuBackend.runWebGPUProgram(realProgram, inputs, 'float32');
-        imag = webgpuBackend.runWebGPUProgram(imagProgram, inputs, 'float32');
-      }
-
-      const complexOutput =
-          complex({inputs: {real, imag}, backend: webgpuBackend});
-
-      webgpuBackend.disposeData(real.dataId);
-      webgpuBackend.disposeData(imag.dataId);
-
-      // TODO: Implement CPU forwarding for complex inputs.
-
-      return complexOutput;
+      return complexBinaryKernel(webgpuBackend, opType, a, b);
     }
 
     const $dtype = dtype || upcastType(a.dtype, b.dtype);
@@ -143,4 +105,49 @@ export function binaryKernelFunc(
     const program = new BinaryOpProgram(opType, a.shape, b.shape);
     return webgpuBackend.runWebGPUProgram(program, [a, b], $dtype);
   };
+}
+
+/** Keep the complex dispatch and intermediate disposal in a single path. */
+function complexBinaryKernel(
+    webgpuBackend: WebGPUBackend, opType: BinaryOpType, a: TensorInfo,
+    b: TensorInfo): TensorInfo {
+  const aData = webgpuBackend.tensorMap.get(a.dataId);
+  const bData = webgpuBackend.tensorMap.get(b.dataId);
+  const aParts = backend_util.requiredComplexParts(aData);
+  const bParts = backend_util.requiredComplexParts(bData);
+  let real: TensorInfo, imag: TensorInfo;
+  if (opType !== BinaryOpType.MUL) {
+    const [aReal, aImag] = backend_util.complexComponentViews(aParts, a.shape);
+    const [bReal, bImag] = backend_util.complexComponentViews(bParts, b.shape);
+    const runComponent = (aPart: TensorInfo, bPart: TensorInfo): TensorInfo => {
+      const program = new BinaryOpProgram(opType, a.shape, b.shape);
+      return webgpuBackend.runWebGPUProgram(
+          program, [aPart, bPart], upcastType(aPart.dtype, bPart.dtype));
+    };
+    real = runComponent(aReal, bReal);
+    imag = runComponent(aImag, bImag);
+  } else {
+    const realProgram = new BinaryOpComplexProgram(
+        BinaryOpType.COMPLEX_MULTIPLY_REAL, a.shape, b.shape);
+    const imagProgram = new BinaryOpComplexProgram(
+        BinaryOpType.COMPLEX_MULTIPLY_IMAG, a.shape, b.shape);
+
+    const inputs = [
+      ...backend_util.complexComponentViews(aParts, a.shape),
+      ...backend_util.complexComponentViews(bParts, b.shape)
+    ];
+
+    real = webgpuBackend.runWebGPUProgram(realProgram, inputs, 'float32');
+    imag = webgpuBackend.runWebGPUProgram(imagProgram, inputs, 'float32');
+  }
+
+  const complexOutput =
+      complex({inputs: {real, imag}, backend: webgpuBackend});
+
+  webgpuBackend.disposeData(real.dataId);
+  webgpuBackend.disposeData(imag.dataId);
+
+  // TODO: Implement CPU forwarding for complex inputs.
+
+  return complexOutput;
 }

@@ -17,6 +17,7 @@
  */
 
 import {array, zip} from '../dataset';
+import {resolveMicrophoneSampleRate} from '../iterators/microphone_iterator';
 import {computeDatasetStatistics} from '../statistics';
 import {deepMap, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
 
@@ -96,5 +97,18 @@ describe('dataset size and scalar statistics contracts', () => {
     expect(stats).toEqual({
       value: {min: 2, max: 4, mean: 3, variance: 1, stddev: 1, length: 2}
     });
+  });
+});
+
+describe('microphone sampling rate contract without a device', () => {
+  it('defaults an omitted rate to the available device rate', () => {
+    expect(resolveMicrophoneSampleRate(undefined, 44100)).toBe(44100);
+    expect(resolveMicrophoneSampleRate(0, 48000)).toBe(48000);
+  });
+
+  it('retains a matching rate and reports a mismatch', () => {
+    expect(resolveMicrophoneSampleRate(48000, 48000)).toBe(48000);
+    expect(() => resolveMicrophoneSampleRate(48000, 44100)).toThrowError(
+        'Mismatch in sampling rate: Expected: 48000; Actual: 44100');
   });
 });

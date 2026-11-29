@@ -140,27 +140,16 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
       // `keyDense` and `valueDense` layers, and copy the outputs into the
       // cache at the specified index. `cache = null` handles the training
       // case, where we don't use the cache at all.
+      if (cache == null && cacheUpdateIndex != null) {
+        throw new ValueError(
+          '`cacheUpdateIndex` should not be set if `cache` is `null`. ' +
+          `Received: cache=${cache}, cacheUpdateIndex=${cacheUpdateIndex}`
+        );
+      }
       if (cache != null) {
-        const keyCache = cache.gather([0], 1).squeeze();
-        const valueCache = cache.gather([1], 1).squeeze();
-        if (cacheUpdateIndex == null) {
-          key = keyCache;
-          value = valueCache;
-        } else {
-          const keyUpdate = this.keyDense.apply(key) as Tensor;
-          const valueUpdate = this.valueDense.apply(value) as Tensor;
-          const start = [0, cacheUpdateIndex, 0, 0];
-          key = sliceUpdate(keyCache, start, keyUpdate);
-          value = sliceUpdate(valueCache, start, valueUpdate);
-          cache = stack([key, value], 1);
-        }
+        [key, value, cache] = this.resolveCache(
+            cache, key, value, cacheUpdateIndex);
       } else {
-        if (cacheUpdateIndex != null) {
-          throw new ValueError(
-            '`cacheUpdateIndex` should not be set if `cache` is `null`. ' +
-            `Received: cache=${cache}, cacheUpdateIndex=${cacheUpdateIndex}`
-          );
-        }
         key = this.keyDense.apply(key) as Tensor;
         value = this.valueDense.apply(value) as Tensor;
       }
@@ -176,6 +165,23 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
 
       return [attentionOutput, cache];
     });
+  }
+
+  /** Read static projections, or splice a new projection into the cache. */
+  private resolveCache(
+      cache: Tensor, key: Tensor, value: Tensor, updateIndex: number|undefined):
+      [Tensor, Tensor, Tensor] {
+    const keyCache = cache.gather([0], 1).squeeze();
+    const valueCache = cache.gather([1], 1).squeeze();
+    if (updateIndex == null) {
+      return [keyCache, valueCache, cache];
+    }
+    const keyUpdate = this.keyDense.apply(key) as Tensor;
+    const valueUpdate = this.valueDense.apply(value) as Tensor;
+    const start = [0, updateIndex, 0, 0];
+    const nextKey = sliceUpdate(keyCache, start, keyUpdate);
+    const nextValue = sliceUpdate(valueCache, start, valueUpdate);
+    return [nextKey, nextValue, stack([nextKey, nextValue], 1)];
   }
 }
 serialization.registerClass(CachedMultiHeadAttention);
