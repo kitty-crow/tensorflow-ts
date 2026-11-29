@@ -17,6 +17,8 @@
 
 import {Tensor1D, Tensor2D} from '../tensor';
 import * as util from '../util';
+import {convertToTensor} from '../tensor_util_env';
+import {TensorLike} from '../types';
 
 function nonMaxSuppSanityCheck(
     boxes: Tensor2D, scores: Tensor1D, maxOutputSize: number,
@@ -61,3 +63,18 @@ function nonMaxSuppSanityCheck(
 }
 
 export {nonMaxSuppSanityCheck};
+
+/** Convert and validate NMS inputs in the same order for all kernel versions. */
+export function prepareNonMaxSuppressionInputs(
+    boxes: Tensor2D|TensorLike, scores: Tensor1D|TensorLike,
+    options: {maxOutputSize: number, iouThreshold: number, scoreThreshold: number,
+      softNmsSigma: number, functionName: string, parseAsDtype: 'float32'|'numeric'}) {
+  const boxTensor = convertToTensor<Tensor2D>(
+      boxes, 'boxes', options.functionName, options.parseAsDtype);
+  const scoreTensor = convertToTensor<Tensor1D>(
+      scores, 'scores', options.functionName, options.parseAsDtype);
+  const params = nonMaxSuppSanityCheck(
+      boxTensor, scoreTensor, options.maxOutputSize, options.iouThreshold,
+      options.scoreThreshold, options.softNmsSigma);
+  return {boxTensor, scoreTensor, params};
+}

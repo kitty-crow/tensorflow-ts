@@ -17,9 +17,8 @@
 
 import {nonMaxSuppressionV3Impl} from '../../backends/non_max_suppression_impl';
 import {Tensor1D, Tensor2D} from '../../tensor';
-import {convertToTensor} from '../../tensor_util_env';
 import {TensorLike} from '../../types';
-import {nonMaxSuppSanityCheck} from '../nonmax_util';
+import {prepareNonMaxSuppressionInputs} from '../nonmax_util';
 import {tensor1d} from '../tensor1d';
 
 /**
@@ -46,14 +45,16 @@ async function nonMaxSuppressionAsync_(
     boxes: Tensor2D|TensorLike, scores: Tensor1D|TensorLike,
     maxOutputSize: number, iouThreshold = 0.5,
     scoreThreshold = Number.NEGATIVE_INFINITY): Promise<Tensor1D> {
-  const $boxes = convertToTensor(boxes, 'boxes', 'nonMaxSuppressionAsync');
-  const $scores = convertToTensor(scores, 'scores', 'nonMaxSuppressionAsync');
-
-  const inputs = nonMaxSuppSanityCheck(
-      $boxes, $scores, maxOutputSize, iouThreshold, scoreThreshold);
-  maxOutputSize = inputs.maxOutputSize;
-  iouThreshold = inputs.iouThreshold;
-  scoreThreshold = inputs.scoreThreshold;
+  const {boxTensor: $boxes, scoreTensor: $scores, params} =
+      prepareNonMaxSuppressionInputs(boxes, scores, {
+        maxOutputSize, iouThreshold, scoreThreshold,
+        softNmsSigma: 0,
+        functionName: 'nonMaxSuppressionAsync',
+        parseAsDtype: 'numeric'
+      });
+  maxOutputSize = params.maxOutputSize;
+  iouThreshold = params.iouThreshold;
+  scoreThreshold = params.scoreThreshold;
 
   const boxesAndScores = await Promise.all([$boxes.data(), $scores.data()]);
   const boxesVals = boxesAndScores[0];

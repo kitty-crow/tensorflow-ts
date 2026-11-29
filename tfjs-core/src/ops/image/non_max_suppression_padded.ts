@@ -19,11 +19,10 @@ import {ENGINE} from '../../engine';
 import {NonMaxSuppressionV4, NonMaxSuppressionV4Attrs, NonMaxSuppressionV4Inputs} from '../../kernel_names';
 import {Tensor, Tensor1D, Tensor2D} from '../../tensor';
 import {NamedTensorMapWith} from '../../tensor_types';
-import {convertToTensor} from '../../tensor_util_env';
 import {TensorLike} from '../../types';
 import {assertArrayLength} from '../../util_base';
 
-import {nonMaxSuppSanityCheck} from '../nonmax_util';
+import {prepareNonMaxSuppressionInputs} from '../nonmax_util';
 import {op} from '../operation';
 
 /**
@@ -54,12 +53,13 @@ function nonMaxSuppressionPadded_(
     maxOutputSize: number, iouThreshold = 0.5,
     scoreThreshold = Number.NEGATIVE_INFINITY,
     padToMaxOutputSize = false): NamedTensorMapWith<'selectedIndices'|'validOutputs'> {
-  const $boxes = convertToTensor(boxes, 'boxes', 'nonMaxSuppression');
-  const $scores = convertToTensor(scores, 'scores', 'nonMaxSuppression');
-
-  const params = nonMaxSuppSanityCheck(
-      $boxes, $scores, maxOutputSize, iouThreshold, scoreThreshold,
-      null /* softNmsSigma */);
+  const {boxTensor: $boxes, scoreTensor: $scores, params} =
+      prepareNonMaxSuppressionInputs(boxes, scores, {
+        maxOutputSize, iouThreshold, scoreThreshold,
+        softNmsSigma: 0,
+        functionName: 'nonMaxSuppression',
+        parseAsDtype: 'numeric'
+      });
   const $maxOutputSize = params.maxOutputSize;
   const $iouThreshold = params.iouThreshold;
   const $scoreThreshold = params.scoreThreshold;

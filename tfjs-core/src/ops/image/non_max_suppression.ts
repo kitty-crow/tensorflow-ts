@@ -18,9 +18,8 @@
 import {ENGINE} from '../../engine';
 import {NonMaxSuppressionV3} from '../../kernel_names';
 import {Tensor1D, Tensor2D} from '../../tensor';
-import {convertToTensor} from '../../tensor_util_env';
 import {TensorLike} from '../../types';
-import {nonMaxSuppSanityCheck} from '../nonmax_util';
+import {prepareNonMaxSuppressionInputs} from '../nonmax_util';
 import {op} from '../operation';
 
 /**
@@ -45,16 +44,16 @@ function nonMaxSuppression_(
     boxes: Tensor2D|TensorLike, scores: Tensor1D|TensorLike,
     maxOutputSize: number, iouThreshold = 0.5,
     scoreThreshold = Number.NEGATIVE_INFINITY): Tensor1D {
-  const $boxes =
-      convertToTensor(boxes, 'boxes', 'nonMaxSuppression', 'float32');
-  const $scores =
-      convertToTensor(scores, 'scores', 'nonMaxSuppression', 'float32');
-
-  const inputs = nonMaxSuppSanityCheck(
-      $boxes, $scores, maxOutputSize, iouThreshold, scoreThreshold);
-  maxOutputSize = inputs.maxOutputSize;
-  iouThreshold = inputs.iouThreshold;
-  scoreThreshold = inputs.scoreThreshold;
+  const {boxTensor: $boxes, scoreTensor: $scores, params} =
+      prepareNonMaxSuppressionInputs(boxes, scores, {
+        maxOutputSize, iouThreshold, scoreThreshold,
+        softNmsSigma: 0,
+        functionName: 'nonMaxSuppression',
+        parseAsDtype: 'float32'
+      });
+  maxOutputSize = params.maxOutputSize;
+  iouThreshold = params.iouThreshold;
+  scoreThreshold = params.scoreThreshold;
 
   const attrs = {maxOutputSize, iouThreshold, scoreThreshold};
   return ENGINE.runKernel(

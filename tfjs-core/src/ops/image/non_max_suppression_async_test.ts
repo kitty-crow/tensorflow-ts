@@ -48,6 +48,33 @@ describeWithFlags('nonMaxSuppressionAsync', ALL_ENVS, () => {
     });
   });
 
+  it('preserves caller-owned tensors and releases tensor-like inputs across versions', async () => {
+    const boxes = tf.tensor2d([[0, 0, 1, 1], [0, 1, 1, 2]]);
+    const scores = tf.tensor1d([1, 2]);
+    try {
+      const before = tf.memory().numTensors;
+      const indices = await tf.image.nonMaxSuppressionAsync(boxes, scores, 10);
+      expectArraysEqual(await indices.data(), [1, 0]);
+      indices.dispose();
+      const scored = await tf.image.nonMaxSuppressionWithScoreAsync(
+          [[0, 0, 1, 1], [0, 1, 1, 2]], [1, 2], 10);
+      expectArraysEqual(await scored.selectedIndices.data(), [1, 0]);
+      expectArraysEqual(await scored.selectedScores.data(), [2, 1]);
+      tf.dispose(scored);
+      const padded = await tf.image.nonMaxSuppressionPaddedAsync(
+          [[0, 0, 1, 1], [0, 1, 1, 2]], [1, 2], 10, 0.5, 0, true);
+      expectArraysEqual(await padded.selectedIndices.data(), [1, 0]);
+      expectArraysEqual(await padded.validOutputs.data(), 2);
+      tf.dispose(padded);
+      expect(tf.memory().numTensors).toBe(before);
+      expectArraysEqual(await boxes.data(), [0, 0, 1, 1, 0, 1, 1, 2]);
+      expectArraysEqual(await scores.data(), [1, 2]);
+    } finally {
+      boxes.dispose();
+      scores.dispose();
+    }
+  });
+
   describe('NonMaxSuppressionWithScoreAsync', () => {
     it('select from three clusters with SoftNMS', async () => {
       const boxes = tf.tensor2d(
