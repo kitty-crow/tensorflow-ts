@@ -19,7 +19,7 @@ import '../base_side_effects';
 
 import {expectArraysEqual} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
-import {getModelArtifactsForJSON} from './io_utils';
+import {getModelArtifactsForJSON, getModelArtifactsForJSONSync} from './io_utils';
 import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} from './types';
 
 describe('sorted buffer search', () => {
@@ -209,5 +209,15 @@ describe('model artifact loading', () => {
     expect(calls).toBe(1);
     expect(result.weightSpecs).toBe(specs);
     expect(result.weightData).toBe(data);
+  });
+});
+
+describe('required manifest inputs', () => {
+  it('rejects missing manifest inputs in their original order', () => {
+    const json: ModelJSON = {modelTopology: {}, weightsManifest: []};
+    expect(() => getModelArtifactsForJSONSync(json)).toThrowError(
+        'modelJSON has weightsManifest but weightSpecs is null');
+    expect(() => getModelArtifactsForJSONSync(json, [])).toThrowError(
+        'modelJSON has weightsManifest but weightData is null');
   });
 });

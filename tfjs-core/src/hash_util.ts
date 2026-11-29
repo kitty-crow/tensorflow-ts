@@ -18,10 +18,10 @@
 // rollup.
 import * as LongExports from 'long';
 import {requiredNumericEntry} from './util_base';
-// tslint:disable-next-line
-const Long: LongExports.LongConstructor =
-    // tslint:disable-next-line
-    (LongExports as any).default || LongExports;
+const longModule: LongExports.LongConstructor & {
+  default?: LongExports.LongConstructor
+} = LongExports;
+const Long: LongExports.LongConstructor = longModule.default || longModule;
 
 export function hexToLong(hex: string): Long {
   return Long.fromString(hex, true, 16);

@@ -537,15 +537,10 @@ export function getModelArtifactsForJSONSync(
     modelArtifacts.trainingConfig = modelJSON.trainingConfig;
   }
   const hasWeightsManifest = modelJSON.weightsManifest != null;
-  if (hasWeightsManifest && !weightSpecs) {
-    throw new Error('modelJSON has weightsManifest but weightSpecs is null');
-  }
-  if (hasWeightsManifest && !weightData) {
-    throw new Error('modelJSON has weightsManifest but weightData is null');
-  }
   if (hasWeightsManifest) {
-    modelArtifacts.weightSpecs = weightSpecs;
-    modelArtifacts.weightData = weightData;
+    const weights = checkedManifestWeights(weightSpecs, weightData);
+    modelArtifacts.weightSpecs = weights.weightSpecs;
+    modelArtifacts.weightData = weights.weightData;
   }
   if (modelJSON.signature != null) {
     modelArtifacts.signature = modelJSON.signature;
@@ -730,4 +725,18 @@ export function getFloat16Decoder(): (buffer: Uint16Array) => Float32Array {
     }
     return new Float32Array(buffer);
   };
+}
+
+/** A manifest requires both weight specifications and data, even if empty. */
+function checkedManifestWeights(
+    weightSpecs: WeightsManifestEntry[]|undefined,
+    weightData: WeightData|undefined):
+    {weightSpecs: WeightsManifestEntry[], weightData: WeightData} {
+  if (!weightSpecs) {
+    throw new Error('modelJSON has weightsManifest but weightSpecs is null');
+  }
+  if (!weightData) {
+    throw new Error('modelJSON has weightsManifest but weightData is null');
+  }
+  return {weightSpecs, weightData};
 }
