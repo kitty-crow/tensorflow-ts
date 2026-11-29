@@ -347,8 +347,10 @@ describe('typed executor operation doubles', () => {
 
 describe('operation mapper list attribute defaults', () => {
   it('preserves defaults for absent lists and preserves present empty lists', () => {
-    const attrs = {missingList: {}, emptyList: {list: {}},
-      explicitEmpty: {list: {type: [], s: [], shape: [], b: []}}};
+    const attrs: {[key: string]: tensorflow.IAttrValue} = {
+      missingList: {}, emptyList: {list: {}},
+      explicitEmpty: {list: {type: [], s: [], shape: [], b: []}}
+    };
     const dtypeDefault: Array<'float32'> = ['float32'];
     const stringDefault = ['fallback'];
     const shapeDefault = [[2]];
