@@ -181,7 +181,7 @@ export class UniformRandom implements RandomBase {
   private dtype: keyof RandNormalDataTypes;
 
   constructor(
-      min = 0, max = 1, dtype?: keyof RandNormalDataTypes,
+      min = 0, max = 1, dtype: keyof RandNormalDataTypes = 'float32',
       seed?: string|number) {
     this.min = min;
     this.range = max - min;

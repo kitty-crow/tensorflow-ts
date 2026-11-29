@@ -16,7 +16,7 @@
  */
 
 import {backend_util, SplitVAttrs, SplitVInputs} from '@tensorflow/tfjs-core';
-import {KernelConfig, KernelAttributes, SplitV, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, SplitV, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {slice} from './Slice';
@@ -26,23 +26,8 @@ export function splitV(
     TensorInfo[] {
   const {inputs, backend, attrs} = args;
   const {x} = inputs;
-  const {numOrSizeSplits, axis} = attrs;
-
-  const $axis = backend_util.requiredDimension(util.parseAxisParam(axis, x.shape), 0);
-  const splitSizes = backend_util.prepareSplitSize(x, numOrSizeSplits, $axis);
-
-  const begin = new Array<number>(x.shape.length).fill(0);
-  const size = x.shape.slice();
-  let offset = 0;
-  return splitSizes.map(s => {
-    begin[$axis] = offset;
-    const sliceSize = [...size];
-    sliceSize[$axis] = s;
-    const sliceT =
-        slice({inputs: {x}, backend, attrs: {begin, size: sliceSize}});
-    offset += s;
-    return sliceT;
-  });
+  return backend_util.splitTensorInfo(
+      x, attrs, (begin, size) => slice({inputs: {x}, backend, attrs: {begin, size}}));
 }
 
 export const splitVConfig: KernelConfig = {

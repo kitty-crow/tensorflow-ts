@@ -17,12 +17,15 @@
 import {KernelBackend} from './backends/backend';
 import {binaryInputPair, binaryInputValues} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
-import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Sum} from './kernel_names';
+import {ArgMax, ArgMin, Max, MaxAttrs, Reshape, Slice, Sum} from './kernel_names';
 import {Engine, ENGINE} from './engine';
 import {Environment} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
 import {GradConfig, KernelAttributes, KernelConfig, KernelFunc} from './kernel_registry';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
+import {padV2GradConfig} from './gradients/PadV2_grad';
+import {mirrorPadGradConfig} from './gradients/MirrorPad_grad';
+import {paddingSliceGradient} from './gradients/pad_grad_util';
 import {argMinGradConfig} from './gradients/ArgMin_grad';
 import {getShapeForBatchMatMul} from './ops/conv_util';
 import {maximumGradConfig} from './gradients/Maximum_grad';
@@ -456,5 +459,23 @@ describe('container traversal with absent and repeated entries', () => {
     const container: TensorContainerObject = {value, empty: null};
     container['nested'] = [value, null, container];
     expect(getTensorsInContainer(container)).toEqual([value]);
+  });
+});
+
+describe('padding slice gradient contract', () => {
+  it('retains the registered gradient identity, lazy slicing and exact coordinates', () => {
+    const x = new Tensor<Rank.R2>([2, 3], 'float32', {}, 91);
+    const dy = new Tensor<Rank.R2>([5, 7], 'float32', {}, 92);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValue(x);
+    expect(padV2GradConfig.gradFunc).toBe(paddingSliceGradient);
+    expect(mirrorPadGradConfig.gradFunc).toBe(paddingSliceGradient);
+    const paddings: Array<[number, number]> = [[1, 2], [3, 1]];
+    const result = paddingSliceGradient(dy, [x], {paddings});
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(result.x()).toBe(x);
+    expect(dispatch).toHaveBeenCalledWith(Slice, {x: dy}, {begin: [1, 3], size: [2, 3]});
+    expect(() => paddingSliceGradient(dy, [], {paddings})).toThrowError();
   });
 });

@@ -42,7 +42,7 @@ import {hannWindow} from './hann_window';
  */
 function stft_(
     signal: Tensor1D, frameLength: number, frameStep: number,
-    fftLength?: number,
+    fftLength = enclosingPowerOfTwo(frameLength),
     windowFn: (length: number) => Tensor1D = hannWindow): Tensor {
   if (fftLength == null) {
     fftLength = enclosingPowerOfTwo(frameLength);

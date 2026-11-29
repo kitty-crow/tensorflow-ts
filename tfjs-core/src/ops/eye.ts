@@ -39,7 +39,7 @@ import {tile} from './tile';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 function eye_(
-    numRows: number, numColumns?: number,
+    numRows: number, numColumns = numRows,
     batchShape?:
         [
           number

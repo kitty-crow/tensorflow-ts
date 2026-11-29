@@ -16,7 +16,8 @@
  */
 import { TensorInfo } from '../tensor_info';
 import {Tensor} from '../tensor';
-import {assert} from '../util';
+import {assert, parseAxisParam} from '../util';
+import {SplitVAttrs} from '../kernel_names';
 import {requiredDimension} from './shape_dimension';
 
 /**
@@ -55,4 +56,23 @@ export function prepareSplitSize(
       requiredDimension(x.shape, axis) === numOrSizeSplits.reduce((a, b) => a + b),
       () => 'The sum of sizes must match the size of the axis dimension.');
   return numOrSizeSplits;
+}
+
+/** Dispatch the same ordered slices for each backend, retaining its own slice implementation. */
+export function splitTensorInfo(
+    x: TensorInfo, attrs: SplitVAttrs,
+    dispatchSlice: (begin: number[], size: number[]) => TensorInfo): TensorInfo[] {
+  const axis = requiredDimension(parseAxisParam(attrs.axis, x.shape), 0);
+  const splitSizes = prepareSplitSize(x, attrs.numOrSizeSplits, axis);
+  const begin = new Array<number>(x.shape.length).fill(0);
+  const size = x.shape.slice();
+  let offset = 0;
+  return splitSizes.map(s => {
+    begin[axis] = offset;
+    const sliceSize = [...size];
+    sliceSize[axis] = s;
+    const result = dispatchSlice(begin, sliceSize);
+    offset += s;
+    return result;
+  });
 }

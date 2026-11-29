@@ -39,7 +39,7 @@ import {MPRandGauss} from './rand_util';
  * @doc {heading: 'Tensors', subheading: 'Random'}
  */
 function randomNormal_<R extends Rank>(
-    shape: ShapeMap[R], mean = 0, stdDev = 1, dtype?: 'float32'|'int32',
+    shape: ShapeMap[R], mean = 0, stdDev = 1, dtype: 'float32'|'int32' = 'float32',
     seed?: number): Tensor<R> {
   assertNonNegativeIntegerDimensions(shape);
   if (dtype != null && (dtype as DataType) === 'bool') {

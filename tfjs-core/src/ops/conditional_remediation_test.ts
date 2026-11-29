@@ -29,7 +29,7 @@ import {tensorToString} from '../tensor_format';
 import {assertArrayLength} from '../util_base';
 import {sequentialConvolutionTestInputs, requiredTestElement, requiredTestEntry, rejectedErrorMessage, testFailureDescription} from '../test_util';
 
-import {prepareSplitSize} from './split_util';
+import {prepareSplitSize, splitTensorInfo} from './split_util';
 import {checkPadOnDimRoundingMode, reshapeForBatchMatMul, validatePool3DRankAndFormat} from './conv_util';
 
 describe('conditional branch regression coverage', () => {
@@ -280,5 +280,36 @@ describe('async NMS operand contracts', () => {
     });
     expect(nonMaxSuppSanityCheck(boxes, scores, 3, 0.5, 0, 0.25).softNmsSigma)
         .toBe(0.25);
+  });
+});
+
+describe('shared backend split dispatch', () => {
+  it('preserves negative-axis normalisation, inferred sizes and slice order', () => {
+    const input: TensorInfo = {dataId: {}, shape: [2, 5], dtype: 'float32'};
+    const sizes = [2, 0, -1];
+    const starts: number[][] = [];
+    const shapes: number[][] = [];
+    const results = splitTensorInfo(input, {axis: -1, numOrSizeSplits: sizes},
+        (begin, size) => {
+          starts.push(begin.slice());
+          shapes.push(size);
+          return {dataId: input.dataId, shape: size, dtype: input.dtype};
+        });
+    expect(starts).toEqual([[0, 0], [0, 2], [0, 2]]);
+    expect(shapes).toEqual([[2, 2], [2, 0], [2, 3]]);
+    expect(results.map(t => t.shape)).toEqual(shapes);
+    expect(results.every(t => t.dataId === input.dataId)).toBe(true);
+    expect(sizes).toEqual([2, 0, 3]);
+    expect(input.shape).toEqual([2, 5]);
+  });
+
+  it('rejects invalid sizes before dispatch and preserves empty split lists', () => {
+    const input: TensorInfo = {dataId: {}, shape: [0], dtype: 'float32'};
+    const dispatch = jasmine.createSpy('dispatch');
+    expect(splitTensorInfo(input, {axis: 0, numOrSizeSplits: []}, dispatch))
+        .toEqual([]);
+    expect(() => splitTensorInfo(input, {axis: 0, numOrSizeSplits: [1]}, dispatch))
+        .toThrowError('The sum of sizes must match the size of the axis dimension.');
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });
