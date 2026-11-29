@@ -19,7 +19,7 @@
  * Unit tests for file-related IOHandlers.
  */
 
-import {rejectedErrorMessage, requiredTestElement, requiredTestValue} from '../test_util';
+import {parseTestJsonObject, rejectedErrorMessage, requiredTestElement, requiredTestValue} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
 import {browserDownloads, BrowserDownloads, browserDownloadsRouter} from './browser_files';
@@ -212,15 +212,13 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
 
     // Verify the content of the JSON file.
     const jsonContent = await fetch(jsonAnchor.href);
-    const modelTopologyAndWeightsManifest =
-        JSON.parse(await jsonContent.text());
-    expect(modelTopologyAndWeightsManifest.modelTopology)
-        .toEqual(modelTopology1);
-    const weightsManifest = modelTopologyAndWeightsManifest.weightsManifest as
-        WeightsManifestConfig;
-    expect(weightsManifest.length).toEqual(1);
-    expect(requiredTestElement(weightsManifest, 0).paths).toEqual(['./test-model.weights.bin']);
-    expect(requiredTestElement(weightsManifest, 0).weights).toEqual(weightSpecs1);
+    expect(parseTestJsonObject(await jsonContent.text())).toEqual(
+        jasmine.objectContaining({
+          modelTopology: modelTopology1,
+          weightsManifest: [jasmine.objectContaining({
+            paths: ['./test-model.weights.bin'], weights: weightSpecs1
+          })]
+        }));
 
     // Verify the content of the binary weights file.
     const response = await fetch(weightDataAnchor.href);
@@ -264,15 +262,13 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
 
     // Verify the content of the JSON file.
     const jsonContent = await fetch(jsonAnchor.href);
-    const modelTopologyAndWeightsManifest =
-        JSON.parse(await jsonContent.text());
-    expect(modelTopologyAndWeightsManifest.modelTopology)
-        .toEqual(modelTopology1);
-    const weightsManifest = modelTopologyAndWeightsManifest.weightsManifest as
-        WeightsManifestConfig;
-    expect(weightsManifest.length).toEqual(1);
-    expect(requiredTestElement(weightsManifest, 0).paths).toEqual(['./model.weights.bin']);
-    expect(requiredTestElement(weightsManifest, 0).weights).toEqual(weightSpecs1);
+    expect(parseTestJsonObject(await jsonContent.text())).toEqual(
+        jasmine.objectContaining({
+          modelTopology: modelTopology1,
+          weightsManifest: [jasmine.objectContaining({
+            paths: ['./model.weights.bin'], weights: weightSpecs1
+          })]
+        }));
 
     // Verify the content of the binary weights file.
     const response = await fetch(weightDataAnchor.href);
@@ -317,10 +313,8 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
 
     // Verify the content of the JSON file.
     const jsonContent = await fetch(jsonAnchor.href);
-    const modelTopologyAndWeightsManifest =
-        JSON.parse(await jsonContent.text());
-    expect(modelTopologyAndWeightsManifest.modelTopology)
-        .toEqual(modelTopology1);
+    expect(parseTestJsonObject(await jsonContent.text())).toEqual(
+        jasmine.objectContaining({modelTopology: modelTopology1}));
   });
 
   it('browserDownloadsRouter', () => {

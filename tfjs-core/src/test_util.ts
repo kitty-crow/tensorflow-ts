@@ -72,6 +72,33 @@ export function sequentialConvolutionTestInputs(
   return {input, filter};
 }
 
+/** Canvas-like fixture shared by core and Node pixel conversion tests. */
+class MockContext {
+  getImageData(x: number, y: number, width: number, height: number) {
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < data.length; ++i) {
+      data[i] = i + 1;
+    }
+    return {data};
+  }
+}
+
+export class MockCanvas {
+  constructor(public width: number, public height: number) {}
+  getContext(type: '2d'): MockContext {
+    return new MockContext();
+  }
+}
+
+/** Parse a serialized object fixture without exposing the parser's any type. */
+export function parseTestJsonObject(json: string): {} {
+  const parsed: {}|null = JSON.parse(json);
+  if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Expected a JSON object fixture.');
+  }
+  return parsed;
+}
+
 const TEST_EPSILON_FLOAT32 = 1e-3;
 export const TEST_EPSILON_FLOAT16 = 1e-1;
 

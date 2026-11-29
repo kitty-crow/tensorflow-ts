@@ -17,24 +17,7 @@
 
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags, NODE_ENVS} from '../jasmine_util';
-import {createVideoElement, expectArraysClose, expectArraysEqual, play} from '../test_util';
-
-class MockContext {
-  getImageData(x: number, y: number, width: number, height: number) {
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let i = 0; i < data.length; ++i) {
-      data[i] = i + 1;
-    }
-    return {data};
-  }
-}
-
-class MockCanvas {
-  constructor(public width: number, public height: number) {}
-  getContext(type: '2d'): MockContext {
-    return new MockContext();
-  }
-}
+import {createVideoElement, expectArraysClose, expectArraysEqual, MockCanvas, play} from '../test_util';
 
 describeWithFlags('fromPixels, mock canvas', NODE_ENVS, () => {
   it('accepts a canvas-like element', async () => {

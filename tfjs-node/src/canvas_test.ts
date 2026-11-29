@@ -17,26 +17,9 @@
 
 import * as tf from '@tensorflow/tfjs';
 
-class MockContext {
-  getImageData(x: number, y: number, width: number, height: number) {
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let i = 0; i < data.length; ++i) {
-      data[i] = i + 1;
-    }
-    return {data};
-  }
-}
-
-class MockCanvas {
-  constructor(public width: number, public height: number) {}
-  getContext(type: '2d'): MockContext {
-    return new MockContext();
-  }
-}
-
 describe('tf.browser.fromPixels with polyfills', () => {
   it('accepts a canvas-like element', async () => {
-    const c = new MockCanvas(2, 2);
+    const c = new tf.test_util.MockCanvas(2, 2);
     // tslint:disable-next-line:no-any
     const t = tf.browser.fromPixels(c as any);
     expect(t.dtype).toBe('int32');
@@ -46,7 +29,7 @@ describe('tf.browser.fromPixels with polyfills', () => {
   });
 
   it('accepts a canvas-like element, numChannels=4', async () => {
-    const c = new MockCanvas(2, 2);
+    const c = new tf.test_util.MockCanvas(2, 2);
     // tslint:disable-next-line:no-any
     const t = tf.browser.fromPixels(c as any, 4);
     expect(t.dtype).toBe('int32');

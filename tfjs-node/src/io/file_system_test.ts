@@ -120,11 +120,13 @@ describe('File system IOHandler', () => {
 
     const modelJSONPath = path.join(dir, 'model.json');
     const weightsBinPath = path.join(dir, 'weights.bin');
-    const modelJSON = JSON.parse(await readFile(modelJSONPath, 'utf8'));
-    expect(modelJSON.modelTopology).toEqual(modelTopology1);
-    expect(modelJSON.weightsManifest.length).toEqual(1);
-    expect(modelJSON.weightsManifest[0].paths).toEqual(['weights.bin']);
-    expect(modelJSON.weightsManifest[0].weights).toEqual(weightSpecs1);
+    expect(tf.test_util.parseTestJsonObject(await readFile(modelJSONPath, 'utf8')))
+        .toEqual(jasmine.objectContaining({
+          modelTopology: modelTopology1,
+          weightsManifest: [jasmine.objectContaining({
+            paths: ['weights.bin'], weights: weightSpecs1
+          })]
+        }));
 
     const weightData = new Uint8Array(await readFile(weightsBinPath));
     expect(weightData.length).toEqual(16);

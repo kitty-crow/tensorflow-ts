@@ -24,7 +24,7 @@ import {Rank} from './types';
 import {env} from './environment';
 import {getGradient, GradConfig, registerGradient, unregisterGradient} from './kernel_registry';
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
-import {requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
+import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
 import {requiredNamedEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
@@ -295,5 +295,29 @@ describe('gradient registry conditional warning', () => {
     } finally {
       unregisterGradient(kernelName);
     }
+  });
+});
+
+
+describe('shared canvas and JSON test fixtures', () => {
+  it('provides fresh sequential RGBA data including empty images', () => {
+    const canvas = new MockCanvas(2, 1);
+    expect(canvas.width).toBe(2);
+    expect(canvas.height).toBe(1);
+    const context = canvas.getContext('2d');
+    const first = context.getImageData(0, 0, 2, 1).data;
+    expect(Array.from(first)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    first[0] = 0;
+    expect(Array.from(context.getImageData(0, 0, 2, 1).data))
+        .toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(context.getImageData(0, 0, 0, 1).data.length).toBe(0);
+  });
+  it('retains valid JSON objects and rejects non-object fixtures', () => {
+    expect(parseTestJsonObject('{"zero":0,"flag":false,"value":null}'))
+        .toEqual({zero: 0, flag: false, value: null});
+    expect(() => parseTestJsonObject('[]')).toThrowError(/JSON object fixture/);
+    expect(() => parseTestJsonObject('null')).toThrowError(/JSON object fixture/);
+    expect(() => parseTestJsonObject('42')).toThrowError(/JSON object fixture/);
+    expect(() => parseTestJsonObject('{')).toThrowError();
   });
 });
