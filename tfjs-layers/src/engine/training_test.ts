@@ -2357,17 +2357,12 @@ describeMathGPU('LayersModel.fit: yieldEvery', () => {
     const model = createDummyModel(inputSize);
     const xs = ones([numExamples, inputSize]);
     const ys = ones([numExamples, 1]);
-    try {
-      await model.fit(xs, ys, {
-        epochs,
-        batchSize: numExamples,
-        yieldEvery: 'never',
-        callbacks: {onYield: async (_epoch, _batch, _logs) => {}}
-      });
-      fail('Model.fit should fail');
-    } catch {
-
-    }
+    await expectAsync(model.fit(xs, ys, {
+      epochs,
+      batchSize: numExamples,
+      yieldEvery: 'never',
+      callbacks: {onYield: async (_epoch, _batch, _logs) => {}}
+    })).toBeRejectedWithError(/yieldEvery is `never` but you provided an `onYield` callback/);
   });
 
   it('batch: uneven 9 batches per epoch; 2 epochs', async () => {

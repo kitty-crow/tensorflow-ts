@@ -106,12 +106,12 @@ describe('Exposes Backend for internal Op execution.', () => {
   it('throw error if backend is not tensorflow', async () => {
     const testBackend = new TestKernelBackend();
     tf.registerBackend('fake', () => testBackend);
-    tf.setBackend('fake');
+    expect(await tf.setBackend('fake')).toBe(true);
     try {
       expect(() => ensureTensorflowBackend()).toThrowError(
         'Expect the current backend to be "tensorflow", but got "fake"');
     } finally {
-      tf.setBackend('tensorflow');
+      expect(await tf.setBackend('tensorflow')).toBe(true);
     }
   });
 });

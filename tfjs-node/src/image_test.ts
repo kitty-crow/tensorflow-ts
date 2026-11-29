@@ -290,14 +290,14 @@ describe('decode images', () => {
   it('throw error if backend is not tensorflow', async () => {
     const testBackend = new TestKernelBackend();
     registerBackend('fake', () => testBackend);
-    setBackend('fake');
+    expect(await setBackend('fake')).toBe(true);
     try {
       const uint8array = await getUint8ArrayFromImage(
         'test_objects/images/image_png_test.png');
       expect(() => tf.node.decodeImage(uint8array)).toThrowError(
         'Expect the current backend to be "tensorflow", but got "fake"');
     } finally {
-      setBackend('tensorflow');
+      expect(await setBackend('tensorflow')).toBe(true);
     }
   });
 });

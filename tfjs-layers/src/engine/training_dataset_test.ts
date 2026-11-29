@@ -2906,14 +2906,11 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       xTensorsFunc,
       yTensorsFunc,
     });
-    try {
-      await model.fitDataset(dataset, {
-        epochs,
-        yieldEvery: 'never',
-        callbacks: {onYield: async (_epoch, _batch, _logs) => {}},
-      });
-      fail('Model.fit should fail');
-    } catch {}
+    await expectAsync(model.fitDataset(dataset, {
+      epochs,
+      yieldEvery: 'never',
+      callbacks: {onYield: async (_epoch, _batch, _logs) => {}},
+    })).toBeRejectedWithError(/yieldEvery is `never` but you provided an `onYield` callback/);
   });
 });
 

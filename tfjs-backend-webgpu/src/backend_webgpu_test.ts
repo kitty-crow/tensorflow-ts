@@ -284,8 +284,8 @@ describeWebGPU('backendWebGPU', () => {
     prevBackend = tf.getBackend();
   });
 
-  afterEach(() => {
-    tf.setBackend(prevBackend);
+  afterEach(async () => {
+    expect(await tf.setBackend(prevBackend)).toBe(true);
     tf.removeBackend('test-storage');
   });
 
@@ -294,7 +294,7 @@ describeWebGPU('backendWebGPU', () => {
     const device = await adapter.requestDevice({});
     const backend = new WebGPUBackend(device);
     tf.registerBackend('test-storage', () => backend);
-    tf.setBackend('test-storage');
+    expect(await tf.setBackend('test-storage')).toBe(true);
 
     const bufferManager = backend.bufferManager;
     const t = tf.tensor1d([1, 2, 3], 'float32');
@@ -478,7 +478,7 @@ describeWebGPU('parallel compilation', () => {
 
     tf.copyRegisteredKernels('webgpu', customWebGPUBackendName);
     tf.registerBackend(customWebGPUBackendName, () => webGPUBackend);
-    tf.setBackend('test-parallel');
+    expect(await tf.setBackend('test-parallel')).toBe(true);
 
     savedWebGPUCPUForward = tf.env().get('WEBGPU_CPU_FORWARD') as boolean;
     savedEngineCompileOnly =
@@ -487,10 +487,10 @@ describeWebGPU('parallel compilation', () => {
     await tf.ready();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     tf.env().set('WEBGPU_CPU_FORWARD', savedWebGPUCPUForward);
     tf.env().set('WEBGPU_ENGINE_COMPILE_ONLY', savedEngineCompileOnly);
-    tf.setBackend(prevBackend);
+    expect(await tf.setBackend(prevBackend)).toBe(true);
     tf.removeBackend(customWebGPUBackendName);
   });
 

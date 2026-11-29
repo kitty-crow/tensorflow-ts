@@ -143,15 +143,15 @@ describeWithFlags('backendWebGL', WEBGL_ENVS, () => {
     prevBackend = tf.getBackend();
   });
 
-  afterEach(() => {
-    tf.setBackend(prevBackend);
+  afterEach(async () => {
+    expect(await tf.setBackend(prevBackend)).toBe(true);
     tf.removeBackend('test-storage');
   });
 
-  it('register string tensor with values', () => {
+  it('register string tensor with values', async () => {
     const backend = new MathBackendWebGL();
     tf.registerBackend('test-storage', () => backend);
-    tf.setBackend('test-storage');
+    expect(await tf.setBackend('test-storage')).toBe(true);
 
     const t = engine().makeTensor(['a', 'b', 'c'], [3], 'string');
     expectArraysEqual(
@@ -159,17 +159,17 @@ describeWithFlags('backendWebGL', WEBGL_ENVS, () => {
         ['a', 'b', 'c']);
   });
 
-  it('register string tensor with values and wrong shape throws error', () => {
+  it('register string tensor with values and wrong shape throws error', async () => {
     const backend = new MathBackendWebGL();
     tf.registerBackend('test-storage', () => backend);
-    tf.setBackend('test-storage');
+    expect(await tf.setBackend('test-storage')).toBe(true);
     expect(() => tf.tensor(['a', 'b', 'c'], [4], 'string')).toThrowError();
   });
 
-  it('reading', () => {
+  it('reading', async () => {
     const backend = new MathBackendWebGL(null);
     tf.registerBackend('test-storage', () => backend);
-    tf.setBackend('test-storage');
+    expect(await tf.setBackend('test-storage')).toBe(true);
 
     const texManager = backend.getTextureManager();
     const t = engine().makeTensor(new Float32Array([1, 2, 3]), [3], 'float32');
@@ -190,7 +190,7 @@ describeWithFlags('backendWebGL', WEBGL_ENVS, () => {
     const backend = new MathBackendWebGL(null);
     tf.registerBackend('test-storage', () => backend);
     tf.copyRegisteredKernels('webgl', 'test-storage');
-    tf.setBackend('test-storage');
+    expect(await tf.setBackend('test-storage')).toBe(true);
 
     const webglPackFlagSaved = tf.env().getBool('WEBGL_PACK');
     tf.env().set('WEBGL_PACK', true);
@@ -208,10 +208,10 @@ describeWithFlags('backendWebGL', WEBGL_ENVS, () => {
     expectArraysClose(await d.data(), [2, 3]);
   });
 
-  it('delayed storage, overwriting', () => {
+  it('delayed storage, overwriting', async () => {
     const backend = new MathBackendWebGL(null);
     tf.registerBackend('test-storage', () => backend);
-    tf.setBackend('test-storage');
+    expect(await tf.setBackend('test-storage')).toBe(true);
 
     const texManager = backend.getTextureManager();
     const t = engine().makeTensor(new Float32Array([1, 2, 3]), [3], 'float32');
@@ -230,14 +230,14 @@ describeWithFlags('backendWebGL', WEBGL_ENVS, () => {
 });
 
 describeWithFlags('Webgl backend disposal', WEBGL_ENVS, () => {
-  it('register and dispose a backend outside unit test', () => {
+  it('register and dispose a backend outside unit test', async () => {
     // Simulate outside unit test environment.
     tf.ENV.set('IS_TEST', false);
 
     const backend = new MathBackendWebGL();
     tf.registerBackend('test-disposal', () => backend);
     tf.copyRegisteredKernels('webgl', 'test-disposal');
-    tf.setBackend('test-disposal');
+    expect(await tf.setBackend('test-disposal')).toBe(true);
     // Compile and run a program.
     tf.zeros([1000]).sqrt().dataSync();
 
@@ -250,14 +250,14 @@ describeWithFlags('Webgl backend disposal', WEBGL_ENVS, () => {
     tf.removeBackend('test-disposal');
   });
 
-  it('register and dispose a backend inside unit test', () => {
+  it('register and dispose a backend inside unit test', async () => {
     // Simulate inside unit test environment.
     tf.ENV.set('IS_TEST', true);
 
     const backend = new MathBackendWebGL();
     tf.registerBackend('test-disposal', () => backend);
     tf.copyRegisteredKernels('webgl', 'test-disposal');
-    tf.setBackend('test-disposal');
+    expect(await tf.setBackend('test-disposal')).toBe(true);
     // Compile and run a program.
     tf.zeros([1000]).sqrt().dataSync();
 
@@ -270,13 +270,13 @@ describeWithFlags('Webgl backend disposal', WEBGL_ENVS, () => {
     tf.removeBackend('test-disposal');
   });
 
-  it('register, dispose and re-register a backend outside unit test', () => {
+  it('register, dispose and re-register a backend outside unit test', async () => {
     // Simulate outside unit test environment.
     tf.ENV.set('IS_TEST', false);
 
     tf.registerBackend('test-disposal', () => new MathBackendWebGL());
     tf.copyRegisteredKernels('webgl', 'test-disposal');
-    tf.setBackend('test-disposal');
+    expect(await tf.setBackend('test-disposal')).toBe(true);
     // Compile and run a program.
     tf.zeros([1000]).sqrt().dataSync();
 
@@ -287,7 +287,7 @@ describeWithFlags('Webgl backend disposal', WEBGL_ENVS, () => {
     // Re-register a backend.
     tf.registerBackend('test-disposal', () => new MathBackendWebGL());
     tf.copyRegisteredKernels('webgl', 'test-disposal');
-    tf.setBackend('test-disposal');
+    expect(await tf.setBackend('test-disposal')).toBe(true);
     // Compile and run a program.
     tf.zeros([1000]).sqrt().dataSync();
 
@@ -314,14 +314,14 @@ describeWithFlags('Custom window size', WEBGL_ENVS, () => {
     tf.unregisterKernel('Square', customBackendName);
   });
 
-  it('Set screen area to be 1x1', () => {
+  it('Set screen area to be 1x1', async () => {
     // This will set the screen size to 1x1 to make sure the page limit is
     // very small.
     spyOnProperty(window, 'screen', 'get')
         .and.returnValue({height: 1, width: 1} as unknown as Screen);
 
     tf.registerBackend(customBackendName, () => new MathBackendWebGL());
-    tf.setBackend(customBackendName);
+    expect(await tf.setBackend(customBackendName)).toBe(true);
 
     // Allocate ~40KB.
     const a = tf.ones([100, 100]);
@@ -604,7 +604,7 @@ describeWithFlags('backend without render float32 support', WEBGL_ENVS, () => {
   });
 
   it('basic usage', async () => {
-    tf.setBackend(customWebGLBackendName);
+    expect(await tf.setBackend(customWebGLBackendName)).toBe(true);
 
     const a = tf.tensor2d([1, 2], [1, 2]);
     const b = tf.tensor2d([1, 2], [1, 2]);
@@ -612,8 +612,8 @@ describeWithFlags('backend without render float32 support', WEBGL_ENVS, () => {
     expectArraysClose(await c.data(), [2, 4]);
   });
 
-  it('disposing tensors should not cause errors', () => {
-    tf.setBackend(customWebGLBackendName);
+  it('disposing tensors should not cause errors', async () => {
+    expect(await tf.setBackend(customWebGLBackendName)).toBe(true);
     expect(() => tf.tidy(() => {
       const a = tf.tensor2d([1, 2], [1, 2]);
       const b = tf.tensor2d([1, 2], [1, 2]);
@@ -957,7 +957,7 @@ describeWithFlags('caching on cpu', WEBGL_ENVS, () => {
   it('caches on cpu after async read', async () => {
     const backend = new MathBackendWebGL();
     tf.registerBackend(customBackendName, () => backend);
-    tf.setBackend(customBackendName);
+    expect(await tf.setBackend(customBackendName)).toBe(true);
 
     const t = tf.square(2);
     const info = backend.getDataInfo(t.dataId);
@@ -973,10 +973,10 @@ describeWithFlags('caching on cpu', WEBGL_ENVS, () => {
     tf.removeBackend(customBackendName);
   });
 
-  it('caches on cpu after sync read', () => {
+  it('caches on cpu after sync read', async () => {
     const backend = new MathBackendWebGL();
     tf.registerBackend(customBackendName, () => backend);
-    tf.setBackend(customBackendName);
+    expect(await tf.setBackend(customBackendName)).toBe(true);
 
     const t = tf.square(2);
     const info = backend.getDataInfo(t.dataId);
@@ -1002,12 +1002,13 @@ describeWithFlags('WebGL backend has sync init', WEBGL_ENVS, () => {
     tf.registerBackend(customWebGLBackendName, () => {
       return new MathBackendWebGL();
     });
-    tf.setBackend(customWebGLBackendName);
+    const ready = tf.setBackend(customWebGLBackendName);
     const a = tf.tensor1d([5]);
     const b = tf.tensor1d([3]);
     const res = tf.dot(a, b);
     expectArraysClose(await res.data(), 15);
     tf.dispose([a, b, res]);
+    expect(await ready).toBe(true);
     tf.removeBackend(customWebGLBackendName);
   });
 });
@@ -1029,14 +1030,14 @@ describeWithFlags('custom canvas ', WEBGL_ENVS, () => {
     tf.unregisterKernel('Square', customBackendName);
   });
 
-  it('works.', () => {
+  it('works.', async () => {
     const customCanvas = document.createElement('canvas');
     customCanvas.width = 300;
     customCanvas.height = 200;
 
     const backend = new MathBackendWebGL(customCanvas);
     tf.registerBackend(customBackendName, () => backend);
-    tf.setBackend(customBackendName);
+    expect(await tf.setBackend(customBackendName)).toBe(true);
 
     const t = tf.square(2);
     const data = t.dataSync();
