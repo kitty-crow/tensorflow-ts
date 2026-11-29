@@ -98,7 +98,7 @@ This command will build a new version of tfjs-node/tfjs-node-gpu NPM tarball. NO
 $ yarn publish-npm
 ```
 
-This command compiles a new node addon, upload it to GCP, then builds and publishes a new npm package. Please read instruction in [publish-npm.sh](./scripts/publish.sh) before publishing.
+This command compiles a new node addon, upload it to GCP, then builds and publishes a new npm package. Please read instruction in [publish-npm.sh](./scripts/publish-npm.sh) before publishing.
 
 #### Build and upload node addon on Windows
 

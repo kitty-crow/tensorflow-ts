@@ -30,7 +30,7 @@ import {calculateShapes} from './scatter_nd_util';
 import {collectGatherOpShapeInfo, computeOutShape} from './segment_util';
 import * as concat from './concat_util';
 import * as slice from './slice_util';
-import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry} from './shape_dimension';
+import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, matMulDimensions, batchMatMulGeometry, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry} from './shape_dimension';
 
 describe('checked shape utility regressions', () => {
   it('interleaves coordinates including zero', () => {
@@ -105,6 +105,33 @@ describe('checked matrix and image dimensions', () => {
     expect(matrixDimensions([3, 2, 0])).toEqual([2, 0]);
     expect(matrixDimensions([2, 5])).toEqual([2, 5]);
     expect(() => matrixDimensions([2])).toThrowError();
+  });
+  it('preserves transpose-aware batch geometry and zero contraction', () => {
+    const a = [2, 3, 4];
+    const b = [1, 5, 3];
+    expect(batchMatMulGeometry(a, b, true, true)).toEqual({
+      innerShapeA: 3, innerShapeB: 3, outerShapeA: 4, outerShapeB: 5,
+      batchDimA: 2, batchDimB: 1, outShape: [2, 4, 5],
+      a3dShape: [2, 3, 4], b3dShape: [1, 5, 3]
+    });
+    expect(batchMatMulGeometry([2, 0], [0, 4], false, false).outShape)
+        .toEqual([2, 4]);
+    expect(matMulDimensions([3, 2], [3, 5], true, false)).toEqual({
+      innerShapeA: 3, innerShapeB: 3, outerShapeA: 2, outerShapeB: 5
+    });
+    expect(matMulDimensions([2, 3], [5, 3], false, true)).toEqual({
+      innerShapeA: 3, innerShapeB: 3, outerShapeA: 2, outerShapeB: 5
+    });
+    expect(a).toEqual([2, 3, 4]);
+    expect(b).toEqual([1, 5, 3]);
+  });
+  it('retains GPU broadcast-first error ordering and exact contraction error', () => {
+    expect(() => batchMatMulGeometry([2, 3, 4], [3, 5, 6], false, false))
+        .toThrowError('Operands could not be broadcast together with shapes 2 and 3.');
+    expect(() => batchMatMulGeometry([2, 3], [4, 5], false, false))
+        .toThrowError('Error in matMul: inner shapes (3) and (4) of Tensors with shapes 2,3 and 4,5 and transposeA=false and transposeB=false must match.');
+    expect(() => batchMatMulGeometry([2], [2, 3], false, false))
+        .toThrowError(/Missing dimension/);
   });
   it('preserves image dimensions and rejects missing channels', () => {
     expect(imageDimensions([1, 0, 3, 4])).toEqual([1, 0, 3, 4]);

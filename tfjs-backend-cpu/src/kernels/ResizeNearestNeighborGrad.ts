@@ -56,7 +56,6 @@ export function resizeNearestNeighborGrad(args: {
   const winHeight = (Math.ceil(invHeightScale) * 2) + 2;
   const winWidth = (Math.ceil(invWidthScale) * 2) + 2;
 
-  // Loop over the output space.
   for (let b = 0; b < batch; b++) {
     const batchOffset = b * imageBatchStride;
     for (let r = 0; r < xHeight; r++) {
@@ -74,8 +73,6 @@ export function resizeNearestNeighborGrad(args: {
 
         for (let d = 0; d < depth; d++) {
           let accum = 0;
-          // loop over dy
-
           for (let dyRIndex = 0; dyRIndex < winHeight; dyRIndex++) {
             const dyR = dyRIndex + startDyR;
             // Guard against the window exceeding the bounds of dy

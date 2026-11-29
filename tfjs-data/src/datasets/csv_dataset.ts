@@ -359,7 +359,6 @@ export class CSVDataset extends Dataset<TensorContainer> {
     } else {
       result.push(line.substring(readOffset));
     }
-    // Check if each row has the same number of elements as column names.
     if (validateElementCount && result.length !== this.fullColumnNames.length) {
       throw new Error(`Invalid row in csv file. Should have ${
           this.fullColumnNames.length} elements in a row, but got ${result}`);

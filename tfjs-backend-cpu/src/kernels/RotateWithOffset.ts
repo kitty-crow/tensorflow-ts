@@ -66,7 +66,6 @@ export const rotateWithOffsetConfig: KernelConfig = {
               outputValue = (channel === 3) ? fullOpacityValue : fillValue[channel];
             }
 
-            // If the coordinate position falls within the image boundaries...
             if (coordX >= 0 && coordX < imageWidth && coordY >= 0 &&
                 coordY < imageHeight) {
               // set the output to the image value at the coordinate position.

@@ -15,6 +15,12 @@ To keep track of issues we use the [tensorflow/tfjs](https://github.com/tensorfl
 
 ## Importing
 
+Install the combined package:
+
+```sh
+npm install @tensorflow/tfjs
+```
+
 There are two ways to import TensorFlow.js Data
 
 1. You can access TensorFlow.js Data through the union package: [@tensorflow/tfjs](https://www.npmjs.com/package/@tensorflow/tfjs)

@@ -8,6 +8,10 @@ Note: this backend is included by default in `@tensorflow/tfjs`.
 
 ### Via NPM
 
+```sh
+npm install @tensorflow/tfjs-core @tensorflow/tfjs-backend-cpu
+```
+
 ```js
 // Import @tensorflow/tfjs-core
 import * as tf from '@tensorflow/tfjs-core';

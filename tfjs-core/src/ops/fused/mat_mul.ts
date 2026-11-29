@@ -32,7 +32,7 @@ import {applyActivation, getFusedBiasGradient, getFusedDyActivation, shouldFuse}
 import {matMul as unfusedMatMul} from '../mat_mul';
 import {matchedBinaryInputs, op} from '../operation';
 import {reshape} from '../reshape';
-import {matrixDimensions} from '../shape_dimension';
+import {matMulDimensions} from '../shape_dimension';
 
 /**
  * Computes the dot product of two matrices with optional activation and bias.
@@ -84,12 +84,8 @@ function fusedMatMul_({
 
     const {a: $a, b: $b} = matchedBinaryInputs(a, b, 'fused matMul');
 
-    const [aRows, aCols] = matrixDimensions($a.shape);
-    const [bRows, bCols] = matrixDimensions($b.shape);
-    const innerShapeA = transposeA ? aRows : aCols;
-    const innerShapeB = transposeB ? bCols : bRows;
-    const outerShapeA = transposeA ? aCols : aRows;
-    const outerShapeB = transposeB ? bRows : bCols;
+    const {innerShapeA, innerShapeB, outerShapeA, outerShapeB} =
+        matMulDimensions($a.shape, $b.shape, transposeA, transposeB);
 
     const outerDimsA = $a.shape.slice(0, -2);
     const outerDimsB = $b.shape.slice(0, -2);

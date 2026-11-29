@@ -15,6 +15,9 @@
  * =============================================================================
  */
 
+import {assert, sizeFromShape} from '../util_base';
+import {assertAndGetBroadcastShape} from './broadcast_util';
+
 /** Reads a required numeric shape coordinate without silently using undefined. */
 export function requiredDimension(values: readonly number[], index: number): number {
   const dimension = values[index];
@@ -30,6 +33,51 @@ export function matrixDimensions(shape: readonly number[]): [number, number] {
     requiredDimension(shape, shape.length - 2),
     requiredDimension(shape, shape.length - 1)
   ];
+}
+
+/** Matrix dimensions after applying the requested transpose flags. */
+export function matMulDimensions(
+    aShape: number[], bShape: number[], transposeA: boolean,
+    transposeB: boolean) {
+  const [aRows, aCols] = matrixDimensions(aShape);
+  const [bRows, bCols] = matrixDimensions(bShape);
+  return {
+    innerShapeA: transposeA ? aRows : aCols,
+    innerShapeB: transposeB ? bCols : bRows,
+    outerShapeA: transposeA ? aCols : aRows,
+    outerShapeB: transposeB ? bRows : bCols
+  };
+}
+
+/** Shared GPU batch geometry; broadcast validation precedes contraction validation. */
+export function batchMatMulGeometry(
+    aShape: number[], bShape: number[], transposeA: boolean,
+    transposeB: boolean) {
+  const {innerShapeA, innerShapeB, outerShapeA, outerShapeB} =
+      matMulDimensions(aShape, bShape, transposeA, transposeB);
+  const outerDimsA = aShape.slice(0, -2);
+  const outerDimsB = bShape.slice(0, -2);
+  const batchDimA = sizeFromShape(outerDimsA);
+  const batchDimB = sizeFromShape(outerDimsB);
+  const outShapeOuterDims = assertAndGetBroadcastShape(
+      aShape.slice(0, -2), bShape.slice(0, -2));
+  const outShape = outShapeOuterDims.concat([outerShapeA, outerShapeB]);
+  assert(
+      innerShapeA === innerShapeB,
+      () => `Error in matMul: inner shapes (${innerShapeA}) and (` +
+          `${innerShapeB}) of Tensors with shapes ${aShape} and ` +
+          `${bShape} and transposeA=${transposeA}` +
+          ` and transposeB=${transposeB} must match.`);
+  const a3dShape: [number, number, number] = transposeA ?
+      [batchDimA, innerShapeA, outerShapeA] :
+      [batchDimA, outerShapeA, innerShapeA];
+  const b3dShape: [number, number, number] = transposeB ?
+      [batchDimB, outerShapeB, innerShapeB] :
+      [batchDimB, innerShapeB, outerShapeB];
+  return {
+    innerShapeA, innerShapeB, outerShapeA, outerShapeB,
+    batchDimA, batchDimB, outShape, a3dShape, b3dShape
+  };
 }
 
 /** Reads the four dimensions of a rank-four image. */

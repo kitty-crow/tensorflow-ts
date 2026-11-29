@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, broadcast_util, TensorInfo, upcastType, util} from '@tensorflow/tfjs-core';
+import {backend_util, TensorInfo, upcastType, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {mapActivationToShaderProgram} from '../kernel_utils/kernel_funcs_utils';
@@ -31,18 +31,6 @@ import {transpose} from './Transpose';
 // https://github.com/tensorflow/tfjs-core/pull/1379 for benchmarks.
 export const MATMUL_SHARED_DIM_THRESHOLD = 1000;
 
-type BatchMatMulConfig = {
-  a: TensorInfo,
-  b: TensorInfo,
-  transposeA: boolean,
-  transposeB: boolean,
-  backend: MathBackendWebGL,
-  bias?: TensorInfo,
-  preluActivationWeights?: TensorInfo,
-  leakyreluAlpha?: number,
-  activation?: backend_util.Activation
-};
-
 export function batchMatMulImpl({
   a,
   b,
@@ -53,37 +41,10 @@ export function batchMatMulImpl({
   preluActivationWeights = null,
   leakyreluAlpha = 0,
   activation = null
-}: BatchMatMulConfig): TensorInfo {
-  const [aRows, aCols] = backend_util.matrixDimensions(a.shape);
-  const [bRows, bCols] = backend_util.matrixDimensions(b.shape);
-  const innerShapeA = transposeA ? aRows : aCols;
-  const innerShapeB = transposeB ? bCols : bRows;
-  const outerShapeA = transposeA ? aCols : aRows;
-  const outerShapeB = transposeB ? bRows : bCols;
-
-  const outerDimsA = a.shape.slice(0, -2);
-  const outerDimsB = b.shape.slice(0, -2);
-
-  const batchDimA = util.sizeFromShape(outerDimsA);
-  const batchDimB = util.sizeFromShape(outerDimsB);
-
-  const outShapeOuterDims = broadcast_util.assertAndGetBroadcastShape(
-      a.shape.slice(0, -2), b.shape.slice(0, -2));
-  const outShape = outShapeOuterDims.concat([outerShapeA, outerShapeB]);
-
-  util.assert(
-      innerShapeA === innerShapeB,
-      () => `Error in matMul: inner shapes (${innerShapeA}) and (` +
-          `${innerShapeB}) of Tensors with shapes ${a.shape} and ` +
-          `${b.shape} and transposeA=${transposeA}` +
-          ` and transposeB=${transposeB} must match.`);
-
-  const a3dShape: [number, number, number] = transposeA ?
-      [batchDimA, innerShapeA, outerShapeA] :
-      [batchDimA, outerShapeA, innerShapeA];
-  const b3dShape: [number, number, number] = transposeB ?
-      [batchDimB, outerShapeB, innerShapeB] :
-      [batchDimB, innerShapeB, outerShapeB];
+}: backend_util.BatchMatMulKernelConfig<MathBackendWebGL>): TensorInfo {
+  const {innerShapeA, outerShapeA, outerShapeB,
+         batchDimA, batchDimB, outShape, a3dShape, b3dShape} =
+      backend_util.batchMatMulGeometry(a.shape, b.shape, transposeA, transposeB);
 
   // The rest of the implementation is designed to operate on rank-3 tensors
   const a3d = reshape({inputs: {x: a}, backend, attrs: {shape: a3dShape}});
@@ -167,7 +128,7 @@ export function batchMatMulImpl({
     if (hasLeakyreluAlpha) {
       const $leakyreluAlpha = backend.makeTensorInfo(
           [], 'float32',
-          util.createScalarValue(leakyreluAlpha as unknown as 'float32', 'float32'));
+          util.toTypedArray([leakyreluAlpha], 'float32'));
       inputs.push($leakyreluAlpha);
       intermediates.push($leakyreluAlpha);
     }

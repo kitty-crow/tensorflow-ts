@@ -48,7 +48,6 @@ export const flipLeftRightConfig: KernelConfig = {
             const outIdx = batchOffset + rowOffset + colOffset + channel;
 
             let outputValue = requiredCpuEntry(imageVals, outIdx);
-            // If the coordinate position falls within the image boundaries...
             if (coordX >= 0 && coordX < imageWidth) {
               // set the output to the image value at the coordinate position.
               const rotatedColOffset = coordX * numChannels;

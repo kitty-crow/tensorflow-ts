@@ -20,11 +20,8 @@ import {Tensor, Tensor3D, Tensor4D} from '../tensor';
 import type {TensorInfo} from '../tensor_info';
 import {Conv2DInfo} from './conv_util';
 
-/** Shared convolution kernel inputs, retaining the concrete backend type. */
-export type Conv2DKernelConfig<B extends KernelBackend> = {
-  x: TensorInfo,
-  filter: TensorInfo,
-  convInfo: Conv2DInfo,
+/** Shared fused kernel operands, retaining the concrete backend type. */
+type FusedKernelOptions<B extends KernelBackend> = {
   backend: B,
   // CG305: Fused operations support execution without a bias tensor.
   //@cg-expect-error
@@ -39,6 +36,23 @@ export type Conv2DKernelConfig<B extends KernelBackend> = {
   //@cg-expect-error
   activation?: Activation
 };
+
+/** Convolution-specific operands and geometry. */
+export type Conv2DKernelConfig<B extends KernelBackend> =
+    FusedKernelOptions<B> & {
+      x: TensorInfo,
+      filter: TensorInfo,
+      convInfo: Conv2DInfo
+    };
+
+/** Batched matrix multiplication operands shared by GPU backends. */
+export type BatchMatMulKernelConfig<B extends KernelBackend> =
+    FusedKernelOptions<B> & {
+      a: TensorInfo,
+      b: TensorInfo,
+      transposeA: boolean,
+      transposeB: boolean
+    };
 
 export type FusedConv2DConfig = {
   input: Tensor4D,

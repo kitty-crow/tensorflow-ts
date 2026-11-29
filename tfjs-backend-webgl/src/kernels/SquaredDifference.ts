@@ -17,9 +17,8 @@
 
 import {KernelConfig, SquaredDifference} from '@tensorflow/tfjs-core';
 
+import {SQUARED_DIFFERENCE} from '../binaryop_gpu';
 import {binaryKernelFunc} from '../kernel_utils/kernel_funcs_utils';
-
-const SQUARED_DIFFERENCE = 'return (a - b) * (a - b);';
 
 export const squaredDifference = binaryKernelFunc(
     {opSnippet: SQUARED_DIFFERENCE, packedOpSnippet: SQUARED_DIFFERENCE});

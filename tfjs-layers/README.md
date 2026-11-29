@@ -1,7 +1,7 @@
 # TensorFlow.js Layers: High-Level Machine Learning Model API
 
 A part of the TensorFlow.js ecosystem, TensorFlow.js Layers is a high-level
-API built on [TensorFlow.js Core](/tfjs-core),
+API built on [TensorFlow.js Core](../tfjs-core/README.md),
 enabling users to build, train and execute deep learning models in the browser.
 TensorFlow.js Layers is modeled after
 [Keras](https://keras.io/) and
@@ -9,6 +9,12 @@ TensorFlow.js Layers is modeled after
 load models saved from those libraries.
 
 ## Importing
+
+Install the combined package:
+
+```sh
+npm install @tensorflow/tfjs
+```
 
 There are three ways to import TensorFlow.js Layers
 

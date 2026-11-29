@@ -11,10 +11,16 @@ To keep track of issues we use the [tensorflow/tfjs](https://github.com/tensorfl
 
 ## Importing
 
+Install the combined package:
+
+```sh
+npm install @tensorflow/tfjs
+```
+
 You can install TensorFlow.js via yarn or npm. We recommend using the
 [@tensorflow/tfjs](https://www.npmjs.com/package/@tensorflow/tfjs) npm package,
 which gives you both this Core API and the higher-level
-[Layers API](/tfjs-layers):
+[Layers API](../tfjs-layers/README.md):
 
 ```js
 import * as tf from '@tensorflow/tfjs';
@@ -32,10 +38,10 @@ import * as tfc from '@tensorflow/tfjs-core';
 ```
 
 **Note**: If you are only importing the Core API, you also need to import a
-backend (e.g., [tfjs-backend-cpu](/tfjs-backend-cpu),
-[tfjs-backend-webgl](/tfjs-backend-webgl), [tfjs-backend-wasm](/tfjs-backend-wasm)).
+backend (e.g., [tfjs-backend-cpu](../tfjs-backend-cpu/README.md),
+[tfjs-backend-webgl](../tfjs-backend-webgl/README.md)).
 
-For info about development, check out [DEVELOPMENT.md](/DEVELOPMENT.md).
+For development information, see [operation modularisation](development/op_modularization.md).
 
 ## For more information
 
