@@ -15,11 +15,14 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelAttributes, Range, RangeAttrs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, Range, RangeAttrs, NamedTensorInfoMap, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {rangeTensor} from './Range_impl';
 
+// The registry supplies named inputs; direct creation calls do not need them.
+export function range(args: {inputs: NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<RangeAttrs>}): TensorInfo;
+export function range(args: {backend: MathBackendCPU, attrs: KernelAttributes<RangeAttrs>}): TensorInfo;
 export function range(args: {backend: MathBackendCPU, attrs: KernelAttributes<RangeAttrs>}):
     TensorInfo {
   return rangeTensor(args.attrs, args.backend);

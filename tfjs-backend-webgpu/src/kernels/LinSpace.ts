@@ -15,11 +15,14 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelAttributes, LinSpace, LinSpaceAttrs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, LinSpace, LinSpaceAttrs, NamedTensorInfoMap, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {LinSpaceProgram} from '../lin_space_webgpu';
 
+// The registry supplies named inputs; direct creation calls do not need them.
+export function linSpace(args: {inputs: NamedTensorInfoMap, backend: WebGPUBackend, attrs: KernelAttributes<LinSpaceAttrs>}): TensorInfo;
+export function linSpace(args: {backend: WebGPUBackend, attrs: KernelAttributes<LinSpaceAttrs>}): TensorInfo;
 export function linSpace(args: {backend: WebGPUBackend, attrs: KernelAttributes<LinSpaceAttrs>}):
     TensorInfo {
   const {backend, attrs} = args;

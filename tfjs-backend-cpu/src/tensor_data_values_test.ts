@@ -61,6 +61,8 @@ import {prodImpl} from './kernels/Prod';
 import {linSpaceImpl} from './kernels/LinSpace_impl';
 import {rangeImpl, rangeTensor} from './kernels/Range_impl';
 import {range, rangeConfig} from './kernels/Range';
+import {fill, fillConfig} from './kernels/Fill';
+import {linSpace, linSpaceConfig} from './kernels/LinSpace';
 import {conv2D} from './kernels/Conv2D';
 import {conv2DBackpropInput} from './kernels/Conv2DBackpropInput';
 import {conv3D} from './kernels/Conv3D';
@@ -1315,5 +1317,33 @@ describe('shared range tensor creation', () => {
     expect(backend.readSync(empty.dataId)).toEqual(new Float32Array(0));
     backend.disposeData(ints.dataId);
     backend.disposeData(empty.dataId);
+  });
+});
+
+
+describe('CPU attribute-only kernel invocation', () => {
+  it('preserves registered function identity and both invocation forms', () => {
+    const backend = new MathBackendCPU();
+    const fillAttrs = {shape: [2], value: 7, dtype: 'int32' as const};
+    const linAttrs = {start: 1, stop: 3, num: 3};
+    const rangeAttrs = {start: 0, stop: 4, step: 2, dtype: 'int32' as const};
+    expect(fillConfig.kernelFunc).toBe(fill);
+    expect(linSpaceConfig.kernelFunc).toBe(linSpace);
+    expect(rangeConfig.kernelFunc).toBe(range);
+    const filled = fill({backend, attrs: fillAttrs});
+    const filledDispatch = fill({inputs: {}, backend, attrs: fillAttrs});
+    const spaced = linSpace({backend, attrs: linAttrs});
+    const spacedDispatch = linSpace({inputs: {}, backend, attrs: linAttrs});
+    const ranged = range({backend, attrs: rangeAttrs});
+    const rangedDispatch = range({inputs: {}, backend, attrs: rangeAttrs});
+    expect(backend.readSync(filled.dataId)).toEqual(new Int32Array([7, 7]));
+    expect(backend.readSync(filledDispatch.dataId)).toEqual(new Int32Array([7, 7]));
+    expect(backend.readSync(spaced.dataId)).toEqual(new Float32Array([1, 2, 3]));
+    expect(backend.readSync(spacedDispatch.dataId)).toEqual(new Float32Array([1, 2, 3]));
+    expect(backend.readSync(ranged.dataId)).toEqual(new Int32Array([0, 2]));
+    expect(backend.readSync(rangedDispatch.dataId)).toEqual(new Int32Array([0, 2]));
+    [filled, filledDispatch, spaced, spacedDispatch, ranged, rangedDispatch]
+        .forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
   });
 });

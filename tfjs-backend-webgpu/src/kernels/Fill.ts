@@ -15,11 +15,14 @@
  * =============================================================================
  */
 
-import {Fill, FillAttrs, KernelConfig, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {Fill, FillAttrs, KernelConfig, KernelAttributes, NamedTensorInfoMap, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {FillProgram} from '../fill_webgpu';
 
+// The registry supplies named inputs; direct creation calls do not need them.
+export function fill(args: {inputs: NamedTensorInfoMap, backend: WebGPUBackend, attrs: KernelAttributes<FillAttrs>}): TensorInfo;
+export function fill(args: {backend: WebGPUBackend, attrs: KernelAttributes<FillAttrs>}): TensorInfo;
 export function fill(args: {backend: WebGPUBackend, attrs: KernelAttributes<FillAttrs>}):
     TensorInfo {
   const {backend, attrs} = args;

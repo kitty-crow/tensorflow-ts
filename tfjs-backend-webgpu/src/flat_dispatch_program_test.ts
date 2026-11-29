@@ -37,6 +37,9 @@ import {pool2DBackpropUniforms, pool3DBackpropUniforms} from './kernels/pool_bac
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {ClipVec4Program} from './clip_vec4_webgpu';
 import {FillProgram} from './fill_webgpu';
+import {fill as gpuFill, fillConfig} from './kernels/Fill';
+import {linSpace as gpuLinSpace, linSpaceConfig} from './kernels/LinSpace';
+import {range as gpuRange, rangeConfig} from './kernels/Range';
 import {OneHotProgram} from './onehot_webgpu';
 import {ReduceProgram} from './reduce_webgpu';
 import {ResizeBilinearProgram} from './resize_bilinear_webgpu';
@@ -419,5 +422,14 @@ describe('scalar shader snippet defaults', () => {
         .toBe(getBinaryOpString(BinaryOpType.MOD, false));
     expect(getBinaryOpString(BinaryOpType.MOD, true))
         .not.toBe(getBinaryOpString(BinaryOpType.MOD, false));
+  });
+});
+
+
+describe('WebGPU attribute-only kernel registrations', () => {
+  it('retains the original creation functions as registry callbacks', () => {
+    expect(fillConfig.kernelFunc).toBe(gpuFill);
+    expect(linSpaceConfig.kernelFunc).toBe(gpuLinSpace);
+    expect(rangeConfig.kernelFunc).toBe(gpuRange);
   });
 });

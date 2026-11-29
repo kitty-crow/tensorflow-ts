@@ -15,10 +15,13 @@
  * =============================================================================
  */
 
-import {DataType, DataValues, Fill, FillAttrs, KernelConfig, KernelAttributes, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {DataType, DataValues, Fill, FillAttrs, KernelConfig, KernelAttributes, NamedTensorInfoMap, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 
+// The registry supplies named inputs; direct creation calls do not need them.
+export function fill(args: {inputs: NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<FillAttrs>}): TensorInfo;
+export function fill(args: {backend: MathBackendCPU, attrs: KernelAttributes<FillAttrs>}): TensorInfo;
 export function fill(args: {backend: MathBackendCPU, attrs: KernelAttributes<FillAttrs>}):
     TensorInfo {
   const {backend, attrs} = args;

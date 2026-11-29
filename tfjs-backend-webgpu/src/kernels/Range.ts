@@ -15,12 +15,15 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelAttributes, Range, RangeAttrs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, Range, RangeAttrs, NamedTensorInfoMap, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {rangeTensorCPU} from '../kernel_utils/shared';
 
-export const range =
+export const range: {
+  (args: {inputs: NamedTensorInfoMap, backend: WebGPUBackend, attrs: KernelAttributes<RangeAttrs>}): TensorInfo;
+  (args: {backend: WebGPUBackend, attrs: KernelAttributes<RangeAttrs>}): TensorInfo;
+} =
     (args: {backend: WebGPUBackend, attrs: KernelAttributes<RangeAttrs>}): TensorInfo => {
       return rangeTensorCPU(args.attrs, args.backend);
     };
