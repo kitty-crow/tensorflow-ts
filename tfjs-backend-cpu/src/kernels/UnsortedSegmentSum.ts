@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, TensorInfo, UnsortedSegmentSum, UnsortedSegmentSumAttrs, UnsortedSegmentSumInputs, util} from '@tensorflow/tfjs-core';
+import {KernelAttributes, KernelConfig, TensorInfo, UnsortedSegmentSum, UnsortedSegmentSumAttrs, UnsortedSegmentSumInputs, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex} from '../cpu_util';
@@ -29,7 +29,7 @@ import {sum} from './Sum';
 export function unsortedSegmentSum(args: {
   inputs: UnsortedSegmentSumInputs,
   backend: MathBackendCPU,
-  attrs: UnsortedSegmentSumAttrs
+  attrs: KernelAttributes<UnsortedSegmentSumAttrs>
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x, segmentIds} = inputs;
@@ -83,5 +83,5 @@ export function unsortedSegmentSum(args: {
 export const unsortedSegmentSumConfig: KernelConfig = {
   kernelName: UnsortedSegmentSum,
   backendName: 'cpu',
-  kernelFunc: unsortedSegmentSum as unknown as KernelFunc
+  kernelFunc: unsortedSegmentSum
 };

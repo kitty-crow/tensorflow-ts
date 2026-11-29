@@ -64,9 +64,7 @@ function split_<T extends Tensor>(
   const inputs = {x: $x} satisfies SplitVInputs;
   const attr = {numOrSizeSplits, axis} satisfies SplitVAttrs;
 
-  return ENGINE.runKernel(
-             SplitV, inputs,
-             attr) as unknown as T[];
+  return ENGINE.runKernel<T[]>(SplitV, inputs, attr);
 }
 
 export const split = /* @__PURE__ */ op({split_});

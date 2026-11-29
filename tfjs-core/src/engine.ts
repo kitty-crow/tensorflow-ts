@@ -18,7 +18,7 @@
 import {BackendTimingInfo, DataMover, KernelBackend} from './backends/backend';
 import {Environment, setEnvironmentGlobal} from './environment';
 import {getGlobalNamespace} from './global_util';
-import {Add, Cast, Identity} from './kernel_names';
+import {Add, AddInputs, Cast, CastAttrs, CastInputs, Identity, IdentityInputs} from './kernel_names';
 import { getGradient, getKernel, getKernelsForBackend, GradFunc, NamedAttrMap } from './kernel_registry';
 import { TensorInfo } from './tensor_info';
 import * as log from './log';
@@ -521,19 +521,13 @@ export class Engine implements TensorTracker, DataMover {
    * execution.
    */
   private clone(x: Tensor): Tensor {
-    const y: Tensor = ENGINE.runKernel(Identity,
-                                       {x} as unknown as NamedTensorMap);
+    const y: Tensor = ENGINE.runKernel(Identity, {x} satisfies IdentityInputs);
     const inputs = {x};
     const grad = (dy: Tensor) => ({
       x: () => {
-        const dtype = 'float32';
-        const gradInputs = {x: dy};
-        const attrs = {dtype};
-
-        return ENGINE.runKernel(
-                   Cast, gradInputs as unknown as NamedTensorMap,
-                   // tslint:disable-next-line: no-unnecessary-type-assertion
-                   attrs as unknown as NamedAttrMap) as Tensor;
+        const gradInputs = {x: dy} satisfies CastInputs;
+        const attrs = {dtype: 'float32'} satisfies CastAttrs;
+        return ENGINE.runKernel<Tensor>(Cast, gradInputs, attrs);
       }
     });
     const saved: Tensor[] = [];
@@ -1323,6 +1317,6 @@ export const ENGINE = getOrMakeEngine();
  */
 export function add(a: Tensor, b: Tensor): Tensor {
   // We duplicate Add here to avoid a circular dependency with add.ts.
-  const inputs = {a, b};
-  return ENGINE.runKernel(Add, inputs as unknown as NamedTensorMap);
+  const inputs = {a, b} satisfies AddInputs;
+  return ENGINE.runKernel(Add, inputs);
 }

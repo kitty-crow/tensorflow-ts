@@ -50,7 +50,7 @@ import {concat} from './kernels/Concat';
 import {pack} from './kernels/Pack';
 import {einsum} from './kernels/Einsum';
 import {expandDims} from './kernels/ExpandDims';
-import {unsortedSegmentSum} from './kernels/UnsortedSegmentSum';
+import {unsortedSegmentSum, unsortedSegmentSumConfig} from './kernels/UnsortedSegmentSum';
 import {flipLeftRightConfig} from './kernels/FlipLeftRight';
 import {imageDimensions, matrixBatchStrides, matrixDimensions, rankFiveStrides, spatialStrides2D} from './cpu_util';
 import {batchMatMul} from './kernels/BatchMatMul';
@@ -1389,6 +1389,7 @@ describe('shared progression and dimension expansion', () => {
     expect(expanded.shape).toEqual([3, 1]);
     expect(expanded.dataId).toBe(input.dataId);
     expect(backend.refCount(input.dataId)).toBe(2);
+    expect(unsortedSegmentSumConfig.kernelFunc).toBe(unsortedSegmentSum);
     const result = unsortedSegmentSum({inputs: {x: input, segmentIds: ids},
       backend, attrs: {numSegments: 2}});
     expect(result.shape).toEqual([2]);

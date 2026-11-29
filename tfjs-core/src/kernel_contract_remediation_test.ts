@@ -17,8 +17,9 @@
 import {KernelBackend} from './backends/backend';
 import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
-import {ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
-import {Engine, ENGINE} from './engine';
+import {Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
+import {add, Engine, ENGINE} from './engine';
+import {split} from './ops/split';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
 import {GradConfig, KernelAttributes, KernelConfig, KernelFunc} from './kernel_registry';
@@ -579,6 +580,27 @@ describe('typed gradient dispatch without input erasure', () => {
       [ResizeNearestNeighborGrad, {dy, images: x}, attrs],
       [Dilation2DBackpropInput, {x, filter, dy}, attrs],
       [Dilation2DBackpropFilter, {x, filter, dy}, attrs]
+    ]);
+  });
+});
+
+describe('typed engine and split dispatch', () => {
+  it('keeps add operands, split attributes and ordered output identity', () => {
+    const a = new Tensor<Rank.R1>([3], 'float32', {}, 101);
+    const b = new Tensor<Rank.R1>([3], 'float32', {}, 102);
+    const sum = new Tensor<Rank.R1>([3], 'float32', {}, 103);
+    const first = new Tensor<Rank.R1>([1], 'float32', {}, 104);
+    const second = new Tensor<Rank.R1>([2], 'float32', {}, 105);
+    const outputs = [first, second];
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValues(sum, outputs);
+    expect(add(a, b)).toBe(sum);
+    const sizes = [1, 2];
+    expect(split(a, sizes, -1)).toBe(outputs);
+    expect(dispatch.calls.allArgs()).toEqual([
+      [Add, {a, b}],
+      [SplitV, {x: a}, {numOrSizeSplits: sizes, axis: -1}]
     ]);
   });
 });
