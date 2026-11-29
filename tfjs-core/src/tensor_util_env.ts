@@ -104,8 +104,7 @@ export function convertToTensor<T extends Tensor>(
     return x;
   }
   let inferredDtype = inferDtype(x);
-  // If the user expects a bool/int/float, use that info to update the
-  // inferredDtype when it is not a string.
+  // Keep string inputs intact so assertDtype can reject incompatible numeric requests.
   if (inferredDtype !== 'string' &&
       ['bool', 'int32', 'float32'].indexOf(parseAsDtype) >= 0) {
     inferredDtype = parseAsDtype as DataType;

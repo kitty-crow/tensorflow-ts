@@ -18,8 +18,8 @@
 import {Tensor1D} from '../tensor';
 import {tensor1d} from './tensor1d';
 
+/** Smallest power of two greater than or equal to the requested length. */
 export function enclosingPowerOfTwo(value: number) {
-  // Return 2**N for integer N such that 2**N >= value.
   return Math.floor(Math.pow(2, Math.ceil(Math.log(value) / Math.log(2.0))));
 }
 

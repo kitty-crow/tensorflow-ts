@@ -20,7 +20,7 @@ import {Bincount, BincountAttrs, BincountInputs} from '../kernel_names';
 import {Tensor1D} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
-import * as util from '../util';
+import {validateBincountInputs} from './bincount_util';
 
 import {op} from './operation';
 
@@ -46,16 +46,7 @@ function bincount_<T extends Tensor1D>(
   const $x = convertToTensor(x, 'x', 'bincount');
   const $weights = convertToTensor(weights, 'weights', 'bincount');
 
-  util.assert(
-      $x.dtype === 'int32',
-      () => `Error in bincount: input ` +
-          `dtype must be int32, but got ${$x.dtype}`);
-  util.assert(size >= 0, () => `size must be non-negative, but got ${size}.`);
-  util.assert(
-      $weights.size === $x.size || $weights.size === 0,
-      () => `Error in bincount: weights must have the same size as input or` +
-          `0-length, but got input shape: ${$x.shape}, weights shape: ` +
-          `${$weights.shape}.`);
+  validateBincountInputs('bincount', $x, $weights, size);
 
   const inputs = {x: $x, weights: $weights} satisfies BincountInputs;
   const attrs = {size} satisfies BincountAttrs;

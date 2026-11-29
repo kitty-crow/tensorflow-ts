@@ -20,7 +20,7 @@ import {DenseBincount, DenseBincountAttrs, DenseBincountInputs} from '../kernel_
 import {Tensor1D, Tensor2D} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
-import * as util from '../util';
+import {validateBincountInputs} from './bincount_util';
 
 import {op} from './operation';
 
@@ -49,21 +49,7 @@ function denseBincount_<T extends Tensor1D|Tensor2D>(
   const $x = convertToTensor(x, 'x', 'denseBincount');
   const $weights = convertToTensor(weights, 'weights', 'denseBincount');
 
-  util.assert(
-      $x.dtype === 'int32',
-      () => `Error in denseBincount: input ` +
-          `dtype must be int32, but got ${$x.dtype}`);
-  util.assert(
-      $x.rank <= 2,
-      () => `Error in denseBincount: input must be at most rank 2, but got ` +
-          `rank ${$x.rank}.`);
-  util.assert(size >= 0, () => `size must be non-negative, but got ${size}.`);
-  util.assert(
-      $weights.size === $x.size || $weights.size === 0,
-      () =>
-          `Error in denseBincount: weights must have the same shape as x or ` +
-          `0-length, but got x shape: ${$x.shape}, weights shape: ` +
-          `${$weights.shape}.`);
+  validateBincountInputs('denseBincount', $x, $weights, size);
 
   const inputs = {x: $x, weights: $weights} satisfies DenseBincountInputs;
   const attrs = {size, binaryOutput} satisfies DenseBincountAttrs;

@@ -41,7 +41,7 @@ import {ZeroPadding2D} from '../layers/padding';
 import {Dot} from '../layers/merge';
 import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
-import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
+import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
 import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
@@ -979,5 +979,15 @@ describe('layer naming and variance scaling defaults', () => {
     expect(requiredEntry(new VarianceScaling({}).getConfig(), 'scale')).toBe(1);
     expect(requiredEntry(new VarianceScaling({scale: 0}).getConfig(), 'scale')).toBe(0);
     expect(() => new VarianceScaling({scale: -1})).toThrowError(/scale must be a positive float/);
+  });
+});
+
+describe('shared recurrent layer and cell options', () => {
+  it('retains cell options alongside the layer sequence configuration', () => {
+    const args: SimpleRNNLayerArgs = {units: 2, useBias: false, dropout: 0, returnSequences: true};
+    const cell = new SimpleRNNCell(args);
+    const layer = new SimpleRNN({...args});
+    expect(cell.getConfig()['useBias']).toBe(false);
+    expect(layer.getConfig()['returnSequences']).toBe(true);
   });
 });

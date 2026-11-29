@@ -573,14 +573,12 @@ export class GPGPUContext {
       const gl2 = this.gl as WebGL2RenderingContext;
 
       const timeElapsedNanos = gl2.getQueryParameter(query, gl2.QUERY_RESULT);
-      // Return milliseconds.
       return timeElapsedNanos / 1000000;
     } else {
       const ext = this.getQueryTimerExtensionWebGL1();
 
       const timeElapsedNanos =
           ext.getQueryObjectEXT(query, ext.QUERY_RESULT_EXT);
-      // Return milliseconds.
       return timeElapsedNanos / 1000000;
     }
   }

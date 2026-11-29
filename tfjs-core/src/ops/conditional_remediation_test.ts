@@ -30,6 +30,7 @@ import {assertArrayLength} from '../util_base';
 import {sequentialConvolutionTestInputs, requiredTestElement, requiredTestEntry, rejectedErrorMessage, testFailureDescription} from '../test_util';
 
 import {prepareSplitSize, splitTensorInfo} from './split_util';
+import {validateBincountInputs} from './bincount_util';
 import {checkPadOnDimRoundingMode, reshapeForBatchMatMul, validatePool3DRankAndFormat} from './conv_util';
 
 describe('conditional branch regression coverage', () => {
@@ -326,5 +327,32 @@ describe('shared backend split dispatch', () => {
         .toEqual([input]);
     expect(dispatch).toHaveBeenCalledOnceWith([0], [0]);
     expect(sizes).toEqual([0]);
+  });
+});
+
+describe('shared bincount input validation', () => {
+  const x = new Tensor<Rank.R1>([2], 'int32', {}, 201);
+  const emptyWeights = new Tensor<Rank.R1>([0], 'float32', {}, 202);
+  const mismatched = new Tensor<Rank.R1>([1], 'float32', {}, 203);
+  const rankThree = new Tensor<Rank.R3>([1, 1, 2], 'int32', {}, 204);
+  const nonInteger = new Tensor<Rank.R1>([2], 'float32', {}, 205);
+
+  it('preserves empty weights, zero size and the distinct rank policies', () => {
+    expect(() => validateBincountInputs('bincount', x, emptyWeights, 0)).not.toThrow();
+    expect(() => validateBincountInputs('denseBincount', x, emptyWeights, 0)).not.toThrow();
+    expect(() => validateBincountInputs('bincount', rankThree, emptyWeights, 2)).not.toThrow();
+    expect(() => validateBincountInputs('denseBincount', rankThree, emptyWeights, -1))
+        .toThrowError('Error in denseBincount: input must be at most rank 2, but got rank 3.');
+  });
+
+  it('preserves dtype, size and weight error precedence and exact messages', () => {
+    expect(() => validateBincountInputs('bincount', nonInteger, mismatched, -1))
+        .toThrowError('Error in bincount: input dtype must be int32, but got float32');
+    expect(() => validateBincountInputs('denseBincount', x, mismatched, -1))
+        .toThrowError('size must be non-negative, but got -1.');
+    expect(() => validateBincountInputs('bincount', x, mismatched, 2))
+        .toThrowError('Error in bincount: weights must have the same size as input or0-length, but got input shape: 2, weights shape: 1.');
+    expect(() => validateBincountInputs('denseBincount', x, mismatched, 2))
+        .toThrowError('Error in denseBincount: weights must have the same shape as x or 0-length, but got x shape: 2, weights shape: 1.');
   });
 });

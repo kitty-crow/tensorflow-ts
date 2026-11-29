@@ -2,7 +2,9 @@ TypeScript Interfaces describing the Keras JSON format
 ------------------------------------------------------
 
 This directory contains a description of the current Keras JSON serialization
-format, in the form of TypeScript interfaces.  The intent is that any valid
+format, in the form of TypeScript interfaces. From the `tfjs-layers` directory,
+run `yarn test` to exercise the Layers test suite, including serialization.
+The intent is that any valid
 Keras JSON file can be parsed in a type-safe manner using these types.
 
 The Keras JSON format originated in the Python Keras implementation.  The basic

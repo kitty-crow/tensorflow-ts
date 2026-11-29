@@ -360,7 +360,6 @@ See our API docs for the
 method. To see what other methods exist on a `Model`, see
 [`tf.LayersModel`](https://js.tensorflow.org/api/latest/#class:LayersModel)
 and [`tf.GraphModel`](https://js.tensorflow.org/api/latest/#class:GraphModel).
-Also check out our working [MobileNet demo](./demo/mobilenet/README.md).
 
 If your server requests credentials for accessing the model files, you can
 provide the optional RequestOption param.
@@ -398,7 +397,7 @@ the fetch() method.
 ## Supported operations
 
 Currently TensorFlow.js only supports a limited set of TensorFlow Ops. See the
-[full list](./docs/supported_ops.md).
+[operation mapping definitions](./src/operations/op_list).
 If your model uses unsupported ops, the `tensorflowjs_converter` script will
 fail and produce a list of the unsupported ops in your model. Please file issues
 to let us know what ops you need support with.
@@ -434,8 +433,8 @@ __1. What TensorFlow models does the converter currently support?__
 Image-based models (MobileNet, SqueezeNet, add more if you tested) are the most
 supported. Models with control flow ops (e.g. RNNs) are also supported.
 The tensorflowjs_converter script will validate the model you have and show a
-list of unsupported ops in your model. See [this list](./docs/supported_ops.md)
-for which ops are currently supported.
+list of unsupported ops in your model. See the [operation mapping definitions](./src/operations/op_list)
+for the converter's JavaScript operation mappings.
 
 __2. Will model with large weights work?__
 

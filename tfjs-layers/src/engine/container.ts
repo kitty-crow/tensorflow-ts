@@ -320,7 +320,7 @@ export abstract class Container extends Layer {
         nodesInDecreasingDepth.slice().reverse();
     for (const node of reversedNodesInDecreasingDepth) {
       nodeIDToNode[node.id] = node;
-      // If the depth is not set, the node has no outbound nodes (depth 0).
+      // Graph depth is measured backwards from the output nodes.
       if (!(node.id in nodesDepths)) {
         nodesDepths[node.id] = 0;
       }

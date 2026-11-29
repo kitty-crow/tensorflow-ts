@@ -313,7 +313,7 @@ export function runProgram<T extends Tensor, K extends Tensor>(
       continue;
     }
 
-    // If the input was sliced, upload the flat offset index.
+    // A sliced tensor can share a backing texture with its unsliced source.
     if (input.texData.slice != null && varOffsetLoc != null) {
       gpgpu.gl.uniform1i(varOffsetLoc, input.texData.slice.flatOffset);
     }

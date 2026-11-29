@@ -19,13 +19,13 @@ import {Environment} from './environment';
 import {envSatisfiesConstraints, matchesTestFilters, parseTestEnvFromKarmaFlags, selectKarmaTestEnvs, TestEnv} from './jasmine_util';
 
 describe('jasmine_util.envSatisfiesConstraints', () => {
+  const backendName = 'test-backend';
+
   it('ENV satisfies empty constraints', () => {
     const env = new Environment({});
     env.setFlags({});
 
     const constraints = {};
-
-    const backendName = 'test-backend';
 
     expect(
         envSatisfiesConstraints(env, {name: 'test', backendName}, constraints))
@@ -47,8 +47,6 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
 
     const constraints = {flags: {'TEST-FLAG': true}};
 
-    const backendName = 'test-backend';
-
     expect(
         envSatisfiesConstraints(env, {name: 'test', backendName}, constraints))
         .toBe(true);
@@ -59,8 +57,6 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
     env.setFlags({'TEST-FLAG': true});
 
     const constraints = {flags: {'TEST-FLAG': true}, predicate: () => true};
-
-    const backendName = 'test-backend';
 
     expect(
         envSatisfiesConstraints(env, {name: 'test', backendName}, constraints))
@@ -73,8 +69,6 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
 
     const constraints = {flags: {'TEST-FLAG': false}, predicate: () => true};
 
-    const backendName = 'test-backend';
-
     expect(
         envSatisfiesConstraints(env, {name: 'test', backendName}, constraints))
         .toBe(false);
@@ -86,8 +80,6 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
 
     const constraints = {flags: {'TEST-FLAG': true}, predicate: () => false};
 
-    const backendName = 'test-backend';
-
     expect(
         envSatisfiesConstraints(env, {name: 'test', backendName}, constraints))
         .toBe(false);
@@ -98,8 +90,6 @@ describe('jasmine_util.envSatisfiesConstraints', () => {
     env.setFlags({'TEST-FLAG': true});
 
     const constraints = {flags: {'TEST-FLAG': false}, predicate: () => false};
-
-    const backendName = 'test-backend';
 
     expect(
         envSatisfiesConstraints(env, {name: 'test', backendName}, constraints))

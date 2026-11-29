@@ -561,9 +561,7 @@ function getInputByOutputSnippet(
   const outRank = outShape.length;
   const type = getCoordsDataType(outRank);
 
-  // If the inShape equals the outShape and the dispatch layout is flat, we can
-  // directly use |gl_GlobalInvocationID.x| as the index and don't need coords
-  // conversion between these two shapes.
+  // A shared linear index avoids generating coordinate conversion code.
   if (util.arraysEqual(inputInfo.shape, outShape) && isFlatDispatchLayout) {
     return `
     fn ${funcName}Index(globalIndex : i32) -> ${typeSnippet(component)} {

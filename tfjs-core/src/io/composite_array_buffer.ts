@@ -153,7 +153,7 @@ export class CompositeArrayBuffer {
       return -1;
     }
 
-    // If the buffers have a uniform size, compute the shard directly.
+    // Uniform shards allow constant-time indexing instead of a search.
     if (this.bufferUniformSize != null) {
       this.previousShardIndex = Math.floor(byteIndex / this.bufferUniformSize);
       return this.previousShardIndex;

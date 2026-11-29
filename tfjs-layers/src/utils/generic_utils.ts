@@ -123,10 +123,7 @@ export function toSnakeCase(name: string): string {
   const intermediate = name.replace(/(.)([A-Z][a-z0-9]+)/g, '$1_$2');
   const insecure =
       intermediate.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
-  /*
-   If the class is private the name starts with "_" which is not secure
-   for creating scopes. We prefix the name with "private" in this case.
-   */
+  // Scope names cannot start with an underscore.
   if (!insecure.startsWith('_')) {
     return insecure;
   }
