@@ -338,8 +338,7 @@ describe('checkBidirectionalMergeMode', () => {
     const extendedValues =
         VALID_BIDIRECTIONAL_MERGE_MODES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkBidirectionalMergeMode(validValue);
+      expect(() => checkBidirectionalMergeMode(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {

@@ -129,7 +129,7 @@ describe('Backend registration', () => {
     expect(tf.getBackend()).toBe('custom-low-priority');
   });
 
-  it('low priority and high priority backends, setBackend low priority', () => {
+  it('low priority and high priority backends, setBackend low priority', async () => {
     let lowPriorityBackend: KernelBackend;
     let highPriorityBackend: KernelBackend;
     const lowPriority = 103;
@@ -147,7 +147,7 @@ describe('Backend registration', () => {
     expect(tf.backend()).toBe(highPriorityBackend);
     expect(tf.getBackend()).toBe('custom-high-priority');
 
-    tf.setBackend('custom-low-priority');
+    expect(await tf.setBackend('custom-low-priority')).toBeTrue();
 
     expect(tf.backend() != null).toBe(true);
     expect(tf.backend()).toBe(lowPriorityBackend);
@@ -168,20 +168,22 @@ describe('Backend registration', () => {
   it('sync backend with await ready works', async () => {
     const testBackend = new TestKernelBackend();
     registerBackend('sync', () => testBackend);
-    tf.setBackend('sync');
+    const switching = tf.setBackend('sync');
 
     expect(tf.getBackend()).toEqual('sync');
     await tf.ready();
+    expect(await switching).toBeTrue();
     expect(tf.backend()).toEqual(testBackend);
   });
 
   it('sync backend without await ready works', async () => {
     const testBackend = new TestKernelBackend();
     registerBackend('sync', () => testBackend);
-    tf.setBackend('sync');
+    const switching = tf.setBackend('sync');
 
     expect(tf.getBackend()).toEqual('sync');
     expect(tf.backend()).toEqual(testBackend);
+    expect(await switching).toBeTrue();
   });
 
   it('async backend with await ready works', async () => {
@@ -190,10 +192,11 @@ describe('Backend registration', () => {
       await tf.nextFrame();
       return testBackend;
     });
-    tf.setBackend('async');
+    const switching = tf.setBackend('async');
 
     expect(tf.getBackend()).toEqual('async');
     await tf.ready();
+    expect(await switching).toBeTrue();
     expect(tf.backend()).toEqual(testBackend);
   });
 
@@ -203,11 +206,12 @@ describe('Backend registration', () => {
       await tf.nextFrame();
       return testBackend;
     });
-    tf.setBackend('async');
+    const switching = tf.setBackend('async');
 
     expect(tf.getBackend()).toEqual('async');
     expect(() => tf.backend())
         .toThrowError(/Backend 'async' has not yet been initialized./);
+    expect(await switching).toBeTrue();
   });
 
   it('tf.square() fails if user does not await ready on async backend',
@@ -216,9 +220,10 @@ describe('Backend registration', () => {
          await tf.nextFrame();
          return new TestKernelBackend();
        });
-       tf.setBackend('async');
+       const switching = tf.setBackend('async');
        expect(() => tf.square(2))
            .toThrowError(/Backend 'async' has not yet been initialized/);
+       expect(await switching).toBeTrue();
      });
 
   it('tf.square() works when user awaits ready on async backend', async () => {
@@ -226,8 +231,9 @@ describe('Backend registration', () => {
       await tf.nextFrame();
       return new TestKernelBackend();
     });
-    tf.setBackend('async');
+    const switching = tf.setBackend('async');
     await tf.ready();
+    expect(await switching).toBeTrue();
     expect(() => tf.square(2)).toThrowError(/'write' not yet implemented/);
   });
 
@@ -535,11 +541,11 @@ describeWithFlags(
       });
 
       it('Move data from cpu1 to cpu2 backend', async () => {
-        tf.setBackend('cpu1');
+        expect(await tf.setBackend('cpu1')).toBeTrue();
         // This scalar lives in cpu1.
         const a = tf.scalar(5);
 
-        tf.setBackend('cpu2');
+        expect(await tf.setBackend('cpu2')).toBeTrue();
         // This scalar lives in cpu2.
         const b = tf.scalar(3);
 
@@ -552,7 +558,7 @@ describeWithFlags(
         expectArraysClose(await b.data(), [3]);
 
         // Switch back to cpu1.
-        tf.setBackend('cpu1');
+        expect(await tf.setBackend('cpu1')).toBeTrue();
         // Again make sure you can read both tensors.
         expectArraysClose(await a.data(), [5]);
         expectArraysClose(await b.data(), [3]);
@@ -569,20 +575,20 @@ describeWithFlags(
         tf.registerKernel({kernelName: 'Add', backendName: 'cpu1', kernelFunc});
         tf.registerKernel({kernelName: 'Add', backendName: 'cpu2', kernelFunc});
 
-        tf.setBackend('cpu1');
+        expect(await tf.setBackend('cpu1')).toBeTrue();
         // This scalar lives in cpu1.
         const a = tf.scalar(5);
 
-        tf.setBackend('cpu2');
+        expect(await tf.setBackend('cpu2')).toBeTrue();
         // This scalar lives in cpu2.
         const b = tf.scalar(3);
 
         // Verify that ops can execute with mixed backend data.
         ENGINE.startScope();
-        tf.setBackend('cpu1');
+        expect(await tf.setBackend('cpu1')).toBeTrue();
         expectArraysClose(await tf.add(a, b).data(), [8]);
 
-        tf.setBackend('cpu2');
+        expect(await tf.setBackend('cpu2')).toBeTrue();
         expectArraysClose(await tf.add(a, b).data(), [8]);
         ENGINE.endScope();
 
@@ -627,7 +633,7 @@ describeWithFlags(
         tf.setBackend('webgl2');
         const b = tf.scalar(3);
 
-        tf.setBackend('cpu1');
+        expect(await tf.setBackend('cpu1')).toBeTrue();
         const c = tf.scalar(2);
 
         // Verify that ops can execute with mixed backend data.
@@ -638,7 +644,7 @@ describeWithFlags(
         tf.setBackend('webgl2');
         expectArraysClose(await tf.addN([a, b, c]).data(), [10]);
 
-        tf.setBackend('cpu1');
+        expect(await tf.setBackend('cpu1')).toBeTrue();
         expectArraysClose(await tf.addN([a, b, c]).data(), [10]);
         ENGINE.endScope();
 
@@ -695,7 +701,7 @@ describeWithFlags('Detects memory leaks in kernels', ALL_ENVS, () => {
   const kernelName = 'MyKernel';
   const kernelNameComplex = 'Kernel-complex';
 
-  it('Detects memory leak in a kernel', () => {
+  it('Detects memory leak in a kernel', async () => {
     let dataIdsCount = 0;
     tf.registerBackend(backendName, () => {
       return {
@@ -712,7 +718,7 @@ describeWithFlags('Detects memory leaks in kernels', ALL_ENVS, () => {
     };
     tf.registerKernel({kernelName, backendName, kernelFunc: kernelWithMemLeak});
 
-    tf.setBackend(backendName);
+    expect(await tf.setBackend(backendName)).toBeTrue();
     expect(() => tf.engine().runKernel(kernelName, {}, {}))
         .toThrowError(
             /Backend 'test-mem' has an internal memory leak \(1 data ids\)/);
@@ -721,7 +727,7 @@ describeWithFlags('Detects memory leaks in kernels', ALL_ENVS, () => {
     tf.unregisterKernel(kernelName, backendName);
   });
 
-  it('No mem leak in a kernel with multiple outputs', () => {
+  it('No mem leak in a kernel with multiple outputs', async () => {
     let dataIdsCount = 0;
     tf.registerBackend(backendName, () => {
       return {
@@ -731,7 +737,7 @@ describeWithFlags('Detects memory leaks in kernels', ALL_ENVS, () => {
         numDataIds: () => dataIdsCount
       } as TestBackendWithId;
     });
-    tf.setBackend(backendName);
+    expect(await tf.setBackend(backendName)).toBeTrue();
 
     const kernelWith3Outputs: KernelFunc = () => {
       dataIdsCount += 3;
@@ -785,7 +791,7 @@ describe('Memory allocation outside a test scope', () => {
         disposeData: (dataId: {}) => null
       } as TestBackendWithId;
     });
-    tf.setBackend(backendName);
+    expect(await tf.setBackend(backendName)).toBeTrue();
 
     const a = tf.tensor1d([1, 2, 3]);
     expectArraysClose(await a.data(), [1, 2, 3]);

@@ -714,8 +714,7 @@ describe('checkFanMode', () => {
   it('Valid values', () => {
     const extendedValues = VALID_FAN_MODE_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkFanMode(validValue);
+      expect(() => checkFanMode(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {
@@ -733,8 +732,7 @@ describe('checkDistribution', () => {
   it('Valid values', () => {
     const extendedValues = VALID_DISTRIBUTION_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkDistribution(validValue);
+      expect(() => checkDistribution(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {

@@ -1588,9 +1588,9 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         valY = valStandardized[1];
         valIns = valX.concat(valY);
         // TODO(cais): Add useLearningPhase data properly.
-      } else if (
-          args.validationSplit != null && args.validationSplit > 0 &&
-          args.validationSplit < 1) {
+      }
+      if (!doValidation && args.validationSplit != null &&
+          args.validationSplit > 0 && args.validationSplit < 1) {
         doValidation = true;
         // Porting Note: In tfjs-layers, inputs[0] is always a Tensor.
         const splitAt =
@@ -1607,7 +1607,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         valIns = valX.concat(valY);
 
         // TODO(cais): Add useLearningPhase data properly.
-      } else if (args.validationSteps != null) {
+      }
+      if (!doValidation && args.validationSteps != null) {
         doValidation = true;
         // TODO(cais): Add useLearningPhase.
       }

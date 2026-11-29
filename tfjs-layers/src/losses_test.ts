@@ -387,7 +387,7 @@ describe('losses get', () => {
                'binaryCrossentropy', 'kullbackLeiblerDivergence', 'poisson',
                'cosineProximity']) {
     it(`can get ${lossName}`, () => {
-      losses.get(lossName);
+      expect(typeof losses.get(lossName)).toBe('function');
     });
   }
 

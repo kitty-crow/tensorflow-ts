@@ -19,8 +19,7 @@ describe('checkDataFormat', () => {
   it('Valid values', () => {
     const extendedValues = VALID_DATA_FORMAT_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkDataFormat(validValue);
+      expect(() => checkDataFormat(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {
@@ -39,8 +38,7 @@ describe('checkIntorpolationFormat', () => {
     const extendedValues =
         VALID_INTERPOLATION_FORMAT_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkInterpolationFormat(validValue);
+      expect(() => checkInterpolationFormat(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {
@@ -57,8 +55,7 @@ describe('checkPaddingMode', () => {
   it('Valid values', () => {
     const extendedValues = VALID_PADDING_MODE_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkPaddingMode(validValue);
+      expect(() => checkPaddingMode(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {
@@ -76,8 +73,7 @@ describe('checkPoolMode', () => {
   it('Valid values', () => {
     const extendedValues = VALID_POOL_MODE_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
-      // Using implicit "expect().toNotThrow()" for valid values
-      checkPoolMode(validValue);
+      expect(() => checkPoolMode(validValue)).not.toThrow();
     }
   });
   it('Invalid values', () => {

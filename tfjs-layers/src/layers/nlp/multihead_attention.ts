@@ -567,11 +567,8 @@ export class MultiHeadAttention extends Layer {
   ): EinsumDense {
     let outputShape: Shape;
     if (this._outputShape) {
-      if (!Array.isArray(this._outputShape)) {
-        outputShape = [this._outputShape];
-      } else {
-        outputShape = this._outputShape;
-      }
+      outputShape = Array.isArray(this._outputShape) ?
+          this._outputShape : [this._outputShape];
     } else {
       outputShape = [requiredElement(this.queryShape, this.queryShape.length - 1)];
     }

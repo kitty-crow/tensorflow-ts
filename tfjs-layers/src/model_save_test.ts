@@ -61,15 +61,16 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     await model.save(handler);
     expect(test_util.requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology'))
         .toEqual(model.toJSON(null, false));
-    expect(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs').length).toEqual(2);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 0).name.indexOf('/kernel'))
+    const weightSpecs = test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs');
+    expect(weightSpecs.length).toEqual(2);
+    expect(requiredTestElement(weightSpecs, 0).name.indexOf('/kernel'))
         .toBeGreaterThan(0);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 0).shape).toEqual([5, 3]);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 0).dtype).toEqual('float32');
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 1).name.indexOf('/bias'))
+    expect(requiredTestElement(weightSpecs, 0).shape).toEqual([5, 3]);
+    expect(requiredTestElement(weightSpecs, 0).dtype).toEqual('float32');
+    expect(requiredTestElement(weightSpecs, 1).name.indexOf('/bias'))
         .toBeGreaterThan(0);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 1).shape).toEqual([3]);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 1).dtype).toEqual('float32');
+    expect(requiredTestElement(weightSpecs, 1).shape).toEqual([3]);
+    expect(requiredTestElement(weightSpecs, 1).dtype).toEqual('float32');
   });
 
   it('Saving only trainable weights succeeds', async () => {
@@ -83,15 +84,16 @@ describeMathCPUAndGPU('LayersModel.save', () => {
         .toEqual(model.toJSON(null, false));
     // Verify that only the trainable weights (i.e., weights from the
     // 2nd, trainable Dense layer) are saved.
-    expect(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs').length).toEqual(2);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 0).name.indexOf('/kernel'))
+    const weightSpecs = test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs');
+    expect(weightSpecs.length).toEqual(2);
+    expect(requiredTestElement(weightSpecs, 0).name.indexOf('/kernel'))
         .toBeGreaterThan(0);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 0).shape).toEqual([3, 2]);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 0).dtype).toEqual('float32');
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 1).name.indexOf('/bias'))
+    expect(requiredTestElement(weightSpecs, 0).shape).toEqual([3, 2]);
+    expect(requiredTestElement(weightSpecs, 0).dtype).toEqual('float32');
+    expect(requiredTestElement(weightSpecs, 1).name.indexOf('/bias'))
         .toBeGreaterThan(0);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 1).shape).toEqual([2]);
-    expect(requiredTestElement(test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs'), 1).dtype).toEqual('float32');
+    expect(requiredTestElement(weightSpecs, 1).shape).toEqual([2]);
+    expect(requiredTestElement(weightSpecs, 1).dtype).toEqual('float32');
   });
 
   it('Saving to a handler without save method fails', async () => {

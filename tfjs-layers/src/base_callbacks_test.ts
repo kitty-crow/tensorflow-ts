@@ -69,8 +69,8 @@ describe('BaseLogger Callback', () => {
 describe('CallbackList', () => {
   it('Constructor with empty arg', async () => {
     const callbackList = new CallbackList();
-    await callbackList.onTrainBegin();
-    await callbackList.onTrainEnd();
+    await expectAsync(callbackList.onTrainBegin()).toBeResolved();
+    await expectAsync(callbackList.onTrainEnd()).toBeResolved();
   });
   it('Constructor and setParams with array of callbacks', () => {
     const history1 = new History();

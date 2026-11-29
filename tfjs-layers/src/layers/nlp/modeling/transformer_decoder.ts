@@ -444,26 +444,18 @@ export class TransformerDecoder extends Layer {
   ): Tensor {
     const decoderMask = mergePaddingAndAttentionMask(
       decoderSequence, decoderPaddingMask, decoderAttentionMask);
-    if(useCasualMask) {
-      const batchSize = decoderSequence.shape[0];
-      let inputLength = decoderSequence.shape[1];
-      const outputLength = decoderSequence.shape[1];
-      // We need to handle a rectangular causal mask when doing cached
-      // decoding. For generative inference, `decoderSequence` will
-      // generally be length 1, and `cache` will be the full generation length.
-      if(selfAttentionCache != null) {
-        inputLength = selfAttentionCache.shape[2];
-      }
-
-      const causalMask = computeCausalMask(
-        batchSize,
-        inputLength,
-        outputLength,
-        selfAttentionCacheUpdateIndex ?? 0
-      );
-      return decoderMask != null ? decoderMask.minimum(causalMask) : causalMask;
+    if (!useCasualMask) {
+      return decoderMask;
     }
-    return decoderMask;
+    const batchSize = decoderSequence.shape[0];
+    const outputLength = decoderSequence.shape[1];
+    // Cached decoding uses a rectangular mask spanning the full cache.
+    const inputLength = selfAttentionCache != null ?
+        selfAttentionCache.shape[2] : outputLength;
+    const causalMask = computeCausalMask(
+        batchSize, inputLength, outputLength,
+        selfAttentionCacheUpdateIndex ?? 0);
+    return decoderMask != null ? decoderMask.minimum(causalMask) : causalMask;
   }
 
   override getConfig(): serialization.ConfigDict {
