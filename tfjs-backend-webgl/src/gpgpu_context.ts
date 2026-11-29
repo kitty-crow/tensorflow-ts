@@ -572,13 +572,15 @@ export class GPGPUContext {
     if (queryTimerVersion === 2) {
       const gl2 = this.gl as WebGL2RenderingContext;
 
-      const timeElapsedNanos = gl2.getQueryParameter(query, gl2.QUERY_RESULT);
+      const timeElapsedNanos = webgl_util.getNumericQueryParameter(
+          gl2, query, gl2.QUERY_RESULT);
       return timeElapsedNanos / 1000000;
     } else {
       const ext = this.getQueryTimerExtensionWebGL1();
 
-      const timeElapsedNanos =
-          ext.getQueryObjectEXT(query, ext.QUERY_RESULT_EXT);
+      const timeElapsedNanos = webgl_util.requireGLNumber(
+          ext.getQueryObjectEXT(query, ext.QUERY_RESULT_EXT),
+          String(ext.QUERY_RESULT_EXT));
       return timeElapsedNanos / 1000000;
     }
   }
@@ -595,10 +597,12 @@ export class GPGPUContext {
 
   private isWebGL1QueryAvailable(query: WebGLQuery): boolean {
     const ext = this.getQueryTimerExtensionWebGL1();
-    const available = ext.getQueryObjectEXT(
-        query, ext.QUERY_RESULT_AVAILABLE_EXT);
+    const available = webgl_util.requireGLBoolean(
+        ext.getQueryObjectEXT(query, ext.QUERY_RESULT_AVAILABLE_EXT),
+        String(ext.QUERY_RESULT_AVAILABLE_EXT));
     if (this.disjoint == null) {
-      this.disjoint = this.gl.getParameter(ext.GPU_DISJOINT_EXT);
+      this.disjoint = webgl_util.getBooleanParameter(
+          this.gl, ext.GPU_DISJOINT_EXT);
     }
     return available && !this.disjoint;
   }
@@ -606,10 +610,11 @@ export class GPGPUContext {
   private isWebGL2QueryAvailable(query: WebGLQuery): boolean {
     const gl2 = this.gl as WebGL2RenderingContext;
     const ext = this.getQueryTimerExtensionWebGL2();
-    const available = gl2.getQueryParameter(
-        query, gl2.QUERY_RESULT_AVAILABLE);
+    const available = webgl_util.getBooleanQueryParameter(
+        gl2, query, gl2.QUERY_RESULT_AVAILABLE);
     if (this.disjoint == null) {
-      this.disjoint = this.gl.getParameter(ext.GPU_DISJOINT_EXT);
+      this.disjoint = webgl_util.getBooleanParameter(
+          this.gl, ext.GPU_DISJOINT_EXT);
     }
     return available && !this.disjoint;
   }

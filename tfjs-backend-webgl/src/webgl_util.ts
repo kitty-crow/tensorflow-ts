@@ -517,11 +517,36 @@ export function isReshapeFree(shape1: number[], shape2: number[]): boolean {
 }
 
 /** Validate numeric values returned by the loosely typed WebGL API. */
-function requireGLNumber(value: unknown, name: string): number {
+export function requireGLNumber(value: unknown, name: string): number {
   if (typeof value !== 'number') {
     throw new Error(`Expected numeric WebGL parameter ${name}.`);
   }
   return value;
+}
+
+/** Validate a boolean result without coercing malformed driver responses. */
+export function requireGLBoolean(value: unknown, name: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new Error(`Expected boolean WebGL parameter ${name}.`);
+  }
+  return value;
+}
+
+export function getBooleanParameter(
+    gl: Pick<WebGLRenderingContext, 'getParameter'>, name: number): boolean {
+  return requireGLBoolean(gl.getParameter(name), String(name));
+}
+
+export function getNumericQueryParameter(
+    gl: Pick<WebGL2RenderingContext, 'getQueryParameter'>, query: WebGLQuery,
+    name: number): number {
+  return requireGLNumber(gl.getQueryParameter(query, name), String(name));
+}
+
+export function getBooleanQueryParameter(
+    gl: Pick<WebGL2RenderingContext, 'getQueryParameter'>, query: WebGLQuery,
+    name: number): boolean {
+  return requireGLBoolean(gl.getQueryParameter(query, name), String(name));
 }
 
 export function getNumericParameter(

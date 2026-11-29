@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {HistogramPluginData, SummaryMetadata} from './proto/api_pb';
 import * as tf from '@tensorflow/tfjs';
 import {scalar, tensor1d} from '@tensorflow/tfjs';
 import * as fs from 'fs';
@@ -29,6 +30,25 @@ const rimraf = require('rimraf');
 const tmp = require('tmp');
 
 const rimrafPromise = promisify(rimraf);
+
+describe('histogram summary protobuf contract', () => {
+  it('round trips the plugin content, description and default display name', () => {
+    const content = new HistogramPluginData().setVersion(0);
+    const plugin = new SummaryMetadata.PluginData()
+        .setPluginName('histograms').setContent(content.serializeBinary());
+    const summary = new SummaryMetadata().setPluginData(plugin)
+        .setDisplayName(null).setSummaryDescription('bucket description');
+    const decoded = SummaryMetadata.deserializeBinary(summary.serializeBinary());
+    const decodedPlugin = decoded.getPluginData();
+    if (decodedPlugin == null) {
+      throw new Error('Missing histogram plugin metadata');
+    }
+    expect(decodedPlugin.getPluginName()).toBe('histograms');
+    expect(HistogramPluginData.deserializeBinary(decodedPlugin.getContent_asU8()).getVersion()).toBe(0);
+    expect(decoded.getDisplayName()).toBe('');
+    expect(decoded.getSummaryDescription()).toBe('bucket description');
+  });
+});
 
 describe('tensorboard', () => {
   let tmpLogDir: string;

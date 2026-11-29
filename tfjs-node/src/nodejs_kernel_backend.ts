@@ -21,8 +21,7 @@ import {backend_util, BackendTimingInfo, DataId, DataType, KernelBackend, ModelT
 import {encodeInt32ArrayAsInt64, Int64Scalar} from './int64_tensors';
 import {TensorMetadata, TFEOpAttr, TFJSBinding} from './tfjs_binding';
 
-// tslint:disable-next-line:no-require-imports
-const messages = require('./proto/api_pb');
+import * as messages from './proto/api_pb';
 
 type TensorData = {
   shape: number[],
@@ -743,7 +742,7 @@ export function nodeBackend(): NodeJSKernelBackend {
 }
 
 /** Returns the TF dtype for a given DataType. */
-export function getTFDType(dataType: tf.DataType): number {
+export function getTFDType(dataType: tf.DataType|'int64'): number {
   const binding = nodeBackend().binding;
   switch (dataType) {
     case 'float32':
@@ -756,8 +755,7 @@ export function getTFDType(dataType: tf.DataType): number {
       return binding.TF_COMPLEX64;
     case 'string':
       return binding.TF_STRING;
-    // tslint:disable-next-line:no-any
-    case 'int64' as any:
+    case 'int64':
       // int64 is not a generally supported dtype in TensorFlow.js
       // (tfjs-core). However, it needs to be included here for the purpose of
       // writing the `step` value to TensorBoard via WriteScalarSummary and

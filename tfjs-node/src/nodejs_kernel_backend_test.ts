@@ -128,6 +128,9 @@ describe('getTFDType()', () => {
   it('handles bool', () => {
     expect(getTFDType('bool')).toBe(binding.TF_BOOL);
   });
+  it('handles the native int64 dtype used for summary steps', () => {
+    expect(getTFDType('int64')).toBe(binding.TF_INT64);
+  });
   it('handles unknown types', () => {
     expect(() => getTFDType(null)).toThrowError();
   });

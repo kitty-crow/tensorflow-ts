@@ -29,13 +29,14 @@ import {TFJSBinding} from './tfjs_binding';
 import * as nodeVersion from './version';
 
 // tslint:disable-next-line:no-require-imports
-const binary = require('@mapbox/node-pre-gyp');
+const binary: {find(packageJson: string): string} =
+    require('@mapbox/node-pre-gyp');
 const bindingPath =
     binary.find(path.resolve(path.join(__dirname, '/../package.json')));
 
 // Check if the node native addon module exists.
 // tslint:disable-next-line:no-require-imports
-const fs = require('fs');
+const fs: typeof import('fs') = require('fs');
 if (!fs.existsSync(bindingPath)) {
   throw new Error(
       `The Node.js native addon module (tfjs_binding.node) can not ` +
@@ -49,7 +50,7 @@ if (!fs.existsSync(bindingPath)) {
       `WINDOWS_TROUBLESHOOTING.md or file an issue.`);
 }
 // tslint:disable-next-line:no-require-imports
-const bindings = require(bindingPath);
+const bindings: TFJSBinding = require(bindingPath);
 
 // Merge version and io namespaces.
 export const version = {
@@ -66,11 +67,11 @@ export * from '@tensorflow/tfjs';
 export * from './node';
 
 // tslint:disable-next-line:no-require-imports
-const pjson = require('../package.json');
+const pjson: {name: string} = require('../package.json');
 
 // Side effects for default initialization of Node backend.
 tf.registerBackend('tensorflow', () => {
-  return new NodeJSKernelBackend(bindings as TFJSBinding, pjson.name);
+  return new NodeJSKernelBackend(bindings, pjson.name);
 }, 3 /* priority */);
 
 const success = tf.setBackend('tensorflow');

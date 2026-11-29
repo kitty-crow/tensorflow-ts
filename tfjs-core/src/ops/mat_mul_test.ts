@@ -207,8 +207,7 @@ describeWithFlags('matmul', ALL_ENVS, () => {
   });
 
   it('matmul throws when passed non matrices', () => {
-    // tslint:disable-next-line:no-any
-    const a: any =
+    const a =
         tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [2, 3, 2]);
     const b = tf.tensor2d([0, 1, -3, 2, 2, 1, 2, 2], [4, 2]);
 
@@ -217,8 +216,7 @@ describeWithFlags('matmul', ALL_ENVS, () => {
   });
 
   it('matmul throws when passed a vector', () => {
-    // tslint:disable-next-line:no-any
-    const v: any = tf.tensor1d([2, 3]);
+    const v = tf.tensor1d([2, 3]);
     const matrix = tf.tensor2d([1, 2, 3, 4], [2, 2]);
 
     expect(() => tf.matMul(matrix, v)).toThrowError();
@@ -423,8 +421,7 @@ describeWithFlags('matmul', ALL_ENVS, () => {
   it('matrix times vector throws when not passed a matrix', () => {
     const v = tf.tensor1d([2, 3]);
 
-    // tslint:disable-next-line:no-any
-    const matrix: any = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8], [2, 2, 2]);
+    const matrix = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8], [2, 2, 2]);
 
     expect(() => tf.dot(matrix, v)).toThrowError();
   });

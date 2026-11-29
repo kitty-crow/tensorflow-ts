@@ -32,7 +32,7 @@ export interface WebGL1DisjointQueryTimerExtension {
   deleteQueryEXT: (query: WebGLQuery) => void;
   isQueryEXT: (query: WebGLQuery) => boolean;
   getQueryObjectEXT:
-      (query: WebGLQuery, queryResultAvailableExt: number) => number;
+      (query: WebGLQuery, queryParameter: number) => number|boolean;
 }
 
 export interface WebGLContextAttributes {

@@ -33,7 +33,7 @@ import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFla
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
-import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, selectColorBufferExtension} from './webgl_util';
+import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
 import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
@@ -346,6 +346,33 @@ describe('checked WebGL parameter values', () => {
         .toThrowError(/Expected numeric WebGL parameter/);
     expect(() => getInt32Parameter({getParameter: () => [0, 0, 3, 4]}, 1))
         .toThrowError(/Expected Int32Array WebGL parameter/);
+  });
+});
+
+describe('WebGL timer parameter contracts', () => {
+  it('preserves zero time and false availability while forwarding query identity', () => {
+    const query: WebGLQuery = {};
+    const gl = {
+      getQueryParameter: (actual: WebGLQuery, name: number) => {
+        expect(actual).toBe(query);
+        return name === 1 ? 0 : false;
+      }
+    };
+    expect(getNumericQueryParameter(gl, query, 1)).toBe(0);
+    expect(getBooleanQueryParameter(gl, query, 2)).toBe(false);
+    expect(getBooleanParameter({getParameter: () => true}, 3)).toBe(true);
+    expect(requireGLNumber(0, 'time')).toBe(0);
+    expect(requireGLBoolean(false, 'available')).toBe(false);
+  });
+
+  it('rejects malformed timer values rather than coercing them', () => {
+    const query: WebGLQuery = {};
+    expect(() => getNumericQueryParameter(
+        {getQueryParameter: () => '100'}, query, 1)).toThrowError(/Expected numeric/);
+    expect(() => getBooleanQueryParameter(
+        {getQueryParameter: () => 1}, query, 2)).toThrowError(/Expected boolean/);
+    expect(() => getBooleanParameter({getParameter: () => null}, 3))
+        .toThrowError(/Expected boolean/);
   });
 });
 

@@ -50,3 +50,31 @@ export interface ProtoSavedModel {
 
 export const SavedModel: {deserializeBinary(bytes: Uint8Array): ProtoSavedModel};
 export const DataType: Readonly<Record<string, number>>;
+
+// Histogram summary write-side declarations match the generated fluent methods.
+export class HistogramPluginData {
+  setVersion(value: number): this;
+  getVersion(): number;
+  serializeBinary(): Uint8Array;
+  static deserializeBinary(bytes: Uint8Array): HistogramPluginData;
+}
+
+export class SummaryMetadata {
+  setPluginData(value: SummaryPluginData): this;
+  setDisplayName(value: string|null): this;
+  setSummaryDescription(value: string|undefined): this;
+  getPluginData(): SummaryPluginData|null|undefined;
+  getDisplayName(): string;
+  getSummaryDescription(): string;
+  serializeBinary(): Uint8Array;
+  static deserializeBinary(bytes: Uint8Array): SummaryMetadata;
+  static PluginData: new () => SummaryPluginData;
+}
+
+interface SummaryPluginData {
+  setPluginName(value: string): this;
+  setContent(value: string|Uint8Array): this;
+  getPluginName(): string;
+  getContent_asU8(): Uint8Array;
+  serializeBinary(): Uint8Array;
+}
