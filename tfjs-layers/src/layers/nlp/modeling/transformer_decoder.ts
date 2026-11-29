@@ -28,6 +28,7 @@ import { ValueError } from '../../../errors';
 import { Initializer, InitializerIdentifier, getInitializer, serializeInitializer } from '../../../initializers';
 import { ActivationIdentifier } from '../../../keras_format/activation_config';
 import { Shape } from '../../../keras_format/common';
+import { requiredElement } from '../../../utils/generic_utils';
 import { Dense, Dropout } from '../../core';
 import { LayerNormalization } from '../../normalization';
 
@@ -447,11 +448,11 @@ export class TransformerDecoder extends Layer {
     if (!useCasualMask) {
       return decoderMask;
     }
-    const batchSize = decoderSequence.shape[0];
-    const outputLength = decoderSequence.shape[1];
+    const batchSize = requiredElement(decoderSequence.shape, 0);
+    const outputLength = requiredElement(decoderSequence.shape, 1);
     // Cached decoding uses a rectangular mask spanning the full cache.
     const inputLength = selfAttentionCache != null ?
-        selfAttentionCache.shape[2] : outputLength;
+        requiredElement(selfAttentionCache.shape, 2) : outputLength;
     const causalMask = computeCausalMask(
         batchSize, inputLength, outputLength,
         selfAttentionCacheUpdateIndex ?? 0);

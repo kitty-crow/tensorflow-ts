@@ -73,7 +73,7 @@ function walkTensorContainer(
   // Iteration over keys works also for arrays.
   const iterable = container as TensorContainerArray;
   for (const k in iterable) {
-    const val = iterable[k];
+    const val = iterable[k] ?? null;
     if (!seen.has(val)) {
       seen.add(val);
       walkTensorContainer(val, list, seen);
@@ -81,7 +81,6 @@ function walkTensorContainer(
   }
 }
 
-// tslint:disable-next-line:no-any
-function isIterable(obj: any): boolean {
+function isIterable(obj: TensorContainer): boolean {
   return Array.isArray(obj) || typeof obj === 'object';
 }

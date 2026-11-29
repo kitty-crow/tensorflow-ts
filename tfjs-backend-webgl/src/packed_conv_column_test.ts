@@ -23,7 +23,7 @@ import {TransposePackedProgram} from './transpose_packed_gpu';
 import {TransposeProgram} from './transpose_gpu';
 import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
-import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData} from './tex_util';
+import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked} from './tex_util';
 import {makeShaderKey, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
 import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFlatIndexByUniform, getOutputLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
@@ -458,5 +458,18 @@ describe('WebGL shader flag defaults', () => {
     expect(makeShaderKey(program, [tensor], tensor)).toEqual(makeShaderKey(disabled, [tensor], tensor));
     expect(makeShader(inputs, shape, enabled)).toContain('uniform int AShape;');
     expect(makeShaderKey(enabled, [tensor], tensor)).not.toEqual(makeShaderKey(disabled, [tensor], tensor));
+  });
+});
+
+
+describe('WebGL packing metadata for dispatch', () => {
+  it('selects unpacked dispatch for omitted or false packing without mutating storage metadata', () => {
+    const data: TextureData = {shape: [2], dtype: 'float32', refCount: 1};
+    expect(textureIsPacked(data)).toBe(false);
+    expect('isPacked' in data).toBe(false);
+    data.isPacked = false;
+    expect(textureIsPacked(data)).toBe(false);
+    data.isPacked = true;
+    expect(textureIsPacked(data)).toBe(true);
   });
 });

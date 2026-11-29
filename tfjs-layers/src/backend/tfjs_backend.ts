@@ -567,13 +567,13 @@ function reshapeBias(xRank: number, bias: Tensor, dataFormat: string) {
   const supportedRank = xRank === 3 || xRank === 4 || xRank === 5;
   if (supportedRank && dataFormat === 'channelsFirst') {
     const shape = biasShape.length === 1 ?
-        [1, biasShape[0], ...Array<number>(xRank - 2).fill(1)] :
-        [1, biasShape[xRank - 2], ...biasShape.slice(0, xRank - 2)];
+        [1, tfc.util.requiredNumericEntry(biasShape, 0), ...Array<number>(xRank - 2).fill(1)] :
+        [1, tfc.util.requiredNumericEntry(biasShape, xRank - 2), ...biasShape.slice(0, xRank - 2)];
     return tfc.reshape(bias, shape);
   }
   if (supportedRank && dataFormat === 'channelsLast') {
     const shape = biasShape.length === 1 ?
-        [1, ...Array<number>(xRank - 2).fill(1), biasShape[0]] :
+        [1, ...Array<number>(xRank - 2).fill(1), tfc.util.requiredNumericEntry(biasShape, 0)] :
         [1].concat(biasShape);
     return tfc.reshape(bias, shape);
   }

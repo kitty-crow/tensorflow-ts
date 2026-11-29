@@ -101,6 +101,11 @@ export interface TextureData {
   };
 }
 
+/** Omitted packing metadata has the same read/dispatch semantics as false. */
+export function textureIsPacked(data: TextureData): boolean {
+  return !!data.isPacked;
+}
+
 /** Require the texture allocated for a GPU operation. */
 export function requireTexture(data: TextureData): Texture {
   const texture = data.texture;

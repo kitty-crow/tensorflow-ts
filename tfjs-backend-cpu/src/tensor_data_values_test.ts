@@ -17,6 +17,7 @@
 
 import {requireComplexTensorInfos, requireTensorDataValues} from './tensor_data_values';
 import {transpose} from './kernels/Transpose';
+import {gatherNd} from './kernels/GatherNd';
 import {cropAndResize} from './kernels/CropAndResize';
 import {fusedConv2D} from './kernels/FusedConv2D';
 import {unpack} from './kernels/Unpack';
@@ -1236,6 +1237,23 @@ describe('CPU fused convolution channel alignment', () => {
     expect(backend.readSync(output.dataId)).toEqual(new Float32Array([-0.5, 5]));
     [x, filter, bias, preluActivationWeights, output].forEach(
         t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
+describe('CPU gatherND shape metadata', () => {
+  it('gathers rows in index order after validating their trailing dimension', () => {
+    const backend = new MathBackendCPU();
+    const params = backend.makeTensorInfo([2, 2], 'float32', new Float32Array([1, 2, 3, 4]));
+    const indices = backend.makeTensorInfo([2, 1], 'int32', new Int32Array([1, 0]));
+    const out = gatherNd({inputs: {params, indices}, backend});
+    expect(out.shape).toEqual([2, 2]);
+    expect(backend.readSync(out.dataId)).toEqual(new Float32Array([3, 4, 1, 2]));
+    const scalarIndex = backend.makeTensorInfo([], 'int32', new Int32Array([0]));
+    expect(() => gatherNd({inputs: {params, indices: scalarIndex}, backend}))
+        .toThrowError(/indices to be rank 1 or higher/);
+    [params, indices, scalarIndex, out].forEach(t => backend.disposeData(t.dataId));
     expect(backend.numDataIds()).toBe(0);
   });
 });

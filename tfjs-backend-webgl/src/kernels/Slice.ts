@@ -21,6 +21,7 @@ import {MathBackendWebGL} from '../backend_webgl';
 import {sliceImplCPU} from '../kernel_utils/shared';
 import {SliceProgram} from '../slice_gpu';
 import {SlicePackedProgram} from '../slice_packed_gpu';
+import {textureIsPacked} from '../tex_util';
 
 function shallowSlice(
     x: TensorInfo, begin: number[], size: number[], backend: MathBackendWebGL) {
@@ -78,7 +79,7 @@ export function slice(
     return backend.makeTensorInfo($size, x.dtype, outValues);
   }
 
-  const {isPacked} = backend.texData.get(x.dataId);
+  const isPacked = textureIsPacked(backend.texData.get(x.dataId));
   const isContinous = slice_util.isSliceContinous(x.shape, $begin, $size);
   if (isPacked || !isContinous) {
     const program = env().getBool('WEBGL_PACK_ARRAY_OPERATIONS') ?

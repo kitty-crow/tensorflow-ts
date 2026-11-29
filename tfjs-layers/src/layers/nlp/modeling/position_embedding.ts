@@ -27,6 +27,7 @@ import { Layer, LayerArgs } from '../../../engine/topology';
 import { ValueError } from '../../../errors';
 import { Initializer, InitializerIdentifier, getInitializer, serializeInitializer } from '../../../initializers';
 import { getExactlyOneTensor } from '../../../utils/types_utils';
+import { requiredElement } from '../../../utils/generic_utils';
 import { LayerVariable } from '../../../variables';
 
 export declare interface PositionEmbeddingArgs extends LayerArgs {
@@ -130,8 +131,8 @@ export class PositionEmbedding extends Layer {
     return tidy(() => {
       kwargs.startIndex = kwargs.startIndex ?? 0;
       const shape = getExactlyOneTensor(inputs).shape;
-      const featureLength = shape[shape.length - 1];
-      const sequenceLength = shape[shape.length - 2];
+      const featureLength = requiredElement(shape, shape.length - 1);
+      const sequenceLength = requiredElement(shape, shape.length - 2);
       // trim to match the length of the input sequence, which might be less
       // than the sequence_length of the layer.
       const positionEmbeddings = this.positionEmbeddings.read().slice(

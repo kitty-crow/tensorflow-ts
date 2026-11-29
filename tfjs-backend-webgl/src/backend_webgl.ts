@@ -269,7 +269,8 @@ export class MathBackendWebGL extends KernelBackend {
 
   override readSync(dataId: DataId): BackendValues {
     const texData = this.texData.get(dataId);
-    const {values, dtype, complexTensorInfos, slice, shape, isPacked} = texData;
+    const {values, dtype, complexTensorInfos, slice, shape} = texData;
+    const isPacked = tex_util.textureIsPacked(texData);
 
     // The presence of `slice` indicates this tensor is a shallow slice of a
     // different tensor, and is using that original tensor's texture. Run
@@ -315,7 +316,8 @@ export class MathBackendWebGL extends KernelBackend {
       return new Promise<TypedArray>(resolve => subscribers.push(resolve));
     }
     const texData = this.texData.get(dataId);
-    const {values, shape, slice, dtype, complexTensorInfos, isPacked} = texData;
+    const {values, shape, slice, dtype, complexTensorInfos} = texData;
+    const isPacked = tex_util.textureIsPacked(texData);
 
     // The presence of `slice` indicates this tensor is a shallow slice of a
     // different tensor, and is using that original tensor's texture. Run
@@ -415,7 +417,8 @@ export class MathBackendWebGL extends KernelBackend {
   override readToGPU(dataId: DataId, options: DataToGPUWebGLOption = {}):
       GPUData {
     const texData = this.texData.get(dataId);
-    const {values, shape, slice, dtype, isPacked, texture} = texData;
+    const {values, shape, slice, dtype, texture} = texData;
+    const isPacked = tex_util.textureIsPacked(texData);
 
     if (dtype === 'complex64') {
       throw new Error('Does not support reading texture for complex64 dtype.');
@@ -485,7 +488,7 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   private getValuesFromTexture(dataId: DataId): Float32Array {
-    const {shape, dtype, isPacked} = this.texData.get(dataId);
+    const {shape, dtype, isPacked = false} = this.texData.get(dataId);
     const size = util.sizeFromShape(shape);
     if (env().getBool('WEBGL_DOWNLOAD_FLOAT_ENABLED')) {
       const tmpTarget = this.decode(dataId);
@@ -822,7 +825,8 @@ export class MathBackendWebGL extends KernelBackend {
   private decode(dataId: DataId, customTexShape?: [number, number]):
       TensorInfo {
     const texData = this.texData.get(dataId);
-    const {isPacked, shape, dtype} = texData;
+    const {shape, dtype} = texData;
+    const isPacked = tex_util.textureIsPacked(texData);
     if (customTexShape != null) {
       const size = util.sizeFromShape(shape);
       const texSize = customTexShape[0] * customTexShape[1] * 4;
@@ -914,14 +918,15 @@ export class MathBackendWebGL extends KernelBackend {
       }
 
       this.uploadToGPU(input.dataId);
-      if (!!texData.isPacked !== !!program.packedInputs) {
-        input = texData.isPacked ? this.unpackTensor(input) :
+      const isPacked = tex_util.textureIsPacked(texData);
+      if (isPacked !== !!program.packedInputs) {
+        input = isPacked ? this.unpackTensor(input) :
                                    this.packTensor(input);
         dataToDispose.push(input);
         texData = this.texData.get(input.dataId);
         return {shape: input.shape, texData, isUniform: false};
       }
-      if (texData.isPacked &&
+      if (isPacked &&
           !webgl_util.isReshapeFree(texData.shape, input.shape)) {
         // This is a special case where a texture exists for a tensor
         // but the shapes are incompatible (due to packing constraints) because
@@ -977,7 +982,8 @@ export class MathBackendWebGL extends KernelBackend {
       this.flushIfDue(glFlushThreshold);
     }
 
-    if (!env().getBool('WEBGL_LAZILY_UNPACK') && outData.isPacked &&
+    if (!env().getBool('WEBGL_LAZILY_UNPACK') &&
+        tex_util.textureIsPacked(outData) &&
         preventEagerUnpackingOfOutput === false) {
       const unpacked = this.unpackTensor(output);
       this.disposeIntermediateTensorInfo(output);

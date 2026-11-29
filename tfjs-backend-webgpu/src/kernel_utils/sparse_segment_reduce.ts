@@ -26,7 +26,7 @@ export function sparseSegmentReduce(
     input: TensorInfo, indices: TensorInfo, segmentIds: TensorInfo,
     isSum = false, backend: WebGPUBackend): TensorInfo {
   const inputSize = util.sizeFromShape(input.shape);
-  const segmentSize = inputSize / input.shape[0];
+  const segmentSize = inputSize / util.requiredNumericEntry(input.shape, 0);
   const dtype = input.dtype;
 
   // Note that the current implementation assumes that segmentIds values are
@@ -34,7 +34,7 @@ export function sparseSegmentReduce(
   const numIndices = util.sizeFromShape(indices.shape);
   const $segmentIds = backend.readSync(segmentIds.dataId) as TypedArray;
   const lastSegmentIdPlusOne =
-      numIndices > 0 ? $segmentIds[numIndices - 1] + 1 : 0;
+      numIndices > 0 ? util.requiredNumericEntry($segmentIds, numIndices - 1) + 1 : 0;
   const outputRows = lastSegmentIdPlusOne;
 
   let program: WebGPUProgram;

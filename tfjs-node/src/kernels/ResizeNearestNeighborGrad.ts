@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, ResizeNearestNeighborGrad, ResizeNearestNeighborGradAttrs, ResizeNearestNeighborGradInputs} from '@tensorflow/tfjs';
+import {KernelAttributes, KernelConfig, ResizeNearestNeighborGrad, ResizeNearestNeighborGradAttrs, ResizeNearestNeighborGradInputs, util} from '@tensorflow/tfjs';
 
 import {NodeJSKernelBackend} from '../nodejs_kernel_backend';
 import {executeWithInt32Vector, resizeGradientAttrs} from './native_dispatch';
@@ -33,7 +33,8 @@ export const resizeNearestNeighborGradConfig: KernelConfig = {
         args.attrs;
 
     const opAttrs = resizeGradientAttrs(backend, images.dtype, alignCorners);
-    const [, origHeight, origWidth, ] = images.shape;
+    const origHeight = util.requiredNumericEntry(images.shape, 1);
+    const origWidth = util.requiredNumericEntry(images.shape, 2);
     return executeWithInt32Vector(backend, ResizeNearestNeighborGrad, opAttrs, [dy], [origHeight, origWidth]);
   }
 };

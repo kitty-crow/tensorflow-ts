@@ -242,7 +242,7 @@ export class Conv2DMMProgram implements WebGPUProgram {
         makeMatMulPackedSource(
             this.elementsPerThread, this.workgroupSize, !this.isChannelsLast,
             this.tileInner, false, null, this.sequentialAccessByThreads);
-    const elementsSize =
+    const elementsSize: [number, number, number] =
         this.isVec4 ? [this.innerElementSize, 4, 4] : [1, 1, 1];
     const userCode = `
     ${

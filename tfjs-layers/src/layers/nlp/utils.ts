@@ -22,6 +22,7 @@ import { ContainerArgs } from '../../engine/container';
 import { LayersModel, ModelEvaluateArgs } from '../../engine/training';
 import { ModelFitArgs } from '../../engine/training_tensors';
 import { NotImplementedError } from '../../errors';
+import { requiredElement } from '../../utils/generic_utils';
 
 export function tensorToArr(input: Tensor): unknown[] {
   return Array.from(input.dataSync()) as unknown as unknown[];
@@ -54,8 +55,8 @@ export function sliceUpdate(
         indices.push(curr.slice());
         return;
       }
-      const start = startIndices[idx];
-      const end = start + updates.shape[idx];
+      const start = requiredElement(startIndices, idx);
+      const end = start + requiredElement(updates.shape, idx);
       for (let i = start; i < end; i++) {
         curr.push(i);
         createIndices(idx + 1, curr);

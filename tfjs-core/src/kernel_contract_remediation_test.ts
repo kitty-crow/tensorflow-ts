@@ -27,6 +27,7 @@ import {argMinGradConfig} from './gradients/ArgMin_grad';
 import {getShapeForBatchMatMul} from './ops/conv_util';
 import {maximumGradConfig} from './gradients/Maximum_grad';
 import {Tensor} from './tensor';
+import {getTensorsInContainer} from './tensor_util';
 import {getFilteredNodesXToY, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
 import {TensorInfo} from './tensor_info';
@@ -34,7 +35,7 @@ import {complexComponentViews, requiredComplexParts} from './backends/complex_ut
 import {Rank} from './types';
 import {sparseReshape} from './ops/sparse/sparse_reshape';
 import {maxPoolWithArgmax} from './ops/max_pool_with_argmax';
-import {NamedTensorMap} from './tensor_types';
+import {NamedTensorMap, TensorContainerObject} from './tensor_types';
 import {gradientAt, gradientNames} from './optimizers/optimizer';
 import {requiredTestElement, requiredTestErrorMessage, testFailureDescription} from './test_util';
 
@@ -432,5 +433,15 @@ describe('CPU-forwarded binary input storage', () => {
     expect(() => binaryInputValues([new Uint8Array([65])], false, error))
         .toThrowError(error);
     expect(binaryInputValues([], true, error)).toEqual([]);
+  });
+});
+
+
+describe('container traversal with absent and repeated entries', () => {
+  it('retains tensor identity and skips absent values and cycles', () => {
+    const value = new Tensor<Rank.R1>([1], 'float32', {}, 84);
+    const container: TensorContainerObject = {value, empty: null};
+    container['nested'] = [value, null, container];
+    expect(getTensorsInContainer(container)).toEqual([value]);
   });
 });

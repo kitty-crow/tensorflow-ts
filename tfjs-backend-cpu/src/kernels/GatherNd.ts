@@ -29,10 +29,9 @@ export function gatherNd(
   const paramsSize = util.sizeFromShape(params.shape);
 
   const indicesShape = indices.shape;
-  const sliceRank = indicesShape[indicesShape.length - 1];
-
   const [resultShape, numSlices, sliceSize, strides] =
       backend_util.prepareAndValidate(params, indices);
+  const sliceRank = util.requiredNumericEntry(indicesShape, indicesShape.length - 1);
   if (numSlices === 0) {
     return backend.makeTensorInfo(resultShape, params.dtype, []);
   }
