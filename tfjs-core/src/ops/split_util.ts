@@ -62,8 +62,9 @@ export function prepareSplitSize(
 export function splitTensorInfo(
     x: TensorInfo, attrs: SplitVAttrs,
     dispatchSlice: (begin: number[], size: number[]) => TensorInfo): TensorInfo[] {
-  const axis = requiredDimension(parseAxisParam(attrs.axis, x.shape), 0);
-  const splitSizes = prepareSplitSize(x, attrs.numOrSizeSplits, axis);
+  const {numOrSizeSplits, axis: requestedAxis} = attrs;
+  const axis = requiredDimension(parseAxisParam(requestedAxis, x.shape), 0);
+  const splitSizes = prepareSplitSize(x, numOrSizeSplits, axis);
   const begin = new Array<number>(x.shape.length).fill(0);
   const size = x.shape.slice();
   let offset = 0;

@@ -305,11 +305,15 @@ describe('shared backend split dispatch', () => {
 
   it('rejects invalid sizes before dispatch and preserves empty split lists', () => {
     const input: TensorInfo = {dataId: {}, shape: [0], dtype: 'float32'};
-    const dispatch = jasmine.createSpy('dispatch');
+    let calls = 0;
+    const dispatch = (): TensorInfo => {
+      calls++;
+      return input;
+    };
     expect(splitTensorInfo(input, {axis: 0, numOrSizeSplits: []}, dispatch))
         .toEqual([]);
     expect(() => splitTensorInfo(input, {axis: 0, numOrSizeSplits: [1]}, dispatch))
         .toThrowError('The sum of sizes must match the size of the axis dimension.');
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(calls).toBe(0);
   });
 });
