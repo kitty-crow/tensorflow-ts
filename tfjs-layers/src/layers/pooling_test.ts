@@ -483,14 +483,9 @@ describe('Pooling Layers 2D: Symbolic', () => {
           new SymbolicTensor('float32', inputShape, null, [], null);
       const poolingLayer = tfl.layers.maxPooling2d({poolSize: [2, 2], strides});
       const output = poolingLayer.apply(symbolicInput) as tfl.SymbolicTensor;
-      if (Array.isArray(strides) && util.arraysEqual(strides, [1, 1])) {
-        expect(output.shape).toEqual([2, 15, 10, 3]);
-      } else if (Array.isArray(strides) && util.arraysEqual(strides, [2, 1])) {
-        expect(output.shape).toEqual([2, 8, 10, 3]);
-      } else {
-        // strides = 1
-        expect(output.shape).toEqual([2, 15, 10, 3]);
-      }
+      const expectedShape = Array.isArray(strides) &&
+          util.arraysEqual(strides, [2, 1]) ? [2, 8, 10, 3] : [2, 15, 10, 3];
+      expect(output.shape).toEqual(expectedShape);
     });
   }
 
@@ -692,15 +687,10 @@ describe('Pooling Layers 3D: Symbolic', () => {
       const poolingLayer =
           tfl.layers.maxPooling3d({poolSize: [2, 2, 2], strides});
       const output = poolingLayer.apply(symbolicInput) as tfl.SymbolicTensor;
-      if (Array.isArray(strides) && util.arraysEqual(strides, [1, 1, 1])) {
-        expect(output.shape).toEqual([2, 15, 10, 14, 3]);
-      } else if (Array.isArray(strides) &&
-          util.arraysEqual(strides, [2, 1, 2])) {
-        expect(output.shape).toEqual([2, 8, 10, 7, 3]);
-      } else {
-        // strides = 1
-        expect(output.shape).toEqual([2, 15, 10, 14, 3]);
-      }
+      const expectedShape = Array.isArray(strides) &&
+          util.arraysEqual(strides, [2, 1, 2]) ?
+          [2, 8, 10, 7, 3] : [2, 15, 10, 14, 3];
+      expect(output.shape).toEqual(expectedShape);
     });
   }
 
@@ -949,20 +939,12 @@ describeMathCPUAndGPU('2D Global Pooling Layers: Tensor', () => {
         const layer = globalPoolingLayer({dataFormat});
         const output = layer.apply(x) as Tensor;
 
-        let expectedOutput: Tensor2D;
-        if (globalPoolingLayer === tfl.layers.globalAveragePooling2d) {
-          if (dataFormat === 'channelsFirst') {
-            expectedOutput = tensor2d([[0.25, 2.5], [0.25, 2.5]], [2, 2]);
-          } else {
-            expectedOutput = tensor2d([[11, -8.25], [11, -8.25]], [2, 2]);
-          }
-        } else {
-          if (dataFormat === 'channelsFirst') {
-            expectedOutput = tensor2d([[4, 40], [4, 40]], [2, 2]);
-          } else {
-            expectedOutput = tensor2d([[40, -1], [40, -1]], [2, 2]);
-          }
-        }
+        const isAverage = globalPoolingLayer === tfl.layers.globalAveragePooling2d;
+        const channelsFirst = dataFormat === 'channelsFirst';
+        const expectedRow = isAverage ?
+            (channelsFirst ? [0.25, 2.5] : [11, -8.25]) :
+            (channelsFirst ? [4, 40] : [40, -1]);
+        const expectedOutput = tensor2d([expectedRow, expectedRow], [2, 2]);
         expectTensorsClose(output, expectedOutput);
         const config = layer.getConfig();
         expect(requiredTestEntry(config, 'dataFormat')).toEqual(dataFormat);

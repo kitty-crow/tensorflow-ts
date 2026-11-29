@@ -20,7 +20,7 @@ import {engine, GPUData, test_util, util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import {describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
-const {expectArraysClose, expectArraysEqual} = test_util;
+const {expectArraysClose, expectArraysEqual, requiredTestValue} = test_util;
 const {decodeString} = util;
 
 import {getBinaryCache, MathBackendWebGL, WebGLMemoryInfo, WebGLTimingInfo} from './backend_webgl';
@@ -704,11 +704,12 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     const a = tf.tensor(data, [1, 3, 4]);
     const b = tf.add(a, 0);
     const res = b.dataToGPU();
-    expectArraysEqual(res.texShape, texShape);
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
+    expectArraysEqual(actualShape, texShape);
 
     const webGLBackend = tf.backend() as MathBackendWebGL;
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, res.texShape[0], res.texShape[1]);
+        res.texture, actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
     expectArraysEqual(vals, data);
   });
@@ -719,11 +720,12 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     const b = tf.add(a, 0);
     const texShape = [1, 3] as [number, number];
     const res = b.dataToGPU({customTexShape: texShape});
-    expectArraysEqual(res.texShape, texShape);
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
+    expectArraysEqual(actualShape, texShape);
 
     const webGLBackend = tf.backend() as MathBackendWebGL;
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, res.texShape[0], res.texShape[1]);
+        res.texture, actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
     expectArraysEqual(vals, data);
   });
@@ -734,12 +736,13 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     const a = tf.tensor(data, [1, 3, 4], 'int32');
     const b = tf.add(a, 0);
     const res = b.dataToGPU();
-    expectArraysEqual(res.texShape, texShape);
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
+    expectArraysEqual(actualShape, texShape);
 
     const webGLBackend = tf.backend() as MathBackendWebGL;
 
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, res.texShape[0], res.texShape[1]);
+        res.texture, actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
 
     expectArraysEqual(vals, data);
@@ -788,8 +791,9 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     expect(endDataBuckets).toEqual(startDataBuckets + 1);
 
     const res = result as unknown as GPUData;
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, res.texShape[0], res.texShape[1]);
+        res.texture, actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
     expectArraysEqual(vals, data);
   });
@@ -846,13 +850,15 @@ describeWithFlags('keeping data on gpu ', WEBGL1_ENVS, () => {
     const a = tf.tensor(data, [1, 3, 4]);
     const b = tf.add(a, 0);
     const res = b.dataToGPU();
-    expectArraysEqual(res.texShape, texShape);
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
+    expectArraysEqual(actualShape, texShape);
 
     if (tf.env().getBool('WEBGL_DOWNLOAD_FLOAT_ENABLED')) {
       const tmpData = webGLBackend.texData.get(res.tensorRef.dataId);
+      const texture = requiredTestValue(tmpData.texture, 'packed texture');
       const vals = webGLBackend.gpgpu
                        .downloadMatrixFromPackedTexture(
-                           tmpData.texture.texture, ...tmpData.texture.texShape)
+                           texture.texture, ...texture.texShape)
                        .subarray(0, size);
       expectArraysEqual(vals, data);
     }
@@ -865,13 +871,15 @@ describeWithFlags('keeping data on gpu ', WEBGL1_ENVS, () => {
     const texShape = [1, 3] as [number, number];
     const size = 12;
     const res = b.dataToGPU({customTexShape: texShape});
-    expectArraysEqual(res.texShape, texShape);
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
+    expectArraysEqual(actualShape, texShape);
 
     if (tf.env().getBool('WEBGL_DOWNLOAD_FLOAT_ENABLED')) {
       const tmpData = webGLBackend.texData.get(res.tensorRef.dataId);
+      const texture = requiredTestValue(tmpData.texture, 'packed texture');
       const vals = webGLBackend.gpgpu
                        .downloadMatrixFromPackedTexture(
-                           tmpData.texture.texture, ...tmpData.texture.texShape)
+                           texture.texture, ...texture.texShape)
                        .subarray(0, size);
       expectArraysEqual(vals, data);
     }
@@ -884,13 +892,15 @@ describeWithFlags('keeping data on gpu ', WEBGL1_ENVS, () => {
     const a = tf.tensor(data, [1, 3, 4], 'int32');
     const b = tf.add(a, 0);
     const res = b.dataToGPU();
-    expectArraysEqual(res.texShape, texShape);
+    const actualShape = requiredTestValue(res.texShape, 'GPU texture shape');
+    expectArraysEqual(actualShape, texShape);
 
     if (tf.env().getBool('WEBGL_DOWNLOAD_FLOAT_ENABLED')) {
       const tmpData = webGLBackend.texData.get(res.tensorRef.dataId);
+      const texture = requiredTestValue(tmpData.texture, 'packed texture');
       const vals = webGLBackend.gpgpu
                        .downloadMatrixFromPackedTexture(
-                           tmpData.texture.texture, ...tmpData.texture.texShape)
+                           texture.texture, ...texture.texShape)
                        .subarray(0, size);
       expectArraysEqual(vals, data);
     }

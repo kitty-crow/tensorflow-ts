@@ -19,15 +19,21 @@ import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose, expectArraysEqual} from '../test_util';
 
+function readCanvas2D(
+    canvas: HTMLCanvasElement, width: number,
+    height: number): Uint8ClampedArray {
+  const ctx = canvas.getContext('2d');
+  if (ctx == null) {
+    throw new Error('Missing canvas 2D context.');
+  }
+  return ctx.getImageData(0, 0, width, height).data;
+}
+
 function readPixelsFromCanvas(
     canvas: HTMLCanvasElement, contextType: string, width: number,
     height: number): Uint8ClampedArray {
   if (contextType === '2d') {
-    const ctx = canvas.getContext(contextType);
-    if (ctx == null) {
-      throw new Error('Missing canvas 2D context.');
-    }
-    return ctx.getImageData(0, 0, width, height).data;
+    return readCanvas2D(canvas, width, height);
   }
   const tmpCanvas = document.createElement('canvas');
   tmpCanvas.width = width;

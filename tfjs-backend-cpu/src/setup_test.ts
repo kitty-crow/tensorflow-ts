@@ -24,7 +24,7 @@ import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
 import '@tensorflow/tfjs-core/dist/register_all_gradients';
 
 // tslint:disable-next-line: no-imports-from-dist
-import {parseTestEnvFromKarmaFlags, setTestEnvs, setupTestFilters, TEST_ENVS, TestFilter} from '@tensorflow/tfjs-core/dist/jasmine_util';
+import {selectKarmaTestEnvs, setTestEnvs, setupTestFilters, TEST_ENVS, TestFilter} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
 setTestEnvs([{name: 'cpu', backendName: 'cpu', isDataSync: true}]);
 
@@ -35,13 +35,11 @@ const customInclude = (testName: string) => {
 setupTestFilters(TEST_FILTERS, customInclude);
 
 // Allow flags to override test envs
-// tslint:disable-next-line:no-any
-declare let __karma__: any;
-if (typeof __karma__ !== 'undefined') {
-  const testEnv = parseTestEnvFromKarmaFlags(__karma__.config.args, TEST_ENVS);
-  if (testEnv != null) {
-    setTestEnvs([testEnv]);
-  }
+declare let __karma__: {config: {args: string[]}};
+const selectedEnvs = typeof __karma__ === 'undefined' ? null :
+    selectKarmaTestEnvs(__karma__.config.args, TEST_ENVS, null);
+if (selectedEnvs != null) {
+  setTestEnvs(selectedEnvs);
 }
 
 // Import and run tests from cpu.

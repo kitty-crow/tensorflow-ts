@@ -26,7 +26,7 @@ import '@tensorflow/tfjs-backend-cpu';
 import '@tensorflow/tfjs-backend-webgl';
 
 // tslint:disable-next-line: no-imports-from-dist
-import {parseTestEnvFromKarmaFlags, registerTestEnv, setTestEnvs, TEST_ENVS} from '@tensorflow/tfjs-core/dist/jasmine_util';
+import {selectKarmaTestEnvs, registerTestEnv, setTestEnvs, TEST_ENVS} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
 // Register test environments.
 const webgl1TestEnv = {
@@ -52,18 +52,15 @@ registerTestEnv({
 });
 
 // Allow flags to override test envs
-// tslint:disable-next-line:no-any
-declare let __karma__: any;
-if (typeof __karma__ !== 'undefined') {
-  const testEnv = parseTestEnvFromKarmaFlags(__karma__.config.args, TEST_ENVS);
-
-  if (testEnv != null) {
-    setTestEnvs([testEnv]);
-  } else {
-    // Exclude webgl1 unless it is specifically requested because it causes
-    // test flakiness when switching between webgl1 and webgl2.
-    setTestEnvs(TEST_ENVS.filter(env => env !== webgl1TestEnv));
-  }
+declare let __karma__: {config: {args: string[]}};
+// Exclude webgl1 unless it is specifically requested because switching
+// between webgl1 and webgl2 can cause test flakiness.
+const selectedEnvs = typeof __karma__ === 'undefined' ? null :
+    selectKarmaTestEnvs(
+        __karma__.config.args, TEST_ENVS,
+        TEST_ENVS.filter(env => env !== webgl1TestEnv));
+if (selectedEnvs != null) {
+  setTestEnvs(selectedEnvs);
 }
 
 // Import and run tests from layers.

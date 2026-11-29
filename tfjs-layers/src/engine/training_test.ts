@@ -892,7 +892,8 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
       if (stringsEqual(metrics, ['acc']) ||
           stringsEqual(metrics, ['accuracy'])) {
         expect(model.metricsNames).toEqual(['loss', 'acc']);
-      } else if (stringsEqual(metrics, ['acc', 'accuracy'])) {
+      }
+      if (stringsEqual(metrics, ['acc', 'accuracy'])) {
         expect(model.metricsNames).toEqual(['loss', 'acc', 'acc']);
       }
       const history = await model.fit(
@@ -1091,21 +1092,15 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
           // and is then unfrozen after the 3rd (epoch === 2).
           // So its kernel value should not change between epoch === 1 and epoch
           // === 2.
-          if (epoch === 2) {
-            expect(tensor1d(requiredTestElement(layer1KernelValues, epoch))
-                       .sub(tensor1d(requiredTestElement(layer1KernelValues, epoch - 1)))
-                       .abs()
-                       .max()
-                       .dataSync()[0])
-                .toEqual(0);
-          } else if (epoch > 0) {
-            expect(tensor1d(requiredTestElement(layer1KernelValues, epoch))
-                       .sub(tensor1d(requiredTestElement(layer1KernelValues, epoch - 1)))
-                       .abs()
-                       .max()
-                       .dataSync()[0])
-                .toBeGreaterThan(0);
+          if (epoch === 0) {
+            continue;
           }
+          const firstLayerChange = requiredTestElement(
+              tensor1d(requiredTestElement(layer1KernelValues, epoch))
+                  .sub(tensor1d(requiredTestElement(layer1KernelValues, epoch - 1)))
+                  .abs().max().dataSync(), 0);
+          expect(firstLayerChange === 0).toBe(epoch === 2);
+          expect(firstLayerChange).toBeGreaterThanOrEqual(0);
         }
       }
     });

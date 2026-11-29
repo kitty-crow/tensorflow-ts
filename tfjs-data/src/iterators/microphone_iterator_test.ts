@@ -19,6 +19,7 @@
 import {tensor2d, tensor3d, test_util} from '@tensorflow/tfjs-core';
 // TODO(kangyizhang): import from index once microphone is exported.
 import * as tfd from '../readers';
+import {resolveMicrophoneSampleRate} from './microphone_iterator';
 // tslint:disable-next-line: no-imports-from-dist
 import {describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_util';
 import {MEDIA_ENVS, setupFakeAudioStream} from '../util/test_utils';
@@ -249,5 +250,18 @@ describeWithFlags('MicrophoneIterator', MEDIA_ENVS, () => {
     const result = await microphoneIterator.capture();
     expect(test_util.requiredTestValue(result.spectrogram, 'spectrogram').shape).toEqual([1, 16, 1]);
     expect(test_util.requiredTestValue(result.waveform, 'waveform').shape).toEqual([16, 1]);
+  });
+});
+
+describe('resolveMicrophoneSampleRate', () => {
+  it('uses the device rate for an omitted or falsy configuration', () => {
+    expect(resolveMicrophoneSampleRate(undefined, 44100)).toBe(44100);
+    expect(resolveMicrophoneSampleRate(0, 48000)).toBe(48000);
+  });
+
+  it('preserves a matching rate and rejects a mismatch', () => {
+    expect(resolveMicrophoneSampleRate(48000, 48000)).toBe(48000);
+    expect(() => resolveMicrophoneSampleRate(48000, 44100)).toThrowError(
+        'Mismatch in sampling rate: Expected: 48000; Actual: 44100');
   });
 });

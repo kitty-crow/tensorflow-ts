@@ -1214,17 +1214,21 @@ describeMathCPU('loadLayersModel from URL', () => {
                      weightsManifest,
                    }),
                    {'headers': {'Content-Type': JSON_TYPE}}));
-             } else if (path === `${protocol}localhost:8888/models/weight_0`) {
+               return;
+             }
+             if (path === `${protocol}localhost:8888/models/weight_0`) {
                resolve(new Response(
                    ones([32, 32], 'float32').dataSync() as Float32Array,
                    {'headers': {'Content-Type': OCTET_STREAM_TYPE}}));
-             } else if (path === `${protocol}localhost:8888/models/weight_1`) {
+               return;
+             }
+             if (path === `${protocol}localhost:8888/models/weight_1`) {
                resolve(new Response(
                    zeros([32], 'float32').dataSync() as Float32Array,
                    {'headers': {'Content-Type': OCTET_STREAM_TYPE}}));
-             } else {
-               reject(new Error(`Invalid path: ${path}`));
+               return;
              }
+             reject(new Error(`Invalid path: ${path}`));
            });
          });
 
@@ -1373,7 +1377,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
     const optimizer2Weights = await model2.optimizer.getWeights();
@@ -1433,7 +1437,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
     expect(test_util.requiredTestValue(model2.optimizer.getConfig()['decay'], 'decay')).toEqual(decay);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
@@ -1493,7 +1497,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
     const optimizer2Weights = await model2.optimizer.getWeights();
@@ -1551,7 +1555,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
     expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'initialAccumulatorValue'))
         .toEqual(initialAccumulatorValue);
 
@@ -1614,9 +1618,9 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['beta1'], 'beta1')).toEqual(beta1);
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['beta2'], 'beta2')).toEqual(beta2);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'beta1')).toEqual(beta1);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'beta2')).toEqual(beta2);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
     const optimizer2Weights = await model2.optimizer.getWeights();
@@ -1673,7 +1677,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(1e-3);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(1e-3);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
     const optimizer2Weights = await model2.optimizer.getWeights();
@@ -1731,7 +1735,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['learningRate'], 'learningRate')).toEqual(learningRate);
+    expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
     const optimizer2Weights = await model2.optimizer.getWeights();

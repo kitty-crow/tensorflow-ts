@@ -16,7 +16,7 @@
  */
 
 import {Environment} from './environment';
-import {envSatisfiesConstraints, matchesTestFilters, parseTestEnvFromKarmaFlags, TestEnv} from './jasmine_util';
+import {envSatisfiesConstraints, matchesTestFilters, parseTestEnvFromKarmaFlags, selectKarmaTestEnvs, TestEnv} from './jasmine_util';
 
 describe('jasmine_util.envSatisfiesConstraints', () => {
   it('ENV satisfies empty constraints', () => {
@@ -174,5 +174,29 @@ describe('jasmine_util.matchesTestFilters', () => {
     expect(matchesTestFilters('math fast', filters)).toBeTrue();
     expect(matchesTestFilters('math slow', [{include: 'math', excludes: []}]))
         .toBeTrue();
+  });
+});
+
+describe('selectKarmaTestEnvs', () => {
+  const cpu: TestEnv = {name: 'cpu', backendName: 'cpu'};
+  const webgl: TestEnv = {name: 'webgl', backendName: 'webgl'};
+  const registered = [cpu, webgl];
+
+  it('leaves backend registrations unchanged without an explicit override', () => {
+    expect(selectKarmaTestEnvs([], registered, null)).toBeNull();
+    expect(registered).toEqual([cpu, webgl]);
+  });
+
+  it('uses the layers fallback only when no override was supplied', () => {
+    const fallback = [cpu];
+    expect(selectKarmaTestEnvs([], registered, fallback)).toBe(fallback);
+    expect(selectKarmaTestEnvs(['--testEnv', 'webgl'], registered, fallback))
+        .toEqual([webgl]);
+    expect(registered).toEqual([cpu, webgl]);
+  });
+
+  it('rejects an invalid explicit environment rather than using the fallback', () => {
+    expect(() => selectKarmaTestEnvs(
+        ['--testEnv', 'missing'], registered, [cpu])).toThrowError();
   });
 });

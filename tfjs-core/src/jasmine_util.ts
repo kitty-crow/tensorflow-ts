@@ -218,6 +218,16 @@ export function parseTestEnvFromKarmaFlags(
   return testEnv;
 }
 
+/** Select an explicit Karma override, otherwise retain the caller's fallback.
+ * A null fallback leaves the registered environments untouched.
+ */
+export function selectKarmaTestEnvs(
+    args: string[], registered: TestEnv[], fallback: TestEnv[]|null):
+    TestEnv[]|null {
+  const override = parseTestEnvFromKarmaFlags(args, registered);
+  return override == null ? fallback : [override];
+}
+
 export function describeWithFlags(
     name: string, constraints: Constraints, tests: (env: TestEnv) => void) {
   if (TEST_ENVS.length === 0) {

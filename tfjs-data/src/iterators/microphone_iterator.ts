@@ -26,6 +26,21 @@ export type MicrophoneFrame = {
   waveform: Tensor2D|undefined;
 };
 
+/** Default to the device rate when no truthy rate was supplied. */
+export function resolveMicrophoneSampleRate(
+    requested: number, available: number): number {
+  if (!requested) {
+    return available;
+  }
+  if (requested !== available) {
+    throw new Error(
+        `Mismatch in sampling rate: ` +
+        `Expected: ${requested}; ` +
+        `Actual: ${available}`);
+  }
+  return requested;
+}
+
 /**
  * Provide a stream of tensors from microphone audio stream. The tensors are
  * representing audio data as frequency-domain spectrogram generated with
@@ -118,16 +133,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
         (window as any).AudioContext || (window as any).webkitAudioContext;
     this.audioContext = new ctxConstructor();
 
-    if (!this.sampleRateHz) {
-      // If sample rate is not provided, use the available sample rate on
-      // device.
-      this.sampleRateHz = this.audioContext.sampleRate;
-    } else if (this.audioContext.sampleRate !== this.sampleRateHz) {
-      throw new Error(
-          `Mismatch in sampling rate: ` +
-          `Expected: ${this.sampleRateHz}; ` +
-          `Actual: ${this.audioContext.sampleRate}`);
-    }
+    this.sampleRateHz = resolveMicrophoneSampleRate(
+        this.sampleRateHz, this.audioContext.sampleRate);
 
     const streamSource = this.audioContext.createMediaStreamSource(this.stream);
     this.analyser = this.audioContext.createAnalyser();
@@ -179,12 +186,9 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
     return new Promise(resolve => {
       const intervalID = setInterval(() => {
         if (this.includeSpectrogram) {
-          this.analyser.getFloatFrequencyData(this.freqData);
-          // If the audio stream is initializing, return empty queue.
-          if (this.freqData[0] === -Infinity) {
+          this.collectFrequencyFrame(freqDataQueue, () => {
             resolve({freqDataQueue, timeDataQueue});
-          }
-          freqDataQueue.push(this.freqData.slice(0, this.columnTruncateLength));
+          });
         }
         if (this.includeWaveform) {
           this.analyser.getFloatTimeDomainData(this.timeData);
@@ -198,6 +202,16 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
         }
       }, this.fftSize / this.sampleRateHz * 1e3);
     });
+  }
+
+  /** Keep the initialisation notification before adding the captured frame. */
+  private collectFrequencyFrame(
+      queue: Float32Array[], onInitialising: () => void): void {
+    this.analyser.getFloatFrequencyData(this.freqData);
+    if (this.freqData[0] === -Infinity) {
+      onInitialising();
+    }
+    queue.push(this.freqData.slice(0, this.columnTruncateLength));
   }
 
   // Stop the audio stream and pause the iterator.
