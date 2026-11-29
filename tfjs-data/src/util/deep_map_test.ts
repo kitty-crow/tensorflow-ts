@@ -28,16 +28,20 @@ const integerNames = [
 
 type FixtureLeaf = string|string[]|{five: string};
 
+function fixtureIntegerName(index: number): FixtureLeaf {
+  const name = integerNames[index];
+  if (name == null) {
+    throw new Error(`Unknown fixture integer ${index}.`);
+  }
+  return name;
+}
+
 function transform(x: unknown): DeepMapResult<FixtureLeaf> {
   if (x === null) {
     return null;
   }
   if (typeof (x) === 'number') {
-    const name = integerNames[x];
-    if (name == null) {
-      throw new Error(`Unknown fixture integer ${x}.`);
-    }
-    return {value: name, recurse: false};
+    return {value: fixtureIntegerName(x), recurse: false};
   }
 
   if (isIterable(x)) {

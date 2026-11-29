@@ -577,13 +577,11 @@ export async function getModelArtifactsForJSON(
     loadWeights: (weightsManifest: WeightsManifestConfig) => Promise<[
       /* weightSpecs */ WeightsManifestEntry[], WeightData,
     ]>): Promise<ModelArtifacts> {
-  let weightSpecs: WeightsManifestEntry[] | undefined;
-  let weightData: WeightData | undefined;
-
-  if (modelJSON.weightsManifest != null) {
-    [weightSpecs, weightData] = await loadWeights(modelJSON.weightsManifest);
+  const manifest = modelJSON.weightsManifest;
+  if (manifest == null) {
+    return getModelArtifactsForJSONSync(modelJSON);
   }
-
+  const [weightSpecs, weightData] = await loadWeights(manifest);
   return getModelArtifactsForJSONSync(modelJSON, weightSpecs, weightData);
 }
 

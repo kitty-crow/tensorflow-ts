@@ -880,3 +880,10 @@ describe('custom batch yield scheduling', () => {
     expect(events).toEqual(['batch', 'frame', 'batch']);
   });
 });
+
+describe('invalid callback configuration', () => {
+  it('rejects onYield when yielding is disabled', () => {
+    expect(() => new CustomCallback({onYield: () => {}}, 'never'))
+        .toThrowError(/yieldEvery is `never` but you provided an `onYield` callback/);
+  });
+});

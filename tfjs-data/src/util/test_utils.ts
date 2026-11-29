@@ -27,8 +27,7 @@ export function setupFakeVideoStream() {
   const ctx = canvasElement.getContext('2d');
   ctx.fillStyle = 'rgb(1,2,3)';
   ctx.fillRect(0, 0, width, height);
-  // tslint:disable-next-line:no-any
-  const stream = (canvasElement as any).captureStream(60);
+  const stream = canvasElement.captureStream(60);
   navigator.mediaDevices.getUserMedia = async () => {
     return stream;
   };
@@ -43,7 +42,7 @@ export async function replaceHTMLVideoElementSource(
   source.type = 'video/mp4';
   videoElement.srcObject = null;
   videoElement.appendChild(source);
-  videoElement.play();
+  await videoElement.play();
 
   if (videoElement.readyState < 2) {
     await new Promise<void>(resolve => {

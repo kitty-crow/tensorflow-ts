@@ -19,7 +19,8 @@ import '../base_side_effects';
 
 import {expectArraysEqual} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
-import {requiredWeightByteSize} from './types';
+import {getModelArtifactsForJSON} from './io_utils';
+import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} from './types';
 
 describe('sorted buffer search', () => {
   it('returns minus one for missing values without reading outside the array', () => {
@@ -178,5 +179,35 @@ describe('checked fixed-width weight sizes', () => {
         .toThrowError(/Unsupported dtype/);
     expect(() => requiredWeightByteSize('toString', 'weight'))
         .toThrowError(/Unsupported dtype/);
+  });
+});
+
+describe('model artifact loading', () => {
+  it('does not request weights for a topology-only model', async () => {
+    const topology = {name: 'model'};
+    const json: ModelJSON = {modelTopology: topology, weightsManifest: null};
+    const result = await getModelArtifactsForJSON(json, async () => {
+      throw new Error('Unexpected weight load');
+    });
+    expect(result.modelTopology).toBe(topology);
+    expect('weightSpecs' in result).toBe(false);
+    expect('weightData' in result).toBe(false);
+  });
+
+  it('requests weights even for an empty manifest', async () => {
+    const manifest = [];
+    const json: ModelJSON = {modelTopology: {}, weightsManifest: manifest};
+    const specs: WeightsManifestEntry[] = [];
+    const data = new ArrayBuffer(0);
+    let calls = 0;
+    const result = await getModelArtifactsForJSON(json, async entries => {
+      expect(entries).toBe(manifest);
+      calls++;
+      const pair: [WeightsManifestEntry[], WeightData] = [specs, data];
+      return pair;
+    });
+    expect(calls).toBe(1);
+    expect(result.weightSpecs).toBe(specs);
+    expect(result.weightData).toBe(data);
   });
 });
