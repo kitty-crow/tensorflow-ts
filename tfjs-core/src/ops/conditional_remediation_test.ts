@@ -303,17 +303,28 @@ describe('shared backend split dispatch', () => {
     expect(input.shape).toEqual([2, 5]);
   });
 
-  it('rejects invalid sizes before dispatch and preserves empty split lists', () => {
+  it('rejects empty and mismatched split lists before dispatch', () => {
     const input: TensorInfo = {dataId: {}, shape: [0], dtype: 'float32'};
     let calls = 0;
     const dispatch = (): TensorInfo => {
       calls++;
       return input;
     };
-    expect(splitTensorInfo(input, {axis: 0, numOrSizeSplits: []}, dispatch))
-        .toEqual([]);
+    // The existing prepareSplitSize contract rejects an empty array.
+    expect(() => splitTensorInfo(input, {axis: 0, numOrSizeSplits: []}, dispatch))
+        .toThrowError(TypeError);
     expect(() => splitTensorInfo(input, {axis: 0, numOrSizeSplits: [1]}, dispatch))
         .toThrowError('The sum of sizes must match the size of the axis dimension.');
     expect(calls).toBe(0);
+  });
+
+  it('dispatches a valid zero-length split on an empty axis', () => {
+    const input: TensorInfo = {dataId: {}, shape: [0], dtype: 'float32'};
+    const dispatch = jasmine.createSpy('dispatchSlice').and.returnValue(input);
+    const sizes = [0];
+    expect(splitTensorInfo(input, {axis: 0, numOrSizeSplits: sizes}, dispatch))
+        .toEqual([input]);
+    expect(dispatch).toHaveBeenCalledOnceWith([0], [0]);
+    expect(sizes).toEqual([0]);
   });
 });
