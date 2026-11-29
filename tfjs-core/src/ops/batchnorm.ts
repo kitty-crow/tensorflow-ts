@@ -18,11 +18,10 @@
 import {ENGINE} from '../engine';
 import {FusedBatchNorm, FusedBatchNormAttrs, FusedBatchNormInputs} from '../kernel_names';
 import {Tensor, Tensor1D, Tensor4D} from '../tensor';
-import {convertToTensor} from '../tensor_util_env';
 import {Rank, TensorLike} from '../types';
 import * as util from '../util';
 
-import {xAs4D} from './batchnorm_util';
+import {convertBatchNormInputs, xAs4D} from './batchnorm_util';
 import {op} from './operation';
 import {reshape} from './reshape';
 
@@ -61,17 +60,8 @@ function batchNorm_<R extends Rank>(
   if (varianceEpsilon == null) {
     varianceEpsilon = 0.001;
   }
-  const $x = convertToTensor(x, 'x', 'batchNorm');
-  const $mean = convertToTensor(mean, 'mean', 'batchNorm');
-  const $variance = convertToTensor(variance, 'variance', 'batchNorm');
-  let $scale: Tensor<R>|Tensor1D;
-  if (scale != null) {
-    $scale = convertToTensor(scale, 'scale', 'batchNorm');
-  }
-  let $offset: Tensor<R>|Tensor1D;
-  if (offset != null) {
-    $offset = convertToTensor(offset, 'offset', 'batchNorm');
-  }
+  const {x: $x, mean: $mean, variance: $variance, offset: $offset, scale: $scale} =
+      convertBatchNormInputs<R>(x, mean, variance, offset, scale);
 
   util.assert(
       $mean.rank === $variance.rank,

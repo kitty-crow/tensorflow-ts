@@ -72,9 +72,9 @@ export function assertBatchNormInputRank(
       () => `Error in batchNorm${rank}D: ${name} must be rank ${rank} or rank 1 but got rank ${actualRank}.`);
 }
 
-/** Convert and validate in the same order for all three rank-specific ops. */
-export function prepareRankedBatchNormInputs<R extends Rank>(
-    rank: number, x: Tensor<R>|TensorLike, mean: Tensor<R>|Tensor1D|TensorLike,
+/** Convert the common operands in the original order, retaining omitted inputs. */
+export function convertBatchNormInputs<R extends Rank>(
+    x: Tensor<R>|TensorLike, mean: Tensor<R>|Tensor1D|TensorLike,
     variance: Tensor<R>|Tensor1D|TensorLike,
     offset: Tensor<R>|Tensor1D|TensorLike,
     scale: Tensor<R>|Tensor1D|TensorLike) {
@@ -89,6 +89,17 @@ export function prepareRankedBatchNormInputs<R extends Rank>(
   if (offset != null) {
     $offset = convertToTensor(offset, 'offset', 'batchNorm');
   }
+  return {x: $x, mean: $mean, variance: $variance, offset: $offset, scale: $scale};
+}
+
+/** Convert and validate in the same order for all three rank-specific ops. */
+export function prepareRankedBatchNormInputs<R extends Rank>(
+    rank: number, x: Tensor<R>|TensorLike, mean: Tensor<R>|Tensor1D|TensorLike,
+    variance: Tensor<R>|Tensor1D|TensorLike,
+    offset: Tensor<R>|Tensor1D|TensorLike,
+    scale: Tensor<R>|Tensor1D|TensorLike) {
+  const {x: $x, mean: $mean, variance: $variance, offset: $offset, scale: $scale} =
+      convertBatchNormInputs<R>(x, mean, variance, offset, scale);
   assertBatchNormInputRank(rank, 'x', $x.rank);
   assertBatchNormInputRank(rank, 'mean', $mean.rank);
   assertBatchNormInputRank(rank, 'variance', $variance.rank);

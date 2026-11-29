@@ -37,36 +37,41 @@ interface NonMaxSuppressionResult {
 export function nonMaxSuppressionV3Impl(
     boxes: TypedArray, scores: TypedArray, maxOutputSize: number,
     iouThreshold: number, scoreThreshold: number): NonMaxSuppressionResult {
-  return nonMaxSuppressionImpl_(
+  const {selectedIndices} = nonMaxSuppressionImpl_(
       boxes, scores, maxOutputSize, iouThreshold, scoreThreshold,
       0 /* softNmsSigma */);
+  return {selectedIndices};
 }
 
 export function nonMaxSuppressionV4Impl(
     boxes: TypedArray, scores: TypedArray, maxOutputSize: number,
     iouThreshold: number, scoreThreshold: number,
-    padToMaxOutputSize: boolean): NonMaxSuppressionResult {
-  return nonMaxSuppressionImpl_(
+    padToMaxOutputSize: boolean):
+    NonMaxSuppressionResult & {validOutputs: number} {
+  const {selectedIndices, validOutputs} = nonMaxSuppressionImpl_(
       boxes, scores, maxOutputSize, iouThreshold, scoreThreshold,
-      0 /* softNmsSigma */, false /* returnScoresTensor */,
-      padToMaxOutputSize /* padToMaxOutputSize */, true
-      /* returnValidOutputs */);
+      0 /* softNmsSigma */, padToMaxOutputSize);
+  return {selectedIndices, validOutputs};
 }
 
 export function nonMaxSuppressionV5Impl(
     boxes: TypedArray, scores: TypedArray, maxOutputSize: number,
     iouThreshold: number, scoreThreshold: number,
-    softNmsSigma: number): NonMaxSuppressionResult {
-  return nonMaxSuppressionImpl_(
-      boxes, scores, maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma,
-      true /* returnScoresTensor */);
+    softNmsSigma: number):
+    NonMaxSuppressionResult & {selectedScores: number[]} {
+  const {selectedIndices, selectedScores} = nonMaxSuppressionImpl_(
+      boxes, scores, maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma);
+  return {selectedIndices, selectedScores};
 }
 
 function nonMaxSuppressionImpl_(
     boxes: TypedArray, scores: TypedArray, maxOutputSize: number,
     iouThreshold: number, scoreThreshold: number, softNmsSigma: number,
-    returnScoresTensor = false, padToMaxOutputSize = false,
-    returnValidOutputs = false): NonMaxSuppressionResult {
+    padToMaxOutputSize = false): {
+  selectedIndices: number[],
+  selectedScores: number[],
+  validOutputs: number
+} {
   // The list is sorted in ascending order, so that we can always pop the
   // candidate with the largest score in O(1) time.
   const candidates: Candidate[] = [];
@@ -154,17 +159,9 @@ function nonMaxSuppressionImpl_(
     selectedScores.push(...new Array<number>(elemsToPad).fill(0.0));
   }
 
-  const result: NonMaxSuppressionResult = {selectedIndices};
-
-  if (returnScoresTensor) {
-    result['selectedScores'] = selectedScores;
-  }
-
-  if (returnValidOutputs) {
-    result['validOutputs'] = validOutputs;
-  }
-
-  return result;
+  // Every internal run computes these values. The versioned entry points
+  // expose only the keys belonging to their existing public result contract.
+  return {selectedIndices, selectedScores, validOutputs};
 }
 
 function intersectionOverUnion(boxes: TypedArray, i: number, j: number) {

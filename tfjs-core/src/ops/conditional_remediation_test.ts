@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {nonMaxSuppressionV3Impl, nonMaxSuppressionV4Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
 import {TensorInfo} from '../tensor_info';
 import {nextFrame} from '../browser_util';
 import {Rank} from '../types';
@@ -191,5 +192,28 @@ describe('typed scheduling and Gaussian sampling', () => {
     expect(gaussianBuffer<Rank.R1>([0], 'float32', generator).values.length)
         .toBe(0);
     expect(samples).toBe(5);
+  });
+});
+
+describe('versioned non-maximum suppression result contracts', () => {
+  const boxes = new Float32Array([0, 0, 1, 1, 0, 0, 1, 1]);
+  const scores = new Float32Array([0.75, 0.5]);
+
+  it('exposes only the result keys required by each version', () => {
+    expect(nonMaxSuppressionV3Impl(boxes, scores, 2, 0.5, 0))
+        .toEqual({selectedIndices: [0]});
+    expect(nonMaxSuppressionV4Impl(boxes, scores, 2, 0.5, 0, true))
+        .toEqual({selectedIndices: [0, 0], validOutputs: 1});
+    expect(nonMaxSuppressionV4Impl(boxes, scores, 2, 0.5, 0, false))
+        .toEqual({selectedIndices: [0], validOutputs: 1});
+    expect(nonMaxSuppressionV5Impl(boxes, scores, 2, 0.5, 0, 0))
+        .toEqual({selectedIndices: [0], selectedScores: [0.75]});
+  });
+
+  it('returns a present empty score array or zero count for empty selections', () => {
+    expect(nonMaxSuppressionV4Impl(boxes, scores, 2, 0.5, 1, true))
+        .toEqual({selectedIndices: [0, 0], validOutputs: 0});
+    expect(nonMaxSuppressionV5Impl(boxes, scores, 2, 0.5, 1, 0))
+        .toEqual({selectedIndices: [], selectedScores: []});
   });
 });
