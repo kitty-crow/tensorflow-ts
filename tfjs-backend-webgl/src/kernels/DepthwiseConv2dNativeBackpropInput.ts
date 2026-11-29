@@ -27,7 +27,7 @@ export function depthwiseConv2dNativeBackpropInput(args: {
 }) {
   const {inputs, backend, attrs} = args;
   const {dy, filter} = inputs;
-  const {strides, dilations, pad, dimRoundingMode, inputShape} = attrs;
+  const {strides, dilations, pad, dimRoundingMode = null, inputShape} = attrs;
 
   const convInfo = backend_util.computeConv2DInfo(
       inputShape, filter.shape as [number, number, number, number], strides,

@@ -29,7 +29,7 @@ export const maxPoolGradConfig: KernelConfig = {
   }) => {
     const {dy, input, output} = args.inputs;
     const backend = args.backend;
-    const {filterSize, strides, pad, dimRoundingMode} =
+    const {filterSize, strides, pad, dimRoundingMode = null} =
         args.attrs;
 
     const convInfo = backend_util.computePool2DInfo(

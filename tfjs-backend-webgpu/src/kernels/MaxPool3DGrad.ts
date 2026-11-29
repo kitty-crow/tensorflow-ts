@@ -30,7 +30,7 @@ export function maxPool3DGrad(args: {
   const {inputs, backend, attrs} = args;
   const {dy, input} = inputs;
   const x = input;
-  const {filterSize, strides, pad, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null} = attrs;
   const dilations: [number, number, number] = [1, 1, 1];
 
   const convInfo = backend_util.computePool3DInfo(

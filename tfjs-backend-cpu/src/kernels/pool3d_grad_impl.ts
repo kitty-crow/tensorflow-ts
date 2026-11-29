@@ -25,7 +25,7 @@ import {maxPool3dPositions} from '../utils/pool_utils';
 export function pool3DGrad(
     input: TensorInfo, dy: TensorInfo, backend: MathBackendCPU,
     attrs: KernelAttributes<AvgPool3DGradAttrs>, poolType: 'avg'|'max'): TensorInfo {
-  const {filterSize, strides, pad, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null} = attrs;
 
   assertNotComplex([dy, input], poolType === 'avg' ? 'avgPool3DGrad' : 'maxPool3DGrad');
 

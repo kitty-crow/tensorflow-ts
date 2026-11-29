@@ -16,6 +16,7 @@
  */
 
 import * as axis from './axis_util';
+import {computePool2DInfo, computePool3DInfo} from './conv_util';
 import {combineRaggedTensorToTensorShapes, getRaggedRank, RowPartitionType, validateDefaultValueShape} from './ragged_to_dense_util';
 import {pixelBytes, pixelGeometry} from './pixel_util';
 import * as complexUtil from '../backends/complex_util';
@@ -369,5 +370,31 @@ describe('shared backend resize and shader metadata', () => {
     expect(shaderEntry([false], 0)).toBe(false);
     expect(() => shaderEntry([], 1)).toThrowError('Missing shader entry at index 1.');
     expect(() => shaderEntry([null], 0)).toThrowError('Missing shader entry at index 0.');
+  });
+});
+
+describe('optional backend convolution rounding geometry', () => {
+  it('preserves omitted and explicit null rounding in two dimensions', () => {
+    const shape: [number, number, number, number] = [1, 4, 4, 1];
+    const omitted = computePool2DInfo(shape, 1, 2, 1, 0);
+    const absent = computePool2DInfo(shape, 1, 2, 1, 0, null);
+    expect(absent).toEqual(omitted);
+    expect(absent.outShape).toEqual([1, 2, 2, 1]);
+    expect(computePool2DInfo(shape, 1, 2, 1, 0, 'floor').outShape)
+        .toEqual([1, 2, 2, 1]);
+    expect(computePool2DInfo(shape, 1, 2, 1, 0, 'ceil').outShape)
+        .toEqual([1, 3, 3, 1]);
+    expect(computePool2DInfo(shape, 1, 2, 1, 0, 'round').outShape)
+        .toEqual([1, 3, 3, 1]);
+  });
+
+  it('preserves omitted and explicit null rounding in three dimensions', () => {
+    const shape: [number, number, number, number, number] = [1, 4, 4, 4, 1];
+    const omitted = computePool3DInfo(shape, 1, 2, 1, 0);
+    const absent = computePool3DInfo(shape, 1, 2, 1, 0, null);
+    expect(absent).toEqual(omitted);
+    expect(absent.outShape).toEqual([1, 2, 2, 2, 1]);
+    expect(computePool3DInfo(shape, 1, 2, 1, 0, 'ceil').outShape)
+        .toEqual([1, 3, 3, 3, 1]);
   });
 });

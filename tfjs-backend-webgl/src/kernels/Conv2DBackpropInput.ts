@@ -28,7 +28,7 @@ export function conv2DBackpropInput(args: {
 }) {
   const {inputs, backend, attrs} = args;
   const {dy, filter} = inputs;
-  const {inputShape, strides, pad, dataFormat, dimRoundingMode} = attrs;
+  const {inputShape, strides, pad, dataFormat, dimRoundingMode = null} = attrs;
 
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   const convInfo = backend_util.computeConv2DInfo(

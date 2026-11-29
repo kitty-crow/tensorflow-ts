@@ -29,7 +29,7 @@ export const avgPool3DGradConfig: KernelConfig = {
   }) => {
     const {dy, input} = args.inputs;
     const backend = args.backend;
-    const {filterSize, strides, pad, dimRoundingMode} =
+    const {filterSize, strides, pad, dimRoundingMode = null} =
         args.attrs;
 
     const convInfo = backend_util.computePool3DInfo(

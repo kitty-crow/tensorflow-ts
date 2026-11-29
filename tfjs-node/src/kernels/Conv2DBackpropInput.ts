@@ -28,7 +28,7 @@ export const conv2DBackpropInputConfig: KernelConfig = {
   }) => {
     const {dy, filter} = args.inputs;
     const backend = args.backend;
-    const {strides, pad, dataFormat, dimRoundingMode, inputShape} =
+    const {strides, pad, dataFormat, dimRoundingMode = null, inputShape} =
         args.attrs;
 
     const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);

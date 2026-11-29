@@ -27,7 +27,7 @@ export function conv2DBackpropFilter(args: {
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x, dy} = inputs;
-  const {strides, pad, dataFormat, dimRoundingMode, filterShape} = attrs;
+  const {strides, pad, dataFormat, dimRoundingMode = null, filterShape} = attrs;
 
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   const convInfo = backend_util.computeConv2DInfo(

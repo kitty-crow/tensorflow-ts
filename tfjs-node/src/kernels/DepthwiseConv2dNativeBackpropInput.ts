@@ -29,7 +29,7 @@ export const depthwiseConv2dNativeBackpropInputConfig: KernelConfig = {
     const {dy, filter} =
         args.inputs;
     const backend = args.backend;
-    const {strides, dilations, pad, dimRoundingMode, inputShape} =
+    const {strides, dilations, pad, dimRoundingMode = null, inputShape} =
         args.attrs;
 
     const convInfo = backend_util.computeConv2DInfo(

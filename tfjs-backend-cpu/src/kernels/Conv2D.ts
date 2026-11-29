@@ -25,7 +25,7 @@ export function conv2D(
     TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x, filter} = inputs;
-  const {strides, pad, dataFormat, dilations, dimRoundingMode} = attrs;
+  const {strides, pad, dataFormat, dilations, dimRoundingMode = null} = attrs;
 
   assertNotComplex([x, filter], 'conv2d');
 

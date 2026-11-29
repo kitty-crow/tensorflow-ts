@@ -30,7 +30,7 @@ export function maxPoolGrad(args: {
   const {dy, input, output} = inputs;
   const x = input;
   assertNotComplex([input, output], 'maxPoolGrad');
-  const {filterSize, strides, pad, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null} = attrs;
 
   const convInfo = backend_util.computePool2DInfo(
       x.shape as [number, number, number, number], filterSize, strides,

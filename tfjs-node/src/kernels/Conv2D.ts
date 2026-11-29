@@ -28,7 +28,7 @@ export const conv2DConfig: KernelConfig = {
   }) => {
     const {x, filter} = args.inputs;
     const backend = args.backend;
-    const {strides, pad, dataFormat, dilations, dimRoundingMode} =
+    const {strides, pad, dataFormat, dilations, dimRoundingMode = null} =
         args.attrs;
 
     const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);

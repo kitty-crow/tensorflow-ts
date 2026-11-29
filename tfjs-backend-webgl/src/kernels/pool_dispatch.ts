@@ -31,7 +31,7 @@ export function dispatchPool2D(args: {
   const {inputs, backend, attrs} = args;
   const {x} = inputs;
   assertNotComplex(x, `${poolType}Pool`);
-  const {filterSize, strides, pad, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null} = attrs;
   const dilations = 1;
 
   util.assert(
@@ -56,7 +56,7 @@ export function dispatchPool3D(args: {
 }, poolType: PoolType): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x} = inputs;
-  const {filterSize, strides, pad, dimRoundingMode, dataFormat} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null, dataFormat} = attrs;
   const dilations: [number, number, number] = [1, 1, 1];
 
   const convInfo = backend_util.computePool3DInfo(

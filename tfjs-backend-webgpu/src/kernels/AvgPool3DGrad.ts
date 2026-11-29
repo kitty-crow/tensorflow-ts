@@ -29,7 +29,7 @@ export function avgPool3DGrad(args: {
   const {inputs, backend, attrs} = args;
   const {dy, input} = inputs;
   const x = input;
-  const {filterSize, strides, pad, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null} = attrs;
 
   const convInfo = backend_util.computePool3DInfo(
       x.shape as [number, number, number, number, number], filterSize, strides,

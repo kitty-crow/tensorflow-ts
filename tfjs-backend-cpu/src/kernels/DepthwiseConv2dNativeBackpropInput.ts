@@ -27,7 +27,7 @@ export function depthwiseConv2dNativeBackpropInput(args: {
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {dy, filter} = inputs;
-  const {strides, dilations, pad, dimRoundingMode, inputShape} = attrs;
+  const {strides, dilations, pad, dimRoundingMode = null, inputShape} = attrs;
 
   assertNotComplex([dy, filter], 'depthwiseConv2DNativeBackpropInput');
 

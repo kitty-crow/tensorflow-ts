@@ -27,7 +27,7 @@ export function conv2DBackpropInput(args: {
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {dy, filter} = inputs;
-  const {inputShape, strides, pad, dataFormat, dimRoundingMode} = attrs;
+  const {inputShape, strides, pad, dataFormat, dimRoundingMode = null} = attrs;
 
   assertNotComplex([dy, filter], 'conv2dBackpropInput');
 

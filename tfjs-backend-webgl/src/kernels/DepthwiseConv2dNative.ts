@@ -28,7 +28,7 @@ export function depthwiseConv2dNative(args: {
 }) {
   const {inputs, backend, attrs} = args;
   const {x, filter} = inputs;
-  const {strides, pad, dilations, dimRoundingMode} = attrs;
+  const {strides, pad, dilations, dimRoundingMode = null} = attrs;
 
   let $dilations = dilations;
   if ($dilations == null) {

@@ -29,7 +29,7 @@ export function dispatchPool2D(args: {
 }, poolType: PoolType): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x} = inputs;
-  const {filterSize, strides, pad, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dimRoundingMode = null} = attrs;
   const dilations = 1;
   const convInfo = backend_util.computePool2DInfo(
       x.shape as [number, number, number, number], filterSize, strides,
@@ -44,7 +44,7 @@ export function dispatchPool3D(args: {
 }, poolType: PoolType): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x} = inputs;
-  const {filterSize, strides, pad, dataFormat, dimRoundingMode} = attrs;
+  const {filterSize, strides, pad, dataFormat, dimRoundingMode = null} = attrs;
   const dilations: [number, number, number] = [1, 1, 1];
 
   const convInfo = backend_util.computePool3DInfo(

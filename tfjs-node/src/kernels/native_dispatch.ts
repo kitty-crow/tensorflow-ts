@@ -339,7 +339,7 @@ export function createPool2DConfig(kernelName: 'AvgPool'|'MaxPool'): KernelConfi
     }) => {
       const {x} = args.inputs;
       const backend = args.backend;
-      const {filterSize, strides, pad, dimRoundingMode} = args.attrs;
+      const {filterSize, strides, pad, dimRoundingMode = null} = args.attrs;
       const info = backend_util.computePool2DInfo(
           x.shape as [number, number, number, number], filterSize, strides,
           1 /* dilations */, pad, dimRoundingMode);
@@ -360,7 +360,7 @@ export function createPool3DConfig(kernelName: 'AvgPool3D'|'MaxPool3D'): KernelC
     }) => {
       const {x} = args.inputs;
       const backend = args.backend;
-      const {filterSize, strides, pad, dataFormat, dimRoundingMode} = args.attrs;
+      const {filterSize, strides, pad, dataFormat, dimRoundingMode = null} = args.attrs;
       const info = backend_util.computePool3DInfo(
           x.shape as [number, number, number, number, number], filterSize,
           strides, 1 /* dilations */, pad, dimRoundingMode, dataFormat);

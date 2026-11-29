@@ -28,7 +28,7 @@ export function conv2d(
         {inputs: Conv2DInputs, attrs: KernelAttributes<Conv2DAttrs>, backend: MathBackendWebGL}) {
   const {inputs, backend, attrs} = args;
   const {x, filter} = inputs;
-  const {strides, pad, dataFormat, dilations, dimRoundingMode} = attrs;
+  const {strides, pad, dataFormat, dilations, dimRoundingMode = null} = attrs;
 
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   const convInfo = backend_util.computeConv2DInfo(

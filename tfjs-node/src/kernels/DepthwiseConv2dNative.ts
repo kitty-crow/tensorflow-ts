@@ -28,7 +28,7 @@ export const depthwiseConv2dNativeConfig: KernelConfig = {
   }) => {
     const {x, filter} = args.inputs;
     const backend = args.backend;
-    const {strides, pad, dilations, dimRoundingMode} =
+    const {strides, pad, dilations, dimRoundingMode = null} =
         args.attrs;
 
     let $dilations = dilations;
