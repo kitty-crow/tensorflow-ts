@@ -197,7 +197,7 @@ describe('getCustomModuleString forwardModeOnly=false', () => {
     expect(tfjs).toContain('import GRADIENT MathKrnl');
     expect(tfjs).toContain('registerGradient(MathKrnl_GRAD_CONFIG)');
     expect(tfjs).not.toContain('import GRADIENT Invalid');
-    expect(tfjs).not.toContain('registerKernel(Invalid_GRAD_CONFIG)');
+    expect(tfjs).not.toContain('registerGradient(Invalid_GRAD_CONFIG)');
   });
 
   it('one kernel, two backend', () => {
@@ -263,6 +263,16 @@ describe('getCustomConverterOpsModule', () => {
 
     expect(result).toContain('export * from add');
     expect(result).toContain('export * from sub');
+  });
+
+  it('keeps namespace order, duplicate symbols and flat exports', () => {
+    const result = getCustomConverterOpsModule(
+        ['add', 'image.resizeBilinear', '2.first', 'image.resizeBilinear',
+          '1.second', 'image.resizeNearestNeighbor.extra', 'sub'], mockImportProvider);
+    expect(result.split('\n').filter(line => line.startsWith('export ')))
+        .toEqual(['export second as 1 from 1/', 'export first as 2 from 2/',
+          'export resizeBilinear,resizeBilinear,resizeNearestNeighbor as image from image/',
+          'export * from add', 'export * from sub']);
   });
 
   it('namespaced ops', () => {

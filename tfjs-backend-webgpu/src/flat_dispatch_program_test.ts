@@ -26,6 +26,8 @@ import {TransposeSharedProgram} from './transpose_shared_webgpu';
 import {TransposeProgram} from './transpose_webgpu';
 import {getCoordsFromIndexSnippet, shouldPrintShader} from './webgpu_program';
 import {binaryVariableComponents} from './binary_op_webgpu';
+import {BinaryOpType, getBinaryOpString} from './binary_op_util';
+import {UnaryOpType, getUnaryOpString} from './unary_op_util';
 import {Conv2DMMProgram} from './conv2d_mm_webgpu';
 import {SoftmaxProgram} from './softmax_webgpu';
 import {Pool2DProgram, Pool3DProgram} from './pool_webgpu';
@@ -403,5 +405,19 @@ describe('WebGPU RGBA channel extraction', () => {
     expect(copyPixelChannels(rgba, 2, 1, 3)).toEqual(new Uint8Array([1, 2, 3, 5, 6, 7]));
     expect(copyPixelChannels(rgba, 2, 1, 4)).toEqual(new Uint8Array(rgba));
     expect(copyPixelChannels(new Uint8Array(0), 0, 1, 3)).toEqual(new Uint8Array(0));
+  });
+});
+
+
+describe('scalar shader snippet defaults', () => {
+  it('defaults to scalar unary and binary snippets and preserves vector selection', () => {
+    expect(getUnaryOpString(UnaryOpType.ELU))
+        .toBe(getUnaryOpString(UnaryOpType.ELU, false));
+    expect(getUnaryOpString(UnaryOpType.ELU, true))
+        .not.toBe(getUnaryOpString(UnaryOpType.ELU, false));
+    expect(getBinaryOpString(BinaryOpType.MOD))
+        .toBe(getBinaryOpString(BinaryOpType.MOD, false));
+    expect(getBinaryOpString(BinaryOpType.MOD, true))
+        .not.toBe(getBinaryOpString(BinaryOpType.MOD, false));
   });
 });

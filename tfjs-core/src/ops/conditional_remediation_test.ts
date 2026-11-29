@@ -20,6 +20,7 @@ import {TensorInfo} from '../tensor_info';
 import {nextFrame} from '../browser_util';
 import {Rank} from '../types';
 import {gaussianBuffer} from './gaussian_buffer';
+import {MPRandGauss, RandGamma, UniformRandom} from './rand_util';
 import {getEinsumPermutation} from '../backends/einsum_util';
 import {Environment} from '../environment';
 import {tensorToString} from '../tensor_format';
@@ -227,5 +228,34 @@ describe('3D pooling rank and layout validation', () => {
         .toThrowError('Error in maxPool3d: Only NDHWC is currently supported, but got dataFormat of NCDHW');
     expect(() => validatePool3DRankAndFormat('avgPool3d', 5, 'NDHWC')).not.toThrow();
     expect(() => validatePool3DRankAndFormat('maxPool3d', 5, 'NDHWC')).not.toThrow();
+  });
+});
+
+
+describe('random sampler state defaults', () => {
+  it('retains the default floating-point and non-truncated sampling paths', () => {
+    spyOn(Math, 'random').and.returnValue(0.42);
+    const implicit = new MPRandGauss(0, 1);
+    const explicit = new MPRandGauss(0, 1, 'float32', false, 0.42);
+    const uniform = new UniformRandom();
+    const seededUniform = new UniformRandom(0, 1, 'float32', 0.42);
+    for (let i = 0; i < 8; i++) {
+      expect(implicit.nextValue()).toBe(explicit.nextValue());
+      expect(uniform.nextValue()).toBe(seededUniform.nextValue());
+    }
+  });
+
+  it('retains truncation, integer rounding and seed-zero uniform sampling', () => {
+    const truncated = new MPRandGauss(3, 2, 'float32', true, 42);
+    const gamma = new RandGamma(2, 1, 'int32', 42);
+    const uniform = new UniformRandom(0, 4, 'int32', 0);
+    const sameUniform = new UniformRandom(0, 4, 'int32', '0');
+    for (let i = 0; i < 16; i++) {
+      const sample = truncated.nextValue();
+      expect(sample).toBeGreaterThanOrEqual(-1);
+      expect(sample).toBeLessThanOrEqual(7);
+      expect(Number.isInteger(gamma.nextValue())).toBe(true);
+      expect(uniform.nextValue()).toBe(sameUniform.nextValue());
+    }
   });
 });

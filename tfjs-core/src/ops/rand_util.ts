@@ -44,10 +44,10 @@ export class MPRandGauss implements RandomBase {
   private mean: number;
   private stdDev: number;
   private nextVal: number;
-  private dtype?: keyof RandNormalDataTypes;
-  private truncated?: boolean;
-  private upper?: number;
-  private lower?: number;
+  private dtype: keyof RandNormalDataTypes;
+  private truncated: boolean;
+  private upper: number;
+  private lower: number;
   private random: seedrandom.prng;
 
   constructor(
@@ -55,13 +55,12 @@ export class MPRandGauss implements RandomBase {
       truncated?: boolean, seed?: number) {
     this.mean = mean;
     this.stdDev = stdDeviation;
-    this.dtype = dtype;
+    this.dtype = dtype ?? 'float32';
     this.nextVal = NaN;
-    this.truncated = truncated;
-    if (this.truncated) {
-      this.upper = this.mean + this.stdDev * 2;
-      this.lower = this.mean - this.stdDev * 2;
-    }
+    this.truncated = Boolean(truncated);
+    // The bounds are only consulted for truncated sampling.
+    this.upper = this.mean + this.stdDev * 2;
+    this.lower = this.mean - this.stdDev * 2;
     const seedValue = seed ? seed : Math.random();
     this.random = seedrandom.alea(seedValue.toString());
   }
@@ -120,7 +119,7 @@ export class RandGamma implements RandomGamma {
   private beta: number;
   private d: number;
   private c: number;
-  private dtype?: keyof RandGammaDataTypes;
+  private dtype: keyof RandGammaDataTypes;
   private randu: seedrandom.prng;
   private randn: MPRandGauss;
 
@@ -179,14 +178,14 @@ export class UniformRandom implements RandomBase {
   private min: number;
   private range: number;
   private random: seedrandom.prng;
-  private dtype?: keyof RandNormalDataTypes;
+  private dtype: keyof RandNormalDataTypes;
 
   constructor(
       min = 0, max = 1, dtype?: keyof RandNormalDataTypes,
       seed?: string|number) {
     this.min = min;
     this.range = max - min;
-    this.dtype = dtype;
+    this.dtype = dtype ?? 'float32';
     if (seed == null) {
       seed = Math.random();
     }

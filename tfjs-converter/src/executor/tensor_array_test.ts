@@ -107,6 +107,14 @@ describe('TensorArray', () => {
       tensorArray.write(0, tensor);
       expect(tensorArray.read(0)).not.toBeNull();
     });
+    it('preserves independent read and write state for sparse entries', () => {
+      tensorArray.write(2, tensor);
+      tensorArray.write(0, tensor2);
+      expect(tensorArray.read(2)).toBe(tensor);
+      expect(tensorArray.read(0)).toBe(tensor2);
+      expect(tensorArray.read(2)).toBe(tensor);
+      expect(() => tensorArray.write(2, tensor2)).toThrowError(/already been read/);
+    });
     it('should fail if the index has already been written', () => {
       tensorArray.write(0, tensor);
       expect(() => tensorArray.write(0, tensor)).toThrow();

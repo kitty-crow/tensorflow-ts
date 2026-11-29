@@ -30,7 +30,8 @@ export interface TensorWithState {
  * allows reading from the array and writing to the array.
  */
 export class TensorArray {
-  private tensors: TensorWithState[] = [];
+  // Stored entries always have a tensor and explicit lifecycle flags.
+  private tensors: Required<TensorWithState>[] = [];
   private closed_ = false;
   readonly idTensor: Tensor;
   constructor(
@@ -119,7 +120,9 @@ export class TensorArray {
           index}, but array is not resizeable and size is: ${this.maxSize}`);
     }
 
-    const t = this.tensors[index] || {};
+    const t = this.tensors[index] || {
+      tensor, written: false, read: false, cleared: false
+    };
 
     if (tensor.dtype !== this.dtype) {
       throw new Error(`TensorArray ${

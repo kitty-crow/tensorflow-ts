@@ -163,7 +163,7 @@ const SQUARED_DIFFERENCE = 'let resultTemp = (a - b) * (a - b);';
 const SUB = 'let resultTemp = a - b;';
 
 export function getBinaryOpString(
-    type: BinaryOpType, useVec4?: boolean): string {
+    type: BinaryOpType, useVec4 = false): string {
   let doOpSnippet: string;
 
   // Ops with NaN check

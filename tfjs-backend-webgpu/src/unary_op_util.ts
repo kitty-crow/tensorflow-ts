@@ -216,7 +216,7 @@ const TANH = `
 `;
 const TO_INT = `return f32(i32((a)));`;
 
-export function getUnaryOpString(type: UnaryOpType, useVec4?: boolean): string {
+export function getUnaryOpString(type: UnaryOpType, useVec4 = false): string {
   switch (type) {
     case UnaryOpType.ABS:
       return ABS;
