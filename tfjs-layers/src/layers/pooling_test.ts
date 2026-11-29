@@ -49,14 +49,16 @@ describeMathCPUAndGPU('pool2d', () => {
           }
           let yExpected: Tensor;
           if (poolMode === 'avg') {
-            if (stride === 1) {
+            switch (stride) {
+              case 1:
               yExpected = tensor4d(
                   [[[
                     [25, 45, 65, 75], [5, 5, 5, 5], [-25, -45, -65, -75],
                     [-30, -50, -70, -80]
                   ]]],
                   [1, 1, 4, 4]);
-            } else {
+                break;
+              default:
               yExpected = tensor4d([[[[25, 65], [-25, -65]]]], [1, 1, 2, 2]);
             }
           } else {
@@ -165,7 +167,8 @@ describeMathCPUAndGPU('pool3d', () => {
           }
           let yExpected: Tensor5D;
           if (poolMode === 'avg') {
-            if (stride === 1) {
+            switch (stride) {
+              case 1:
               yExpected = tensor5d(
                   [[[
                     [
@@ -182,7 +185,8 @@ describeMathCPUAndGPU('pool3d', () => {
                       [59.5, 60.5, 61.5, 62], [61.5, 62.5, 63.5, 64]]
                   ]]],
                   [1, 1, 4, 4, 4]);
-            } else {
+                break;
+              default:
               yExpected = tensor5d([[[[[11.5, 13.5], [18.25, 21.5]],
                     [[43.5, 45.5], [51.5, 53.5]]]]], [1, 1, 2, 2, 2]);
             }

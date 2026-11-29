@@ -416,7 +416,9 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
             requiredTestElement(y, 0), tensor2d([[0.9440416, 0.9440416, 0.9440416]], [1, 3]));
         expectTensorsClose(
             requiredTestElement(y, 1), tensor2d([[-0.9842659, -0.9842659, -0.9842659]], [1, 3]));
-      } else if (mergeMode === undefined || mergeMode === 'concat') {
+        return;
+      }
+      if (mergeMode === undefined || mergeMode === 'concat') {
         y = y as Tensor;
         expectTensorsClose(
             y,
@@ -426,7 +428,9 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
                   -0.9842659
                 ]],
                 [1, 6]));
-      } else if (mergeMode === 'mul') {
+        return;
+      }
+      if (mergeMode === 'mul') {
         y = y as Tensor;
         expectTensorsClose(
             y, tensor2d([[-0.929188, -0.929188, -0.929188]], [1, 3]));
@@ -707,7 +711,9 @@ describeMathCPUAndWebGL2('Bidirectional with masking', () => {
       if (rnnLayerType.name === 'lstm') {
         expectTensorsClose(
             ys, tensor2d([[6.076076], [6.076076], [0], [7.709405]]));
-      } else if (rnnLayerType.name === 'simpleRNN') {
+        return;
+      }
+      if (rnnLayerType.name === 'simpleRNN') {
         expectTensorsClose(
             ys, tensor2d([[7.960438], [7.960438], [0], [7.9999857]]));
       } else {
@@ -766,7 +772,9 @@ describeMathCPUAndWebGL2('Bidirectional with masking', () => {
         expectTensorsClose(
             historyMetric(history, 'loss'),
             [33.318, 27.104, 22.058, 17.961, 14.634]);
-      } else if (rnnLayerType.name === 'simpleRNN') {
+        return;
+      }
+      if (rnnLayerType.name === 'simpleRNN') {
         expectTensorsClose(
             historyMetric(history, 'loss'),
             [47.684, 35.741, 26.804, 20.115, 15.108]);

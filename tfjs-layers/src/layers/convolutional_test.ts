@@ -79,7 +79,9 @@ describeMathCPUAndGPU('conv1dWithBias', () => {
 
           let yExpectedShape: [number, number, number];
           let yExpectedData: number[];
-          if (paddingMode === 'valid' || paddingMode === undefined) {
+          switch (paddingMode) {
+            case undefined:
+            case 'valid':
             switch (outChannels) {
               case 1: {
                 yExpectedShape = [1, 3, 1];
@@ -92,7 +94,8 @@ describeMathCPUAndGPU('conv1dWithBias', () => {
                 break;
               }
             }
-          } else if (paddingMode === 'same') {
+              break;
+            case 'same':
             switch (outChannels) {
               case 1: {
                 yExpectedShape = [1, 4, 1];
