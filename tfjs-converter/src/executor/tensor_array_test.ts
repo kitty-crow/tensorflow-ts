@@ -116,6 +116,13 @@ describe('TensorArray', () => {
       expect(tensorArray.read(2)).toBe(tensor);
       expect(() => tensorArray.write(2, tensor2)).toThrowError(/already been read/);
     });
+    it('rejects reading unwritten sparse slots without altering written entries', () => {
+      tensorArray.write(2, tensor);
+      expect(() => tensorArray.read(1)).toThrowError(/Missing kernel entry at index 1/);
+      tensorArray.write(1, tensor2);
+      expect(tensorArray.read(1)).toBe(tensor2);
+      expect(tensorArray.read(2)).toBe(tensor);
+    });
     it('should fail if the index has already been written', () => {
       tensorArray.write(0, tensor);
       expect(() => tensorArray.write(0, tensor)).toThrow();

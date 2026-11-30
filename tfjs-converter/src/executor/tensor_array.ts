@@ -82,7 +82,7 @@ export class TensorArray {
           this.size()}`);
     }
 
-    const tensorWithState = this.tensors[index];
+    const tensorWithState = backend_util.requiredKernelEntry(this.tensors, index);
     if (tensorWithState.cleared) {
       throw new Error(
           `TensorArray ${this.name}: Could not read index ${
@@ -124,23 +124,7 @@ export class TensorArray {
       tensor, written: false, read: false, cleared: false
     };
 
-    if (tensor.dtype !== this.dtype) {
-      throw new Error(`TensorArray ${
-          this.name}: Could not write to TensorArray index ${index},
-          because the value dtype is ${
-          tensor.dtype}, but TensorArray dtype is ${this.dtype}.`);
-    }
-
-    // Set the shape for the first time write to unknow shape tensor array
-    if (this.size() === 0 &&
-        (this.elementShape == null || this.elementShape.length === 0)) {
-      this.elementShape = tensor.shape;
-    }
-
-    assertShapesMatchAllowUndefinedSize(
-        this.elementShape, tensor.shape,
-        `TensorArray ${this.name}: Could not write to TensorArray index ${
-            index}.`);
+    this.validateWriteShape(index, tensor);
 
     if (t.read) {
       throw new Error(
@@ -159,6 +143,27 @@ export class TensorArray {
     t.written = true;
 
     this.tensors[index] = t;
+  }
+
+  /** Validate dtype before inferring the first element shape. */
+  private validateWriteShape(index: number, tensor: Tensor): void {
+    if (tensor.dtype !== this.dtype) {
+      throw new Error(`TensorArray ${
+          this.name}: Could not write to TensorArray index ${index},
+          because the value dtype is ${
+          tensor.dtype}, but TensorArray dtype is ${this.dtype}.`);
+    }
+
+    // An initially unknown element shape is inferred from the first write.
+    if (this.size() === 0 &&
+        (this.elementShape == null || this.elementShape.length === 0)) {
+      this.elementShape = tensor.shape;
+    }
+
+    assertShapesMatchAllowUndefinedSize(
+        this.elementShape, tensor.shape,
+        `TensorArray ${this.name}: Could not write to TensorArray index ${
+            index}.`);
   }
 
   /**
