@@ -261,7 +261,7 @@ export function stopIndicesWithElidedDims(
 
 export function stridesForAxis(
     strides: number[], axis: number, ellipsisMask: number): number {
-  let stride = strides[axis];
+  let stride = strides[axis] ?? null;
   if (ellipsisMask & (1 << axis) || stride == null) {
     stride = 1;
   }
@@ -273,8 +273,8 @@ export function startForAxis(
     beginMask: number, startIndices: number[], strides: number[],
     inputShape: number[], axis: number, ellipsisMask: number): number {
   // Begin with the specified index
-  let start = startIndices[axis];
-  const stride = strides[axis] || 1;
+  let start = startIndices[axis] ?? null;
+  const stride = stridesForAxis(strides, axis, 0) || 1;
 
   // Check the axis bit from right of masked axes, or the begin index is not set
   // for the axis.
@@ -300,8 +300,8 @@ export function stopForAxis(
     endMask: number, stopIndices: number[], strides: number[],
     inputShape: number[], axis: number, ellipsisMask: number): number {
   // Begin with the specified index
-  let stop = stopIndices[axis];
-  const stride = strides[axis] || 1;
+  let stop = stopIndices[axis] ?? null;
+  const stride = stridesForAxis(strides, axis, 0) || 1;
 
   // Check the axis bit from right of masked axes, or if the stop index is not
   // set for this axis.

@@ -75,7 +75,7 @@ scatterImpl<R extends Rank, D extends 'float32'|'int32'|'bool'|'string'>(
         continue;
       }
       const updateIndex = updates.rank === 0 ? 0 : i * sliceSize + k;
-      const value = updatesData[updateIndex];
+      const value = updatesData[updateIndex] ?? null;
       if (value == null) {
         throw new Error(`Missing scatter update at index ${updateIndex}.`);
       }

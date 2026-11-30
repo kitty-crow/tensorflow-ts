@@ -107,7 +107,7 @@ function mapTFDtypeToJSDtype(tfDtype: string): DataType {
 
 function readTensorInfo(message: unknown, dataTypes: object): ModelTensorInfo {
   const dtypeCode = readNumber(readMethod(message, 'getDtype'), 'tensor dtype');
-  const tfDtype = getEnumKeyFromValue(dataTypes, dtypeCode);
+  const tfDtype = getEnumKeyFromValue(dataTypes, dtypeCode) ?? null;
   if (tfDtype == null) {
     throw new Error('Unsupported tensor DataType: undefined, try to modify the model in python to convert the datatype');
   }

@@ -70,7 +70,7 @@ export interface WebGLMemoryInfo extends MemoryInfo {
 const binaryCaches: {[webGLVersion: string]: {[key: string]: GPGPUBinary}} = {};
 
 export function getBinaryCache(webGLVersion: number): {[key: string]: GPGPUBinary} {
-  const existing = binaryCaches[webGLVersion];
+  const existing = binaryCaches[webGLVersion] ?? null;
   if (existing != null) {
     return existing;
   }
@@ -1079,7 +1079,7 @@ export class MathBackendWebGL extends KernelBackend {
       start = util.now();
     }
 
-    let texShape = texData.texShape;
+    let texShape = texData.texShape ?? null;
     if (texShape == null) {
       // This texShape may not be the final texture shape. For packed or dense
       // textures, the texShape will be changed when textures are created.

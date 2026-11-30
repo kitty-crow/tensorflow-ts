@@ -20,7 +20,7 @@ import {KernelBackend} from './index';
 import {ALL_ENVS, describeWithFlags, TestBackendWithId, TestEnv} from './jasmine_util';
 import { KernelFunc } from './kernel_registry';
 import { TensorInfo } from './tensor_info';
-import {expectArraysClose, requiredTestElement} from './test_util';
+import {expectArraysClose, requiredTestElement, requiredTestProperty} from './test_util';
 
 describeWithFlags('kernel_registry', ALL_ENVS, (testEnv: TestEnv) => {
   afterEach(async () => {
@@ -37,7 +37,7 @@ describeWithFlags('kernel_registry', ALL_ENVS, (testEnv: TestEnv) => {
       kernelName: 'MyKernel',
       backendName: tf.getBackend(),
       kernelFunc: ({inputs, attrs}) => {
-        expect(attrs.a).toBe(5);
+        expect(requiredTestProperty(attrs, 'a')).toBe(5);
         expect(inputs.x.shape).toEqual([2, 2]);
         expect(inputs.x.dtype).toBe('float32');
         called = true;

@@ -19,7 +19,7 @@ import {Tensor} from '../../tensor';
 import {GradSaveFunc} from '../../tensor_types';
 import {convertToTensor} from '../../tensor_util_env';
 import {TensorLike} from '../../types';
-import {assertShapesMatch, requiredNumericEntry} from '../../util';
+import {assertArrayLength, assertShapesMatch, requiredNumericEntry} from '../../util';
 import {add} from '../add';
 import {expandShapeToKeepDim} from '../axis_util';
 import {cast} from '../cast';
@@ -88,6 +88,7 @@ function softmaxCrossEntropyWithLogits_<T extends Tensor, O extends Tensor>(
         const value: O = sum(costVector, [dim]);
 
         const gradFunc = (dy: O, saved: Tensor[]) => {
+          assertArrayLength(saved, 2);
           const [labels, logResult] = saved;
           const dyShape = expandShapeToKeepDim(dy.shape, [dim]);
           return [

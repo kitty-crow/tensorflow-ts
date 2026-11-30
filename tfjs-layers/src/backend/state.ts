@@ -23,7 +23,7 @@ export function getNextUniqueTensorId(): number {
   return _nextUniqueTensorId++;
 }
 
-const _uidPrefixes: {[prefix: string]: number} = {};
+const _uidPrefixes = new Map<string, number>();
 
 /**
  * Provides a unique UID given a string prefix.
@@ -31,9 +31,7 @@ const _uidPrefixes: {[prefix: string]: number} = {};
  * @param prefix
  */
 export function getUid(prefix = ''): string {
-  if (!(prefix in _uidPrefixes)) {
-    _uidPrefixes[prefix] = 0;
-  }
-  _uidPrefixes[prefix] += 1;
-  return prefix + _uidPrefixes[prefix].toString();
+  const next = (_uidPrefixes.get(prefix) ?? 0) + 1;
+  _uidPrefixes.set(prefix, next);
+  return prefix + next.toString();
 }

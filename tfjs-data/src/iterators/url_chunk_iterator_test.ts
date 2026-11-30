@@ -55,7 +55,7 @@ describe('URLChunkIterator', () => {
       if (init == null) {
         throw new Error('Expected request options.');
       }
-      expect(init.method).toBe('POST');
+      expect(fixtureTestUtil.requiredTestProperty(init, 'method')).toBe('POST');
       return {ok: false, statusText: 'Unavailable'};
     };
     await expectAsync(urlChunkIterator(request, {}, failingFetch))

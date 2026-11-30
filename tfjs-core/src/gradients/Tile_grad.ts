@@ -27,6 +27,7 @@ export const tileGradConfig: GradConfig = {
   kernelName: Tile,
   inputsToSave: ['x'],
   gradFunc: (dy: Tensor, saved: Tensor[], attrs: NamedAttrMap) => {
+    assertArrayLength(saved, 1);
     const [x] = saved;
     const {reps} = attrs;
     if (!isNumericArray(reps)) {

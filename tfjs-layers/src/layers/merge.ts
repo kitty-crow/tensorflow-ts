@@ -779,7 +779,7 @@ export class Concatenate extends Merge {
       }
       const outputMasks: Tensor[] = [];
       for (let i = 0; i < inputs.length; ++i) {
-        const currentMask = mask[i];
+        const currentMask = mask[i] ?? null;
         if (currentMask == null) {
           // Input is unmasked. Append all 1's to masks.
           outputMasks.push(tfc.cast(tfc.onesLike(generic_utils.requiredElement(inputs, i)), 'bool'));

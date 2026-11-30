@@ -31,9 +31,11 @@ export class PlatformBrowser implements Platform {
   private textEncoder: TextEncoder;
 
   // For setTimeoutCustom
-  private readonly messageName = 'setTimeoutCustom';
-  private functionRefs: Function[] = [];
-  private handledMessageCount = 0;
+  private static nextMessageId = 0;
+  private readonly messageName =
+      `setTimeoutCustom:${PlatformBrowser.nextMessageId++}`;
+  private nextFunctionId = 0;
+  private readonly functionRefs = new Map<number, Function>();
   private hasEventListener = false;
 
   fetch(path: string, init?: RequestInit): Promise<Response> {
@@ -69,26 +71,28 @@ export class PlatformBrowser implements Platform {
       return;
     }
 
-    this.functionRefs.push(functionRef);
+    const index = this.nextFunctionId++;
+    this.functionRefs.set(index, functionRef);
     setTimeout(() => {
-      window.postMessage(
-          {name: this.messageName, index: this.functionRefs.length - 1}, '*');
+      window.postMessage({name: this.messageName, index}, '*');
     }, delay);
 
     if (!this.hasEventListener) {
       this.hasEventListener = true;
-      window.addEventListener('message', (event: MessageEvent) => {
-        if (!(event.source === window && event.data.name === this.messageName)) return;
-        {
-          event.stopPropagation();
-          const functionRef = this.functionRefs[event.data.index];
-          functionRef();
-          this.handledMessageCount++;
-          if (this.handledMessageCount === this.functionRefs.length) {
-            this.functionRefs = [];
-            this.handledMessageCount = 0;
-          }
+      window.addEventListener('message', (event: MessageEvent<unknown>) => {
+        const data = event.data;
+        if (event.source !== window || data == null || typeof data !== 'object' ||
+            !('name' in data) || data.name !== this.messageName ||
+            !('index' in data) || typeof data.index !== 'number') {
+          return;
         }
+        const callback = this.functionRefs.get(data.index) ?? null;
+        if (callback == null) {
+          return;
+        }
+        event.stopPropagation();
+        this.functionRefs.delete(data.index);
+        callback();
       }, true);
     }
   }

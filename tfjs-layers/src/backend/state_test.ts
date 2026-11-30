@@ -18,6 +18,13 @@ describe('getUID ', () => {
     expect(secondUID).not.toEqual(firstUID);
   });
 
+  it('allocates distinct UIDs for inherited object property names', () => {
+    for (const name of ['__proto__', 'constructor', 'toString']) {
+      expect(getUid(name)).toBe(name + '1');
+      expect(getUid(name)).toBe(name + '2');
+    }
+  });
+
   it('with no prefix works and returns different UIDs.', () => {
     const firstUID = getUid();
     const secondUID = getUid();

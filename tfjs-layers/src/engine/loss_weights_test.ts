@@ -144,11 +144,11 @@ describeMathCPU('Keras loss_weights compatibility', () => {
       const config = (model as unknown as {
         getTrainingConfig(): TrainingConfig
       }).getTrainingConfig();
-      expect(config.loss_weights).toEqual({first: 2, second: 3});
+      expect(fixtureTestUtil.requiredTestProperty(config, 'loss_weights')).toEqual({first: 2, second: 3});
 
       reloaded.loadTrainingConfig(config);
-      expect(reloaded.loss_weights).toEqual({first: 2, second: 3});
-      expect(reloaded.lossWeights).toEqual({first: 2, second: 3});
+      expect(fixtureTestUtil.requiredTestProperty(reloaded, 'loss_weights')).toEqual({first: 2, second: 3});
+      expect(fixtureTestUtil.requiredTestProperty(reloaded, 'lossWeights')).toEqual({first: 2, second: 3});
     } finally {
       model.dispose();
       reloaded.dispose();

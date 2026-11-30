@@ -708,7 +708,7 @@ export function getShapeForBatchMatMul(
     return isChannelsLast ? [ ...batch, first * second, third ] :
         [ ...batch, first, second * third ];
   }
-  const [channel] = shape;
+  const channel = shape[0] ?? null;
   if (!isChannelsLast && length === 1 && channel != null && channel > 1) {
     return [channel, 1];
   } else {

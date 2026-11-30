@@ -32,7 +32,7 @@ export class BufferManager {
     const key = getBufferKey(size, usage);
     const free = this.freeBuffers.get(key);
     let buffer: GPUBuffer;
-    const recycled = reuse && free != null ? free.pop() : null;
+    const recycled = (reuse && free != null ? free.pop() : null) ?? null;
 
     if (recycled != null) {
       buffer = recycled;
@@ -42,7 +42,7 @@ export class BufferManager {
       this.numBytesAllocated += size;
     }
 
-    let used = this.usedBuffers.get(key);
+    let used = this.usedBuffers.get(key) ?? null;
     if (used == null) {
       used = [];
       this.usedBuffers.set(key, used);
@@ -62,7 +62,7 @@ export class BufferManager {
     const size = buffer.size;
     const usage = buffer.usage;
     const key = getBufferKey(size, usage);
-    const used = this.usedBuffers.get(key);
+    const used = this.usedBuffers.get(key) ?? null;
     if (used == null) {
       throw new Error('Cannot find the buffer in buffer manager');
     }
@@ -70,7 +70,7 @@ export class BufferManager {
     if (index < 0) {
       throw new Error('Cannot find the buffer in buffer manager');
     }
-    const last = used.pop();
+    const last = used.pop() ?? null;
     if (last == null) {
       throw new Error('Buffer manager has an inconsistent used buffer list');
     }
@@ -85,7 +85,7 @@ export class BufferManager {
       this.numBytesAllocated -= size;
       return;
     }
-    let free = this.freeBuffers.get(key);
+    let free = this.freeBuffers.get(key) ?? null;
     if (free == null) {
       free = [];
       this.freeBuffers.set(key, free);

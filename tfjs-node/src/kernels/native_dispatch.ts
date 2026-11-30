@@ -421,7 +421,7 @@ export function executeSpatialBlockTransform(
     backend: NodeJSKernelBackend, name: 'BatchToSpaceND'|'SpaceToBatchND',
     x: TensorInfo, blockShape: number[], borders: number[][]): TensorInfo {
   const block = tensor1d(blockShape, 'int32');
-  const firstRow = borders[0];
+  const firstRow = borders[0] ?? null;
   if (firstRow == null) {
     block.dispose();
     throw new Error('Missing spatial border row.');

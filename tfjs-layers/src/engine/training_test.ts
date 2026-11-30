@@ -2597,8 +2597,8 @@ describeMathCPUAndWebGL2('LayersModel.trainOnBatch', () => {
 
     const xs = tfc.tensor2d([[0.5, 0.5], [1, 1], [0, 1]]);
     const ys = tfc.tensor2d([[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
-    // Perform burn-in.
-    model.trainOnBatch(xs, ys);
+    // Perform burn-in before taking the memory baseline.
+    await model.trainOnBatch(xs, ys);
     const numTensors0 = memory().numTensors;
     for (let i = 0; i < 3; ++i) {
       const loss = await model.trainOnBatch(xs, ys);

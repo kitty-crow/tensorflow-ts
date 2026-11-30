@@ -42,7 +42,7 @@ export function gatherV2Impl<R extends Rank, D extends DataType>(
     if (!(0 <= originalIndex && originalIndex < xBuf.values.length)) {
       continue;
     }
-    const value = xBuf.values[originalIndex];
+    const value = xBuf.values[originalIndex] ?? null;
     if (value == null) {
       throw new Error(`Missing gather value at index ${originalIndex}.`);
     }

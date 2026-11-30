@@ -36,7 +36,7 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     expect(test_util.requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('layers-model');
     expect(test_util.requiredTestProperty(handler.savedArtifacts, 'generatedBy'))
         .toEqual(`TensorFlow.js tfjs-layers v${version}`);
-    expect(handler.savedArtifacts.convertedBy).toEqual(null);
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'convertedBy')).toEqual(null);
   });
 
   it('Model artifacts contains meta-information: Functional', async () => {
@@ -50,7 +50,7 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     expect(test_util.requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('layers-model');
     expect(test_util.requiredTestProperty(handler.savedArtifacts, 'generatedBy'))
         .toEqual(`TensorFlow.js tfjs-layers v${version}`);
-    expect(handler.savedArtifacts.convertedBy).toEqual(null);
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'convertedBy')).toEqual(null);
   });
 
   it('Saving all weights succeeds', async () => {

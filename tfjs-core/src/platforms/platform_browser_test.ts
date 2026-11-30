@@ -148,6 +148,30 @@ describeWithFlags('setTimeout', BROWSER_ENVS, () => {
     }
   });
 
+  it('runs concurrent custom timers exactly once for each platform', async () => {
+    const original = env().getBool('USE_SETTIMEOUTCUSTOM');
+    env().set('USE_SETTIMEOUTCUSTOM', true);
+    try {
+      const first = new PlatformBrowser();
+      const second = new PlatformBrowser();
+      const called: number[] = [];
+      await Promise.all([
+        new Promise<void>(resolve => first.setTimeoutCustom(() => {
+          called.push(1); resolve();
+        }, 0)),
+        new Promise<void>(resolve => first.setTimeoutCustom(() => {
+          called.push(2); resolve();
+        }, 0)),
+        new Promise<void>(resolve => second.setTimeoutCustom(() => {
+          called.push(3); resolve();
+        }, 0))
+      ]);
+      expect(called.sort()).toEqual([1, 2, 3]);
+    } finally {
+      env().set('USE_SETTIMEOUTCUSTOM', original);
+    }
+  });
+
   it('isTypedArray returns false if not a typed array', () => {
     const platform = new PlatformBrowser();
     expect(platform.isTypedArray([1, 2, 3])).toBeFalse();

@@ -179,9 +179,9 @@ describe('checked function signature mapping', () => {
     const inner = test_util.requiredTestEntry(
         test_util.requiredTestProperty(graph, 'functions'), 'inner');
     const input = test_util.requiredTestElement(inner.inputs, 0);
-    expect(input.signatureKey).toBe('arg');
+    expect(test_util.requiredTestProperty(input, 'signatureKey')).toBe('arg');
     expect(test_util.requiredTestElement(inner.outputs, 0)).toBe(input);
-    expect(inner.signature).toEqual({
+    expect(test_util.requiredTestProperty(inner, 'signature')).toEqual({
       methodName: 'inner', inputs: {arg: {name: 'arg', dtype}},
       outputs: {result: {name: 'arg:0', dtype}}
     });
@@ -200,7 +200,7 @@ describe('checked function signature mapping', () => {
     });
     const fn = test_util.requiredTestEntry(
         test_util.requiredTestProperty(empty, 'functions'), 'empty');
-    expect(fn.signature).toEqual({methodName: 'empty', inputs: {}, outputs: {}});
+    expect(test_util.requiredTestProperty(fn, 'signature')).toEqual({methodName: 'empty', inputs: {}, outputs: {}});
   });
 
   it('retains float precedence, zero, integer strings and empty numeric arrays', () => {
@@ -431,7 +431,7 @@ describe('graph executor input and output metadata', () => {
     const inputInfo = test_util.requiredTestElement(executor.inputs, 0);
     const outputInfo = test_util.requiredTestElement(executor.outputs, 0);
     expect(inputInfo.name).toBe('input');
-    expect(inputInfo.shape).toBe(shape);
+    expect(test_util.requiredTestProperty(inputInfo, 'shape')).toBe(shape);
     expect(inputInfo.dtype).toBe('float32');
     expect(outputInfo.name).toBe('output');
     expect(outputInfo.shape).toBeUndefined();

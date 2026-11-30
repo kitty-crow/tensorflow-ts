@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {requiredTestProperty} from '@tensorflow/tfjs-core/dist/test_util';
 import {scalar} from '@tensorflow/tfjs-core';
 
 import {deregisterOp, getRegisteredOp, registerOp} from './register';
@@ -26,10 +27,10 @@ describe('register custom op', () => {
       registerOp('newOp', executor);
       const opMapper = getRegisteredOp('newOp');
       expect(opMapper.tfOpName).toEqual('newOp');
-      expect(opMapper.category).toEqual('custom');
-      expect(opMapper.inputs).toEqual([]);
-      expect(opMapper.attrs).toEqual([]);
-      expect(opMapper.customExecutor).toEqual(executor);
+      expect(requiredTestProperty(opMapper, 'category')).toEqual('custom');
+      expect(requiredTestProperty(opMapper, 'inputs')).toEqual([]);
+      expect(requiredTestProperty(opMapper, 'attrs')).toEqual([]);
+      expect(requiredTestProperty(opMapper, 'customExecutor')).toEqual(executor);
       deregisterOp('newOp');
     });
   });

@@ -95,7 +95,7 @@ function nonMaxSuppressionImpl_(
   const selectedScores: number[] = [];
 
   while (selectedIndices.length < maxOutputSize && candidates.length > 0) {
-    const candidate = candidates.pop();
+    const candidate = candidates.pop() ?? null;
     if (candidate == null) {
       throw new Error('Missing non-max suppression candidate.');
     }

@@ -1438,7 +1438,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // Load the model back, with the optimizer.
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
     expect(test_util.requiredTestEntry(model2.optimizer.getConfig(), 'learningRate')).toEqual(learningRate);
-    expect(test_util.requiredTestValue(model2.optimizer.getConfig()['decay'], 'decay')).toEqual(decay);
+    expect(test_util.requiredTestProperty(model2.optimizer.getConfig(), 'decay')).toEqual(decay);
 
     const optimizer1Weights = await model1.optimizer.getWeights();
     const optimizer2Weights = await model2.optimizer.getWeights();
@@ -1778,7 +1778,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('categorical_crossentropy');
-    expect(test_util.requiredTestValue(trainingConfig['metrics'], 'metrics')).toEqual(['acc']);
+    expect(test_util.requiredTestProperty(trainingConfig, 'metrics')).toEqual(['acc']);
 
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
     h = await model2.fit(xs, ys, {epochs: 1});
@@ -1808,7 +1808,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
 
     const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('categorical_crossentropy');
-    expect(test_util.requiredTestValue(trainingConfig['metrics'], 'metrics')).toEqual(['acc']);
+    expect(test_util.requiredTestProperty(trainingConfig, 'metrics')).toEqual(['acc']);
 
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
 
@@ -1858,7 +1858,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     expect(trainingConfig['loss']).toEqual([
       'categorical_crossentropy', 'binary_crossentropy'
     ]);
-    expect(test_util.requiredTestValue(trainingConfig['metrics'], 'metrics')).toEqual(['acc']);
+    expect(test_util.requiredTestProperty(trainingConfig, 'metrics')).toEqual(['acc']);
 
     const model2 = await tfl.loadLayersModel(io.fromMemory(savedArtifacts));
 

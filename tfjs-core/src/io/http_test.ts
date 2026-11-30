@@ -371,7 +371,7 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
     expect(requiredTestProperty(init, 'method')).toEqual('PUT');
 
     // Check headers.
-    expect(init.headers).toEqual({
+    expect(requiredTestProperty(init, 'headers')).toEqual({
       'header_key_1': 'header_value_1',
       'header_key_2': 'header_value_2'
     });
@@ -579,9 +579,9 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
           .weightData))).toEqual(floatData);
       expect(Object.keys(requestInits).length).toEqual(2);
       expect(Object.keys(requestInits).length).toEqual(2);
-      expect(requiredTestValue(requiredTestValue(requestInits['./model.json'], './model.json').headers['header_key_1'], 'header_key_1'))
+      expect(requiredTestProperty(requiredTestProperty(requestInits, './model.json').headers, 'header_key_1'))
           .toEqual('header_value_1');
-      expect(requiredTestValue(requiredTestValue(requestInits['./weightfile0'], './weightfile0').headers['header_key_1'], 'header_key_1'))
+      expect(requiredTestProperty(requiredTestProperty(requestInits, './weightfile0').headers, 'header_key_1'))
           .toEqual('header_value_1');
 
       expect(fetchSpy.calls.mostRecent().object).toEqual(window);
@@ -911,9 +911,9 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
           requiredTestValue(modelArtifacts.weightData, 'weightData')))).toEqual(floatData);
       expect(Object.keys(requestInits).length).toEqual(2);
       expect(Object.keys(requestInits).length).toEqual(2);
-      expect(requiredTestValue(requiredTestValue(requestInits['./model.json'], './model.json').headers['header_key_1'], 'header_key_1'))
+      expect(requiredTestProperty(requiredTestProperty(requestInits, './model.json').headers, 'header_key_1'))
           .toEqual('header_value_1');
-      expect(requiredTestValue(requiredTestValue(requestInits['auth_weightfile0'], 'auth_weightfile0').headers['header_key_1'], 'header_key_1'))
+      expect(requiredTestProperty(requiredTestProperty(requestInits, 'auth_weightfile0').headers, 'header_key_1'))
           .toEqual('header_value_1');
 
       expect(fetchSpy.calls.mostRecent().object).toEqual(window);
@@ -991,7 +991,7 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
 
     expect(fetchInputs).toEqual(['./model.json', './weightfile0']);
     expect(fetchInits.length).toEqual(2);
-    expect(requiredTestValue(requiredTestElement(fetchInits, 0).credentials, 'credentials')).toEqual('include');
-    expect(requiredTestValue(requiredTestElement(fetchInits, 1).credentials, 'credentials')).toEqual('include');
+    expect(requiredTestProperty(requiredTestElement(fetchInits, 0), 'credentials')).toEqual('include');
+    expect(requiredTestProperty(requiredTestElement(fetchInits, 1), 'credentials')).toEqual('include');
   });
 });

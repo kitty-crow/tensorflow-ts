@@ -31,7 +31,7 @@ function requiredMapValue<K, V>(map: ReadonlyMap<K, V>, key: K): V {
 }
 
 function popRequired<T>(values: T[]): T {
-  const value = values.pop();
+  const value = values.pop() ?? null;
   if (value == null) {
     throw new Error('Unexpected empty graph traversal stack.');
   }
@@ -306,12 +306,12 @@ export function getNodeLiveUntilMap(orderedNodes: Node[]): Map<string, Node[]> {
   const selfLifespans = orderedNodes.map(
       (node, nodeOrder) => isControlFlow(node) ? INF_LIFE : nodeOrder);
   const getSelfLifeSpan = (node: Node) => {
-    const order = nodeNameToOrder.get(node.name);
+    const order = nodeNameToOrder.get(node.name) ?? null;
     if (order == null) {
       // A child outside the execution order is unused or unreachable.
       return -1;
     }
-    const selfLife = selfLifespans[order];
+    const selfLife = selfLifespans[order] ?? null;
     if (selfLife == null) {
       // If nodeToOrder does not contain the node, it is unused or
       // unreachable in graph.

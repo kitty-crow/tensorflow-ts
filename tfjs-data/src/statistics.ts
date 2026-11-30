@@ -157,7 +157,7 @@ export async function computeDatasetStatistics(
       let previousMean = 0;
       let previousLength = 0;
       let previousVariance = 0;
-      let columnStats: NumericColumnStatistics = result[key];
+      let columnStats: NumericColumnStatistics = result[key] ?? null;
       if (columnStats == null) {
         columnStats = {
           min: Number.POSITIVE_INFINITY,

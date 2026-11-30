@@ -105,7 +105,7 @@ describeWithFlags('memory cpu', ALL_ENVS, () => {
     expect(mem.numTensors).toBe(1);
     expect(mem.numDataBuffers).toBe(1);
     expect(mem.numBytes).toBe(4);
-    expect(mem.unreliable).toBe(true);
+    expect(test_util.requiredTestProperty(mem, 'unreliable')).toBe(true);
 
     const expectedReason =
         'The reported memory is an upper bound. Due to automatic garbage ' +
@@ -121,7 +121,7 @@ describeWithFlags('memory cpu', ALL_ENVS, () => {
     expect(mem.numTensors).toBe(2);
     expect(mem.numDataBuffers).toBe(2);
     expect(mem.numBytes).toBe(5);
-    expect(mem.unreliable).toBe(true);
+    expect(test_util.requiredTestProperty(mem, 'unreliable')).toBe(true);
 
     const expectedReasonGC =
         'The reported memory is an upper bound. Due to automatic garbage ' +

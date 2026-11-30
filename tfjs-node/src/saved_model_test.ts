@@ -499,23 +499,23 @@ describe('SavedModel', () => {
 
     expect(test_util.requiredTestElement(model.inputs, 0).name).toBe('serving_default_x');
     expect(test_util.requiredTestElement(model.inputs, 0).dtype).toBe('int32');
-    expect(test_util.requiredTestElement(model.inputs, 0).tfDtype).toBe('DT_INT32');
-    expect(test_util.requiredTestValue(test_util.requiredTestElement(model.inputs, 0).shape, 'shape').length).toBe(0);
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.inputs, 0), 'tfDtype')).toBe('DT_INT32');
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.inputs, 0), 'shape').length).toBe(0);
 
     expect(test_util.requiredTestElement(model.inputs, 1).name).toBe('serving_default_y');
     expect(test_util.requiredTestElement(model.inputs, 1).dtype).toBe('int32');
-    expect(test_util.requiredTestElement(model.inputs, 1).tfDtype).toBe('DT_INT32');
-    expect(test_util.requiredTestValue(test_util.requiredTestElement(model.inputs, 1).shape, 'shape').length).toBe(0);
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.inputs, 1), 'tfDtype')).toBe('DT_INT32');
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.inputs, 1), 'shape').length).toBe(0);
 
     expect(test_util.requiredTestElement(model.outputs, 0).name).toBe('StatefulPartitionedCall');
     expect(test_util.requiredTestElement(model.outputs, 0).dtype).toBe('int32');
-    expect(test_util.requiredTestElement(model.outputs, 0).tfDtype).toBe('DT_INT32');
-    expect(test_util.requiredTestValue(test_util.requiredTestElement(model.outputs, 0).shape, 'shape').length).toBe(0);
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.outputs, 0), 'tfDtype')).toBe('DT_INT32');
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.outputs, 0), 'shape').length).toBe(0);
 
     expect(test_util.requiredTestElement(model.outputs, 1).name).toBe('StatefulPartitionedCall:1');
     expect(test_util.requiredTestElement(model.outputs, 1).dtype).toBe('int32');
-    expect(test_util.requiredTestElement(model.outputs, 1).tfDtype).toBe('DT_INT32');
-    expect(test_util.requiredTestValue(test_util.requiredTestElement(model.outputs, 1).shape, 'shape').length).toBe(0);
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.outputs, 1), 'tfDtype')).toBe('DT_INT32');
+    expect(test_util.requiredTestProperty(test_util.requiredTestElement(model.outputs, 1), 'shape').length).toBe(0);
     model.dispose();
   });
 });

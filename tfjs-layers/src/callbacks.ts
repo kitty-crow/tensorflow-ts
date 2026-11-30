@@ -166,7 +166,7 @@ export class EarlyStopping extends Callback {
 
   override async onEpochEnd(epoch: number, logs?: Logs) {
     await resolveScalarsInLogs(logs);
-    const current = this.getMonitorValue(logs);
+    const current = this.getMonitorValue(logs) ?? null;
     if (current == null) {
       return;
     }

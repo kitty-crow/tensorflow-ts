@@ -57,10 +57,11 @@ export function decodeEinsumEquation(equation: string, numTensors: number): {
   if (numArrows > 1) {
     throw new Error(`Equation must contain exactly one arrow ("${ARROW}").`);
   }
-  const [inputString, outputString] = equation.split(ARROW);
-  if (inputString == null || outputString == null) {
-    throw new Error('Invalid einsum equation.');
-  }
+  const terms = equation.split(ARROW);
+  const inputString = requiredProperty(terms, 0,
+      () => new Error('Invalid einsum equation.'));
+  const outputString = requiredProperty(terms, 1,
+      () => new Error('Invalid einsum equation.'));
   assert(
       inputString.indexOf(ELLIPSIS) === -1,
       () => `The ellipsis notation ("${ELLIPSIS}") is not supported yet.`);
@@ -151,19 +152,17 @@ export function getEinsumPermutation(nDims: number, idDims: number[]):
  */
 export function checkEinsumDimSizes(
     nDims: number, idDims: number[][], tensors: TensorInfo[]) {
-  const dimSizes: number[] = new Array<number>(nDims);
+  const dimSizes: Array<number|null> = new Array<number|null>(nDims).fill(null);
   for (let i = 0; i < tensors.length; ++i) {
-    const tensor = tensors[i];
-    const dims = idDims[i];
-    if (tensor == null || dims == null) {
-      throw new Error(`Missing einsum tensor or dimensions at index ${i}.`);
-    }
+    const missing = () => new Error(`Missing einsum tensor or dimensions at index ${i}.`);
+    const tensor = requiredProperty(tensors, i, missing);
+    const dims = requiredProperty(idDims, i, missing);
     const shape = tensor.shape;
     for (let j = 0; j < dims.length; ++j) {
       const axis = requiredDimension(dims, j);
       const size = requiredDimension(shape, j);
-      const knownSize = dimSizes[axis];
-      if (knownSize === undefined) {
+      const knownSize = dimSizes[axis] ?? null;
+      if (knownSize === null) {
         dimSizes[axis] = size;
       } else {
         assert(

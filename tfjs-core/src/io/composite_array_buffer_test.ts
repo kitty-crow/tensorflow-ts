@@ -17,7 +17,7 @@
 // Initialise the real platform for standalone Jasmine execution.
 import '../base_side_effects';
 
-import {expectArraysEqual} from '../test_util';
+import {expectArraysEqual, requiredTestProperty} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
 import {getModelArtifactsForJSON, getModelArtifactsForJSONSync} from './io_utils';
 import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} from './types';
@@ -189,7 +189,7 @@ describe('model artifact loading', () => {
     const result = await getModelArtifactsForJSON(json, async () => {
       throw new Error('Unexpected weight load');
     });
-    expect(result.modelTopology).toBe(topology);
+    expect(requiredTestProperty(result, 'modelTopology')).toBe(topology);
     expect('weightSpecs' in result).toBe(false);
     expect('weightData' in result).toBe(false);
   });
@@ -207,8 +207,8 @@ describe('model artifact loading', () => {
       return pair;
     });
     expect(calls).toBe(1);
-    expect(result.weightSpecs).toBe(specs);
-    expect(result.weightData).toBe(data);
+    expect(requiredTestProperty(result, 'weightSpecs')).toBe(specs);
+    expect(requiredTestProperty(result, 'weightData')).toBe(data);
   });
 });
 

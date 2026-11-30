@@ -84,7 +84,7 @@ describe('Node', () => {
     expect(node.outputMasks).toEqual(outputMasks);
     expect(node.inputShapes).toEqual(inputShapes);
     expect(node.outputShapes).toEqual(outputShapes);
-    expect(node.callArgs).toEqual(callArgs);
+    expect(requiredTestProperty(node, 'callArgs')).toEqual(callArgs);
     expect(requiredTestElement(inboundLayers, 0).outboundNodes).toEqual([node]);
     expect(node.outboundLayer.inboundNodes).toEqual([node]);
   });

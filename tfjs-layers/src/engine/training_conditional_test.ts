@@ -44,7 +44,7 @@ import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
 import {debounce, deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
-import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
+import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair, requiredTestProperty} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {arrayProd, median, min, max, sum, variance} from '../utils/math_utils';
 import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
@@ -467,8 +467,8 @@ describe('input layer shape normalisation', () => {
   it('retains symbolic batch dimensions and explicit zero dimensions', () => {
     const args: InputLayerArgs = {inputShape: [0, 2]};
     const layer = new InputLayer(args);
-    expect(args.batchSize).toBeNull();
-    expect(args.sparse).toBe(false);
+    expect(requiredTestProperty(args, 'batchSize')).toBeNull();
+    expect(requiredTestProperty(args, 'sparse')).toBe(false);
     expect(layer.batchInputShape).toEqual([null, 0, 2]);
     expect(Input({shape: [2]}).shape).toEqual([null, 2]);
     const input = Input({batchShape: [0, 3], dtype: 'int32', sparse: true});
@@ -880,6 +880,27 @@ describe('Keras registry lookup precedence', () => {
         .toThrowError(/Unknown object: missing/);
   });
 
+  it('restores the custom registry when either construction path throws', () => {
+    class FailingConstructor {
+      constructor() { throw new Error('constructor failed'); }
+    }
+    class RegisteredObject {}
+    const marker = {unique: true};
+    const custom = {FailedRegistryLeak: marker};
+    const config = {className: 'FailedLoad', config: {}};
+    expect(() => deserializeKerasObject(
+        config, {FailedLoad: [FailingConstructor, null]}, custom))
+        .toThrowError('constructor failed');
+    expect(() => deserializeKerasObject('FailedRegistryLeak'))
+        .toThrowError(/Unknown object: FailedRegistryLeak/);
+    expect(() => deserializeKerasObject(
+        config, {FailedLoad: [RegisteredObject, () => {
+          throw new Error('fromConfig failed');
+        }]}, custom)).toThrowError('fromConfig failed');
+    expect(() => deserializeKerasObject('FailedRegistryLeak'))
+        .toThrowError(/Unknown object: FailedRegistryLeak/);
+  });
+
   it('selects a custom class before a module class for a config object', () => {
     class ModuleObject {}
     class CustomObject {}
@@ -1028,8 +1049,8 @@ describe('shared recurrent layer and cell options', () => {
     const args: SimpleRNNLayerArgs = {units: 2, useBias: false, dropout: 0, returnSequences: true};
     const cell = new SimpleRNNCell(args);
     const layer = new SimpleRNN({...args});
-    expect(cell.getConfig()['useBias']).toBe(false);
-    expect(layer.getConfig()['returnSequences']).toBe(true);
+    expect(requiredTestProperty(cell.getConfig(), 'useBias')).toBe(false);
+    expect(requiredTestProperty(layer.getConfig(), 'returnSequences')).toBe(true);
   });
 });
 
@@ -1038,10 +1059,10 @@ describe('shared axis and channel-order configuration', () => {
   it('keeps omitted axes and explicit zero distinct on both wire contracts', () => {
     const softmax: SoftmaxLayerConfig = {axis: 0};
     const concatenate: ConcatenateLayerConfig = {};
-    expect(softmax.axis).toBe(0);
+    expect(requiredTestProperty(softmax, 'axis')).toBe(0);
     expect(Object.keys(concatenate)).not.toContain('axis');
     concatenate.axis = softmax.axis;
-    expect(concatenate.axis).toBe(0);
+    expect(requiredTestProperty(concatenate, 'axis')).toBe(0);
   });
 
   it('accepts the same channel-order options for distinct layer operations', () => {

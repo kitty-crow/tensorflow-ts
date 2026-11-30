@@ -99,7 +99,7 @@ function deepMapInternal<T>(
     throw new Error('Circular references are not supported.');
   }
   // Store leaves in a record so even an explicitly undefined mapping is memoised.
-  const previous = seen.get(input);
+  const previous = seen.get(input) ?? null;
   if (previous != null) {
     return previous.value;
   }

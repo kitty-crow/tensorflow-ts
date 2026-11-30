@@ -11,7 +11,7 @@
 import {ones} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
-import {describeMathCPU, requiredTestElement} from '../utils/test_utils';
+import {describeMathCPU, requiredTestElement, requiredTestProperty} from '../utils/test_utils';
 
 import {Input} from './input_layer';
 import {LayerArgs} from './topology';
@@ -112,7 +112,7 @@ describeMathCPU('InputLayer', () => {
   it('allow `null` in shape', () => {
     const inputShape = [null, 2];
     const inputs = tfl.layers.inputLayer({inputShape});
-    expect(requiredTestElement(inputs.inputSpec, 0).shape).toEqual([null].concat(inputShape));
+    expect(requiredTestProperty(requiredTestElement(inputs.inputSpec, 0), 'shape')).toEqual([null].concat(inputShape));
   });
 
   it('throws an exception if both inputShape and batchInputShape ' +

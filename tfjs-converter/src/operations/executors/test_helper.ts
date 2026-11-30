@@ -76,7 +76,7 @@ export function createDtypeAttr(dtype: string): ParamValue {
 export function validateParam(
     node: Node, opMappers: OpMapper[], tfOpName?: string) {
   const name = tfOpName ?? node.op;
-  const opMapper = opMappers.find(mapper => mapper.tfOpName === name);
+  const opMapper = opMappers.find(mapper => mapper.tfOpName === name) ?? null;
   if (opMapper == null) {
     throw new Error(`No operation mapper found for '${name}'.`);
   }

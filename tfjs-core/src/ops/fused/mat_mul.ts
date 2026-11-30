@@ -32,7 +32,7 @@ import {applyActivation, getFusedBiasGradient, getFusedDyActivation, shouldFuse}
 import {matMul as unfusedMatMul} from '../mat_mul';
 import {matchedBinaryInputs, op} from '../operation';
 import {reshape} from '../reshape';
-import {matMulDimensions} from '../shape_dimension';
+import {matMulDimensions, requiredKernelEntry} from '../shape_dimension';
 
 /**
  * Computes the dot product of two matrices with optional activation and bias.
@@ -125,7 +125,9 @@ function fusedMatMul_({
     }
 
     const grad = (dy: Tensor3D, saved: Tensor[]) => {
-      const [a3D, b3D, y, $bias] = saved;
+      const a3D = requiredKernelEntry(saved, 0);
+      const b3D = requiredKernelEntry(saved, 1);
+      const y = requiredKernelEntry(saved, 2);
       // we reshape dy because the result of the forward is not
       // necessarily going to be a 3d tensor due to a reshape done at the end of
       // the customOp.
@@ -139,7 +141,7 @@ function fusedMatMul_({
           unfusedMatMul(a3D, dyActivation, !transposeA, false);
 
       if (bias != null) {
-        const biasDer = getFusedBiasGradient($bias, dyActivation);
+        const biasDer = getFusedBiasGradient(requiredKernelEntry(saved, 3), dyActivation);
         return [aDer, bDer, biasDer];
       } else {
         return [aDer, bDer];

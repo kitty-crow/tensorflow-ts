@@ -121,7 +121,7 @@ export class Logger {
     let inputShapesDescription = '';
 
     for (const name in inputs) {
-      const input = inputs[name];
+      const input = inputs[name] ?? null;
       if (input != null) {
         // The input might be a non-tensor (e.g HTMLImageElement), in which case
         // we claim the output shape as input shape.

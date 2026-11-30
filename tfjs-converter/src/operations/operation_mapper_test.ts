@@ -310,7 +310,7 @@ describe('completeness check', () => {
     convertedGraph = mapper.transformGraph(graph);
     expect(Object.keys(convertedGraph.nodes)).toEqual([name]);
     expect(nodeByName(name).op).toEqual(op);
-    expect(test_util.requiredTestValue(nodeByName(name).outputs, 'outputs')).toEqual([
+    expect(test_util.requiredTestProperty(nodeByName(name), 'outputs')).toEqual([
       'indices', 'values', 'shape'
     ]);
   });
@@ -428,55 +428,55 @@ describe('operationMapper without signature', () => {
 
       it('should map the input params', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'shape').inputIndexStart, 'inputIndexStart'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'shape'), 'inputIndexStart'))
             .toEqual(0);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'value').inputIndexStart, 'inputIndexStart'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'value'), 'inputIndexStart'))
             .toEqual(1);
       });
 
       it('should map the attribute params', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'strides').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'strides'), 'value'))
             .toEqual([1, 2, 2, 1]);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'pad').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'pad'), 'value'))
             .toEqual('same');
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'useCudnnOnGpu').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'useCudnnOnGpu'), 'value'))
             .toEqual(true);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Split').attrParams, 'numOrSizeSplits').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Split').attrParams, 'numOrSizeSplits'), 'value'))
             .toEqual(3);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('FusedBatchNorm').attrParams, 'epsilon').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('FusedBatchNorm').attrParams, 'epsilon'), 'value'))
             .toEqual(0.0001);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Squeeze2').attrParams, 'axis').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Squeeze2').attrParams, 'axis'), 'value'))
             .toEqual([]);
       });
 
       it('should map the placeholder attribute params', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'shape').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'shape'), 'value'))
             .toEqual([3, 3, 3, 1]);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'dtype'), 'value'))
             .toEqual('float32');
       });
       it('should map params with deprecated name', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Squeeze').attrParams, 'axis').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Squeeze').attrParams, 'axis'), 'value'))
             .toEqual([1, 2]);
       });
       it('should map params with int64 dtype', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Cast').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Cast').attrParams, 'dtype'), 'value'))
             .toEqual('int32');
       });
       it('should map params with complex64 dtype', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Cast4').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Cast4').attrParams, 'dtype'), 'value'))
             .toEqual('complex64');
       });
     });
@@ -536,65 +536,65 @@ describe('operationMapper with signature', () => {
 
       it('should map the input params', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'shape').inputIndexStart, 'inputIndexStart'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'shape'), 'inputIndexStart'))
             .toEqual(0);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'value').inputIndexStart, 'inputIndexStart'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Fill').inputParams, 'value'), 'inputIndexStart'))
             .toEqual(1);
       });
 
       it('should map the attribute params', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'strides').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'strides'), 'value'))
             .toEqual([1, 2, 2, 1]);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'pad').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'pad'), 'value'))
             .toEqual('same');
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'useCudnnOnGpu').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Conv2D').attrParams, 'useCudnnOnGpu'), 'value'))
             .toEqual(true);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Split').attrParams, 'numOrSizeSplits').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Split').attrParams, 'numOrSizeSplits'), 'value'))
             .toEqual(3);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('FusedBatchNorm').attrParams, 'epsilon').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('FusedBatchNorm').attrParams, 'epsilon'), 'value'))
             .toEqual(0.0001);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Squeeze2').attrParams, 'axis').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Squeeze2').attrParams, 'axis'), 'value'))
             .toEqual([]);
       });
 
       it('should map the placeholder attribute params', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'shape').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'shape'), 'value'))
             .toEqual([3, 3, 3, 1]);
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('image_placeholder').attrParams, 'dtype'), 'value'))
             .toEqual('float32');
       });
       it('should map params with deprecated name', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Squeeze').attrParams, 'axis').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Squeeze').attrParams, 'axis'), 'value'))
             .toEqual([1, 2]);
       });
       it('should map params with int64 dtype', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Cast').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Cast').attrParams, 'dtype'), 'value'))
             .toEqual('int32');
       });
       it('should map params with uint8 dtype', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Cast2').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Cast2').attrParams, 'dtype'), 'value'))
             .toEqual('int32');
       });
       it('should map params with half dtype', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Cast3').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Cast3').attrParams, 'dtype'), 'value'))
             .toEqual('float32');
       });
       it('should map params with complex64 dtype', () => {
         expect(
-            test_util.requiredTestValue(test_util.requiredTestEntry(nodeByName('Cast4').attrParams, 'dtype').value, 'value'))
+            test_util.requiredTestProperty(test_util.requiredTestEntry(nodeByName('Cast4').attrParams, 'dtype'), 'value'))
             .toEqual('complex64');
       });
     });

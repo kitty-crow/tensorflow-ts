@@ -295,7 +295,7 @@ function getKeyFromTextureShape(
 
 /** Pop a texture only from a populated pool. */
 function takeTexture(textures: Texture[]): Texture {
-  const texture = textures.pop();
+  const texture = textures.pop() ?? null;
   if (texture == null) {
     throw new Error('Texture list was unexpectedly empty.');
   }

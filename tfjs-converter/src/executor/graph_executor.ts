@@ -241,7 +241,7 @@ export class GraphExecutor implements FunctionExecutor {
     const compilationKey = this.getCompilationKey(inputNodes, outputNodes);
 
     // Do nothing if the compiled graph cache contains the input.
-    let compilation = this.compiledMap.get(compilationKey);
+    let compilation = this.compiledMap.get(compilationKey) ?? null;
     if (compilation == null) {
       compilation = this.compile(inputs, outputNodes);
       this.compiledMap.set(compilationKey, compilation);
@@ -603,7 +603,7 @@ export class GraphExecutor implements FunctionExecutor {
       usedNodes: Set<string>) {
     const promises: Array<Promise<Tensor[]>> = [];
     while (stack.length > 0) {
-      const item = stack.pop();
+      const item = stack.pop() ?? null;
       if (item == null) {
         throw new Error('Missing pending graph node');
       }

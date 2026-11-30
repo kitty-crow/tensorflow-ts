@@ -10,7 +10,7 @@
 
 import {NamedTensorMap, Tensor} from '@tensorflow/tfjs-core';
 
-import {describeMathCPUAndGPU, requiredTestEntry} from '../utils/test_utils';
+import {describeMathCPUAndGPU, requiredTestEntry, requiredTestProperty} from '../utils/test_utils';
 
 import {FakeNumericDataset} from './dataset_fakes';
 
@@ -25,12 +25,12 @@ describeMathCPUAndGPU('FakeNumericDataset', () => {
         const result = await iterator.next();
         expect((result.value.xs as Tensor).shape).toEqual([8, 3]);
         expect((result.value.ys as Tensor).shape).toEqual([8, 1]);
-        expect(result.done).toEqual(false);
+        expect(requiredTestProperty(result, 'done')).toEqual(false);
       }
       for (let i = 0; i < 3; ++i) {
         const result = await iterator.next();
         expect(result.value).toBeNull();
-        expect(result.done).toEqual(true);
+        expect(requiredTestProperty(result, 'done')).toEqual(true);
       }
     }
   });
@@ -45,12 +45,12 @@ describeMathCPUAndGPU('FakeNumericDataset', () => {
         const result = await iterator.next();
         expect((result.value.xs as Tensor).shape).toEqual([8, 3, 4]);
         expect((result.value.ys as Tensor).shape).toEqual([8, 2]);
-        expect(result.done).toEqual(false);
+        expect(requiredTestProperty(result, 'done')).toEqual(false);
       }
       for (let i = 0; i < 3; ++i) {
         const result = await iterator.next();
         expect(result.value).toBeNull();
-        expect(result.done).toEqual(true);
+        expect(requiredTestProperty(result, 'done')).toEqual(true);
       }
     }
   });
@@ -71,12 +71,12 @@ describeMathCPUAndGPU('FakeNumericDataset', () => {
         expect(requiredTestEntry(xs, 'input1').shape).toEqual([8, 3, 4]);
         expect(requiredTestEntry(xs, 'input2').shape).toEqual([8, 2, 3]);
         expect((result.value.ys as Tensor).shape).toEqual([8, 2]);
-        expect(result.done).toEqual(false);
+        expect(requiredTestProperty(result, 'done')).toEqual(false);
       }
       for (let i = 0; i < 3; ++i) {
         const result = await iterator.next();
         expect(result.value).toBeNull();
-        expect(result.done).toEqual(true);
+        expect(requiredTestProperty(result, 'done')).toEqual(true);
       }
     }
   });

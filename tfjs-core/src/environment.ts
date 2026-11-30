@@ -73,7 +73,7 @@ export class Environment {
 
     // Override the flag value from the URL. This has to happen here because
     // the environment is initialized before flags get registered.
-    const flagValue = this.urlFlags[flagName];
+    const flagValue = this.urlFlags[flagName] ?? null;
     if (flagValue == null) {
       return;
     }

@@ -21,7 +21,7 @@ import {ActivationIdentifier} from '../keras_format/activation_config';
 import {pyListRepeat} from '../utils/generic_utils';
 import {arrayProd} from '../utils/math_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {checkedTestConfig, testConfigNumber, testConfigChoice, testConfigNumbers, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestElement, requiredTestValue} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, testConfigChoice, testConfigNumbers, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, requiredTestElement, requiredTestValue, requiredTestProperty} from '../utils/test_utils';
 
 describe('Dropout Layer: Symbolic', () => {
   const dropoutRates = [0, 0.5];
@@ -179,8 +179,8 @@ describeMathCPUAndGPU('SpatialDropout1D Layer', () => {
       rate: testConfigNumber(tsConfig, 'rate'),
       seed: testConfigNumber(tsConfig, 'seed')
     });
-    expect(requiredTestValue(layerPrime.getConfig().rate, 'rate')).toEqual(0.3);
-    expect(requiredTestValue(layerPrime.getConfig().seed, 'seed')).toEqual(1337);
+    expect(requiredTestProperty(layerPrime.getConfig(), 'rate')).toEqual(0.3);
+    expect(requiredTestProperty(layerPrime.getConfig(), 'seed')).toEqual(1337);
   });
 });
 
@@ -456,7 +456,7 @@ describe('Flatten Layer: Symbolic', () => {
       ...tsConfig,
       dataFormat: testConfigChoice(tsConfig, 'dataFormat', ['channelsFirst'] as const)
     });
-    expect(requiredTestValue(layerPrime.getConfig().dataFormat, 'dataFormat')).toEqual('channelsFirst');
+    expect(requiredTestProperty(layerPrime.getConfig(), 'dataFormat')).toEqual('channelsFirst');
   });
 });
 
@@ -546,7 +546,7 @@ describeMathCPUAndGPU('Activation Layer: Tensor', () => {
       ...tsConfig,
       activation: testConfigChoice(tsConfig, 'activation', ['relu'] as const)
     });
-    expect(requiredTestValue(layerPrime.getConfig().activation, 'activation')).toEqual('relu');
+    expect(requiredTestProperty(layerPrime.getConfig(), 'activation')).toEqual('relu');
   });
 });
 
@@ -632,7 +632,7 @@ describe('Reshape Layer: Symbolic', () => {
       ...tsConfig,
       targetShape: testConfigNumbers(tsConfig, 'targetShape')
     });
-    expect(requiredTestValue(layerPrime.getConfig().targetShape, 'targetShape')).toEqual([2, 3]);
+    expect(requiredTestProperty(layerPrime.getConfig(), 'targetShape')).toEqual([2, 3]);
   });
 });
 
@@ -788,7 +788,7 @@ describe('Permute Layer: Symbolic', () => {
       ...tsConfig,
       dims: testConfigNumbers(tsConfig, 'dims')
     });
-    expect(requiredTestValue(layerPrime.getConfig().dims, 'dims')).toEqual([1, 3, 2]);
+    expect(requiredTestProperty(layerPrime.getConfig(), 'dims')).toEqual([1, 3, 2]);
   });
 });
 

@@ -21,6 +21,7 @@ import {Tensor} from '../tensor';
 import {GradSaveFunc} from '../tensor_types';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
+import {assertArrayLength} from '../util_base';
 
 import {cast} from './cast';
 import {exp} from './exp';
@@ -85,6 +86,7 @@ function logSoftmax_<T extends Tensor>(logits: T|TensorLike, axis = -1): T {
     save([value]);
 
     const gradFunc = (dy: Tensor, saved: Tensor[]) => {
+      assertArrayLength(saved, 1);
       const [value] = saved;
       const keepDims = true;
       const softmax = exp(value);

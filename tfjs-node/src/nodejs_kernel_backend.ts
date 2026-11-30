@@ -488,7 +488,7 @@ export class NodeJSKernelBackend extends KernelBackend {
     const tensorIds = this.getInputTensorIds(inputs);
     const newTensors: number[] = [];
     for (const [i, input] of inputs.entries()) {
-      const tensorInfo = inputTensorInfos[i];
+      const tensorInfo = inputTensorInfos[i] ?? null;
       if (tensorInfo == null) continue;
       {
         if (tensorInfo.tfDtype === 'DT_UINT8') {

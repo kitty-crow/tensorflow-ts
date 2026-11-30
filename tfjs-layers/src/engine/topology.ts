@@ -764,7 +764,7 @@ export abstract class Layer extends serialization.Serializable {
     }
     for (let inputIndex = 0; inputIndex < inputsList.length; inputIndex++) {
       const x = generic_utils.requiredElement(inputsList, inputIndex);
-      const spec: InputSpec = inputSpec[inputIndex];
+      const spec: InputSpec = inputSpec[inputIndex] ?? null;
       if (spec == null) {
         continue;
       }

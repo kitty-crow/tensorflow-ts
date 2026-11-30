@@ -42,7 +42,7 @@ export function tileImpl<R extends Rank>(
 
     const originalIndex = xBuf.locToIndex(originalLoc);
 
-    const value = xBuf.values[originalIndex];
+    const value = xBuf.values[originalIndex] ?? null;
     if (value == null) {
       throw new Error(`Missing tile value at index ${originalIndex}.`);
     }

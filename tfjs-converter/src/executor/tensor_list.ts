@@ -244,7 +244,7 @@ export class TensorList {
     keep(tensor);
 
     // dispose the previous value if it is replacing.
-    const previous = this.tensors[elementIndex];
+    const previous = this.tensors[elementIndex] ?? null;
     if (previous != null) {
       previous.kept = false;
     }

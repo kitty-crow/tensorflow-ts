@@ -22,7 +22,7 @@ import {KernelFunc} from './index';
 import {ALL_ENVS, describeWithFlags, TestKernelBackend, TestBackendWithId} from './jasmine_util';
 import { TensorInfo } from './tensor_info';
 import {Tensor} from './tensor';
-import {expectArraysClose, requiredTestElement} from './test_util';
+import {expectArraysClose, requiredTestElement, requiredTestProperty} from './test_util';
 import {BackendValues, DataType} from './types';
 
 describe('Backend registration', () => {
@@ -369,7 +369,7 @@ describeWithFlags('memory', ALL_ENVS, () => {
   it('unreliable is true for string tensors', () => {
     tf.tensor('a');
     const mem = tf.memory();
-    expect(mem.unreliable).toBe(true);
+    expect(requiredTestProperty(mem, 'unreliable')).toBe(true);
     const expectedReason = 'Memory usage by string tensors is approximate ' +
         '(2 bytes per character)';
     expect(mem.reasons.indexOf(expectedReason) >= 0).toBe(true);

@@ -34,7 +34,7 @@ export class NodeValueImpl implements GraphNode {
       node: Node, private tensorMap: NamedTensorsMap,
       private context: ExecutionContext) {
     this.inputs = node.inputNames.map(name => this.getInput(name));
-    const rawAttrs = node.rawAttrs;
+    const rawAttrs = node.rawAttrs ?? null;
     if (rawAttrs != null) {
       this.attrs = Object.keys(rawAttrs)
                        .reduce((attrs: {[key: string]: AttributeValue}, key) => {

@@ -157,7 +157,7 @@ function verifyInputShapes(
     arrays: Tensor[], names: string[], shapes: Shape[],
     checkBatchAxis: boolean, exceptionPrefix: string): void {
   for (let i = 0; i < names.length; ++i) {
-    const expectedShape = shapes[i];
+    const expectedShape = shapes[i] ?? null;
     if (expectedShape == null) {
       continue;
     }
@@ -280,7 +280,7 @@ function checkLossAndTargetCompatibility(
   ];
   for (let i = 0; i < targets.length; ++i) {
     const y = requiredElement(targets, i);
-    const loss = lossFns[i];
+    const loss = lossFns[i] ?? null;
     if (loss == null) {
       continue;
     }
@@ -359,7 +359,7 @@ function checkInputData(
   if (!(shapes != null)) return;
   {
     for (let i = 0; i < names.length; ++i) {
-      const expectedShape = shapes[i];
+      const expectedShape = shapes[i] ?? null;
       if (expectedShape == null) {
         continue;
       }
@@ -1378,7 +1378,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         for (let i = 0; i < this.lossFunctions.length; ++i) {
           const lossFunction = requiredElement(this.lossFunctions, i);
           let loss = lossFunction(requiredElement(targets, i), requiredElement(outputs, i));
-          const sampleWeight = sampleWeights[i];
+          const sampleWeight = sampleWeights[i] ?? null;
           if (sampleWeight != null) {
             loss = computeWeightedLoss(loss, sampleWeight);
           }

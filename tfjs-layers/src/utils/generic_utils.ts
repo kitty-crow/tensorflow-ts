@@ -200,7 +200,7 @@ function deserializeKerasString<T>(
       return registry[identifier];
     }
   }
-  const fn = moduleObjects[identifier];
+  const fn = moduleObjects[identifier] ?? null;
   if (fn == null) {
     throw new ValueError(
         `Unknown ${printableModuleName}: ${identifier}. ` +
@@ -293,30 +293,22 @@ export function deserializeKerasObject(
     const nestedConfig = config['config'] as serialization.ConfigDict;
     nestedConfig['customObjects'] = customObjectsCombined;
 
-    const backupCustomObjects = {..._GLOBAL_CUSTOM_OBJECTS};
-    for (const key of Object.keys(customObjects)) {
-      _GLOBAL_CUSTOM_OBJECTS[key] = customObjects[key];
-    }
-    convertNDArrayScalarsInConfig(config['config']);
-    const returnObj =
-        fromConfig(cls, config['config'], customObjects, fastWeightInit);
-    _GLOBAL_CUSTOM_OBJECTS = {...backupCustomObjects};
+  }
 
-    return returnObj;
-  } else {
-    // Then `cls` may be a function returning a class.
-    // In this case by convention `config` holds
-    // the kwargs of the function.
-    const backupCustomObjects = {..._GLOBAL_CUSTOM_OBJECTS};
+  // A failing constructor or custom deserializer must not leak its temporary
+  // registry into subsequent, unrelated model loads.
+  const backupCustomObjects = {..._GLOBAL_CUSTOM_OBJECTS};
+  try {
     for (const key of Object.keys(customObjects)) {
       _GLOBAL_CUSTOM_OBJECTS[key] = customObjects[key];
     }
-    // In python this is **config['config'], for tfjs-layers we require
-    // classes that use this fall-through construction method to take
-    // a config interface that mimics the expansion of named parameters.
-    const returnObj = new cls(config['config']);
+    if (fromConfig != null) {
+      convertNDArrayScalarsInConfig(config['config']);
+      return fromConfig(cls, config['config'], customObjects, fastWeightInit);
+    }
+    return new cls(config['config']);
+  } finally {
     _GLOBAL_CUSTOM_OBJECTS = {...backupCustomObjects};
-    return returnObj;
   }
 
 }

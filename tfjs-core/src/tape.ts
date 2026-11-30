@@ -132,7 +132,7 @@ export function backpropagateGradients(
 
     const dys: Tensor[] = [];
     node.outputs.forEach(o => {
-      const gradTensor = tensorAccumulatedGradientMap[o.id];
+      const gradTensor = tensorAccumulatedGradientMap[o.id] ?? null;
       if (gradTensor != null) {
         dys.push(gradTensor);
       } else {
@@ -176,7 +176,7 @@ export function backpropagateGradients(
             `the shape of the input '${x.shape}'`);
       }
 
-      const curGradient = tensorAccumulatedGradientMap[x.id];
+      const curGradient = tensorAccumulatedGradientMap[x.id] ?? null;
       if (curGradient == null) {
         tensorAccumulatedGradientMap[x.id] = dx;
       } else {

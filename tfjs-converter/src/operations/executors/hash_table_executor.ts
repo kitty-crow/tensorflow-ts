@@ -32,7 +32,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
     case 'HashTable':
     case 'HashTableV2': {
       const existingTableHandle =
-          resourceManager.getHashTableHandleByName(node.name);
+          resourceManager.getHashTableHandleByName(node.name) ?? null;
       // Table is shared with initializer.
       if (existingTableHandle != null) {
         return [existingTableHandle];

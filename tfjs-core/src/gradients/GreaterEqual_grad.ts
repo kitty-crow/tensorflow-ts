@@ -18,11 +18,13 @@ import {GreaterEqual} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
 import {zerosLike} from '../ops/zeros_like';
 import {Tensor} from '../tensor';
+import {assertArrayLength} from '../util_base';
 
 export const greaterEqualGradConfig: GradConfig = {
   kernelName: GreaterEqual,
   inputsToSave: ['a', 'b'],
   gradFunc: (dy: Tensor, saved: Tensor[]) => {
+    assertArrayLength(saved, 2);
     const [a, b] = saved;
     return {a: () => zerosLike(a), b: () => zerosLike(b)};
   }

@@ -33,7 +33,7 @@ export class TextureManager {
     const key = getTextureKey(width, height, format, usage);
     const free = this.freeTextures.get(key);
     let texture: GPUTexture;
-    const recycled = free == null ? null : free.shift();
+    const recycled = (free == null ? null : free.shift()) ?? null;
     if (recycled != null) {
       texture = recycled;
       this.numFreeTextures--;
@@ -46,7 +46,7 @@ export class TextureManager {
       this.numBytesAllocated += byteSize;
     }
 
-    let used = this.usedTextures.get(key);
+    let used = this.usedTextures.get(key) ?? null;
     if (used == null) {
       used = [];
       this.usedTextures.set(key, used);
@@ -64,7 +64,7 @@ export class TextureManager {
 
     const {width, height, format, usage} = texture;
     const key = getTextureKey(width, height, format, usage);
-    const used = this.usedTextures.get(key);
+    const used = this.usedTextures.get(key) ?? null;
     if (used == null) {
       throw new Error(
           'Cannot release a texture that was never provided by this ' +
@@ -79,7 +79,7 @@ export class TextureManager {
     const byteSize = width * height * getBytesPerElement(format);
     used.splice(index, 1);
 
-    let free = this.freeTextures.get(key);
+    let free = this.freeTextures.get(key) ?? null;
     if (free == null) {
       free = [];
       this.freeTextures.set(key, free);

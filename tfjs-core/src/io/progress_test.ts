@@ -52,6 +52,18 @@ describe('util.monitorPromisesProgress', () => {
     expect(fractions).toEqual([0.5, 1]);
   });
 
+  it('propagates task rejection without detaching a rejected monitor', async () => {
+    const failure = new Error('task failed');
+    await expectAsync(monitorPromisesProgress(
+        [Promise.reject(failure)], () => {})).toBeRejectedWith(failure);
+  });
+
+  it('propagates an exception from the progress callback', async () => {
+    const failure = new Error('callback failed');
+    await expectAsync(monitorPromisesProgress(
+        [Promise.resolve(1)], () => { throw failure; })).toBeRejectedWith(failure);
+  });
+
   it('preserves null bounds as the default range', async () => {
     const fractions: number[] = [];
     const values = await monitorPromisesProgress(

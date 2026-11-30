@@ -34,7 +34,7 @@ import {Activation} from '../fused_types';
 import {applyActivation, getFusedBiasGradient, getFusedDyActivation, shouldFuse} from '../fused_util';
 import {op} from '../operation';
 import {reshape} from '../reshape';
-import {unbatchedShape} from '../shape_dimension';
+import {requiredKernelEntry, unbatchedShape} from '../shape_dimension';
 
 /**
  * Computes depthwise 2D convolution, optionally fused with adding a
@@ -178,7 +178,9 @@ function fusedDepthwiseConv2d_<T extends Tensor3D|Tensor4D>({
         () => 'Error in gradient of fused depthwiseConv2d: dilation rates ' +
             `greater than 1 are not yet supported. Got dilations ` +
             `'${dilations}'`);
-    const [$filter, x4D, y, bias] = saved;
+    const $filter = requiredKernelEntry(saved, 0);
+    const x4D = requiredKernelEntry(saved, 1);
+    const y = requiredKernelEntry(saved, 2);
 
     const dyActivation = getFusedDyActivation(dy, y, activation) as Tensor4D;
 
@@ -189,7 +191,7 @@ function fusedDepthwiseConv2d_<T extends Tensor3D|Tensor4D>({
         x4D as Tensor4D, dyActivation, ($filter as Tensor4D).shape, strides,
         pad, dilations, dimRoundingMode);
 
-    if (bias != null) {
+    if ((saved[3] ?? null) != null) {
       const biasDer = getFusedBiasGradient($bias, dyActivation);
       return [xDer, filterDer, biasDer];
     }

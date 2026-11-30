@@ -66,7 +66,7 @@ export class CompositeArrayBuffer {
 
     // Empty shards carry no bytes and must not be used to compute a stride.
     const nonEmpty = arrayBuffers.filter(buffer => buffer.byteLength > 0);
-    const first = nonEmpty[0];
+    const first = nonEmpty[0] ?? null;
     if (first == null) {
       this.byteLength = 0;
       return;

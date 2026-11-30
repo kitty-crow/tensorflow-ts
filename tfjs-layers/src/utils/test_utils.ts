@@ -109,7 +109,7 @@ export function testConfigPair(config: serialization.ConfigDict, key: string):
 export function testConfigChoice<T extends string>(
     config: serialization.ConfigDict, key: string, choices: readonly T[]): T {
   const value = requiredTestEntry(config, key);
-  const choice = choices.find(candidate => candidate === value);
+  const choice = choices.find(candidate => candidate === value) ?? null;
   if (choice == null) {
     throw new Error(`Unexpected configuration value for ${key}.`);
   }

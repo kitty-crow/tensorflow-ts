@@ -271,7 +271,7 @@ export class BaseLogger extends BaseCallback {
     if (!(logs != null)) return;
     {
       for (const key of this.params['metrics'] as string[]) {
-        const total = this.totals[key];
+        const total = this.totals[key] ?? null;
         if (total == null) {
           continue;
         }

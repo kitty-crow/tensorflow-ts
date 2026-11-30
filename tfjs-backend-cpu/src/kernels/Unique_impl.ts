@@ -119,7 +119,7 @@ export function uniqueImpl(
     }
 
     // Dedup and update various indices.
-    const existingIndex = uniqueElements.get(element);
+    const existingIndex = uniqueElements.get(element) ?? null;
     if (existingIndex != null) {
       indices[i] = existingIndex;
     } else {
@@ -158,7 +158,7 @@ export function uniqueImpl(
 
 /** Reject a missing value before deriving a uniqueness key. */
 function uniqueValueString(values: BackendValues, index: number): string {
-  const value = values[index];
+  const value = values[index] ?? null;
   if (value == null) {
     throw new Error(`Missing unique input value at index ${index}.`);
   }

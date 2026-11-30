@@ -25,7 +25,7 @@ import {ModelAndWeightsConfig, modelFromJSON} from '../models';
 import {L1L2, serializeRegularizer} from '../regularizers';
 import {Kwargs} from '../types';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {checkedTestConfig, testConfigNumber, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, describeMathWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestValue} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, describeMathWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestValue, requiredTestProperty} from '../utils/test_utils';
 
 import {GRUCellLayerArgs, GRULayerArgs, LSTMCellLayerArgs, LSTMLayerArgs, rnn, RNN, RNNCell, SimpleRNNCellLayerArgs, SimpleRNNLayerArgs} from './recurrent';
 
@@ -524,7 +524,7 @@ describeMathCPU('SimpleRNN Symbolic', () => {
       ...tsConfig,
       units: testConfigNumber(tsConfig, 'units')
     });
-    expect(requiredTestValue(layerPrime.getConfig().units, 'units')).toEqual(4);
+    expect(requiredTestProperty(layerPrime.getConfig(), 'units')).toEqual(4);
   });
 
   it('Invalid units leads to Error', () => {
@@ -1190,8 +1190,8 @@ describeMathCPU('GRU Symbolic', () => {
         ...tsConfig,
         units: testConfigNumber(tsConfig, 'units')
       });
-      expect(requiredTestValue(layerPrime.getConfig().units, 'units')).toEqual(4);
-      expect(requiredTestValue(layerPrime.getConfig().implementation, 'implementation')).toEqual(implementation);
+      expect(requiredTestProperty(layerPrime.getConfig(), 'units')).toEqual(4);
+      expect(requiredTestProperty(layerPrime.getConfig(), 'implementation')).toEqual(implementation);
     });
   }
 
@@ -1848,8 +1848,8 @@ describeMathCPU('LSTM Symbolic', () => {
         ...tsConfig,
         units: testConfigNumber(tsConfig, 'units')
       });
-      expect(requiredTestValue(layerPrime.getConfig().units, 'units')).toEqual(4);
-      expect(requiredTestValue(layerPrime.getConfig().implementation, 'implementation')).toEqual(implementation);
+      expect(requiredTestProperty(layerPrime.getConfig(), 'units')).toEqual(4);
+      expect(requiredTestProperty(layerPrime.getConfig(), 'implementation')).toEqual(implementation);
     });
   }
 

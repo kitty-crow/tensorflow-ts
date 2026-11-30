@@ -30,6 +30,8 @@ import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
 import {GradConfig, KernelAttributes, KernelConfig, KernelFunc, requireOrderedKernelInputs} from './kernel_registry';
+import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
+import {tileGradConfig} from './gradients/Tile_grad';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
 import {dilation2dGradConfig} from './gradients/Dilation2D_grad';
 import {eluGradConfig} from './gradients/Elu_grad';
@@ -60,7 +62,7 @@ import {maxPool3d} from './ops/max_pool_3d';
 import {maxPoolWithArgmax} from './ops/max_pool_with_argmax';
 import {NamedTensorMap, TensorContainerObject} from './tensor_types';
 import {gradientAt, gradientNames} from './optimizers/optimizer';
-import {requiredTestElement, requiredTestErrorMessage, testFailureDescription} from './test_util';
+import {requiredTestElement, requiredTestErrorMessage, testFailureDescription, requiredTestProperty} from './test_util';
 
 describe('kernel signature and saved-tensor contracts', () => {
   it('preserves ordered input identity and rejects a named map', () => {
@@ -194,8 +196,8 @@ describe('shared backend and extrema contracts', () => {
     const x = new Tensor<Rank.R1>([2], 'float32', {}, 1);
     expect(argMinGradConfig.kernelName).toBe(ArgMin);
     expect(argMaxGradConfig.kernelName).toBe(ArgMax);
-    expect(argMinGradConfig.inputsToSave).toEqual(['x']);
-    expect(argMaxGradConfig.inputsToSave).toEqual(['x']);
+    expect(requiredTestProperty(argMinGradConfig, 'inputsToSave')).toEqual(['x']);
+    expect(requiredTestProperty(argMaxGradConfig, 'inputsToSave')).toEqual(['x']);
     expect(argMinGradConfig.gradFunc).toBe(argMaxGradConfig.gradFunc);
     expect(() => argMinGradConfig.gradFunc(x, [], {})).toThrowError();
     expect(Object.keys(argMaxGradConfig.gradFunc(x, [x], {}))).toEqual(['x']);
@@ -863,5 +865,17 @@ describe('scatter update shape diagnostics', () => {
     expect(() => validateUpdateShape([3, 5, 4], indices, updates)).not.toThrow();
     expect(() => validateUpdateShape([3, 5, 6], indices, updates))
         .toThrowError(/updates.shape\[1\] \(4\) != shape\[2\] \(6\)/);
+  });
+});
+
+describe('saved operand validation', () => {
+  it('rejects truncated and sparse saved operands before gradient dispatch', () => {
+    const dy = new Tensor<Rank.R1>([1], 'float32', {}, 220);
+    expect(() => greaterEqualGradConfig.gradFunc(dy, [], {}))
+        .toThrowError(/exactly 2 elements/);
+    expect(() => greaterEqualGradConfig.gradFunc(dy, new Array<Tensor>(2), {}))
+        .toThrowError(/missing element/);
+    expect(() => tileGradConfig.gradFunc(dy, [], {reps: [1]}))
+        .toThrowError(/exactly 1 elements/);
   });
 });

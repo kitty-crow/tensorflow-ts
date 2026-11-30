@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {requiredTestProperty} from './test_util';
 import {Environment} from './environment';
 import {envSatisfiesConstraints, matchesTestFilters, parseTestEnvFromKarmaFlags, selectKarmaTestEnvs, TestEnv} from './jasmine_util';
 
@@ -114,7 +115,7 @@ describe('jasmine_util.parseKarmaFlags', () => {
         registeredTestEnvs);
     expect(res.name).toBe('test-env');
     expect(res.backendName).toBe(backendName);
-    expect(res.flags).toEqual({IS_NODE: true});
+    expect(requiredTestProperty(res, 'flags')).toEqual({IS_NODE: true});
   });
 
   it('"--testEnv unknown" throws error', () => {
