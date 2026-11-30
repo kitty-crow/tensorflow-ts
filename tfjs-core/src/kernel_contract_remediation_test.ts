@@ -14,6 +14,9 @@
  * limitations under the License.
  * =============================================================================
  */
+// Standalone Jasmine specs need the same platform registration as core.
+import './base_side_effects';
+
 import {KernelBackend} from './backends/backend';
 import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
