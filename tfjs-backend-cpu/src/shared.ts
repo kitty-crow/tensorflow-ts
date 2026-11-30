@@ -58,7 +58,7 @@ export {sqrtImpl} from './kernels/Sqrt';
 export {squaredDifferenceImpl} from './kernels/SquaredDifference';
 export {staticRegexReplaceImpl} from './kernels/StaticRegexReplace';
 export {stridedSliceImpl} from './kernels/StridedSlice_impl';
-export {stringNGramsImpl} from './kernels/StringNGrams_impl';
+export {stringNGramsFromStorage, stringNGramsImpl} from './kernels/StringNGrams_impl';
 export {stringSplitImpl} from './kernels/StringSplit_impl';
 export {stringToHashBucketFastImpl} from './kernels/StringToHashBucketFast_impl';
 export {subImpl} from './kernels/Sub';

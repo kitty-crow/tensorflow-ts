@@ -100,6 +100,7 @@ import {dilation2DBackpropInputConfig} from './kernels/Dilation2DBackpropInput';
 import {dilation2DBackpropFilterConfig} from './kernels/Dilation2DBackpropFilter';
 
 import {stringNGramsImpl} from './kernels/StringNGrams_impl';
+import {stringNGrams} from './kernels/StringNGrams';
 import {stringSplitImpl} from './kernels/StringSplit_impl';
 import {sparseReshapeImpl} from './kernels/SparseReshape_impl';
 import {sparseSegmentReductionImpl} from './kernels/SparseSegmentReduction_impl';
@@ -1466,6 +1467,31 @@ describe('CPU extracted complex component lifetime', () => {
     expect(backend.readSync(imagPart.dataId)).toEqual(new Float32Array([-2, 4]));
     backend.disposeData(realPart.dataId);
     backend.disposeData(imagPart.dataId);
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
+describe('shared string n-gram storage adapter', () => {
+  it('preserves encoded tokens, split shape and output types', () => {
+    const backend = new MathBackendCPU();
+    const data = backend.makeTensorInfo([2], 'string',
+        [new Uint8Array([97]), new Uint8Array([98])]);
+    const dataSplits = backend.makeTensorInfo([2], 'int32', new Int32Array([0, 2]));
+    const attrs = {separator: ' ', nGramWidths: [2], leftPad: '', rightPad: '',
+                   padWidth: 0, preserveShortSequences: false};
+    const [grams, splits] = stringNGrams({inputs: {data, dataSplits}, backend, attrs});
+    expect(grams.shape).toEqual([1]);
+    expect(grams.dtype).toBe('string');
+    expect(backend.requireValues(grams.dataId)).toEqual([new Uint8Array([97, 32, 98])]);
+    expect(splits.shape).toEqual([2]);
+    expect(splits.dtype).toBe('int32');
+    expect(backend.requireValues(splits.dataId)).toEqual(new Int32Array([0, 1]));
+    expect(() => stringNGrams({inputs: {data: dataSplits, dataSplits}, backend, attrs}))
+        .toThrowError('StringNGrams requires encoded string data.');
+    expect(() => stringNGrams({inputs: {data, dataSplits: data}, backend, attrs}))
+        .toThrowError('StringNGrams requires int32 data splits.');
+    [data, dataSplits, grams, splits].forEach(t => backend.disposeIntermediateTensorInfo(t));
     expect(backend.numDataIds()).toBe(0);
   });
 });

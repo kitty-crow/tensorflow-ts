@@ -221,3 +221,16 @@ describe('required manifest inputs', () => {
         'modelJSON has weightsManifest but weightData is null');
   });
 });
+
+
+describe('mixed shard stride', () => {
+  it('retains search-based indexing after a nonuniform middle shard', () => {
+    const composite = new CompositeArrayBuffer([
+      new Uint8Array([0, 1, 2]).buffer, new Uint8Array([3]).buffer,
+      new Uint8Array([4, 5, 6]).buffer, new Uint8Array([7, 8]).buffer
+    ]);
+    expectArraysEqual(new Uint8Array(composite.slice(4, 8)), [4, 5, 6, 7]);
+    expectArraysEqual(new Uint8Array(composite.slice(3, 4)), [3]);
+    expectArraysEqual(new Uint8Array(composite.slice(0, 9)), [0,1,2,3,4,5,6,7,8]);
+  });
+});

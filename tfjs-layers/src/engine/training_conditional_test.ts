@@ -46,7 +46,7 @@ import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, Si
 import {debounce, deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {min, max, sum, variance} from '../utils/math_utils';
+import {arrayProd, median, min, max, sum, variance} from '../utils/math_utils';
 import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
 import {ConvLSTM2DCell} from '../layers/convolutional_recurrent';
@@ -1113,5 +1113,23 @@ describe('typed layers utility contracts', () => {
     expect(wrapped()).toBe(1);
     now = 20;
     expect(wrapped()).toBe(2);
+  });
+});
+
+
+describe('numeric product and median bounds', () => {
+  it('preserves valid subranges and the empty product identity', () => {
+    expect(arrayProd([2, 3, 4], 1, 3)).toBe(12);
+    expect(arrayProd([2, 3, 4], 1, 1)).toBe(1);
+    expect(arrayProd(new Float32Array([2, 0, 4]))).toBe(0);
+    expect(Number.isNaN(arrayProd([2], 0, 2))).toBeTrue();
+  });
+  it('retains odd and even median ordering without modifying input', () => {
+    const values = [5, 1, 3];
+    expect(median(values)).toBe(3);
+    expect(values).toEqual([5, 1, 3]);
+    expect(median(new Float32Array([4, 0]))).toBe(2);
+    expect(Number.isNaN(median([]))).toBeTrue();
+    expect(Number.isNaN(median(new Array<number>(1)))).toBeTrue();
   });
 });

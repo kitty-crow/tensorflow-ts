@@ -26,7 +26,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {requiredNamedEntry, requiredNumericEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -409,5 +409,17 @@ describe('float32 fused activation scalar conversion', () => {
   it('retains rounding and signed zero through the ordinary typed-array conversion', () => {
     expect(toTypedArray([0.2], 'float32')).toEqual(new Float32Array([0.2]));
     expect(Object.is(toTypedArray([-0], 'float32')[0], -0)).toBeTrue();
+  });
+});
+
+
+describe('numeric upload conversion validation', () => {
+  it('retains coercion of numeric strings and the original invalid-value message', () => {
+    expect(() => checkConversionForErrors([0, -1, 3], 'float32')).not.toThrow();
+    expect(() => checkConversionForErrors(['0', '3'], 'string')).not.toThrow();
+    expect(() => checkConversionForErrors(['x'], 'string'))
+        .toThrowError('A tensor of type string being uploaded contains x.');
+    expect(() => checkConversionForErrors([Infinity], 'float32'))
+        .toThrowError('A tensor of type float32 being uploaded contains Infinity.');
   });
 });

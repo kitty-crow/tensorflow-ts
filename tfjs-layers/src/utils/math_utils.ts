@@ -50,7 +50,7 @@ export function arrayProd(
 
   let prod = 1;
   for (let i = begin; i < end; ++i) {
-    prod *= array[i];
+    prod *= array[i] ?? Number.NaN;
   }
   return prod;
 }
@@ -139,10 +139,12 @@ export function median(array: number[]|Float32Array): number {
   const arraySorted = array.slice().sort((a, b) => a - b);
   const lowIdx = Math.floor((arraySorted.length - 1) / 2);
   const highIdx = Math.ceil((arraySorted.length - 1) / 2);
+  const lowValue = arraySorted[lowIdx] ?? Number.NaN;
   if (lowIdx === highIdx) {
-    return arraySorted[lowIdx];
+    return lowValue;
   }
-  return (arraySorted[lowIdx] + arraySorted[highIdx]) / 2;
+  const highValue = arraySorted[highIdx] ?? Number.NaN;
+  return (lowValue + highValue) / 2;
 }
 
 /**

@@ -38,7 +38,7 @@ type BufferShard = {
 export class CompositeArrayBuffer {
   private shards: BufferShard[] = [];
   private previousShardIndex = 0;
-  private bufferUniformSize?: number;
+  private bufferUniformSize: number|null = null;
   public readonly byteLength: number;
 
   /**
@@ -71,17 +71,16 @@ export class CompositeArrayBuffer {
       this.byteLength = 0;
       return;
     }
-    this.bufferUniformSize = first.byteLength;
+    const uniformSize = first.byteLength;
+    this.bufferUniformSize = uniformSize;
     let start = 0;
 
     for (const [i, buffer] of nonEmpty.entries()) {
       // Check that all buffers except the last one have the same length.
-      if (buffer.byteLength > this.bufferUniformSize ||
-          (i !== nonEmpty.length - 1 &&
-           buffer.byteLength !== this.bufferUniformSize)) {
-        // Unset the buffer uniform size, since the buffer sizes are not
-        // uniform.
-        this.bufferUniformSize = undefined;
+      if (buffer.byteLength > uniformSize ||
+          (i !== nonEmpty.length - 1 && buffer.byteLength !== uniformSize)) {
+        // Once any shard breaks the stride, retain the search-based path.
+        this.bufferUniformSize = null;
       }
 
       // Create the shards, including their start and end points.

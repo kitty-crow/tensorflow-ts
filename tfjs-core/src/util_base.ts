@@ -464,10 +464,10 @@ export function getArrayFromDType<D extends DataType>(
 
 export function checkConversionForErrors<D extends DataType>(
     vals: DataTypeMap[D]|number[], dtype: D): void {
-  for (let i = 0; i < vals.length; i++) {
-    const num = vals[i] as number;
-    if (isNaN(num) || !isFinite(num)) {
-      throw Error(`A tensor of type ${dtype} being uploaded contains ${num}.`);
+  for (const value of vals) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) {
+      throw Error(`A tensor of type ${dtype} being uploaded contains ${value}.`);
     }
   }
 }

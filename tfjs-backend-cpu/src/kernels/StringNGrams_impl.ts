@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, StringNGramsAttrs, StringNGramsInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
 import {requiredCpuEntry} from '../cpu_util';
 
 /**
@@ -231,4 +231,31 @@ export function stringNGramsImpl(
              separator, nGramWidths, leftPad, rightPad, padWidth,
              preserveShortSequences)
       .compute(data, dataSplits);
+}
+
+/** Execute the shared string n-gram storage adapter without a backend-specific cast. */
+export function stringNGramsFromStorage(
+    inputs: StringNGramsInputs, attrs: StringNGramsAttrs,
+    read: (dataId: TensorInfo['dataId']) => backend_util.BackendValues,
+    make: (shape: number[], dtype: DataType,
+           values: backend_util.BackendValues) => TensorInfo):
+    [TensorInfo, TensorInfo] {
+  const {data, dataSplits} = inputs;
+  const values = read(data.dataId);
+  const splits = read(dataSplits.dataId);
+  if (!Array.isArray(values) || !values.every(value => value instanceof Uint8Array)) {
+    throw new Error('StringNGrams requires encoded string data.');
+  }
+  if (!(splits instanceof Int32Array)) {
+    throw new Error('StringNGrams requires int32 data splits.');
+  }
+  const {separator, nGramWidths, leftPad, rightPad, padWidth,
+         preserveShortSequences} = attrs;
+  const [grams, gramSplits] = stringNGramsImpl(
+      values, splits, separator, nGramWidths, leftPad, rightPad, padWidth,
+      preserveShortSequences);
+  return [
+    make([grams.length], 'string', grams),
+    make(dataSplits.shape, 'int32', gramSplits)
+  ];
 }

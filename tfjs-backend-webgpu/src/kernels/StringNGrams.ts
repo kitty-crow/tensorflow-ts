@@ -18,33 +18,16 @@
 import {KernelConfig, KernelAttributes, StringNGrams, StringNGramsAttrs, StringNGramsInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {stringNGramsImplCPU} from '../kernel_utils/shared';
+import {stringNGramsFromStorageCPU} from '../kernel_utils/shared';
 
 export function stringNGrams(args: {
   inputs: StringNGramsInputs,
   backend: WebGPUBackend,
   attrs: KernelAttributes<StringNGramsAttrs>
 }): [TensorInfo, TensorInfo] {
-  const {inputs, backend, attrs} = args;
-  const {
-    separator,
-    nGramWidths,
-    leftPad,
-    rightPad,
-    padWidth,
-    preserveShortSequences
-  } = attrs;
-  const {data, dataSplits} = inputs;
-  const $data = backend.readSync(data.dataId) as Uint8Array[];
-  const $dataSplits = backend.readSync(dataSplits.dataId) as Int32Array;
-
-  const [nGrams, nGramsSplits] = stringNGramsImplCPU(
-      $data, $dataSplits, separator, nGramWidths, leftPad, rightPad, padWidth,
-      preserveShortSequences);
-  return [
-    backend.makeTensorInfo([nGrams.length], 'string', nGrams),
-    backend.makeTensorInfo(dataSplits.shape, 'int32', nGramsSplits),
-  ];
+  return stringNGramsFromStorageCPU(
+      args.inputs, args.attrs, dataId => args.backend.readSync(dataId),
+      (shape, dtype, values) => args.backend.makeTensorInfo(shape, dtype, values));
 }
 
 export const stringNGramsConfig: KernelConfig = {

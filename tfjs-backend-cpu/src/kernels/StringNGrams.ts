@@ -19,33 +19,16 @@ import {KernelConfig, KernelAttributes, StringNGrams, StringNGramsAttrs, StringN
 
 import {MathBackendCPU} from '../backend_cpu';
 
-import {stringNGramsImpl} from './StringNGrams_impl';
+import {stringNGramsFromStorage} from './StringNGrams_impl';
 
 export function stringNGrams(args: {
   inputs: StringNGramsInputs,
   backend: MathBackendCPU,
   attrs: KernelAttributes<StringNGramsAttrs>
 }): [TensorInfo, TensorInfo] {
-  const {inputs, backend, attrs} = args;
-  const {
-    separator,
-    nGramWidths,
-    leftPad,
-    rightPad,
-    padWidth,
-    preserveShortSequences
-  } = attrs;
-  const {data, dataSplits} = inputs;
-  const $data = backend.requireValues(data.dataId) as Uint8Array[];
-  const $dataSplits = backend.requireValues(dataSplits.dataId) as Int32Array;
-
-  const [nGrams, nGramsSplits] = stringNGramsImpl(
-      $data, $dataSplits, separator, nGramWidths, leftPad, rightPad, padWidth,
-      preserveShortSequences);
-  return [
-    backend.makeTensorInfo([nGrams.length], 'string', nGrams),
-    backend.makeTensorInfo(dataSplits.shape, 'int32', nGramsSplits),
-  ];
+  return stringNGramsFromStorage(
+      args.inputs, args.attrs, dataId => args.backend.requireValues(dataId),
+      (shape, dtype, values) => args.backend.makeTensorInfo(shape, dtype, values));
 }
 
 export const stringNGramsConfig: KernelConfig = {
