@@ -18,7 +18,7 @@
 import {backend_util, TensorInfo, util} from '@tensorflow/tfjs-core';
 import {shaderEntry} from './shader_util';
 
-import {activationFnSnippet, biasActivationSnippet} from './activation_util';
+import {FusedActivationProgram, activationFnSnippet, biasActivationSnippet} from './activation_util';
 import {getMainHeaderString as main, typeSnippet, WebGPUProgram} from './webgpu_program';
 import {computeDispatch, computeWorkgroupInfoForMatMul} from './webgpu_util';
 
@@ -478,20 +478,16 @@ export function makeVectorMatrixProductSource(
   `;
 }
 
-export class MatMulPackedProgram implements WebGPUProgram {
+export class MatMulPackedProgram extends FusedActivationProgram implements WebGPUProgram {
   outputShape: number[];
   shaderKey: string;
   dispatchLayout: {x: number[], y: number[], z: number[]};
   dispatch: [number, number, number];
-  variableNames = ['A', 'B'];
   uniforms = `dimAOuter : i32, dimBOuter : i32, dimInner : i32,`;
   workgroupSize: [number, number, number];
   elementsPerThread: [number, number, number];
   transposeA: boolean;
   transposeB: boolean;
-  addBias: boolean;
-  activation: backend_util.Activation;
-  hasPreluActivationWeights: boolean;
   fitAOuter: boolean;
   fitBOuter: boolean;
   fitInner: boolean;
@@ -507,6 +503,7 @@ export class MatMulPackedProgram implements WebGPUProgram {
       activation: backend_util.Activation = null,
       preluActivationWeights: TensorInfo = null,
       sequentialAccessByThreads = false) {
+    super(['A', 'B'], bias != null, activation, preluActivationWeights != null);
     this.outputShape = outputShape;
     this.dispatchLayout = {x: [2], y: [1], z: [0]};
     const dimInner = transposeA ? aShape[1] : aShape[2];
@@ -531,22 +528,9 @@ export class MatMulPackedProgram implements WebGPUProgram {
         this.dispatchLayout, this.outputShape, this.workgroupSize,
         this.elementsPerThread);
 
-    const addBias = bias != null;
-    const hasPreluActivationWeights = preluActivationWeights != null;
-    if (addBias) {
-      this.variableNames.push('bias');
-    }
-
-    if (hasPreluActivationWeights) {
-      this.variableNames.push('preluActivationWeights');
-    }
-
     this.sequentialAccessByThreads = sequentialAccessByThreads;
     this.transposeA = transposeA;
     this.transposeB = transposeB;
-    this.addBias = addBias;
-    this.activation = activation;
-    this.hasPreluActivationWeights = hasPreluActivationWeights;
     [this.fitAOuter, this.fitBOuter, this.fitInner] =
         this.getShapeFit(outputShape[1], outputShape[2], dimInner);
     this.shaderKey = `matMulPacked_${this.elementsPerThread}_${transposeA}_${

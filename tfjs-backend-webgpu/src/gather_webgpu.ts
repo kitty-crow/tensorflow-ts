@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {shaderEntry} from './shader_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
 import {computeDispatch, flatDispatchLayout} from './webgpu_util';
 
@@ -62,7 +63,7 @@ function getSourceCoords(aShape: number[]): string {
     if (i === 2) {
       sourceCoords.push('indexZ');
     } else {
-      sourceCoords.push(`${currentCoords[i]}`);
+      sourceCoords.push(shaderEntry(currentCoords, i));
     }
   }
   return sourceCoords.join();

@@ -17,7 +17,7 @@
 
 import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
 
-import {activationFnSnippet} from './activation_util';
+import {FusedActivationProgram, activationFnSnippet} from './activation_util';
 import {matMulReadWriteFnSource} from './matmul_packed_webgpu';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
 import {computeDispatch} from './webgpu_util';
@@ -59,45 +59,29 @@ export function makeMatMulReduceSource(workgroupSizeX: number): string {
   `;
 }
 
-export class MatMulReduceProgram implements WebGPUProgram {
+export class MatMulReduceProgram extends FusedActivationProgram implements WebGPUProgram {
   outputShape: number[];
   shaderKey: string;
   dispatchLayout: {x: number[], y: number[], z: number[]};
   dispatch: [number, number, number];
-  variableNames = ['A', 'B'];
   uniforms = `dimAOuter : i32, dimBOuter : i32, dimInner : i32,`;
   workgroupSize: [number, number, number] = [256, 1, 1];
   transposeA: boolean;
   transposeB: boolean;
-  addBias: boolean;
-  activation: backend_util.Activation;
-  hasPreluActivationWeights: boolean;
 
   constructor(
       outputShape: [number, number, number], transposeA = false,
       transposeB = false, bias: TensorInfo = null,
       activation: backend_util.Activation = null,
       preluActivationWeights: TensorInfo = null) {
+    super(['A', 'B'], bias != null, activation, preluActivationWeights != null);
     this.outputShape = outputShape;
     this.dispatchLayout = {x: [], y: [1, 2], z: [0]};
     this.dispatch = computeDispatch(
         this.dispatchLayout, this.outputShape, this.workgroupSize);
 
-    const addBias = bias != null;
-    const hasPreluActivationWeights = preluActivationWeights != null;
-    if (addBias) {
-      this.variableNames.push('bias');
-    }
-
-    if (hasPreluActivationWeights) {
-      this.variableNames.push('preluActivationWeights');
-    }
-
     this.transposeA = transposeA;
     this.transposeB = transposeB;
-    this.addBias = addBias;
-    this.activation = activation;
-    this.hasPreluActivationWeights = hasPreluActivationWeights;
     this.shaderKey =
         `matMulReduce_${this.activation}_${transposeA}_${transposeB}`;
   }

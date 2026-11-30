@@ -17,45 +17,31 @@
 
 import {backend_util} from '@tensorflow/tfjs-core';
 
-import {activationFnSnippet, biasActivationSnippet} from './activation_util';
+import {FusedActivationProgram, activationFnSnippet, biasActivationSnippet} from './activation_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
 import {computeDispatch} from './webgpu_util';
 
-export class Conv2DNaiveProgram implements WebGPUProgram {
+export class Conv2DNaiveProgram extends FusedActivationProgram implements WebGPUProgram {
   outputShape: number[];
   shaderKey: string;
   dispatchLayout: {x: number[], y: number[], z: number[]};
   dispatch: [number, number, number];
-  variableNames = ['x', 'W'];
   uniforms =
       'filterDims: vec2<i32>, pads: vec2<i32>, strides: vec2<i32>, dilations: vec2<i32>,';
   workgroupSize: [number, number, number] = [4, 4, 8];
-  addBias: boolean;
-  activation: backend_util.Activation;
-  hasPreluActivationWeights: boolean;
   isChannelsLast: boolean;
 
   constructor(
       convInfo: backend_util.Conv2DInfo, addBias = false,
       activation: backend_util.Activation = null,
       hasPreluActivationWeights = false) {
+    super(['x', 'W'], addBias, activation, hasPreluActivationWeights);
     this.outputShape = convInfo.outShape;
     this.isChannelsLast = convInfo.dataFormat === 'channelsLast';
     this.dispatchLayout = this.isChannelsLast ? {x: [2], y: [1], z: [0, 3]} :
                                                 {x: [3], y: [2], z: [0, 1]};
     this.dispatch = computeDispatch(
         this.dispatchLayout, this.outputShape, this.workgroupSize);
-    this.addBias = addBias;
-    this.activation = activation;
-    this.hasPreluActivationWeights = hasPreluActivationWeights;
-
-    if (addBias) {
-      this.variableNames.push('bias');
-    }
-
-    if (hasPreluActivationWeights) {
-      this.variableNames.push('preluActivationWeights');
-    }
 
     this.shaderKey = `conv2dnaive_${this.activation}_${this.isChannelsLast}`;
   }

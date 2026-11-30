@@ -17,7 +17,7 @@
 
 import {backend_util} from '@tensorflow/tfjs-core';
 
-import {activationFnSnippet, biasActivationSnippet} from './activation_util';
+import {FusedActivationProgram, activationFnSnippet, biasActivationSnippet} from './activation_util';
 import {makeMatMulPackedSource, makeMatMulPackedVec4Source} from './matmul_packed_webgpu';
 import {typeSnippet, WebGPUProgram} from './webgpu_program';
 import {computeDispatch, computeWorkgroupSizeForConv2d, computeWorkPerThreadForConv2d} from './webgpu_util';
@@ -148,20 +148,16 @@ function conv2dCommonSnippet(
   return userCode;
 }
 
-export class Conv2DMMProgram implements WebGPUProgram {
+export class Conv2DMMProgram extends FusedActivationProgram implements WebGPUProgram {
   outputShape: number[];
   shaderKey: string;
   dispatchLayout: {x: number[], y: number[], z: number[]};
   dispatch: [number, number, number];
-  variableNames = ['x', 'W'];
   variableComponents: number[];
   uniforms =
       `filterDims : vec2<i32>, pads : vec2<i32>, strides : vec2<i32>, dilations : vec2<i32>, dimAOuter : i32, dimBOuter : i32, dimInner : i32,`;
   workgroupSize: [number, number, number];
   elementsPerThread: [number, number, number];
-  addBias: boolean;
-  activation: backend_util.Activation;
-  hasPreluActivationWeights: boolean;
   isChannelsLast: boolean;
   fitAOuter: boolean;
   fitBOuter: boolean;
@@ -179,6 +175,7 @@ export class Conv2DMMProgram implements WebGPUProgram {
       dimInner: number, addBias = false,
       activation: backend_util.Activation = null,
       hasPreluActivationWeights = false, sequentialAccessByThreads = false) {
+    super(['x', 'W'], addBias, activation, hasPreluActivationWeights);
     this.outputShape = convInfo.outShape;
     this.isChannelsLast = convInfo.dataFormat === 'channelsLast';
     this.isVec4 =
@@ -205,19 +202,11 @@ export class Conv2DMMProgram implements WebGPUProgram {
     } else {
       this.innerElementSize = this.elementsPerThread[0];
     }
-    const extraNames = [
-      ...(addBias ? ['bias'] : []),
-      ...(hasPreluActivationWeights ? ['preluActivationWeights'] : [])
-    ];
-    this.variableNames.push(...extraNames);
     if (this.isVec4) {
-      this.variableComponents.push(...extraNames.map(() => 4));
+      this.variableComponents.push(...this.variableNames.slice(2).map(() => 4));
     }
 
     this.sequentialAccessByThreads = sequentialAccessByThreads;
-    this.addBias = addBias;
-    this.activation = activation;
-    this.hasPreluActivationWeights = hasPreluActivationWeights;
 
     this.tileAOuter = this.workgroupSize[1] * this.elementsPerThread[1];
     this.tileBOuter = this.workgroupSize[0] * this.elementsPerThread[0];

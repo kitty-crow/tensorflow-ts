@@ -21,6 +21,24 @@ import {BinaryOpType, getBinaryOpString} from './binary_op_util';
 import {getUnaryOpString, UnaryOpType} from './unary_op_util';
 import {typeSnippet} from './webgpu_program';
 
+/** Shared input bindings and activation metadata for fused shader programs. */
+export abstract class FusedActivationProgram {
+  variableNames: string[];
+
+  protected constructor(
+      variableNames: string[], public addBias: boolean,
+      public activation: backend_util.Activation,
+      public hasPreluActivationWeights: boolean) {
+    this.variableNames = variableNames;
+    if (addBias) {
+      this.variableNames.push('bias');
+    }
+    if (hasPreluActivationWeights) {
+      this.variableNames.push('preluActivationWeights');
+    }
+  }
+}
+
 export function activationFnSnippet(
     activation: backend_util.Activation, hasPreluActivationWeights = false,
     packed = false, coordsLength = 3): string {

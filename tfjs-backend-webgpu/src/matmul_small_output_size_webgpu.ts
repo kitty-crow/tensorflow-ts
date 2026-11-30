@@ -16,7 +16,7 @@
  */
 
 import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
-import {activationFnSnippet} from './activation_util';
+import {FusedActivationProgram, activationFnSnippet} from './activation_util';
 import {matMulReadWriteFnSource} from './matmul_packed_webgpu';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
 
@@ -80,19 +80,15 @@ export function makeMatMulSmallOutputSizeSource(
   `;
 }
 
-export class MatMulSmallOutputSizeProgram implements WebGPUProgram {
+export class MatMulSmallOutputSizeProgram extends FusedActivationProgram implements WebGPUProgram {
   outputShape: number[];
   shaderKey: string;
   dispatchLayout: {x: number[], y: number[], z: number[]};
   dispatch: [number, number, number];
-  variableNames = ['A', 'B'];
   uniforms = `dimAOuter : i32, dimBOuter : i32, dimInner : i32,`;
   workgroupSize: [number, number, number] = [16, 8, 1];
   transposeA: boolean;
   transposeB: boolean;
-  addBias: boolean;
-  activation: backend_util.Activation;
-  hasPreluActivationWeights: boolean;
 
   constructor(
       aShape: [number, number, number], bShape: [number, number, number],
@@ -100,6 +96,7 @@ export class MatMulSmallOutputSizeProgram implements WebGPUProgram {
       transposeB = false, bias: TensorInfo = null,
       activation: backend_util.Activation = null,
       preluActivationWeights: TensorInfo = null) {
+    super(['A', 'B'], bias != null, activation, preluActivationWeights != null);
     this.outputShape = outputShape;
 
     this.dispatchLayout = {x: [2], y: [1], z: [0]};
@@ -108,21 +105,8 @@ export class MatMulSmallOutputSizeProgram implements WebGPUProgram {
       Math.ceil(outputShape[1] / this.workgroupSize[1]), outputShape[0]
     ];
 
-    const addBias = bias != null;
-    if (addBias) {
-      this.variableNames.push('bias');
-    }
-
-    const hasPreluActivationWeights = preluActivationWeights != null;
-    if (hasPreluActivationWeights) {
-      this.variableNames.push('preluActivationWeights');
-    }
-
     this.transposeA = transposeA;
     this.transposeB = transposeB;
-    this.addBias = addBias;
-    this.activation = activation;
-    this.hasPreluActivationWeights = hasPreluActivationWeights;
     this.shaderKey =
         `matMulSmallOutputSize_${this.activation}_${transposeA}_${transposeB}`;
   }

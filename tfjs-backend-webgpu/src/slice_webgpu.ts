@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {shaderEntry} from './shader_util';
 import {getCoordsDataType, getCoordsXYZ, getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
 import {computeDispatch, flatDispatchLayout} from './webgpu_util';
 
@@ -54,8 +55,8 @@ export class SliceProgram implements WebGPUProgram {
       });
     } else {
       coordSum = this.outputShape.map((_, i) => {
-        return `sourceLoc.${coords[i]} = uniforms.start.${
-            getCoordsXYZ(i)} + coords.${coords[i]};`;
+        return `sourceLoc.${shaderEntry(coords, i)} = uniforms.start.${
+            getCoordsXYZ(i)} + coords.${shaderEntry(coords, i)};`;
       });
     }
 

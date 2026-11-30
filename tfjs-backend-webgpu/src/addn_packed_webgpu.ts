@@ -16,6 +16,7 @@
  */
 
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
+import {shaderEntry} from './shader_util';
 import {FlatDispatchProgram} from './flat_dispatch_program';
 
 const workPerThread = 1;
@@ -26,7 +27,7 @@ export class AddNPackedProgram extends FlatDispatchProgram implements WebGPUProg
 
   constructor(shapes: number[][]) {
     super(
-        shapes[0], [64, 1, 1], shapes.map((_, i) => `T${i}`),
+        shaderEntry(shapes, 0), [64, 1, 1], shapes.map((_, i) => `T${i}`),
         [workPerThread, 1, 1]);
     this.shaderKey = 'addN';
   }

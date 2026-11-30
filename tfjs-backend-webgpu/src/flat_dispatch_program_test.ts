@@ -19,6 +19,12 @@ import {copyPixelChannels} from './kernels/pixel_channels';
 import {shaderEntry, symbolicallyComputeStrides} from './shader_util';
 import {concatOffsetUniforms} from './kernels/Concat_impl';
 import {MatMulPackedProgram} from './matmul_packed_webgpu';
+import {MatMulReduceProgram} from './matmul_reduce_webgpu';
+import {MatMulSmallOutputSizeProgram} from './matmul_small_output_size_webgpu';
+import {Conv2DNaiveProgram} from './conv2d_naive_webgpu';
+import {AddNPackedProgram} from './addn_packed_webgpu';
+import {GatherProgram} from './gather_webgpu';
+import {SliceProgram} from './slice_webgpu';
 import {MatMulSplitKProgram} from './matmul_splitK_webgpu';
 import {computeWorkgroupInfoForMatMul, MatMulProgramType, requiredWebGPUFeatures, selectMatMulProgramType} from './webgpu_util';
 import {TileProgram} from './tile_webgpu';
@@ -431,5 +437,45 @@ describe('WebGPU attribute-only kernel registrations', () => {
     expect(fillConfig.kernelFunc).toBe(gpuFill);
     expect(linSpaceConfig.kernelFunc).toBe(gpuLinSpace);
     expect(rangeConfig.kernelFunc).toBe(gpuRange);
+  });
+});
+
+
+describe('shared fused shader bindings and required metadata', () => {
+  it('keeps bias and prelu bindings ordered and independent across programs', () => {
+    const input: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1]};
+    const info = backend_util.computeConv2DInfo(
+        [1, 4, 4, 4], [1, 1, 4, 4], 1, 1, 'same');
+    const fused = [
+      new MatMulPackedProgram([1, 8, 4], [1, 8, 8], false, false, input, 'prelu', input),
+      new MatMulReduceProgram([1, 8, 8], false, false, input, 'prelu', input),
+      new MatMulSmallOutputSizeProgram([1, 8, 4], [1, 4, 8], [1, 8, 8], false, false, input, 'prelu', input),
+      new Conv2DNaiveProgram(info, true, 'prelu', true),
+      new Conv2DMMProgram(info, 16, 4, 4, true, 'prelu', true)
+    ];
+    for (const program of fused) {
+      expect(program.variableNames.slice(2)).toEqual(['bias', 'preluActivationWeights']);
+      expect(program.addBias).toBe(true);
+      expect(program.activation).toBe('prelu');
+      expect(program.hasPreluActivationWeights).toBe(true);
+      expect(program.getUserCode()).toContain('getPreluActivationWeightsByOutputCoords');
+    }
+    const plain = new MatMulReduceProgram([1, 8, 8]);
+    expect(plain.variableNames).toEqual(['A', 'B']);
+    expect(plain.addBias).toBe(false);
+    expect(plain.activation).toBeNull();
+    expect(plain.hasPreluActivationWeights).toBe(false);
+    shaderEntry(fused, 0).variableNames.push('extra');
+    expect(shaderEntry(fused, 1).variableNames).toEqual(['A', 'B', 'bias', 'preluActivationWeights']);
+  });
+  it('preserves scalar addN and gather/slice shader coordinates', () => {
+    expect(new AddNPackedProgram([[], []]).dispatch).toEqual([1, 1, 1]);
+    expect(() => new AddNPackedProgram([])).toThrowError(/Missing shader entry/);
+    const gather = new GatherProgram([1, 2, 3, 4], [1, 2, 5, 4]);
+    expect(gather.getUserCode()).toContain('getA(resRC.x,resRC.y,indexZ,resRC.w)');
+    expect(() => new GatherProgram([1, 2, 3, 4, 5], [1, 2, 5, 4]).getUserCode())
+        .toThrowError(/Missing shader entry/);
+    expect(new SliceProgram([0, 1], [2, 3]).getUserCode())
+        .toContain('sourceLoc.y = uniforms.start.y + coords.y;');
   });
 });
