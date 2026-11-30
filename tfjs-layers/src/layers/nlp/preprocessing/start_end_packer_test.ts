@@ -166,6 +166,22 @@ describe('StartEndPacker', () => {
     ]);
 
     expectTensorsClose(output, expectedOutput);
+    expect(output.dataSync<'string'>()).toEqual(expectedOutput.dataSync<'string'>());
+  });
+
+  it('reads decoded string tensors synchronously and asynchronously', async () => {
+    const scalar = tensor('');
+    const matrix = tensor2d([['', 'é'], ['a', 'b']]);
+    try {
+      expect(JSON.stringify(scalar.arraySync())).toBe('""');
+      expect(JSON.stringify(await scalar.array())).toBe('""');
+      const expected = JSON.stringify([['', 'é'], ['a', 'b']]);
+      expect(JSON.stringify(matrix.arraySync())).toBe(expected);
+      expect(JSON.stringify(await matrix.array())).toBe(expected);
+    } finally {
+      scalar.dispose();
+      matrix.dispose();
+    }
   });
 
   it('correct mask', () => {

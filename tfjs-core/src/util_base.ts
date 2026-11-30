@@ -643,30 +643,34 @@ export function computeStrides(shape: number[]): number[] {
   return strides;
 }
 
-/** A numeric tensor converted to nested JavaScript arrays. */
-export type NestedNumericArray = Array<number|NestedNumericArray>;
+/** A tensor converted to nested JavaScript arrays. */
+type NestedArray<T> = Array<T|NestedArray<T>>;
 
-function createNestedArray(
-    offset: number, shape: number[], a: TypedArray,
-    isComplex = false): NestedNumericArray {
+/** A numeric tensor converted to nested JavaScript arrays. */
+export type NestedNumericArray = NestedArray<number>;
+
+function createNestedArray<T extends number|string>(
+    offset: number, shape: number[],
+    slice: (start: number, end: number) => T[],
+    isComplex: boolean): NestedArray<T> {
   const dimension = shape[0];
   if (dimension == null) {
     throw new Error('A nested tensor array requires a dimension.');
   }
   if (shape.length === 1) {
     const length = dimension * (isComplex ? 2 : 1);
-    return Array.from(a.subarray(offset, offset + length));
+    return slice(offset, offset + length);
   }
-  const ret: NestedNumericArray = [];
+  const ret: NestedArray<T> = [];
   const rest = shape.slice(1);
   const length = rest.reduce((acc, c) => acc * c) * (isComplex ? 2 : 1);
   for (let i = 0; i < dimension; i++) {
-    ret.push(createNestedArray(offset + i * length, rest, a, isComplex));
+    ret.push(createNestedArray(offset + i * length, rest, slice, isComplex));
   }
   return ret;
 }
 
-function scalarArrayValue(a: TypedArray): number {
+function scalarArrayValue<T extends number|string>(a: ArrayLike<T>): T {
   const value = a[0];
   if (value == null) {
     throw new Error('A scalar tensor requires a value.');
@@ -674,12 +678,18 @@ function scalarArrayValue(a: TypedArray): number {
   return value;
 }
 
-// Provide a nested array of TypedArray in given shape.
+// Provide nested arrays of decoded string or numeric tensor data.
+export function toNestedArray(
+    shape: number[], a: string[],
+    isComplex?: boolean): string|NestedArray<string>;
 export function toNestedArray(
     shape: number[], a: TypedArray,
-    isComplex = false): number|NestedNumericArray {
+    isComplex?: boolean): number|NestedNumericArray;
+export function toNestedArray(
+    shape: number[], a: TypedArray|string[],
+    isComplex = false): number|string|NestedNumericArray|NestedArray<string> {
   if (shape.length === 0) {
-    return scalarArrayValue(a);
+    return scalarArrayValue<number|string>(a);
   }
   const size = shape.reduce((acc, c) => acc * c) * (isComplex ? 2 : 1);
   if (size === 0) {
@@ -691,7 +701,12 @@ export function toNestedArray(
         isComplex ? ' for a complex tensor' : ''}.`);
   }
 
-  return createNestedArray(0, shape, a, isComplex);
+  if (Array.isArray(a)) {
+    return createNestedArray(0, shape, (start, end) => a.slice(start, end),
+                             isComplex);
+  }
+  return createNestedArray(
+      0, shape, (start, end) => Array.from(a.subarray(start, end)), isComplex);
 }
 
 export function convertBackendValuesAndArrayBuffer(

@@ -61,6 +61,31 @@ describe('shape utility regression coverage', () => {
   });
 });
 
+describe('nested string and numeric tensor conversion', () => {
+  it('preserves empty strings, Unicode and scalar values', () => {
+    expect(toNestedArray([], ['']) === '').toBe(true);
+    expect(toNestedArray([], ['é']) === 'é').toBe(true);
+    expect(() => toNestedArray([], [])).toThrowError();
+  });
+
+  it('copies string rows without mutating the flat input', () => {
+    const values = ['', 'é', 'a', 'b'];
+    expect(JSON.stringify(toNestedArray([2, 2], values)))
+        .toBe(JSON.stringify([['', 'é'], ['a', 'b']]));
+    expect(values).toEqual(['', 'é', 'a', 'b']);
+    expect(JSON.stringify(toNestedArray([0], []))).toBe('[]');
+    expect(() => toNestedArray([2], ['a'])).toThrowError();
+  });
+
+  it('preserves numeric and interleaved complex rows', () => {
+    const values = new Float32Array([0, 1, 2, 3]);
+    expect(JSON.stringify(toNestedArray([2, 2], values)))
+        .toBe('[[0,1],[2,3]]');
+    expect(JSON.stringify(toNestedArray([2, 1], values, true)))
+        .toBe('[[0,1],[2,3]]');
+  });
+});
+
 describe('saved tensor array contract', () => {
   it('retains valid references and order', () => {
     const first = {id: 1};
