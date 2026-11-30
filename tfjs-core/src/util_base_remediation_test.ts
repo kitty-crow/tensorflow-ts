@@ -18,7 +18,7 @@
 // Standalone Jasmine specs need the same platform registration as core.
 import './base_side_effects';
 
-import {flatten} from './util';
+import {flatten, toTypedArray} from './util';
 import {TensorBuffer} from './tensor';
 import {Rank} from './types';
 import {env} from './environment';
@@ -359,5 +359,13 @@ describe('isolated IO router registration', () => {
     } finally {
       restoreOuter();
     }
+  });
+});
+
+
+describe('float32 fused activation scalar conversion', () => {
+  it('retains rounding and signed zero through the ordinary typed-array conversion', () => {
+    expect(toTypedArray([0.2], 'float32')).toEqual(new Float32Array([0.2]));
+    expect(Object.is(toTypedArray([-0], 'float32')[0], -0)).toBeTrue();
   });
 });

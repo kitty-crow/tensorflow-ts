@@ -1398,3 +1398,22 @@ describe('shared progression and dimension expansion', () => {
     expect(backend.numDataIds()).toBe(0);
   });
 });
+
+
+describe('CPU synchronous string buffer round trip', () => {
+  it('reads both raw and encoded string payloads and empty storage', () => {
+    const backend = new MathBackendCPU();
+    const raw = backend.makeTensorInfo([2], 'string', ['é', '']);
+    const encoded = backend.makeTensorInfo([2], 'string', [new Uint8Array([65]), new Uint8Array(0)]);
+    const empty = backend.makeTensorInfo([0], 'string', []);
+    try {
+      expect(backend.bufferSync(raw).values).toEqual(['é', '']);
+      expect(backend.bufferSync(encoded).values).toEqual(['A', '']);
+      expect(backend.bufferSync(empty).values).toEqual([]);
+    } finally {
+      backend.disposeData(raw.dataId);
+      backend.disposeData(encoded.dataId);
+      backend.disposeData(empty.dataId);
+    }
+  });
+});

@@ -17,7 +17,7 @@
 
 import './flags_webgpu';
 
-import {backend_util, BackendValues, buffer, DataStorage, DataType, engine, env, GPUData, KernelBackend, Rank, RecursiveArray, ShapeMap, Tensor, TensorBuffer, TensorInfo, TypedArray, util, WebGPUData} from '@tensorflow/tfjs-core';
+import {backend_util, BackendValues, DataStorage, DataType, engine, env, GPUData, KernelBackend, Rank, RecursiveArray, Tensor, TensorBuffer, TensorInfo, TypedArray, util, WebGPUData} from '@tensorflow/tfjs-core';
 
 import type {GPUKernelTimingInfo as WebGPUKernelInfo, GPUTimingInfo as WebGPUTimingInfo} from '@tensorflow/tfjs-core';
 
@@ -635,19 +635,7 @@ export class WebGPUBackend extends KernelBackend {
 
   bufferSync<R extends Rank, D extends DataType>(t: TensorInfo):
       TensorBuffer<R, D> {
-    const data = this.readSync(t.dataId);
-    if (t.dtype === 'string') {
-      try {
-        // Decode the bytes into string.
-        const strings = (data as Uint8Array[]).map(d => util.decodeString(d));
-        return buffer(t.shape as ShapeMap[R], t.dtype, strings) as
-            TensorBuffer<R, D>;
-      } catch {
-        throw new Error('Failed to decode encoded string bytes into utf-8');
-      }
-    }
-    return buffer(t.shape as ShapeMap[R], t.dtype, data as TypedArray) as
-        TensorBuffer<R, D>;
+    return backend_util.bufferFromBackendValues<R, D>(t, this.readSync(t.dataId));
   }
 
   override async time(f: () => void): Promise<WebGPUTimingInfo> {
@@ -708,9 +696,8 @@ export class WebGPUBackend extends KernelBackend {
   makeTensorInfo(
       shape: number[], dtype: DataType,
       values?: BackendValues|string[]): TensorInfo {
-    if (dtype === 'string' && values != null && values.length > 0 &&
-        util.isString(values[0])) {
-      values = (values as unknown as string[]).map(d => util.encodeString(d));
+    if (backend_util.isUnencodedStringStorage(dtype, values)) {
+      values = backend_util.fromStringArrayToUint8(values);
     }
     const dataId = this.write(values as BackendValues, shape, dtype);
     return {dataId, shape, dtype};

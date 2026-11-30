@@ -15,7 +15,7 @@
  * =============================================================================
  */
 import {KernelBackend} from './backends/backend';
-import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos} from './backends/backend_util';
+import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
@@ -602,5 +602,32 @@ describe('typed engine and split dispatch', () => {
       [Add, {a, b}],
       [SplitV, {x: a}, {numOrSizeSplits: sizes, axis: -1}]
     ]);
+  });
+});
+
+
+describe('shared backend string storage and synchronous buffers', () => {
+  it('encodes only nonempty string storage and keeps encoded and numeric inputs distinct', () => {
+    const strings = ['é', ''];
+    const encoded = fromStringArrayToUint8(strings);
+    expect(isUnencodedStringStorage('string', strings)).toBeTrue();
+    expect(isUnencodedStringStorage('string', encoded)).toBeFalse();
+    expect(isUnencodedStringStorage('string', [])).toBeFalse();
+    expect(isUnencodedStringStorage('string', undefined)).toBeFalse();
+    expect(isUnencodedStringStorage('float32', new Float32Array([0]))).toBeFalse();
+    const info: TensorInfo = {dataId: {}, shape: [2], dtype: 'string'};
+    expect(bufferFromBackendValues<Rank.R1, 'string'>(info, encoded).values)
+        .toEqual(strings);
+    expect(bufferFromBackendValues<Rank.R1, 'string'>({...info, shape: [0]}, []).values)
+        .toEqual([]);
+    expect(() => bufferFromBackendValues<Rank.R1, 'string'>(info, [encoded[0]]))
+        .toThrowError('Failed to decode encoded string bytes into utf-8');
+  });
+  it('preserves numeric storage identity and shape', () => {
+    const values = new Float32Array([0, -2]);
+    const info: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const result = bufferFromBackendValues<Rank.R1, 'float32'>(info, values);
+    expect(result.values).toBe(values);
+    expect(result.shape).toEqual([2]);
   });
 });

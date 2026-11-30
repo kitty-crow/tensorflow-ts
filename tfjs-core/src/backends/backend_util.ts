@@ -15,11 +15,13 @@
  * =============================================================================
  */
 
-import {assert, assertShapesMatch, decodeString, encodeString, parseAxisParam, requiredNumericEntry, sizeFromShape} from '../util';
+import {assert, assertShapesMatch, decodeString, encodeString, parseAxisParam, requiredNumericEntry, sizeFromShape, isString} from '../util';
 import {TensorInfo} from '../tensor_info';
 import {requiredKernelEntry} from '../ops/shape_dimension';
 import {assertParamsConsistent, computeOutShape} from '../ops/concat_util';
-import {BackendValues, TypedArray} from '../types';
+import {BackendValues, DataType, Rank, ShapeMap, TypedArray} from '../types';
+import {TensorBuffer} from '../tensor';
+import {buffer} from '../ops/buffer';
 
 // Utilities needed by backend consumers of tf-core.
 export * from '../ops/axis_util';
@@ -66,6 +68,28 @@ export function fromUint8ToStringArray(vals: Uint8Array[]) {
 
 export function fromStringArrayToUint8(strings: string[]) {
   return strings.map(s => encodeString(s));
+}
+
+/** Only nonempty, unencoded string storage needs UTF-8 conversion. */
+export function isUnencodedStringStorage(
+    dtype: DataType, values: BackendValues|string[]|undefined): values is string[] {
+  return dtype === 'string' && values != null && values.length > 0 &&
+      isString(values[0]);
+}
+
+/** Convert synchronously read backend storage using the shared buffer contract. */
+export function bufferFromBackendValues<R extends Rank, D extends DataType>(
+    t: TensorInfo, data: BackendValues): TensorBuffer<R, D> {
+  if (t.dtype === 'string') {
+    try {
+      const strings = (data as Uint8Array[]).map(d => decodeString(d));
+      return buffer(t.shape as ShapeMap[R], t.dtype, strings) as TensorBuffer<R, D>;
+    } catch {
+      throw new Error('Failed to decode encoded string bytes into utf-8');
+    }
+  }
+  return buffer(t.shape as ShapeMap[R], t.dtype, data as TypedArray) as
+      TensorBuffer<R, D>;
 }
 
 export {requiredDimension, matrixDimensions, batchMatMulGeometry, imageDimensions, depthToSpaceOutputShape, requiredKernelEntry, permutedShape, unpackShape, resizeAxisScale, shaderEntry, expandedShape} from '../ops/shape_dimension';

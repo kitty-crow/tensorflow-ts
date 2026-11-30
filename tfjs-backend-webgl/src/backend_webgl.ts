@@ -19,7 +19,7 @@
 import './flags_webgl';
 
 import * as tf from '@tensorflow/tfjs-core';
-import {backend_util, BackendValues, buffer, DataId, DataStorage, DataToGPUWebGLOption, DataType, engine, env, GPUData, kernel_impls, KernelBackend, MemoryInfo, nextFrame, NumericDataType, Rank, RecursiveArray, scalar, ShapeMap, Tensor, Tensor2D, TensorBuffer, TensorInfo, tidy, TypedArray, util, WebGLData} from '@tensorflow/tfjs-core';
+import {backend_util, BackendValues, DataId, DataStorage, DataToGPUWebGLOption, DataType, engine, env, GPUData, kernel_impls, KernelBackend, MemoryInfo, nextFrame, NumericDataType, Rank, RecursiveArray, scalar, Tensor, Tensor2D, TensorBuffer, TensorInfo, tidy, TypedArray, util, WebGLData} from '@tensorflow/tfjs-core';
 import type {GPUKernelTimingInfo as KernelInfo, GPUTimingInfo as WebGLTimingInfo} from '@tensorflow/tfjs-core';
 import {getWebGLContext} from './canvas_util';
 import {DecodeMatrixProgram} from './decode_matrix_gpu';
@@ -455,19 +455,7 @@ export class MathBackendWebGL extends KernelBackend {
 
   bufferSync<R extends Rank, D extends DataType>(t: TensorInfo):
       TensorBuffer<R, D> {
-    const data = this.readSync(t.dataId);
-    if (t.dtype === 'string') {
-      try {
-        // Decode the bytes into string.
-        const strings = (data as Uint8Array[]).map(d => util.decodeString(d));
-        return buffer(t.shape as ShapeMap[R], t.dtype, strings) as
-            TensorBuffer<R, D>;
-      } catch {
-        throw new Error('Failed to decode encoded string bytes into utf-8');
-      }
-    }
-    return buffer(t.shape as ShapeMap[R], t.dtype, data as TypedArray) as
-        TensorBuffer<R, D>;
+    return backend_util.bufferFromBackendValues<R, D>(t, this.readSync(t.dataId));
   }
 
   private checkNumericalProblems(values: BackendValues): void {
@@ -768,10 +756,9 @@ export class MathBackendWebGL extends KernelBackend {
       shape: number[], dtype: DataType,
       values?: BackendValues|string[]): TensorInfo {
     let dataId: DataId;
-    if (dtype === 'string' && values != null && values.length > 0 &&
-        util.isString(values[0])) {
+    if (backend_util.isUnencodedStringStorage(dtype, values)) {
       const encodedValues =
-          (values as unknown as string[]).map(d => util.encodeString(d));
+          backend_util.fromStringArrayToUint8(values);
 
       dataId = this.write(encodedValues, shape, dtype);
     } else {

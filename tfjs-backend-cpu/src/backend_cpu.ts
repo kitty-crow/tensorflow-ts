@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, BackendTimingInfo, buffer, DataStorage, DataType, engine, env, kernel_impls, KernelBackend, Rank, ShapeMap, Tensor, Tensor2D, TensorBuffer, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {backend_util, BackendTimingInfo, DataStorage, DataType, engine, env, kernel_impls, KernelBackend, Rank, Tensor, Tensor2D, TensorBuffer, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
 
 const whereImpl = kernel_impls.whereImpl;
 import {assertNotComplex} from './cpu_util';
@@ -80,10 +80,9 @@ export class MathBackendCPU extends KernelBackend {
       shape: number[], dtype: DataType,
       values?: backend_util.BackendValues|string[]): TensorInfo {
     let outId: DataId;
-    if (dtype === 'string' && values != null && values.length > 0 &&
-        util.isString(values[0])) {
+    if (backend_util.isUnencodedStringStorage(dtype, values)) {
       const encodedValues =
-          (values as unknown as string[]).map(d => util.encodeString(d));
+          backend_util.fromStringArrayToUint8(values);
 
       outId = this.write(encodedValues, shape, dtype);
     } else {
@@ -158,19 +157,7 @@ export class MathBackendCPU extends KernelBackend {
 
   bufferSync<R extends Rank, D extends DataType>(t: TensorInfo):
       TensorBuffer<R, D> {
-    const data = this.readSync(t.dataId);
-    if (t.dtype === 'string') {
-      try {
-        // Decode the bytes into string.
-        const strings = (data as Uint8Array[]).map(d => util.decodeString(d));
-        return buffer(t.shape as ShapeMap[R], t.dtype, strings) as
-            TensorBuffer<R, D>;
-      } catch {
-        throw new Error('Failed to decode encoded string bytes into utf-8');
-      }
-    }
-    return buffer(t.shape as ShapeMap[R], t.dtype, data as TypedArray) as
-        TensorBuffer<R, D>;
+    return backend_util.bufferFromBackendValues<R, D>(t, this.readSync(t.dataId));
   }
 
   makeOutput<T extends Tensor>(
