@@ -17,6 +17,8 @@
 
 import {requireComplexTensorInfos, requireTensorDataValues} from './tensor_data_values';
 import {transpose} from './kernels/Transpose';
+import {imag} from './kernels/Imag';
+import {real} from './kernels/Real';
 import {gatherNd} from './kernels/GatherNd';
 import {cropAndResize} from './kernels/CropAndResize';
 import {fusedConv2D} from './kernels/FusedConv2D';
@@ -1415,5 +1417,29 @@ describe('CPU synchronous string buffer round trip', () => {
       backend.disposeData(encoded.dataId);
       backend.disposeData(empty.dataId);
     }
+  });
+});
+
+describe('CPU extracted complex component lifetime', () => {
+  it('keeps real and imaginary data alive after concatenation and disposal', () => {
+    const backend = new MathBackendCPU();
+    const aReal = backend.makeTensorInfo([1], 'float32', new Float32Array([1]));
+    const aImag = backend.makeTensorInfo([1], 'float32', new Float32Array([-2]));
+    const bReal = backend.makeTensorInfo([1], 'float32', new Float32Array([3]));
+    const bImag = backend.makeTensorInfo([1], 'float32', new Float32Array([4]));
+    const a = complex({inputs: {real: aReal, imag: aImag}, backend});
+    const b = complex({inputs: {real: bReal, imag: bImag}, backend});
+    const combined = concat({inputs: [a, b], backend, attrs: {axis: 0}});
+    const realPart = real({inputs: {input: combined}, backend});
+    const imagPart = imag({inputs: {input: combined}, backend});
+    [aReal, aImag, bReal, bImag, a, b, combined].forEach(
+        t => backend.disposeData(t.dataId));
+    expect(realPart.shape).toEqual([2]);
+    expect(imagPart.shape).toEqual([2]);
+    expect(backend.readSync(realPart.dataId)).toEqual(new Float32Array([1, 3]));
+    expect(backend.readSync(imagPart.dataId)).toEqual(new Float32Array([-2, 4]));
+    backend.disposeData(realPart.dataId);
+    backend.disposeData(imagPart.dataId);
+    expect(backend.numDataIds()).toBe(0);
   });
 });

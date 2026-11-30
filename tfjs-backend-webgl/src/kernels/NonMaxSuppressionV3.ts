@@ -15,11 +15,10 @@
  * =============================================================================
  */
 
-import {kernel_impls, KernelConfig, KernelAttributes, NonMaxSuppressionV3, NonMaxSuppressionV3Attrs, NonMaxSuppressionV3Inputs} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelAttributes, NonMaxSuppressionV3, NonMaxSuppressionV3Attrs, NonMaxSuppressionV3Inputs} from '@tensorflow/tfjs-core';
 
-const nonMaxSuppressionV3Impl = kernel_impls.nonMaxSuppressionV3Impl;
 import {MathBackendWebGL} from '../backend_webgl';
-import {makeSelectedIndices, readNonMaxSuppressionInputs} from './non_max_suppression_util';
+import {readNonMaxSuppressionInputs} from './non_max_suppression_util';
 
 export function nonMaxSuppressionV3(args: {
   inputs: NonMaxSuppressionV3Inputs,
@@ -29,14 +28,9 @@ export function nonMaxSuppressionV3(args: {
   const {inputs, backend, attrs} = args;
   const {boxes, scores} = inputs;
   const {maxOutputSize, iouThreshold, scoreThreshold} = attrs;
-
-  const [boxesVals, scoresVals] =
-      readNonMaxSuppressionInputs(boxes, scores, backend);
-
-  const {selectedIndices} = nonMaxSuppressionV3Impl(
-      boxesVals, scoresVals, maxOutputSize, iouThreshold, scoreThreshold);
-
-  return makeSelectedIndices(backend, selectedIndices);
+  const values = readNonMaxSuppressionInputs(boxes, scores, backend);
+  return backend_util.runNmsV3Kernel(
+      values, {maxOutputSize, iouThreshold, scoreThreshold}, backend);
 }
 
 export const nonMaxSuppressionV3Config: KernelConfig = {

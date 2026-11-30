@@ -15,11 +15,10 @@
  * =============================================================================
  */
 
-import {kernel_impls, KernelConfig, KernelAttributes, NonMaxSuppressionV4, NonMaxSuppressionV4Attrs, NonMaxSuppressionV4Inputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelAttributes, NonMaxSuppressionV4, NonMaxSuppressionV4Attrs, NonMaxSuppressionV4Inputs, TensorInfo} from '@tensorflow/tfjs-core';
 
-const nonMaxSuppressionV4Impl = kernel_impls.nonMaxSuppressionV4Impl;
 import {MathBackendCPU} from '../backend_cpu';
-import {makeSelectedIndices, readNonMaxSuppressionInputs} from './non_max_suppression_util';
+import {readNonMaxSuppressionInputs} from './non_max_suppression_util';
 
 export function nonMaxSuppressionV4(args: {
   inputs: NonMaxSuppressionV4Inputs,
@@ -28,20 +27,10 @@ export function nonMaxSuppressionV4(args: {
 }): [TensorInfo, TensorInfo] {
   const {inputs, backend, attrs} = args;
   const {boxes, scores} = inputs;
-  const {maxOutputSize, iouThreshold, scoreThreshold, padToMaxOutputSize} =
-      attrs;
-
-  const [boxesVals, scoresVals] = readNonMaxSuppressionInputs(
-      boxes, scores, backend, 'NonMaxSuppressionPadded');
-
-  const {selectedIndices, validOutputs} = nonMaxSuppressionV4Impl(
-      boxesVals, scoresVals, maxOutputSize, iouThreshold, scoreThreshold,
-      padToMaxOutputSize);
-
-  return [
-    makeSelectedIndices(backend, selectedIndices),
-    backend.makeTensorInfo([], 'int32', new Int32Array([validOutputs]))
-  ];
+  const {maxOutputSize, iouThreshold, scoreThreshold, padToMaxOutputSize} = attrs;
+  const values = readNonMaxSuppressionInputs(boxes, scores, backend, 'NonMaxSuppressionPadded');
+  return backend_util.runNmsV4Kernel(
+      values, {maxOutputSize, iouThreshold, scoreThreshold, padToMaxOutputSize}, backend);
 }
 export const nonMaxSuppressionV4Config: KernelConfig = {
   kernelName: NonMaxSuppressionV4,

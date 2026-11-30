@@ -22,6 +22,8 @@ import {assertParamsConsistent, computeOutShape} from '../ops/concat_util';
 import {BackendValues, DataType, Rank, ShapeMap, TypedArray} from '../types';
 import {TensorBuffer} from '../tensor';
 import {buffer} from '../ops/buffer';
+import type {NonMaxSuppressionV3Attrs, NonMaxSuppressionV4Attrs, NonMaxSuppressionV5Attrs} from '../kernel_names';
+import {nonMaxSuppressionV3Impl, nonMaxSuppressionV4Impl, nonMaxSuppressionV5Impl} from './non_max_suppression_impl';
 
 // Utilities needed by backend consumers of tf-core.
 export * from '../ops/axis_util';
@@ -173,4 +175,98 @@ export function concatGpuTensorInfos(
     return retain(requiredKernelEntry(nonEmpty, 0));
   }
   return concatenate(nonEmpty, normalisedAxis);
+}
+
+/** Concatenate each component independently, then release intermediates in
+ * their original allocation order using the owning backend's disposal API. */
+export function concatComplexTensorInfos(
+    inputs: TensorInfo[], axis: number,
+    real: (input: TensorInfo) => TensorInfo,
+    imag: (input: TensorInfo) => TensorInfo,
+    concatenate: (inputs: TensorInfo[], axis: number) => TensorInfo,
+    combine: (real: TensorInfo, imag: TensorInfo) => TensorInfo,
+    dispose: (input: TensorInfo) => void): TensorInfo {
+  const reals = inputs.map(real);
+  const imags = inputs.map(imag);
+  const realConcated = concatenate(reals, axis);
+  const imagConcated = concatenate(imags, axis);
+  const result = combine(realConcated, imagConcated);
+  reals.forEach(dispose);
+  imags.forEach(dispose);
+  dispose(realConcated);
+  dispose(imagConcated);
+  return result;
+}
+
+/** Collapse axes into matrices, preserving each backend's reshape convention. */
+export function reshapeConcatInputs2D(
+    inputs: TensorInfo[], axis: number,
+    reshape: (input: TensorInfo, shape: number[]) => TensorInfo,
+    outerSize: 'infer'|'explicit'): TensorInfo[] {
+  return inputs.map(input => {
+    const outer = outerSize === 'infer' ? -1 :
+        sizeFromShape(input.shape.slice(0, axis));
+    const inner = sizeFromShape(input.shape.slice(axis));
+    return reshape(input, [outer, inner]);
+  });
+}
+
+/** GPU concat retains its original output shape before preparing matrices. */
+export function computeConcatMatrices(
+    inputs: TensorInfo[], axis: number,
+    reshape: (input: TensorInfo, shape: number[]) => TensorInfo,
+    outerSize: 'infer'|'explicit'): {tensors2D: TensorInfo[], outShape: number[]} {
+  const outShape = computeOutShape(inputs.map(t => t.shape), axis);
+  const tensors2D = reshapeConcatInputs2D(inputs, axis, reshape, outerSize);
+  return {tensors2D, outShape};
+}
+
+/** NMS allocates only integer indices/counts and floating point scores. */
+interface NmsTensorAllocator {
+  makeTensorInfo(
+      shape: number[], dtype: 'int32'|'float32',
+      values: Int32Array|Float32Array): TensorInfo;
+}
+
+function makeNmsSelectedIndices(
+    backend: NmsTensorAllocator, indices: number[]): TensorInfo {
+  return backend.makeTensorInfo(
+      [indices.length], 'int32', new Int32Array(indices));
+}
+
+/** Execute hard NMS after the backend-specific operand checks and readback. */
+export function runNmsV3Kernel(
+    values: [TypedArray, TypedArray], attrs: NonMaxSuppressionV3Attrs,
+    backend: NmsTensorAllocator): TensorInfo {
+  const {selectedIndices} = nonMaxSuppressionV3Impl(
+      values[0], values[1], attrs.maxOutputSize, attrs.iouThreshold,
+      attrs.scoreThreshold);
+  return makeNmsSelectedIndices(backend, selectedIndices);
+}
+
+/** V4 returns padded indices followed by a scalar count of valid outputs. */
+export function runNmsV4Kernel(
+    values: [TypedArray, TypedArray], attrs: NonMaxSuppressionV4Attrs,
+    backend: NmsTensorAllocator): [TensorInfo, TensorInfo] {
+  const {selectedIndices, validOutputs} = nonMaxSuppressionV4Impl(
+      values[0], values[1], attrs.maxOutputSize, attrs.iouThreshold,
+      attrs.scoreThreshold, attrs.padToMaxOutputSize);
+  return [
+    makeNmsSelectedIndices(backend, selectedIndices),
+    backend.makeTensorInfo([], 'int32', new Int32Array([validOutputs]))
+  ];
+}
+
+/** V5 returns indices followed by the corresponding soft-NMS scores. */
+export function runNmsV5Kernel(
+    values: [TypedArray, TypedArray], attrs: NonMaxSuppressionV5Attrs,
+    backend: NmsTensorAllocator): [TensorInfo, TensorInfo] {
+  const {selectedIndices, selectedScores} = nonMaxSuppressionV5Impl(
+      values[0], values[1], attrs.maxOutputSize, attrs.iouThreshold,
+      attrs.scoreThreshold, attrs.softNmsSigma);
+  return [
+    makeNmsSelectedIndices(backend, selectedIndices),
+    backend.makeTensorInfo(
+        [selectedScores.length], 'float32', new Float32Array(selectedScores))
+  ];
 }

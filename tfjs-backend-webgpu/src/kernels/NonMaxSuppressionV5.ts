@@ -14,10 +14,10 @@
  * limitations under the License.
  * =============================================================================
  */
-import {kernel_impls, KernelConfig, KernelAttributes, NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelAttributes, NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {makeSelectedIndices, readNonMaxSuppressionInputs} from './non_max_suppression_util';
+import {readNonMaxSuppressionInputs} from './non_max_suppression_util';
 export type {TypedArray} from '@tensorflow/tfjs-core';
 
 export function nonMaxSuppressionV5(args: {
@@ -28,20 +28,9 @@ export function nonMaxSuppressionV5(args: {
   const {inputs, backend, attrs} = args;
   const {boxes, scores} = inputs;
   const {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma} = attrs;
-
-  const [boxesVals, scoresVals] =
-      readNonMaxSuppressionInputs(boxes, scores, backend);
-
-  const {selectedIndices, selectedScores} =
-      kernel_impls.nonMaxSuppressionV5Impl(
-          boxesVals, scoresVals, maxOutputSize, iouThreshold,
-          scoreThreshold, softNmsSigma);
-
-  return [
-    makeSelectedIndices(backend, selectedIndices),
-    backend.makeTensorInfo(
-        [selectedScores.length], 'float32', new Float32Array(selectedScores))
-  ];
+  const values = readNonMaxSuppressionInputs(boxes, scores, backend);
+  return backend_util.runNmsV5Kernel(
+      values, {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma}, backend);
 }
 
 export const nonMaxSuppressionV5Config: KernelConfig = {

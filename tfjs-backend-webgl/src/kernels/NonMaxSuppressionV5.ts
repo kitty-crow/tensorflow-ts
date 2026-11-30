@@ -15,11 +15,10 @@
  * =============================================================================
  */
 
-import {kernel_impls, KernelConfig, KernelAttributes, NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelAttributes, NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs, TensorInfo} from '@tensorflow/tfjs-core';
 
-const nonMaxSuppressionV5Impl = kernel_impls.nonMaxSuppressionV5Impl;
 import {MathBackendWebGL} from '../backend_webgl';
-import {makeSelectedIndices, readNonMaxSuppressionInputs} from './non_max_suppression_util';
+import {readNonMaxSuppressionInputs} from './non_max_suppression_util';
 
 export function nonMaxSuppressionV5(args: {
   inputs: NonMaxSuppressionV5Inputs,
@@ -29,19 +28,9 @@ export function nonMaxSuppressionV5(args: {
   const {inputs, backend, attrs} = args;
   const {boxes, scores} = inputs;
   const {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma} = attrs;
-
-  const [boxesVals, scoresVals] =
-      readNonMaxSuppressionInputs(boxes, scores, backend);
-
-  const {selectedIndices, selectedScores} = nonMaxSuppressionV5Impl(
-      boxesVals, scoresVals, maxOutputSize, iouThreshold,
-      scoreThreshold, softNmsSigma);
-
-  return [
-    makeSelectedIndices(backend, selectedIndices),
-    backend.makeTensorInfo(
-        [selectedScores.length], 'float32', new Float32Array(selectedScores))
-  ];
+  const values = readNonMaxSuppressionInputs(boxes, scores, backend);
+  return backend_util.runNmsV5Kernel(
+      values, {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma}, backend);
 }
 
 export const nonMaxSuppressionV5Config: KernelConfig = {

@@ -52,21 +52,13 @@ export function concat(
   }
 
   if (requiredCpuEntry($inputs, 0).dtype === 'complex64') {
-    const reals = $inputs.map((t) => real({inputs: {input: t}, backend}));
-    const imags = $inputs.map((t) => imag({inputs: {input: t}, backend}));
-
-    const realConcated = concat({inputs: reals, backend, attrs: {axis: $axis}});
-    const imagConcated = concat({inputs: imags, backend, attrs: {axis: $axis}});
-
-    const result =
-        complex({inputs: {real: realConcated, imag: imagConcated}, backend});
-
-    reals.forEach(r => backend.disposeIntermediateTensorInfo(r));
-    imags.forEach(i => backend.disposeIntermediateTensorInfo(i));
-    backend.disposeIntermediateTensorInfo(realConcated);
-    backend.disposeIntermediateTensorInfo(imagConcated);
-
-    return result;
+    return backend_util.concatComplexTensorInfos(
+        $inputs, $axis,
+        input => real({inputs: {input}, backend}),
+        input => imag({inputs: {input}, backend}),
+        (parts, axis) => concat({inputs: parts, backend, attrs: {axis}}),
+        (real, imag) => complex({inputs: {real, imag}, backend}),
+        input => backend.disposeIntermediateTensorInfo(input));
   }
 
   // Any concat of n-dimensional tensors across any axis can be reduced to
@@ -76,11 +68,9 @@ export function concat(
   // into a two-dimensional tensor by collapsing these two sets of axes and
   // concatenate the resulting matrices across the axis 1, finally reshaping
   // the result to have the proper shape.
-  const inputs2D = $inputs.map(t => {
-    const innerSize = util.sizeFromShape(t.shape.slice($axis));
-    const shape = [-1, innerSize];
-    return reshape({inputs: {x: t}, backend, attrs: {shape}});
-  });
+  const inputs2D = backend_util.reshapeConcatInputs2D(
+      $inputs, $axis,
+      (x, shape) => reshape({inputs: {x}, backend, attrs: {shape}}), 'infer');
 
   const inputsValShapes = inputs2D.map(t => {
     return {vals: backend.requireValues(t.dataId), shape: t.shape};

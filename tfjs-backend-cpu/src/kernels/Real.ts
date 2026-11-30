@@ -18,19 +18,14 @@
 import {KernelConfig, Real, RealInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
+import {copyComplexComponent} from './Complex';
 
 export function real(args: {inputs: RealInputs, backend: MathBackendCPU}):
     TensorInfo {
   const {inputs, backend} = args;
   const {input} = inputs;
 
-  const real = backend.requireComplexParts(input.dataId).real;
-  const realVal = backend.requireValues(real.dataId);
-
-  // When complex tensor is disposed, its underlying parts will be disposed too.
-  // Make new tensor out of the real value of the complex. This makes sure the
-  // value is still accessible even if complex tensor is disposed.
-  return backend.makeTensorInfo(real.shape, real.dtype, realVal);
+  return copyComplexComponent(input, backend, 'real');
 }
 
 export const realConfig: KernelConfig = {

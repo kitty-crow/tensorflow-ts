@@ -18,7 +18,7 @@
 import './base_side_effects';
 
 import {KernelBackend} from './backends/backend';
-import {binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
+import {computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
@@ -632,5 +632,98 @@ describe('shared backend string storage and synchronous buffers', () => {
     const result = bufferFromBackendValues<Rank.R1, 'float32'>(info, values);
     expect(result.values).toBe(values);
     expect(result.shape).toEqual([2]);
+  });
+});
+
+describe('shared concat matrix and complex dispatch', () => {
+  it('preserves both backend reshape conventions and final shape', () => {
+    const a: TensorInfo = {dataId: {}, shape: [2, 3, 4], dtype: 'float32'};
+    const b: TensorInfo = {dataId: {}, shape: [2, 1, 4], dtype: 'float32'};
+    const calls: number[][] = [];
+    const reshape = (input: TensorInfo, shape: number[]): TensorInfo => {
+      calls.push(shape);
+      return {...input, shape};
+    };
+    const inferred = computeConcatMatrices([a, b], 1, reshape, 'infer');
+    expect(inferred.outShape).toEqual([2, 4, 4]);
+    expect(calls).toEqual([[-1, 12], [-1, 4]]);
+    expect(inferred.tensors2D.map(t => t.dataId)).toEqual([a.dataId, b.dataId]);
+    calls.length = 0;
+    const explicit = computeConcatMatrices([a, b], 1, reshape, 'explicit');
+    expect(explicit.outShape).toEqual(inferred.outShape);
+    expect(calls).toEqual([[2, 12], [2, 4]]);
+    calls.length = 0;
+    reshapeConcatInputs2D([{...a, shape: [0, 3]}], 1, reshape, 'explicit');
+    expect(calls).toEqual([[0, 3]]);
+  });
+
+  it('extracts, concatenates, combines and releases components in order', () => {
+    const a: TensorInfo = {dataId: {}, shape: [1], dtype: 'complex64'};
+    const b: TensorInfo = {dataId: {}, shape: [1], dtype: 'complex64'};
+    const events: string[] = [];
+    const component = (name: string, input: TensorInfo): TensorInfo => {
+      events.push(name + (input === a ? 'a' : 'b'));
+      return {dataId: {}, shape: [1], dtype: 'float32'};
+    };
+    const parts: TensorInfo[] = [];
+    const concatenated: TensorInfo[] = [];
+    const output: TensorInfo = {dataId: {}, shape: [2], dtype: 'complex64'};
+    const result = concatComplexTensorInfos(
+        [a, b], 0,
+        input => {const t = component('real', input); parts.push(t); return t;},
+        input => {const t = component('imag', input); parts.push(t); return t;},
+        (inputs, axis) => {
+          expect(axis).toBe(0);
+          expect(inputs.length).toBe(2);
+          events.push('concat');
+          const t: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+          concatenated.push(t);
+          return t;
+        },
+        (real, imag) => {
+          expect([real, imag]).toEqual(concatenated);
+          events.push('combine');
+          return output;
+        },
+        input => {
+          events.push('dispose');
+          expect(input).toBe(requiredTestElement(parts.concat(concatenated),
+              events.filter(e => e === 'dispose').length - 1));
+        });
+    expect(result).toBe(output);
+    expect(events).toEqual(['reala', 'realb', 'imaga', 'imagb',
+      'concat', 'concat', 'combine', 'dispose', 'dispose', 'dispose',
+      'dispose', 'dispose', 'dispose']);
+  });
+});
+
+describe('shared NMS tensor allocation contracts', () => {
+  it('keeps V3 indices, V4 padding/count and V5 scores distinct', () => {
+    const values: [Float32Array, Float32Array] = [
+      new Float32Array([0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3]),
+      new Float32Array([0.9, 0.8, 0.7])
+    ];
+    const allocations: Array<{shape: number[], dtype: 'int32'|'float32',
+      values: Int32Array|Float32Array}> = [];
+    const backend = {
+      makeTensorInfo(shape: number[], dtype: 'int32'|'float32',
+          values: Int32Array|Float32Array): TensorInfo {
+        allocations.push({shape, dtype, values});
+        return {dataId: {}, shape, dtype};
+      }
+    };
+    const attrs = {maxOutputSize: 3, iouThreshold: 0.5, scoreThreshold: 0};
+    expect(runNmsV3Kernel(values, attrs, backend).shape).toEqual([2]);
+    expect(runNmsV4Kernel(values, {...attrs, padToMaxOutputSize: true}, backend)
+        .map(t => t.shape)).toEqual([[3], []]);
+    expect(runNmsV5Kernel(values, {...attrs, softNmsSigma: 0}, backend)
+        .map(t => t.shape)).toEqual([[2], [2]]);
+    expect(allocations).toEqual([
+      {shape: [2], dtype: 'int32', values: new Int32Array([0, 2])},
+      {shape: [3], dtype: 'int32', values: new Int32Array([0, 2, 0])},
+      {shape: [], dtype: 'int32', values: new Int32Array([2])},
+      {shape: [2], dtype: 'int32', values: new Int32Array([0, 2])},
+      {shape: [2], dtype: 'float32', values: new Float32Array([0.9, 0.7])}
+    ]);
   });
 });

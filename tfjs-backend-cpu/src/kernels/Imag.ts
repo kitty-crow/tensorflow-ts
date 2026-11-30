@@ -18,19 +18,14 @@
 import {Imag, ImagInputs, KernelConfig, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
+import {copyComplexComponent} from './Complex';
 
 export function imag(args: {inputs: ImagInputs, backend: MathBackendCPU}):
     TensorInfo {
   const {inputs, backend} = args;
   const {input} = inputs;
 
-  const imag = backend.requireComplexParts(input.dataId).imag;
-  const imagVal = backend.requireValues(imag.dataId);
-
-  // When complex tensor is disposed, its underlying parts will be disposed too.
-  // Make new tensor out of the imag value of the complex. This makes sure the
-  // value is still accessible even if complex tensor is disposed.
-  return backend.makeTensorInfo(imag.shape, imag.dtype, imagVal);
+  return copyComplexComponent(input, backend, 'imag');
 }
 
 export const imagConfig: KernelConfig = {

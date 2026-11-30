@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, ConcatInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, ConcatInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {ConcatProgram} from '../concat_webgpu';
@@ -30,21 +30,13 @@ export function concatImpl(
     inputs: ConcatInputs, axis: number, backend: WebGPUBackend): TensorInfo {
   const dtype = backend_util.requiredKernelEntry(inputs, 0).dtype;
   if (dtype === 'complex64') {
-    const reals = inputs.map((t) => real({inputs: {input: t}, backend}));
-    const imags = inputs.map((t) => imag({inputs: {input: t}, backend}));
-
-    const realConcated = concatImpl(reals, axis, backend);
-    const imagConcated = concatImpl(imags, axis, backend);
-
-    const result =
-        complex({inputs: {real: realConcated, imag: imagConcated}, backend});
-
-    reals.forEach(r => backend.disposeData(r.dataId));
-    imags.forEach(i => backend.disposeData(i.dataId));
-    backend.disposeData(realConcated.dataId);
-    backend.disposeData(imagConcated.dataId);
-
-    return result;
+    return backend_util.concatComplexTensorInfos(
+        inputs, axis,
+        input => real({inputs: {input}, backend}),
+        input => imag({inputs: {input}, backend}),
+        (parts, axis) => concatImpl(parts, axis, backend),
+        (real, imag) => complex({inputs: {real, imag}, backend}),
+        input => backend.disposeData(input.dataId));
   }
 
   let runOnCpu = backend.shouldExecuteOnCPU(inputs);
@@ -67,11 +59,9 @@ export function concatImpl(
     // into a two-dimensional tensor by collapsing these two sets of axes and
     // concatenate the resulting matrices across the axis 1, finally reshaping
     // the result to have the proper shape.
-    const tensors2D = inputs.map(t => {
-      const innerSize = util.sizeFromShape(t.shape.slice(axis));
-      const shape = [-1, innerSize];
-      return reshape({inputs: {x: t}, backend, attrs: {shape}});
-    });
+    const tensors2D = backend_util.reshapeConcatInputs2D(
+        inputs, axis,
+        (x, shape) => reshape({inputs: {x}, backend, attrs: {shape}}), 'infer');
 
     const inputsValShapes = tensors2D.map(t => {
       return {vals: backend.readSync(t.dataId), shape: t.shape};
@@ -113,7 +103,10 @@ export function concatImpl(
     return result;
   }
 
-  const {tensors2D, outShape} = computeTensors2D(inputs, axis, backend);
+  const {tensors2D, outShape} = backend_util.computeConcatMatrices(
+      inputs, axis,
+      (x, shape) => reshape({inputs: {x}, backend, attrs: {shape}}),
+      'explicit');
   const shapes = (tensors2D).map(t => t.shape as [number, number]);
   const program = new ConcatProgram(shapes);
 
@@ -141,19 +134,3 @@ export function concatOffsetUniforms(shapes: Array<[number, number]>):
   return uniforms;
 }
 
-function computeTensors2D(
-    inputs: ConcatInputs, axis: number, backend: WebGPUBackend) {
-  const outShape = backend_util.computeOutShape(inputs.map(t => t.shape), axis);
-  const tensors2D = inputs.map(t => reshape({
-                                 inputs: {x: t},
-                                 backend,
-                                 attrs: {
-                                   shape: [
-                                     util.sizeFromShape(t.shape.slice(0, axis)),
-                                     util.sizeFromShape(t.shape.slice(axis))
-                                   ]
-                                 }
-                               }));
-
-  return {tensors2D, outShape};
-}

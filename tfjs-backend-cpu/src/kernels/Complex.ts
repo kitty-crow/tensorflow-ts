@@ -47,3 +47,13 @@ export const complexConfig: KernelConfig = {
   backendName: 'cpu',
   kernelFunc: complex
 };
+
+/** The extracted CPU component owns a separate data ID, so it remains readable
+ * after the complex tensor releases its internally owned component tensors. */
+export function copyComplexComponent(
+    input: TensorInfo, backend: MathBackendCPU,
+    component: 'real'|'imag'): TensorInfo {
+  const part = backend.requireComplexParts(input.dataId)[component];
+  const values = backend.requireValues(part.dataId);
+  return backend.makeTensorInfo(part.shape, part.dtype, values);
+}
