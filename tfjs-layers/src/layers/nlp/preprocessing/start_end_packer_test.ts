@@ -19,6 +19,14 @@
  * Unit Tests for StartEndPacker Layer.
  */
 
+// Direct Jasmine execution does not load the Layers browser test bootstrap.
+// Register the same CPU backend, layer flags, chained ops and gradients.
+import '../../../flags_layers';
+import '@tensorflow/tfjs-backend-cpu';
+// tslint:disable-next-line: no-imports-from-dist
+import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
+// tslint:disable-next-line: no-imports-from-dist
+import '@tensorflow/tfjs-core/dist/register_all_gradients';
 import { Tensor1D, Tensor2D, memory, tensor, tensor2d } from '@tensorflow/tfjs-core';
 
 import { StartEndPacker } from './start_end_packer';

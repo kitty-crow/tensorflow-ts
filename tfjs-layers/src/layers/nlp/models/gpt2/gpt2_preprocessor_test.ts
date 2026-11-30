@@ -19,6 +19,14 @@
  * Unit Tests for GPT2Preprocessor.
  */
 
+// Direct Jasmine execution does not load the Layers browser test bootstrap.
+// Register the same CPU backend, layer flags, chained ops and gradients.
+import '../../../../flags_layers';
+import '@tensorflow/tfjs-backend-cpu';
+// tslint:disable-next-line: no-imports-from-dist
+import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
+// tslint:disable-next-line: no-imports-from-dist
+import '@tensorflow/tfjs-core/dist/register_all_gradients';
 import { NamedTensorMap, Tensor, memory, tensor, tensor2d } from '@tensorflow/tfjs-core';
 
 import { GPT2Preprocessor } from './gpt2_preprocessor';
