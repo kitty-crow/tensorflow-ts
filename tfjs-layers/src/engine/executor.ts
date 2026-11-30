@@ -81,10 +81,8 @@ export class FeedDict {
 
   /** Map a feed name to its existing tensor ID, retaining its original error. */
   private namedFeedId(name: string): number {
-    const id = this.name2Id[name];
-    if (id == null) {
-      throw new ValueError(`Feed dict has no SymbolicTensor name: ${name}`);
-    }
+    const id = util.requiredProperty(this.name2Id, name,
+        () => new ValueError(`Feed dict has no SymbolicTensor name: ${name}`));
     return id;
   }
 
@@ -145,10 +143,8 @@ export class FeedDict {
    */
   getValue(key: SymbolicTensor|string): Tensor {
     const id = typeof key === 'string' ? this.namedFeedId(key) : key.id;
-    const value = this.id2Value[id];
-    if (value == null) {
-      throw new ValueError(`Nonexistent key: ${typeof key === 'string' ? key : key.name}`);
-    }
+    const value = util.requiredProperty(this.id2Value, id,
+        () => new ValueError(`Nonexistent key: ${typeof key === 'string' ? key : key.name}`));
     return value;
   }
 

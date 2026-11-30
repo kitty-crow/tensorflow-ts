@@ -214,10 +214,8 @@ function makeShader(
   const outputComponent = program.outputComponent || 1;
   program.outputComponent = outputComponent;
   const inputAt = (index: number): InputInfo => {
-    const input = inputInfo[index];
-    if (input == null) {
-      throw new Error(`Missing WebGPU shader input ${index}.`);
-    }
+    const input = util.requiredProperty(inputInfo, index,
+        () => new Error(`Missing WebGPU shader input ${index}.`));
     return input;
   };
   const componentAt = (index: number): number => {
@@ -681,10 +679,8 @@ function getOutputCoordsSnippet(
     gatherDimensionsStr += `var index${i} = i32(globalId[${i}]);`;
     for (let j = 0; j < strides.length; j++) {
       const axis = backend_util.requiredDimension(arr, j);
-      const stride = strides[j];
-      if (stride == null) {
-        throw new Error(`Missing WebGPU output stride ${j}.`);
-      }
+      const stride = util.requiredProperty(strides, j,
+          () => new Error(`Missing WebGPU output stride ${j}.`));
       gatherDimensionsStr += `let d${axis} = index${i} / ${stride};`;
       const target = j === strides.length - 1 ?
           `let d${backend_util.requiredDimension(arr, j + 1)}` : `index${i}`;

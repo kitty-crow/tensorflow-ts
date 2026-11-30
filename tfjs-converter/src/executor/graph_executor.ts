@@ -325,10 +325,8 @@ export class GraphExecutor implements FunctionExecutor {
       return;
     }
 
-    const nodeTensors = tensorMap[nodeName];
-    if (nodeTensors == null) {
-      throw new Error(`Missing tensors for executed node '${nodeName}'`);
-    }
+    const nodeTensors = util.requiredProperty(tensorMap, nodeName,
+        () => new Error(`Missing tensors for executed node '${nodeName}'`));
     for (const tensor of nodeTensors) {
       if (tensor == null) {
         continue;
@@ -512,10 +510,8 @@ export class GraphExecutor implements FunctionExecutor {
       inputs: Tensor[], tensorArrayMap: TensorArrayMap,
       tensorListMap: TensorListMap): Promise<Tensor[]> {
     const mappedInputs = inputs.reduce((map, tensor, index) => {
-      const input = this.inputs[index];
-      if (input == null) {
-        throw new Error(`Missing function input at index ${index}`);
-      }
+      const input = util.requiredProperty(this.inputs, index,
+          () => new Error(`Missing function input at index ${index}`));
       map[input.name] = tensor;
       return map;
     }, {} as NamedTensorMap);
@@ -727,10 +723,8 @@ export class GraphExecutor implements FunctionExecutor {
   private mapInputs(inputs: NamedTensorMap): NamedTensorMap {
     const result: NamedTensorMap = {};
     for (const inputName in inputs) {
-      const input = inputs[inputName];
-      if (input == null) {
-        throw new Error(`Missing tensor for input '${inputName}'`);
-      }
+      const input = util.requiredProperty(inputs, inputName,
+          () => new Error(`Missing tensor for input '${inputName}'`));
       const tensor = this._signature ?.inputs ?.[inputName];
       if (tensor == null) {
         result[inputName] = input;
@@ -745,10 +739,8 @@ export class GraphExecutor implements FunctionExecutor {
   }
 
   private requireGraphNode(name: string): Node {
-    const node = this.graph.nodes[name];
-    if (node == null) {
-      throw new Error(`Missing graph node '${name}'`);
-    }
+    const node = util.requiredProperty(this.graph.nodes, name,
+        () => new Error(`Missing graph node '${name}'`));
     return node;
   }
 

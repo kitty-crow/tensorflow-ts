@@ -16,7 +16,7 @@
  */
 
 import {Platform} from './platforms/platform';
-import {isPromise, requiredNamedEntry} from './util_base';
+import {isPromise, requiredNamedEntry, requiredProperty} from './util_base';
 
 // Expects flags from URL in the format ?tfjsflags=FLAG1:1,FLAG2:true.
 const TENSORFLOWJS_FLAGS_PREFIX = 'tfjsflags';
@@ -131,11 +131,9 @@ export class Environment {
   }
 
   set(flagName: string, value: FlagValue): void {
-    const entry = this.flagRegistry[flagName];
-    if (entry == null) {
-      throw new Error(
-          `Cannot set flag ${flagName} as it has not been registered.`);
-    }
+    const entry = requiredProperty(this.flagRegistry, flagName,
+        () => new Error(
+          `Cannot set flag ${flagName} as it has not been registered.`));
     this.flags[flagName] = value;
     if (entry.setHook != null) {
       entry.setHook(value);
@@ -143,11 +141,9 @@ export class Environment {
   }
 
   private evaluateFlag(flagName: string): FlagValue|Promise<FlagValue> {
-    const entry = this.flagRegistry[flagName];
-    if (entry == null) {
-      throw new Error(
-          `Cannot evaluate flag '${flagName}': no evaluation function found.`);
-    }
+    const entry = requiredProperty(this.flagRegistry, flagName,
+        () => new Error(
+          `Cannot evaluate flag '${flagName}': no evaluation function found.`));
     return entry.evaluationFn();
   }
 

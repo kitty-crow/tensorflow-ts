@@ -633,10 +633,8 @@ export function computeStrides(shape: number[]): number[] {
   const strides = new Array<number>(rank - 1);
   let stride = 1;
   for (let axis = rank - 1; axis > 0; --axis) {
-    const dimension = shape[axis];
-    if (dimension == null) {
-      throw new Error(`Missing dimension ${axis} in shape [${shape}].`);
-    }
+    const dimension = requiredProperty(shape, axis,
+        () => new Error(`Missing dimension ${axis} in shape [${shape}].`));
     stride *= dimension;
     strides[axis - 1] = stride;
   }
@@ -653,10 +651,8 @@ function createNestedArray<T extends number|string>(
     offset: number, shape: number[],
     slice: (start: number, end: number) => T[],
     isComplex: boolean): NestedArray<T> {
-  const dimension = shape[0];
-  if (dimension == null) {
-    throw new Error('A nested tensor array requires a dimension.');
-  }
+  const dimension = requiredProperty(shape, 0,
+      () => new Error('A nested tensor array requires a dimension.'));
   if (shape.length === 1) {
     const length = dimension * (isComplex ? 2 : 1);
     return slice(offset, offset + length);
@@ -671,10 +667,8 @@ function createNestedArray<T extends number|string>(
 }
 
 function scalarArrayValue<T extends number|string>(a: ArrayLike<T>): T {
-  const value = a[0];
-  if (value == null) {
-    throw new Error('A scalar tensor requires a value.');
-  }
+  const value = requiredProperty(a, 0,
+      () => new Error('A scalar tensor requires a value.'));
   return value;
 }
 
@@ -866,10 +860,20 @@ export function roundUpToPow2(num: number): number {
   return pow2;
 }
 
+/** Read a required property or index, preserving falsy values and the caller's error contract. */
+export function requiredProperty<T, K extends keyof T>(
+    source: T, key: K, missing: () => Error): NonNullable<T[K]> {
+  const value = source[key] ?? null;
+  if (value === null) {
+    throw missing();
+  }
+  return value;
+}
+
 /** Reads a required numeric entry, preserving valid zero and NaN values. */
 export function requiredNumericEntry(values: ArrayLike<number>, index: number): number {
-  const value = values[index];
-  if (value == null) {
+  const value = values[index] ?? null;
+  if (value === null) {
     throw new Error(`Missing numeric entry at index ${index}.`);
   }
   return value;
@@ -877,8 +881,8 @@ export function requiredNumericEntry(values: ArrayLike<number>, index: number): 
 
 /** Reads a required named entry while preserving falsy values. */
 export function requiredNamedEntry<T>(values: {[key: string]: T}, key: string): T {
-  const value = values[key];
-  if (value == null) {
+  const value = values[key] ?? null;
+  if (value === null) {
     throw new Error(`Missing required entry: ${key}.`);
   }
   return value;

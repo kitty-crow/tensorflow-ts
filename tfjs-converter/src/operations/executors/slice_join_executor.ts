@@ -113,10 +113,8 @@ export const executeOp: InternalOpExecutor =
                 getParamValue('tensors', node, tensorMap, context) as Tensor[];
             // Reshape the tensors to the first tensor's shape if they don't
             // match.
-            const first = tensors[0];
-            if (first == null) {
-              throw new Error('Pack requires at least one input tensor.');
-            }
+            const first = util.requiredProperty(tensors, 0,
+                () => new Error('Pack requires at least one input tensor.'));
             const shape = first.shape;
             const squeezedShape = ops.squeeze(first).shape;
             const mapped = tensors.map(tensor => {

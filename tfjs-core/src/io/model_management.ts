@@ -26,6 +26,7 @@
  *   one medium to another, by using URL strings.
  */
 
+import {requiredProperty} from '../util_base';
 import {assert, requiredNamedEntry} from '../util';
 import {requiredKernelEntry} from '../ops/shape_dimension';
 
@@ -72,10 +73,8 @@ export class ModelStoreManagerRegistry {
   }
 
   static getManager(scheme: string): ModelStoreManager {
-    const manager = ModelStoreManagerRegistry.getInstance().managers[scheme];
-    if (manager == null) {
-      throw new Error(`Cannot find model manager for scheme '${scheme}'`);
-    }
+    const manager = requiredProperty(ModelStoreManagerRegistry.getInstance().managers, scheme,
+        () => new Error(`Cannot find model manager for scheme '${scheme}'`));
     return manager;
   }
 

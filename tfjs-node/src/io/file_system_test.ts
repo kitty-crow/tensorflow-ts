@@ -170,11 +170,11 @@ describe('File system IOHandler', () => {
     const modelJSONPath = path.join(testDir, 'model.json');
     const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(`file://${modelJSONPath}`), 0);
     const modelArtifacts = await handler2.load();
-    expect(tf.test_util.requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(tf.test_util.requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    expect(tf.test_util.requiredTestValue(modelArtifacts.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology')).toEqual(modelTopology1);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual(weightSpecs1);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'trainingConfig')).toEqual(trainingConfig1);
     expect(new Float32Array(tf.io.CompositeArrayBuffer.join(
-      tf.test_util.requiredTestValue(modelArtifacts.weightData, 'weightData'))))
+      tf.test_util.requiredTestProperty(modelArtifacts, 'weightData'))))
         .toEqual(new Float32Array([0, 0, 0, 0]));
   });
 
@@ -221,8 +221,8 @@ describe('File system IOHandler', () => {
       // files.
       const handler = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(`file://${modelJSONPath}`), 0);
       const modelArtifacts = await handler.load();
-      expect(tf.test_util.requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-      expect(tf.test_util.requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual([
+      expect(tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology')).toEqual(modelTopology1);
+      expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual([
         {
           name: 'dense/kernel',
           shape: [3, 1],
@@ -236,7 +236,7 @@ describe('File system IOHandler', () => {
       ]);
       tf.test_util.expectArraysClose(
         new Float32Array(tf.io.CompositeArrayBuffer.join(
-          tf.test_util.requiredTestValue(modelArtifacts.weightData, 'weightData'))),
+          tf.test_util.requiredTestProperty(modelArtifacts, 'weightData'))),
         new Float32Array([-1.1, -3.3, -3.3, -7.7]));
     });
 
@@ -337,7 +337,7 @@ describe('File system IOHandler', () => {
       tf.test_util.expectArraysClose(
         new Uint8Array(modelArtifacts.modelTopology as ArrayBuffer),
         new Uint8Array(modelData));
-      expect(tf.test_util.requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual([
+      expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual([
         {
           name: 'dense/kernel',
           shape: [3, 1],
@@ -351,7 +351,7 @@ describe('File system IOHandler', () => {
       ]);
       tf.test_util.expectArraysClose(
         new Float32Array(tf.io.CompositeArrayBuffer.join(
-          tf.test_util.requiredTestValue(modelArtifacts.weightData, 'weightData'))),
+          tf.test_util.requiredTestProperty(modelArtifacts, 'weightData'))),
         new Float32Array([-1.1, -3.3, -3.3, -7.7]));
     });
 

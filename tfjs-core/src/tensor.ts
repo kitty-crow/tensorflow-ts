@@ -18,6 +18,7 @@
 // Workaround for: https://github.com/bazelbuild/rules_nodejs/issues/1265
 /// <reference types="@webgpu/types/dist" />
 
+import {requiredProperty} from './util_base';
 import {getGlobal} from './global_util';
 import {tensorToString} from './tensor_format';
 import {DataId, TensorInfo} from './tensor_info';
@@ -113,10 +114,8 @@ export class TensorBuffer<R extends Rank, D extends DataType = 'float32'> {
       i++;
     }
     const index = util.locToIndex(locs, locs.length, this.strides);
-    const value = this.values[index];
-    if (value == null) {
-      throw new Error(`Missing buffer value at index ${index}.`);
-    }
+    const value = requiredProperty(this.values, index,
+        () => new Error(`Missing buffer value at index ${index}.`));
     return value as SingleValueMap[D];
   }
 

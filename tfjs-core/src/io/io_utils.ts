@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {requiredProperty} from '../util_base';
 import {complex} from '../ops/complex';
 import {tensor} from '../ops/tensor';
 import {NamedTensor, NamedTensorMap} from '../tensor_types';
@@ -176,10 +177,8 @@ type ValidWeightQuantization =
 
 function validateWeightQuantization(spec: WeightsManifestEntry):
     ValidWeightQuantization {
-  const quantization = spec.quantization;
-  if (quantization == null) {
-    throw new Error(`Weight ${spec.name} is missing quantization metadata.`);
-  }
+  const quantization = requiredProperty(spec, 'quantization',
+      () => new Error(`Weight ${spec.name} is missing quantization metadata.`));
   const {dtype, min, scale} = quantization;
   const integerQuantization = dtype === 'uint8' || dtype === 'uint16';
   if (integerQuantization &&

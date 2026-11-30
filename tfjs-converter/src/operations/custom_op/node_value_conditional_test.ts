@@ -177,7 +177,7 @@ describe('checked function signature mapping', () => {
       }]}
     });
     const inner = test_util.requiredTestEntry(
-        test_util.requiredTestValue(graph.functions, 'functions'), 'inner');
+        test_util.requiredTestProperty(graph, 'functions'), 'inner');
     const input = test_util.requiredTestElement(inner.inputs, 0);
     expect(input.signatureKey).toBe('arg');
     expect(test_util.requiredTestElement(inner.outputs, 0)).toBe(input);
@@ -199,7 +199,7 @@ describe('checked function signature mapping', () => {
       }]}
     });
     const fn = test_util.requiredTestEntry(
-        test_util.requiredTestValue(empty.functions, 'functions'), 'empty');
+        test_util.requiredTestProperty(empty, 'functions'), 'empty');
     expect(fn.signature).toEqual({methodName: 'empty', inputs: {}, outputs: {}});
   });
 
@@ -331,7 +331,7 @@ describe('graph classification and dtype dispatch', () => {
     ]});
     expect(graph.placeholders.map(node => node.name)).toEqual(['placeholder']);
     expect(graph.weights.map(node => node.name)).toEqual(['weight']);
-    expect(test_util.requiredTestValue(graph.initNodes, 'initNodes')
+    expect(test_util.requiredTestProperty(graph, 'initNodes')
         .map(node => node.name)).toEqual(['init']);
   });
   it('keeps numeric and string dtype aliases and rejects unknown names', () => {

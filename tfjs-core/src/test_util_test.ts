@@ -16,7 +16,7 @@
  */
 
 import {ALL_ENVS, describeWithFlags} from './jasmine_util';
-import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue} from './test_util';
+import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty} from './test_util';
 
 describeWithFlags('requiredTestElement', ALL_ENVS, () => {
   it('returns present values without replacing zero, false or null', () => {
@@ -43,9 +43,17 @@ describeWithFlags('requiredTestValue', ALL_ENVS, () => {
     expect(requiredTestValue(null, 'metadata')).toBeNull();
   });
 
+  it('preserves null and falsy named fixture properties', () => {
+    const fixture: {nullValue: null, flag: boolean, count: number} =
+        {nullValue: null, flag: false, count: 0};
+    expect(requiredTestProperty(fixture, 'nullValue')).toBeNull();
+    expect(requiredTestProperty(fixture, 'flag')).toBe(false);
+    expect(requiredTestProperty(fixture, 'count')).toBe(0);
+  });
+
   it('identifies an absent fixture field', () => {
     const fixture: {weightData?: ArrayBuffer} = {};
-    expect(() => requiredTestValue(fixture.weightData, 'weightData'))
+    expect(() => requiredTestProperty(fixture, 'weightData'))
         .toThrowError(/weightData/);
   });
 });

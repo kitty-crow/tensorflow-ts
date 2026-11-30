@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {parseTestJsonObject, requiredTestElement, requiredTestValue, rejectedErrorMessage} from '../test_util';
+import {parseTestJsonObject, requiredTestElement, requiredTestValue, requiredTestProperty, rejectedErrorMessage} from '../test_util';
 import * as tf from '../index';
 import {BROWSER_ENVS, CHROME_ENVS, describeWithFlags, NODE_ENVS} from '../jasmine_util';
 import {HTTPRequest, httpRouter, parseUrl} from './http';
@@ -285,7 +285,7 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
 
     expect(requestInits.length).toEqual(1);
     const init = requiredTestElement(requestInits, 0);
-    expect(requiredTestValue(init.method, 'method')).toEqual('POST');
+    expect(requiredTestProperty(init, 'method')).toEqual('POST');
     const body = requireUploadBody(init);
     const jsonFile = requireUploadFile(body, 'model.json');
     const jsonText = await jsonFile.text();
@@ -325,7 +325,7 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
 
     expect(requestInits.length).toEqual(1);
     const init = requiredTestElement(requestInits, 0);
-    expect(requiredTestValue(init.method, 'method')).toEqual('POST');
+    expect(requiredTestProperty(init, 'method')).toEqual('POST');
     const body = requireUploadBody(init);
     const jsonFile = requireUploadFile(body, 'model.json');
     const jsonText = await jsonFile.text();
@@ -368,7 +368,7 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
 
     expect(requestInits.length).toEqual(1);
     const init = requiredTestElement(requestInits, 0);
-    expect(requiredTestValue(init.method, 'method')).toEqual('PUT');
+    expect(requiredTestProperty(init, 'method')).toEqual('PUT');
 
     // Check headers.
     expect(init.headers).toEqual({

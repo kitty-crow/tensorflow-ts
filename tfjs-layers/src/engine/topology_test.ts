@@ -13,7 +13,7 @@ import {eye, memory, NamedTensorMap, ones, Tensor, tensor1d, tensor2d, zeros} fr
 import * as tfl from '../index';
 import * as initializers from '../initializers';
 import {Shape} from '../keras_format/common';
-import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, LayerForTest, requiredTestElement, requiredTestValue, requiredTestEntry} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, LayerForTest, requiredTestElement, requiredTestProperty, requiredTestEntry} from '../utils/test_utils';
 import {LayerVariable, onesVariable, zerosVariable} from '../variables';
 
 import {InputSpec, Layer, LayerArgs, Node, SymbolicTensor} from './topology';
@@ -26,7 +26,7 @@ describe('InputSpec', () => {
     expect(inputSpec.ndim).toBeUndefined();
     expect(inputSpec.maxNDim).toBeUndefined();
     expect(inputSpec.minNDim).toBeUndefined();
-    expect(requiredTestValue(inputSpec.axes, 'axes')).toEqual({});
+    expect(requiredTestProperty(inputSpec, 'axes')).toEqual({});
   });
 
   it('initializes with inputSpec.ndim = shape.length when shape is specified.',
@@ -34,13 +34,13 @@ describe('InputSpec', () => {
        const shape = [1, 2, 3];
        const expectedValue = shape.length;
        const inputSpec = new InputSpec({shape: [1, 2, 3], ndim: -1});
-       expect(requiredTestValue(inputSpec.ndim, 'ndim')).toEqual(expectedValue);
+       expect(requiredTestProperty(inputSpec, 'ndim')).toEqual(expectedValue);
      });
 
   it('initializes inputSpec.axes when axes specified.', () => {
     const expectedValue = {1: 2};
     const inputSpec = new InputSpec({axes: expectedValue});
-    expect(requiredTestValue(inputSpec.axes, 'axes')).toEqual(expectedValue);
+    expect(requiredTestProperty(inputSpec, 'axes')).toEqual(expectedValue);
   });
 });
 
@@ -273,8 +273,8 @@ describeMathCPU('Layer', () => {
 
     it('correctly generates a config for serialization', () => {
       const config = defaultLayer.getConfig();
-      expect(requiredTestValue(config.name, 'name')).toEqual(defaultLayer.name);
-      expect(requiredTestValue(config.trainable, 'trainable')).toEqual(defaultLayer.trainable);
+      expect(requiredTestProperty(config, 'name')).toEqual(defaultLayer.name);
+      expect(requiredTestProperty(config, 'trainable')).toEqual(defaultLayer.trainable);
       expect(config.batchInputShape).toBeUndefined();
       expect(config.dtype).toBeUndefined();
     });
@@ -286,7 +286,7 @@ describeMathCPU('Layer', () => {
       const layer = new LayerForTest({name});
       expect(layer.name).toMatch(name);
       const config = layer.getConfig();
-      expect(requiredTestValue(config.name, 'name')).toEqual(layer.name);
+      expect(requiredTestProperty(config, 'name')).toEqual(layer.name);
     });
 
     for (const trainable of [true, false]) {
@@ -294,7 +294,7 @@ describeMathCPU('Layer', () => {
         const layer = new LayerForTest({trainable});
         expect(layer.trainable).toEqual(trainable);
         const config = layer.getConfig();
-        expect(requiredTestValue(config.trainable, 'trainable')).toEqual(layer.trainable);
+        expect(requiredTestProperty(config, 'trainable')).toEqual(layer.trainable);
       });
     }
 
@@ -303,7 +303,7 @@ describeMathCPU('Layer', () => {
         const layer = new LayerForTest({batchInputShape});
         expect(layer.batchInputShape).toEqual(batchInputShape);
         const config = layer.getConfig();
-        expect(requiredTestValue(config.batchInputShape, 'batchInputShape')).toEqual(layer.batchInputShape);
+        expect(requiredTestProperty(config, 'batchInputShape')).toEqual(layer.batchInputShape);
       });
     }
 
@@ -330,7 +330,7 @@ describeMathCPU('Layer', () => {
       const layer = new LayerForTest({inputShape: []});
       expect(layer.dtype).toEqual('float32');
       const config = layer.getConfig();
-      expect(requiredTestValue(config.dtype, 'dtype')).toEqual(layer.dtype);
+      expect(requiredTestProperty(config, 'dtype')).toEqual(layer.dtype);
     });
 
     it('initializes dtype to float32 if layerConfig.batchInputShape is set.',
@@ -699,7 +699,7 @@ describeMathCPU('Layer', () => {
        const results = layer.apply(input) as tfl.SymbolicTensor[];
        expect(results.length).toEqual(2);
        expect(results.map(x => x.shape)).toEqual(outputShapes);
-       expect(results.map(x => requiredTestValue(x.outputTensorIndex, 'outputTensorIndex')))
+       expect(results.map(x => requiredTestProperty(x, 'outputTensorIndex')))
             .toEqual([0, 1]);
      });
 

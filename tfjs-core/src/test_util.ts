@@ -45,6 +45,16 @@ export function requiredTestValue<T>(value: T|undefined, name: string): T {
   return value;
 }
 
+/** Read a required named property of a typed fixture, retaining intentional null. */
+export function requiredTestProperty<T, K extends keyof T>(
+    fixture: T, key: K): T[K] & ({}|null) {
+  const value = fixture[key];
+  if (typeof value === 'undefined') {
+    throw new Error(`Missing required test value: ${String(key)}.`);
+  }
+  return value;
+}
+
 /** Reads a named test fixture entry; a missing key fails at its origin. */
 export function requiredTestEntry<T>(values: {[key: string]: T}, key: string): T {
   if (values == null) {

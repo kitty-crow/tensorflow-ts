@@ -33,8 +33,8 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     const handler = new IOHandlerForTest();
 
     await model.save(handler);
-    expect(test_util.requiredTestValue(handler.savedArtifacts.format, 'format')).toEqual('layers-model');
-    expect(test_util.requiredTestValue(handler.savedArtifacts.generatedBy, 'generatedBy'))
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('layers-model');
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'generatedBy'))
         .toEqual(`TensorFlow.js tfjs-layers v${version}`);
     expect(handler.savedArtifacts.convertedBy).toEqual(null);
   });
@@ -47,8 +47,8 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     const handler = new IOHandlerForTest();
 
     await model.save(handler);
-    expect(test_util.requiredTestValue(handler.savedArtifacts.format, 'format')).toEqual('layers-model');
-    expect(test_util.requiredTestValue(handler.savedArtifacts.generatedBy, 'generatedBy'))
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('layers-model');
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'generatedBy'))
         .toEqual(`TensorFlow.js tfjs-layers v${version}`);
     expect(handler.savedArtifacts.convertedBy).toEqual(null);
   });
@@ -59,9 +59,9 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     const handler = new IOHandlerForTest();
 
     await model.save(handler);
-    expect(test_util.requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology'))
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'modelTopology'))
         .toEqual(model.toJSON(null, false));
-    const weightSpecs = test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(handler.savedArtifacts, 'weightSpecs');
     expect(weightSpecs.length).toEqual(2);
     expect(requiredTestElement(weightSpecs, 0).name.indexOf('/kernel'))
         .toBeGreaterThan(0);
@@ -80,11 +80,11 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     const handler = new IOHandlerForTest();
 
     await model.save(handler, {trainableOnly: true});
-    expect(test_util.requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology'))
+    expect(test_util.requiredTestProperty(handler.savedArtifacts, 'modelTopology'))
         .toEqual(model.toJSON(null, false));
     // Verify that only the trainable weights (i.e., weights from the
     // 2nd, trainable Dense layer) are saved.
-    const weightSpecs = test_util.requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(handler.savedArtifacts, 'weightSpecs');
     expect(weightSpecs.length).toEqual(2);
     expect(requiredTestElement(weightSpecs, 0).name.indexOf('/kernel'))
         .toBeGreaterThan(0);
@@ -437,8 +437,8 @@ describeMathCPUAndWebGL2('Save-load round trips', () => {
         }));
     const weights = model.getWeights();
 
-    expect(test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs').length).toEqual(3);
-    savedArtifacts.weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs').slice(0, 1);
+    expect(test_util.requiredTestProperty(savedArtifacts, 'weightSpecs').length).toEqual(3);
+    savedArtifacts.weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs').slice(0, 1);
 
     const qrSpy = spyOn(linalg, 'qr').and.callThrough();
     const strict = false;
@@ -468,8 +468,8 @@ describeMathCPUAndWebGL2('Save-load round trips', () => {
         }));
     const weights = model.getWeights();
 
-    expect(test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs').length).toEqual(3);
-    savedArtifacts.weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs').slice(0, 1);
+    expect(test_util.requiredTestProperty(savedArtifacts, 'weightSpecs').length).toEqual(3);
+    savedArtifacts.weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs').slice(0, 1);
 
     const qrSpy = spyOn(linalg, 'qr').and.callThrough();
     const strict = false;

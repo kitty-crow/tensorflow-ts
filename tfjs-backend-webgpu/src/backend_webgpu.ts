@@ -328,10 +328,8 @@ export class WebGPUBackend extends KernelBackend {
       throw new Error(e.message);
     }
     Object.keys(this.pipelineCache).forEach((key, i) => {
-      const pipeline = pipelines[i];
-      if (pipeline == null) {
-        throw new Error(`Missing compiled WebGPU pipeline for '${key}'`);
-      }
+      const pipeline = util.requiredProperty(pipelines, i,
+          () => new Error(`Missing compiled WebGPU pipeline for '${key}'`));
       this.pipelineCache[key] = pipeline;
     });
   }
@@ -871,10 +869,8 @@ export class WebGPUBackend extends KernelBackend {
       }
       this.uploadToGPU(input.dataId);
 
-      const name = program.variableNames[i];
-      if (name == null) {
-        throw new Error(`Missing WebGPU input variable name at index ${i}`);
-      }
+      const name = util.requiredProperty(program.variableNames, i,
+          () => new Error(`Missing WebGPU input variable name at index ${i}`));
       return {
         // Returning dtype from tensorMap because it reflects dtype
         // of underlying buffer, rather than abstract dtype.

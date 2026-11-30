@@ -135,10 +135,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       handlers.push(
           this.io.browserHTTPRequest(path as string, this.loadOptions));
     }
-    const handler = handlers[0];
-    if (handler == null) {
-      throw new Error(`Missing load handler for ${path}`);
-    }
+    const handler = util.requiredProperty(handlers, 0,
+        () => new Error(`Missing load handler for ${path}`));
     this.handler = handler as IOHandler;
   }
 
@@ -304,10 +302,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
           `Found more than one (${handlers.length}) save handlers for ` +
           `URL '${url}'`);
     }
-    const handler = handlers[0];
-    if (handler == null) {
-      throw new Error(`Missing save handler for ${url}`);
-    }
+    const handler = util.requiredProperty(handlers, 0,
+        () => new Error(`Missing save handler for ${url}`));
     return handler;
   }
 
@@ -319,10 +315,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
 
       outputTensorsArray.forEach(
           (outputTensor, i) => {
-            const key = this.structuredOutputKeys[i];
-            if (key == null) {
-              throw new Error(`Missing structured output key at index ${i}`);
-            }
+            const key = util.requiredProperty(this.structuredOutputKeys, i,
+                () => new Error(`Missing structured output key at index ${i}`));
             outputTensorMap[key] = outputTensor;
           });
 
@@ -425,10 +419,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
 
   /** Resolve a captured resource without injecting an absent tensor. */
   private requireCapturedInput(resourceId: number): Tensor {
-    const tensor = this.resourceIdToCapturedInput[resourceId];
-    if (tensor == null) {
-      throw new Error(`Missing captured tensor for resource ${resourceId}`);
-    }
+    const tensor = util.requiredProperty(this.resourceIdToCapturedInput, resourceId,
+        () => new Error(`Missing captured tensor for resource ${resourceId}`));
     return tensor;
   }
 
@@ -471,10 +463,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
         map[inputName] = this.requireCapturedInput(resourceId);
         return map;
       }
-      const tensor = inputTensors[inputIndex++];
-      if (tensor == null) {
-        throw new Error(`Missing input tensor for '${inputName}'`);
-      }
+      const tensor = util.requiredProperty(inputTensors, inputIndex++,
+          () => new Error(`Missing input tensor for '${inputName}'`));
       map[inputName] = tensor;
       return map;
     }, {} as NamedTensorMap);

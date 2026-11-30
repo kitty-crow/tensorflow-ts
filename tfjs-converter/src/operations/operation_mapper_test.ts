@@ -494,7 +494,7 @@ describe('operationMapper with signature', () => {
         expect(convertedGraph.inputs.map(node => node.name)).toEqual([
           'image_placeholder'
         ]);
-        expect(convertedGraph.inputs.map(node => test_util.requiredTestValue(node.signatureKey, 'signatureKey'))).toEqual([
+        expect(convertedGraph.inputs.map(node => test_util.requiredTestProperty(node, 'signatureKey'))).toEqual([
           'image'
         ]);
       });
@@ -503,7 +503,7 @@ describe('operationMapper with signature', () => {
         expect(convertedGraph.outputs.map(node => node.name)).toEqual([
           'Squeeze'
         ]);
-        expect(convertedGraph.outputs.map(node => test_util.requiredTestValue(node.signatureKey, 'signatureKey'))).toEqual([
+        expect(convertedGraph.outputs.map(node => test_util.requiredTestProperty(node, 'signatureKey'))).toEqual([
           'squeeze'
         ]);
       });

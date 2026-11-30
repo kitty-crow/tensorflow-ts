@@ -33,10 +33,8 @@ export function requiredWebGPUFeatures(
 function dispatchAxisSize(shape: number[], dimensions: number[]): number {
   let product = 1;
   for (const axis of dimensions) {
-    const dimension = shape[axis];
-    if (dimension == null) {
-      throw new Error(`Missing output shape dimension ${axis}.`);
-    }
+    const dimension = util.requiredProperty(shape, axis,
+        () => new Error(`Missing output shape dimension ${axis}.`));
     product *= dimension;
   }
   return product;
@@ -51,10 +49,8 @@ export function tilesFitEvenlyIntoShape(
         ` - ranks must match.`);
   }
   return shape.every((dim, dimIdx) => {
-    const tile = tileSize[dimIdx];
-    if (tile == null) {
-      throw new Error(`Missing tile size for dimension ${dimIdx}.`);
-    }
+    const tile = util.requiredProperty(tileSize, dimIdx,
+        () => new Error(`Missing tile size for dimension ${dimIdx}.`));
     return dim % tile === 0;
   });
 }
@@ -118,10 +114,8 @@ export function computeWorkgroupSizeForConv2d(
     return [8, 8, 1];
   }
 
-  const y = layout.y;
-  if (y == null) {
-    throw new Error('Conv2D dispatch requires a y axis.');
-  }
+  const y = util.requiredProperty(layout, 'y',
+      () => new Error('Conv2D dispatch requires a y axis.'));
   const dim0 = dispatchAxisSize(outputShape, layout.x);
   const dim1 = dispatchAxisSize(outputShape, y);
   // TODO(jiajia.qin@intel.com): More fine tune based on outputShape.
@@ -149,10 +143,8 @@ export function computeWorkPerThreadForConv2d(
     return [4, 4, 1];
   }
 
-  const y = layout.y;
-  if (y == null) {
-    throw new Error('Conv2D dispatch requires a y axis.');
-  }
+  const y = util.requiredProperty(layout, 'y',
+      () => new Error('Conv2D dispatch requires a y axis.'));
   const dim0 = dispatchAxisSize(outputShape, layout.x);
   const dim1 = dispatchAxisSize(outputShape, y);
   // TODO(jiajia.qin@intel.com): More fine tune based on outputShape.

@@ -133,10 +133,8 @@ export class HashTable {
       const result: Tensor[] = [];
 
       for (let i = 0; i < $keys.length; i++) {
-        const key = $keys[i];
-        if (key == null) {
-          throw new Error('Missing hash table key.');
-        }
+        const key = util.requiredProperty($keys, i,
+            () => new Error('Missing hash table key.'));
 
         const value = this.findWithDefault(key, defaultValue);
         result.push(value);

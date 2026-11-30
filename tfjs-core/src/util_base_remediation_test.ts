@@ -26,7 +26,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -421,5 +421,39 @@ describe('numeric upload conversion validation', () => {
         .toThrowError('A tensor of type string being uploaded contains x.');
     expect(() => checkConversionForErrors([Infinity], 'float32'))
         .toThrowError('A tensor of type float32 being uploaded contains Infinity.');
+  });
+});
+
+/** Exercise the common required-read contract independently of tensor kernels. */
+describe('required property lookup', () => {
+  it('preserves falsy data and rejects null or missing entries with the caller error', () => {
+    const entries: {zero: number, empty: string, flag: boolean, nan: number, absent: null} =
+        {zero: 0, empty: '', flag: false, nan: NaN, absent: null};
+    const missing = new RangeError('caller-specific failure');
+    const fail = () => missing;
+    expect(requiredProperty(entries, 'zero', fail)).toBe(0);
+    expect(requiredProperty(entries, 'empty', fail)).toBe('');
+    expect(requiredProperty(entries, 'flag', fail)).toBe(false);
+    expect(requiredProperty(entries, 'nan', fail)).toBeNaN();
+    expect(() => requiredProperty(entries, 'absent', fail))
+        .toThrow(missing);
+    expect(() => requiredProperty(new Array<number>(1), 0, fail))
+        .toThrow(missing);
+    expect(requiredProperty(new Int32Array([0]), 0, fail)).toBe(0);
+  });
+
+  it('reads accessors once and constructs errors only on failure', () => {
+    let reads = 0;
+    let failures = 0;
+    const entries: {readonly value: number, absent: null} = {
+      get value() { reads++; return 7; },
+      absent: null
+    };
+    const fail = () => { failures++; return new Error('missing'); };
+    expect(requiredProperty(entries, 'value', fail)).toBe(7);
+    expect(reads).toBe(1);
+    expect(failures).toBe(0);
+    expect(() => requiredProperty(entries, 'absent', fail)).toThrowError('missing');
+    expect(failures).toBe(1);
   });
 });

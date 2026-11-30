@@ -16,6 +16,7 @@
  * =============================================================================
  */
 
+import {util} from '@tensorflow/tfjs-core';
 import {LazyIterator, OneToManyIterator} from './lazy_iterator';
 
 export abstract class StringIterator extends LazyIterator<string> {
@@ -100,18 +101,14 @@ class SplitIteratorImpl extends OneToManyIterator<string> {
     // Thus the carryover may be '' if the separator falls on a chunk
     // boundary; this produces the correct result.
 
-    const firstLine = lines[0];
-    if (firstLine == null) {
-      throw new Error('String split did not return a first segment.');
-    }
+    const firstLine = util.requiredProperty(lines, 0,
+        () => new Error('String split did not return a first segment.'));
     lines[0] = this.carryover + firstLine;
     for (const line of lines.slice(0, -1)) {
       this.outputQueue.push(line);
     }
-    const lastLine = lines[lines.length - 1];
-    if (lastLine == null) {
-      throw new Error('String split did not return a last segment.');
-    }
+    const lastLine = util.requiredProperty(lines, lines.length - 1,
+        () => new Error('String split did not return a last segment.'));
     this.carryover = lastLine;
 
     return true;

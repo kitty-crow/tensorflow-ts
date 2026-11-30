@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {requiredProperty} from '../util_base';
 import {requiredDimension} from './shape_dimension';
 
 /**
@@ -128,10 +129,8 @@ export function getSliceBeginCoords(
     crops: number[][], blockShape: number): number[] {
   const sliceBeginCoords = [0];
   for (let i = 0; i < blockShape; ++i) {
-    const crop = crops[i];
-    if (crop == null) {
-      throw new Error(`Missing crop at index ${i}.`);
-    }
+    const crop = requiredProperty(crops, i,
+        () => new Error(`Missing crop at index ${i}.`));
     sliceBeginCoords.push(requiredDimension(crop, 0));
   }
   return sliceBeginCoords;
@@ -152,10 +151,8 @@ export function getSliceSize(
     uncroppedShape: number[], crops: number[][], blockShape: number): number[] {
   const sliceSize = uncroppedShape.slice(0, 1);
   for (let i = 0; i < blockShape; ++i) {
-    const crop = crops[i];
-    if (crop == null) {
-      throw new Error(`Missing crop at index ${i}.`);
-    }
+    const crop = requiredProperty(crops, i,
+        () => new Error(`Missing crop at index ${i}.`));
     sliceSize.push(requiredDimension(uncroppedShape, i + 1) - requiredDimension(crop, 0) -
         requiredDimension(crop, 1));
   }

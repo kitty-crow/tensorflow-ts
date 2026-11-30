@@ -739,12 +739,10 @@ export class Conv2DTranspose extends Conv2D {
 
     const channelAxis =
         this.dataFormat === 'channelsFirst' ? 1 : inputShape.length - 1;
-    const inputDim = inputShape[channelAxis];
-    if (inputDim == null) {
-      throw new ValueError(
+    const inputDim = tfc.util.requiredProperty(inputShape, channelAxis,
+        () => new ValueError(
           'The channel dimension of the inputs should be defined. ' +
-          'Found `None`.');
-    }
+          'Found `None`.'));
     const kernelShape = this.kernelSize.concat([this.filters, inputDim]);
 
     this.kernel = this.addWeight(
@@ -887,12 +885,10 @@ export class Conv3DTranspose extends Conv3D {
 
     const channelAxis =
         this.dataFormat === 'channelsFirst' ? 1 : inputShape.length - 1;
-    const inputDim = inputShape[channelAxis];
-    if (inputDim == null) {
-      throw new ValueError(
+    const inputDim = tfc.util.requiredProperty(inputShape, channelAxis,
+        () => new ValueError(
           'The channel dimension of the inputs should be defined. ' +
-          'Found `None`.');
-    }
+          'Found `None`.'));
     const kernelShape = this.kernelSize.concat([this.filters, inputDim]);
 
     this.kernel = this.addWeight(

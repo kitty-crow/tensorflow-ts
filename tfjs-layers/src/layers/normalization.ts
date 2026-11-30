@@ -323,13 +323,11 @@ export class BatchNormalization extends Layer {
   public override build(inputShape: Shape|Shape[]): void {
     inputShape = getExactlyOneShape(inputShape);
     const axis = this.axis >= 0 ? this.axis : (this.axis + inputShape.length);
-    const dim = inputShape[axis];
-    if (dim == null) {
-      throw new ValueError(
+    const dim = util.requiredProperty(inputShape, axis,
+        () => new ValueError(
           `Axis ${axis} of input tensor should have a defined dimension but ` +
           `the layer received an input with shape ` +
-          `${JSON.stringify(inputShape)}.`);
-    }
+          `${JSON.stringify(inputShape)}.`));
     this.inputSpec =
         [new InputSpec({ndim: inputShape.length, axes: {[axis]: dim}})];
     const shape = [dim];

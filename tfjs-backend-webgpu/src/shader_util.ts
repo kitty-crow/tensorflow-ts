@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util} from '@tensorflow/tfjs-core';
+import {backend_util, util} from '@tensorflow/tfjs-core';
 
 export const shaderEntry = backend_util.shaderEntry;
 
@@ -32,23 +32,17 @@ export function symbolicallyComputeStrides(
     return [];
   }
   const shape = indicesArr.map(d => {
-    const field = indicesStr[d];
-    if (field == null) {
-      throw new Error(`Invalid symbolic stride axis ${d}.`);
-    }
+    const field = util.requiredProperty(indicesStr, d,
+        () => new Error(`Invalid symbolic stride axis ${d}.`));
     return `${variableName}.${field}`;
   });
   const strides: string[] = new Array<string>(numCoords - 1);
-  let stride = shape[numCoords - 1];
-  if (stride == null) {
-    throw new Error('Missing final symbolic stride dimension.');
-  }
+  let stride = util.requiredProperty(shape, numCoords - 1,
+      () => new Error('Missing final symbolic stride dimension.'));
   strides[numCoords - 2] = stride;
   for (let i = numCoords - 3; i >= 0; --i) {
-    const dimension = shape[i + 1];
-    if (dimension == null) {
-      throw new Error(`Missing symbolic stride dimension ${i + 1}.`);
-    }
+    const dimension = util.requiredProperty(shape, i + 1,
+        () => new Error(`Missing symbolic stride dimension ${i + 1}.`));
     stride = `(${stride} * ${dimension})`;
     strides[i] = stride;
   }

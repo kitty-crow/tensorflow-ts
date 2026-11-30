@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, NamedTensorMap} from '@tensorflow/tfjs-core';
+import {backend_util, NamedTensorMap, util} from '@tensorflow/tfjs-core';
 
 import {NamedTensorsMap} from '../data/types';
 import {parseNodeName} from '../operations/executors/utils';
@@ -39,10 +39,8 @@ function popRequired<T>(values: T[]): T {
 }
 
 function requiredGraphEntry<T>(entries: Record<string, T>, key: string): T {
-  const value = entries[key];
-  if (value == null) {
-    throw new Error(`Missing graph entry: ${key}.`);
-  }
+  const value = util.requiredProperty(entries, key,
+      () => new Error(`Missing graph entry: ${key}.`));
   return value;
 }
 

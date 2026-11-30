@@ -107,10 +107,8 @@ function splitRnnInputs(
   if (inputs.length > 1) {
     initialState = inputs.slice(1, inputs.length);
   }
-  const input = inputs[0];
-  if (input == null) {
-    throw new ValueError('An RNN requires its input tensor.');
-  }
+  const input = util.requiredProperty(inputs, 0,
+      () => new ValueError('An RNN requires its input tensor.'));
   return {inputs: input, initialState, constants};
 }
 
@@ -595,16 +593,14 @@ export class RNN extends Layer {
         throw new AttributeError(
             'Cannot call resetStates() on an RNN Layer that is not stateful.');
       }
-      const batchSize = requiredElement(this.inputSpec, 0).shape[0];
-      if (batchSize == null) {
-        throw new ValueError(
+      const batchSize = util.requiredProperty(requiredElement(this.inputSpec, 0).shape, 0,
+          () => new ValueError(
             'If an RNN is stateful, it needs to know its batch size. Specify ' +
             'the batch size of your input tensors: \n' +
             '- If using a Sequential model, specify the batch size by ' +
             'passing a `batchInputShape` option to your first layer.\n' +
             '- If using the functional API, specify the batch size by ' +
-            'passing a `batchShape` option to your Input layer.');
-      }
+            'passing a `batchShape` option to your Input layer.'));
       this.resetStateValues(
           states, training === true, this.states_ == null,
           dim => [batchSize, dim],

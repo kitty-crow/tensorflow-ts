@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {requiredProperty} from '../util_base';
 import {ENGINE} from '../engine';
 
 import {requiredDimension} from './shape_dimension';
@@ -71,10 +72,8 @@ function mirrorPad_<T extends Tensor>(
           `Got ${paddings.length}.`);
   const shapeOffset = mode === 'reflect' ? 1 : 0;
   for (let i = 0; i < $x.rank; i++) {
-    const padding = paddings[i];
-    if (padding == null) {
-      throw new Error(`Missing padding at dimension ${i}.`);
-    }
+    const padding = requiredProperty(paddings, i,
+        () => new Error(`Missing padding at dimension ${i}.`));
     util.assert(
         padding.length === 2,
         () => `Invalid number of paddings. Must be length of 2 each.`);

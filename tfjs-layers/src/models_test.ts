@@ -1359,10 +1359,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     expect(weightSpecs.length).toEqual(2 + 1);
@@ -1371,7 +1371,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 * 8 + 4 * 1 + 4);
 
@@ -1414,10 +1414,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     // The last four weights belong to the rmsprop optimizer.
@@ -1431,7 +1431,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 + 4 * 8 * 3 + 4 * 1 * 3);
 
@@ -1474,10 +1474,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     // The last four weights belong to the rmsprop optimizer.
@@ -1491,7 +1491,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 + 4 * 8 * 3 + 4 * 1 * 3);
 
@@ -1534,10 +1534,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     // The last two weights belong to the rmsprop optimizer.
@@ -1549,7 +1549,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 + 4 * 8 * 2 + 4 * 1 * 2);
 
@@ -1595,10 +1595,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     // The last four weights belong to the rmsprop optimizer.
@@ -1612,7 +1612,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 + 4 * 8 * 3 + 4 * 1 * 3);
 
@@ -1654,10 +1654,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     // The last four weights belong to the rmsprop optimizer.
@@ -1671,7 +1671,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 + 4 * 8 * 3 + 4 * 1 * 3);
 
@@ -1714,10 +1714,10 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('mean_squared_error');
 
-    const weightSpecs = test_util.requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs');
+    const weightSpecs = test_util.requiredTestProperty(savedArtifacts, 'weightSpecs');
     // The first two weights belong to the model proper.
     // The next weight is the iterations counter.
     // The last four weights belong to the rmsprop optimizer.
@@ -1729,7 +1729,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
     // 8 elements and each is 4 bytes.
     // The second part comes from the bias of the dense layer, which has 1
     // element and is also 4 bytes.
-    const weightData = test_util.requiredTestValue(savedArtifacts.weightData, 'weightData');
+    const weightData = test_util.requiredTestProperty(savedArtifacts, 'weightData');
     expect(new io.CompositeArrayBuffer(weightData).byteLength)
         .toEqual(4 + 4 * 8 * 2 + 4 * 1 * 2);
 
@@ -1776,7 +1776,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('categorical_crossentropy');
     expect(test_util.requiredTestValue(trainingConfig['metrics'], 'metrics')).toEqual(['acc']);
 
@@ -1806,7 +1806,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual('categorical_crossentropy');
     expect(test_util.requiredTestValue(trainingConfig['metrics'], 'metrics')).toEqual(['acc']);
 
@@ -1854,7 +1854,7 @@ describeMathCPUAndWebGL2('Saving+loading model with optimizer', () => {
         }),
         {includeOptimizer: true});
 
-    const trainingConfig = test_util.requiredTestValue(savedArtifacts.trainingConfig, 'trainingConfig');
+    const trainingConfig = test_util.requiredTestProperty(savedArtifacts, 'trainingConfig');
     expect(trainingConfig['loss']).toEqual([
       'categorical_crossentropy', 'binary_crossentropy'
     ]);

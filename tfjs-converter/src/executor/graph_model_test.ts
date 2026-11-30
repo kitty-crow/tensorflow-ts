@@ -26,7 +26,7 @@ import {GraphModel, loadGraphModel, loadGraphModelSync} from './graph_model';
 import {HASH_TABLE_MODEL_V2} from './test_data/hash_table_v2_model_loader';
 import {STRUCTURED_OUTPUTS_MODEL} from './test_data/structured_outputs_model_loader';
 // tslint:disable-next-line: no-imports-from-dist
-import {expectArrayBuffersEqual, requiredTestValue, requiredTestErrorMessage, requiredTestEntry, requiredTestElement} from '@tensorflow/tfjs-core/dist/test_util';
+import {expectArrayBuffersEqual, requiredTestValue, requiredTestProperty, requiredTestErrorMessage, requiredTestEntry, requiredTestElement} from '@tensorflow/tfjs-core/dist/test_util';
 
 const HOST = 'http://example.org';
 const MODEL_URL = `${HOST}/model.json`;
@@ -587,14 +587,14 @@ describe('Model', () => {
         const handler = new IOHandlerForTest();
 
         await model.save(handler);
-        expect(requiredTestValue(handler.savedArtifacts.format, 'format')).toEqual('tfjs-graph-model');
-        expect(requiredTestValue(handler.savedArtifacts.generatedBy, 'generatedBy')).toEqual('1.15');
-        expect(requiredTestValue(handler.savedArtifacts.convertedBy, 'convertedBy')).toEqual('1.3.1');
-        expect(requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology')).toEqual(CUSTOM_OP_MODEL);
-        expect(requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightsManifest);
+        expect(requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('tfjs-graph-model');
+        expect(requiredTestProperty(handler.savedArtifacts, 'generatedBy')).toEqual('1.15');
+        expect(requiredTestProperty(handler.savedArtifacts, 'convertedBy')).toEqual('1.3.1');
+        expect(requiredTestProperty(handler.savedArtifacts, 'modelTopology')).toEqual(CUSTOM_OP_MODEL);
+        expect(requiredTestProperty(handler.savedArtifacts, 'weightSpecs')).toEqual(weightsManifest);
         tfc.test_util.expectArraysClose(
             new Int32Array(io.CompositeArrayBuffer.join(
-                requiredTestValue(handler.savedArtifacts.weightData, 'weightData'))), bias.dataSync());
+                requiredTestProperty(handler.savedArtifacts, 'weightData'))), bias.dataSync());
       });
     });
   });
@@ -621,17 +621,17 @@ describe('Model', () => {
         const handler = new IOHandlerForTest();
 
         await model.save(handler);
-        expect(requiredTestValue(handler.savedArtifacts.format, 'format')).toEqual('tfjs-graph-model');
-        expect(requiredTestValue(handler.savedArtifacts.generatedBy, 'generatedBy')).toEqual('1.15');
-        expect(requiredTestValue(handler.savedArtifacts.convertedBy, 'convertedBy')).toEqual('1.3.1');
-        expect(requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology')).toEqual(SIMPLE_MODEL);
-        expect(requiredTestValue(handler.savedArtifacts.userDefinedMetadata, 'userDefinedMetadata')).toEqual({
+        expect(requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('tfjs-graph-model');
+        expect(requiredTestProperty(handler.savedArtifacts, 'generatedBy')).toEqual('1.15');
+        expect(requiredTestProperty(handler.savedArtifacts, 'convertedBy')).toEqual('1.3.1');
+        expect(requiredTestProperty(handler.savedArtifacts, 'modelTopology')).toEqual(SIMPLE_MODEL);
+        expect(requiredTestProperty(handler.savedArtifacts, 'userDefinedMetadata')).toEqual({
           signature: SIGNATURE
         });
-        expect(requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightsManifest);
+        expect(requiredTestProperty(handler.savedArtifacts, 'weightSpecs')).toEqual(weightsManifest);
         tfc.test_util.expectArraysClose(
             new Int32Array(io.CompositeArrayBuffer.join(
-                requiredTestValue(handler.savedArtifacts.weightData, 'weightData'))), bias.dataSync());
+                requiredTestProperty(handler.savedArtifacts, 'weightData'))), bias.dataSync());
       });
     });
 
@@ -859,15 +859,15 @@ describe('Model', () => {
         const handler = new IOHandlerForTest();
 
         await model.save(handler);
-        expect(requiredTestValue(handler.savedArtifacts.format, 'format'))
+        expect(requiredTestProperty(handler.savedArtifacts, 'format'))
             .toEqual(STRUCTURED_OUTPUTS_MODEL.format);
-        expect(requiredTestValue(handler.savedArtifacts.generatedBy, 'generatedBy'))
+        expect(requiredTestProperty(handler.savedArtifacts, 'generatedBy'))
             .toEqual(STRUCTURED_OUTPUTS_MODEL.generatedBy);
-        expect(requiredTestValue(handler.savedArtifacts.convertedBy, 'convertedBy'))
+        expect(requiredTestProperty(handler.savedArtifacts, 'convertedBy'))
             .toEqual(STRUCTURED_OUTPUTS_MODEL.convertedBy);
-        expect(requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology'))
+        expect(requiredTestProperty(handler.savedArtifacts, 'modelTopology'))
             .toEqual(STRUCTURED_OUTPUTS_MODEL.modelTopology);
-        expect(requiredTestValue(handler.savedArtifacts.userDefinedMetadata, 'userDefinedMetadata'))
+        expect(requiredTestProperty(handler.savedArtifacts, 'userDefinedMetadata'))
             .toEqual(STRUCTURED_OUTPUTS_MODEL.userDefinedMetadata);
       });
     });
@@ -917,15 +917,15 @@ describe('Model', () => {
         const handler = new IOHandlerForTest();
 
         await model.save(handler);
-        expect(requiredTestValue(handler.savedArtifacts.format, 'format')).toEqual('tfjs-graph-model');
-        expect(requiredTestValue(handler.savedArtifacts.generatedBy, 'generatedBy')).toEqual('1.15');
-        expect(requiredTestValue(handler.savedArtifacts.convertedBy, 'convertedBy')).toEqual('1.3.1');
-        expect(requiredTestValue(handler.savedArtifacts.modelTopology, 'modelTopology'))
+        expect(requiredTestProperty(handler.savedArtifacts, 'format')).toEqual('tfjs-graph-model');
+        expect(requiredTestProperty(handler.savedArtifacts, 'generatedBy')).toEqual('1.15');
+        expect(requiredTestProperty(handler.savedArtifacts, 'convertedBy')).toEqual('1.3.1');
+        expect(requiredTestProperty(handler.savedArtifacts, 'modelTopology'))
             .toEqual(CONTROL_FLOW_MODEL);
-        expect(requiredTestValue(handler.savedArtifacts.userDefinedMetadata, 'userDefinedMetadata')).toEqual({
+        expect(requiredTestProperty(handler.savedArtifacts, 'userDefinedMetadata')).toEqual({
           signature: CONTROL_SIGNATURE
         });
-        expect(requiredTestValue(handler.savedArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightsManifest);
+        expect(requiredTestProperty(handler.savedArtifacts, 'weightSpecs')).toEqual(weightsManifest);
         tfc.test_util.expectArraysClose(
             new Int32Array(io.CompositeArrayBuffer.join(requiredTestValue(
                 handler.savedArtifacts.weightData, 'weightData'))), bias.dataSync());

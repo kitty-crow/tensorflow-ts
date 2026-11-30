@@ -110,12 +110,10 @@ function collectNamedInputTensors(
     values: {[inputName: string]: Tensor}, names: string[]): Tensor[] {
   const tensors: Tensor[] = [];
   for (const name of names) {
-    const value = values[name];
-    if (value == null) {
-      throw new ValueError(
+    const value = util.requiredProperty(values, name,
+        () => new ValueError(
           `No data provided for "${name}". Need data for each key in: ` +
-          `${names}`);
-    }
+          `${names}`));
     tensors.push(value);
   }
   return tensors;
@@ -1027,11 +1025,9 @@ export class LayersModel extends Container implements tfc.InferenceModel {
 
   private addNamedExecutionInputs(feedDict: FeedDict, inputs: NamedTensorMap): void {
     for (const input of this.inputs) {
-      const tensorValue = inputs[input.name];
-      if (tensorValue == null) {
-        throw new ValueError(
-            `No value is provided for the model's input ${input.name}`);
-      }
+      const tensorValue = util.requiredProperty(inputs, input.name,
+          () => new ValueError(
+            `No value is provided for the model's input ${input.name}`));
       feedDict.add(input, tensorValue);
     }
   }

@@ -429,10 +429,8 @@ export function shaderKeyShapeFlags(
 function uploadUniformInput(
     gpgpu: GPGPUContext, location: WebGLUniformLocation,
     input: TensorData): void {
-  const values = input.uniformValues;
-  if (values == null) {
-    throw new Error('Uniform tensor values are not available.');
-  }
+  const values = util.requiredProperty(input, 'uniformValues',
+      () => new Error('Uniform tensor values are not available.'));
   const size = util.sizeFromShape(input.shape);
   if (size < 2) {
     // Preserve WebGL's NaN conversion for an empty scalar uniform.

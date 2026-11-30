@@ -246,10 +246,8 @@ export class TFSavedModel implements InferenceModel {
             `there are ${this.outputNodeNames.length} output nodes.`);
     const outputMap: NamedTensorMap = {};
     for (const [i, name] of outputTensorNames.entries()) {
-      const output = outputTensors[i];
-      if (output == null) {
-        throw new Error(`Missing output tensor ${name}`);
-      }
+      const output = util.requiredProperty(outputTensors, i,
+          () => new Error(`Missing output tensor ${name}`));
       outputMap[name] = output;
     }
     return outputMap;
@@ -360,9 +358,7 @@ function singleOrMultipleSavedModelOutputs(result: Tensor[]): Tensor|Tensor[] {
   if (result.length > 1) {
     return result;
   }
-  const output = result[0];
-  if (output == null) {
-    throw new Error('SavedModel inference returned no output tensor.');
-  }
+  const output = util.requiredProperty(result, 0,
+      () => new Error('SavedModel inference returned no output tensor.'));
   return output;
 }

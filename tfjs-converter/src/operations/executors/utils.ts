@@ -63,10 +63,8 @@ export function getParamValue(
 
 /** A mapped single-input parameter must identify an existing input. */
 function requiredInputName(node: Node, index: number): string {
-  const name = node.inputNames[index];
-  if (name == null) {
-    throw new Error(`Missing input name at index ${index} for node '${node.name}'.`);
-  }
+  const name = util.requiredProperty(node.inputNames, index,
+      () => new Error(`Missing input name at index ${index} for node '${node.name}'.`));
   return name;
 }
 

@@ -212,10 +212,8 @@ export class TensorList {
           elementIndex} in a list with ${this.tensors.length} elements.`);
     }
 
-    const element = this.tensors[elementIndex];
-    if (element == null) {
-      throw new Error(`element at index ${elementIndex} is null.`);
-    }
+    const element = util.requiredProperty(this.tensors, elementIndex,
+        () => new Error(`element at index ${elementIndex} is null.`));
 
     assertShapesMatchAllowUndefinedSize(
         element.shape, elementShape, 'TensorList shape mismatch: ');

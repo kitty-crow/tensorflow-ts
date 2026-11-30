@@ -44,7 +44,7 @@ export function tensorToString(
 }
 
 function requiredFormatEntry<T>(values: ArrayLike<T>, index: number): T {
-  const value = values[index];
+  const value = values[index] ?? null;
   if (value == null) {
     throw new Error(`Missing tensor format entry at index ${index}.`);
   }

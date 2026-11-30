@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {DataType, Tensor} from '@tensorflow/tfjs-core';
+import {DataType, Tensor, util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
 
 import {NamedTensorsMap} from '../../data/types';
@@ -59,10 +59,8 @@ export class NodeValueImpl implements GraphNode {
   private getAttr(
       rawAttrs: {[key: string]: tensorflow.IAttrValue}, name: string,
       defaultValue?: AttributeValue): AttributeValue {
-    const value = rawAttrs[name];
-    if (value == null) {
-      throw new Error(`Missing raw attribute '${name}'.`);
-    }
+    const value = util.requiredProperty(rawAttrs, name,
+        () => new Error(`Missing raw attribute '${name}'.`));
     if (value.tensor != null) {
       return getTensor(name, this.tensorMap, this.context);
     }

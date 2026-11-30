@@ -197,10 +197,8 @@ export class NodeJSKernelBackend extends KernelBackend {
       Tensor {
     const outputMetadata = this.binding.executeOp(
         name, opAttrs, this.getInputTensorIds(inputs), 1);
-    const output = outputMetadata[0];
-    if (output == null) {
-      throw new Error(`Missing output metadata for ${name}`);
-    }
+    const output = util.requiredProperty(outputMetadata, 0,
+        () => new Error(`Missing output metadata for ${name}`));
     return this.createOutputTensor(output);
   }
 
@@ -422,10 +420,8 @@ export class NodeJSKernelBackend extends KernelBackend {
     const outputMetadata =
         this.binding.executeOp(name, opAttrs, [inputTensorId], 1);
     this.binding.deleteTensor(inputTensorId);
-    const outputTensorInfo = outputMetadata[0];
-    if (outputTensorInfo == null) {
-      throw new Error(`Missing output metadata for ${name}`);
-    }
+    const outputTensorInfo = util.requiredProperty(outputMetadata, 0,
+        () => new Error(`Missing output metadata for ${name}`));
     // prevent the tensor data from being converted to a UTF8 string, since
     // the encoded data is not valid UTF8
     outputTensorInfo.dtype = this.binding.TF_UINT8;

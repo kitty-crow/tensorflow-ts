@@ -144,11 +144,11 @@ describe('nodeHTTPRequest-load', () => {
         'http://localhost/model.json',
         {credentials: 'include', cache: 'no-cache'});
     const modelArtifacts = await handler.load();
-    expect(tf.test_util.requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(tf.test_util.requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightManifest1[0].weights);
-    expect(tf.test_util.requiredTestValue(modelArtifacts.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology')).toEqual(modelTopology1);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual(weightManifest1[0].weights);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'trainingConfig')).toEqual(trainingConfig1);
     expect(new Float32Array(tf.io.CompositeArrayBuffer.join(
-      tf.test_util.requiredTestValue(modelArtifacts.weightData, 'weightData')))).toEqual(floatData);
+      tf.test_util.requiredTestProperty(modelArtifacts, 'weightData')))).toEqual(floatData);
 
     expect(requestInits).toEqual([
       {credentials: 'include', cache: 'no-cache'},

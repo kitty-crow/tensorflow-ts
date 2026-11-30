@@ -10,7 +10,7 @@
 
 /* Original source: utils/generic_utils.py */
 
-import {Tensor} from '@tensorflow/tfjs-core';
+import {Tensor, util} from '@tensorflow/tfjs-core';
 import {ValueError} from '../errors';
 import {Shape} from '../keras_format/common';
 // tslint:enable
@@ -51,10 +51,8 @@ export function getExactlyOneTensor(xs: Tensor|Tensor[]): Tensor {
   if (xs.length !== 1) {
     throw new ValueError(`Expected Tensor length to be 1; got ${xs.length}`);
   }
-  const x = xs[0];
-  if (x == null) {
-    throw new ValueError('Expected a tensor, but the input array is empty.');
-  }
+  const x = util.requiredProperty(xs, 0,
+      () => new ValueError('Expected a tensor, but the input array is empty.'));
   return x;
 }
 

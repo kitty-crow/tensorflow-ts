@@ -143,8 +143,13 @@ export class NodeFileSystem implements tf.io.IOHandler {
   }
 
   protected async loadBinaryModel(): Promise<tf.io.ModelArtifacts> {
-    const topologyPath = this.path[0];
-    const weightManifestPath = this.path[1];
+    if (!Array.isArray(this.path)) {
+      throw new Error('Binary model loading requires two file paths.');
+    }
+    const topologyPath = tf.util.requiredProperty(this.path, 0,
+        () => new Error('Missing topology path.'));
+    const weightManifestPath = tf.util.requiredProperty(this.path, 1,
+        () => new Error('Missing weight manifest path.'));
     const topology =
         await stat(topologyPath).catch(doesNotExistHandler('Topology Path'));
     const weightManifest =
@@ -160,14 +165,14 @@ export class NodeFileSystem implements tf.io.IOHandler {
       throw new Error('File specified for the weight manifest is not a file!');
     }
 
-    const modelTopology = await readFile(this.path[0]);
-    const weightsManifest = JSON.parse(await readFile(this.path[1], 'utf8'));
+    const modelTopology = await readFile(topologyPath);
+    const weightsManifest = JSON.parse(await readFile(weightManifestPath, 'utf8'));
 
     const modelArtifacts: tf.io.ModelArtifacts = {
       modelTopology,
     };
     const [weightSpecs, weightData] =
-        await this.loadWeights(weightsManifest, this.path[1]);
+        await this.loadWeights(weightsManifest, weightManifestPath);
 
     modelArtifacts.weightSpecs = weightSpecs;
     modelArtifacts.weightData = weightData;

@@ -27,10 +27,8 @@ import {cloneTensor, getParamValue, getTensor} from './utils';
 
 /** A condition function must produce at least one tensor. */
 function firstConditionTensor(tensors: Tensor[]): Tensor {
-  const tensor = tensors[0];
-  if (tensor == null) {
-    throw new Error('Control-flow condition function returned no tensor.');
-  }
+  const tensor = util.requiredProperty(tensors, 0,
+      () => new Error('Control-flow condition function returned no tensor.'));
   return tensor;
 }
 

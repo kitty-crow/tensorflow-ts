@@ -25,6 +25,7 @@ import {PyJsonDict, PyJsonValue} from '../keras_format/types';
 
 export const requiredTestElement = test_util.requiredTestElement;
 export const requiredTestValue = test_util.requiredTestValue;
+export const requiredTestProperty = test_util.requiredTestProperty;
 export const requiredTestEntry = test_util.requiredTestEntry;
 
 /** JSON.parse without a reviver produces a JSON value. Require a dictionary
@@ -122,10 +123,8 @@ export function cloneTestJsonDict(value: PyJsonDict): PyJsonDict {
 
 /** A completed fit must contain the requested metric with numeric values. */
 export function historyMetric(history: History, name: string): number[] {
-  const values = history.history[name];
-  if (values == null) {
-    throw new Error(`Training history is missing metric "${name}".`);
-  }
+  const values = util.requiredProperty(history.history, name,
+      () => new Error(`Training history is missing metric "${name}".`));
   return values.map((value, index) => {
     if (typeof value !== 'number') {
       throw new Error(`Metric "${name}" at epoch ${index} has not been resolved.`);

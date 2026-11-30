@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {requiredProperty} from './util_base';
 import {BackendTimingInfo, DataMover, KernelBackend} from './backends/backend';
 import {Environment, setEnvironmentGlobal} from './environment';
 import {getGlobalNamespace} from './global_util';
@@ -327,11 +328,9 @@ export class Engine implements TensorTracker, DataMover {
    */
   private initializeBackend(backendName: string):
       {success: boolean|Promise<boolean>, asyncInit: boolean} {
-    const registryFactoryEntry = this.registryFactory[backendName];
-    if (registryFactoryEntry == null) {
-      throw new Error(
-          `Cannot initialize backend ${backendName}, no registration found.`);
-    }
+    const registryFactoryEntry = requiredProperty(this.registryFactory, backendName,
+        () => new Error(
+          `Cannot initialize backend ${backendName}, no registration found.`));
 
     try {
       const backend = registryFactoryEntry.factory();
@@ -1022,10 +1021,8 @@ export class Engine implements TensorTracker, DataMover {
           if (dy != null) {
             return dy;
           }
-          const output = outputs[i];
-          if (output == null) {
-            throw new Error(`Missing gradient output at index ${i}.`);
-          }
+          const output = requiredProperty(outputs, i,
+              () => new Error(`Missing gradient output at index ${i}.`));
           const vals = util.makeZerosTypedArray(output.size, output.dtype);
           return this.makeTensor(vals, output.shape, output.dtype);
         });

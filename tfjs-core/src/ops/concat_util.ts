@@ -15,15 +15,14 @@
  * =============================================================================
  */
 
+import {requiredProperty} from '../util_base';
 import * as util from '../util';
 
 import {requiredDimension} from './shape_dimension';
 
 function firstConcatShape(shapes: number[][]): number[] {
-  const first = shapes[0];
-  if (first == null) {
-    throw new Error('Concat requires at least one shape.');
-  }
+  const first = requiredProperty(shapes, 0,
+      () => new Error('Concat requires at least one shape.'));
   return first;
 }
 
