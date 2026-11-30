@@ -48,7 +48,9 @@ describe('URLChunkIterator', () => {
 
   it('forwards the request and preserves fetch failure text', async () => {
     const request = new Request('https://example.test/chunks', {method: 'POST'});
+    let fetchCalls = 0;
     const failingFetch = (path: string, init?: RequestInit): {ok: false, statusText: string} => {
+      fetchCalls++;
       expect(path).toBe(request.url);
       if (init == null) {
         throw new Error('Expected request options.');
@@ -58,6 +60,7 @@ describe('URLChunkIterator', () => {
     };
     await expectAsync(urlChunkIterator(request, {}, failingFetch))
         .toBeRejectedWithError('Unavailable');
+    expect(fetchCalls).toBe(1);
   });
 
   it('Reads chunks in order', async () => {
