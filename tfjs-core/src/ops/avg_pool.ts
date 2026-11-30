@@ -15,19 +15,16 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../engine';
-import {AvgPool, AvgPoolAttrs, AvgPoolInputs} from '../kernel_names';
+import {AvgPool, AvgPoolAttrs} from '../kernel_names';
 import {Tensor3D, Tensor4D} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 import * as util from '../util';
 
-import {cast} from './cast';
 import * as conv_util from './conv_util';
 import {batchImage4D} from './batch_image';
 import {op} from './operation';
-import {reshape} from './reshape';
-import {unbatchedShape} from './shape_dimension';
+import {dispatchPool2D} from './pooling_dispatch';
 
 /**
  * Computes the 2D average pooling of an image.
@@ -70,21 +67,8 @@ function avgPool_<T extends Tensor3D|Tensor4D>(
       x4D.rank === 4,
       () => `Error in avgPool: x must be rank 4 but got rank ${x4D.rank}.`);
   conv_util.checkPadOnDimRoundingMode('avgPool', pad, dimRoundingMode);
-  const inputs = {x: x4D} satisfies AvgPoolInputs;
   const attrs = {filterSize, strides, pad, dimRoundingMode} satisfies AvgPoolAttrs;
-
-  // tslint:disable-next-line: no-unnecessary-type-assertion
-  let res = ENGINE.runKernel(
-                AvgPool, inputs,
-                attrs) as T;
-
-  res = cast(res, $x.dtype);
-
-  if (reshapedTo4D) {
-    return reshape(res, unbatchedShape(res.shape, 4)) as T;
-  }
-
-  return res;
+  return dispatchPool2D<T>(AvgPool, x4D, attrs, reshapedTo4D);
 }
 
 export const avgPool = /* @__PURE__ */ op({avgPool_});

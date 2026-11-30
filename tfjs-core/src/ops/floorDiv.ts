@@ -15,12 +15,11 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../engine';
-import {FloorDiv, FloorDivInputs} from '../kernel_names';
+import {FloorDiv} from '../kernel_names';
 import {Tensor} from '../tensor';
 import {TensorLike} from '../types';
 
-import {matchedBinaryInputs, op} from './operation';
+import {op, runMatchedBinaryKernel} from './operation';
 
 /**
  * Divides two `tf.Tensor`s element-wise, A / B. Supports broadcasting.
@@ -50,11 +49,7 @@ import {matchedBinaryInputs, op} from './operation';
  */
 function floorDiv_<T extends Tensor>(
     a: Tensor|TensorLike, b: Tensor|TensorLike): T {
-  const {a: $a, b: $b} = matchedBinaryInputs(a, b, 'floorDiv');
-
-  const inputs = {a: $a, b: $b} satisfies FloorDivInputs;
-
-  return ENGINE.runKernel(FloorDiv, inputs);
+  return runMatchedBinaryKernel<T>(a, b, 'floorDiv', FloorDiv);
 }
 
 export const floorDiv = /* @__PURE__ */ op({floorDiv_});

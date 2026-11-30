@@ -15,8 +15,7 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../engine';
-import {MaxPool, MaxPoolAttrs, MaxPoolInputs} from '../kernel_names';
+import {MaxPool, MaxPoolAttrs} from '../kernel_names';
 import {Tensor3D, Tensor4D} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
@@ -25,8 +24,7 @@ import * as util from '../util';
 import * as conv_util from './conv_util';
 import {batchImage4D} from './batch_image';
 import {op} from './operation';
-import {reshape} from './reshape';
-import {unbatchedShape} from './shape_dimension';
+import {dispatchPool2D} from './pooling_dispatch';
 
 /**
  * Computes the 2D max pooling of an image.
@@ -71,18 +69,8 @@ function maxPool_<T extends Tensor3D|Tensor4D>(
       () => 'Error in maxPool: Either strides or dilations must be 1. ' +
           `Got strides ${strides} and dilations '${dilations}'`);
   conv_util.checkPadOnDimRoundingMode('maxPool', pad, dimRoundingMode);
-  const inputs = {x: x4D} satisfies MaxPoolInputs;
   const attrs = {filterSize, strides, pad, dimRoundingMode} satisfies MaxPoolAttrs;
-
-  // tslint:disable-next-line: no-unnecessary-type-assertion
-  const res = ENGINE.runKernel(
-                  MaxPool, inputs,
-                  attrs) as T;
-
-  if (reshapedTo4D) {
-    return reshape(res, unbatchedShape(res.shape, 4)) as T;
-  }
-  return res;
+  return dispatchPool2D<T>(MaxPool, x4D, attrs, reshapedTo4D);
 }
 
 export const maxPool = /* @__PURE__ */ op({maxPool_});

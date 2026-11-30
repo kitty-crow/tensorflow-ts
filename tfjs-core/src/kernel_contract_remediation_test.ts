@@ -20,7 +20,7 @@ import './base_side_effects';
 import {KernelBackend} from './backends/backend';
 import {computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
-import {Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
+import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
 import {split} from './ops/split';
 import {addN} from './ops/add_n';
@@ -49,6 +49,13 @@ import {TensorInfo} from './tensor_info';
 import {complexComponentViews, requiredComplexParts, retainComplexComponent, retainTensorInfo} from './backends/complex_util';
 import {Rank} from './types';
 import {sparseReshape} from './ops/sparse/sparse_reshape';
+import {floorDiv} from './ops/floorDiv';
+import {mod} from './ops/mod';
+import {div} from './ops/div';
+import {avgPool} from './ops/avg_pool';
+import {maxPool} from './ops/max_pool';
+import {avgPool3d} from './ops/avg_pool_3d';
+import {maxPool3d} from './ops/max_pool_3d';
 import {maxPoolWithArgmax} from './ops/max_pool_with_argmax';
 import {NamedTensorMap, TensorContainerObject} from './tensor_types';
 import {gradientAt, gradientNames} from './optimizers/optimizer';
@@ -775,5 +782,75 @@ describe('required tensor list and ragged output contracts', () => {
     expect(() => raggedGather([splits], values, indices, 0))
         .toThrowError(/Missing kernel entry/);
     expect(dispatch).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('shared pooling dispatch', () => {
+  it('keeps two-dimensional average cast, maximum identity and attributes', () => {
+    const input = new Tensor<Rank.R4>([1, 2, 2, 1], 'float32', {}, 81);
+    const pooled = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 82);
+    const casted = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 83);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValues(pooled, casted, pooled);
+    expect(avgPool(input, 2, 1, 'valid')).toBe(casted);
+    expect(maxPool(input, 2, 1, 'valid')).toBe(pooled);
+    expect(dispatch.calls.allArgs()).toEqual([
+      [AvgPool, {x: input}, {filterSize: 2, strides: 1, pad: 'valid', dimRoundingMode: undefined}],
+      [Cast, {x: pooled}, {dtype: 'float32'}],
+      [MaxPool, {x: input}, {filterSize: 2, strides: 1, pad: 'valid', dimRoundingMode: undefined}]
+    ]);
+  });
+
+  it('restores unbatched 3D output after the average-only cast', () => {
+    const input = new Tensor<Rank.R4>([2, 2, 2, 1], 'float32', {}, 84);
+    const batched = new Tensor<Rank.R5>([1, 2, 2, 2, 1], 'float32', {}, 85);
+    const pooled = new Tensor<Rank.R5>([1, 1, 1, 1, 1], 'float32', {}, 86);
+    const casted = new Tensor<Rank.R5>([1, 1, 1, 1, 1], 'float32', {}, 87);
+    const restored = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 88);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValues(
+        batched, pooled, casted, restored, batched, pooled, restored);
+    expect(avgPool3d(input, 2, 1, 'valid')).toBe(restored);
+    expect(maxPool3d(input, 2, 1, 'valid')).toBe(restored);
+    expect(dispatch.calls.allArgs().map(args => args[0])).toEqual(
+        [Reshape, AvgPool3D, Cast, Reshape, Reshape, MaxPool3D, Reshape]);
+    expect(dispatch.calls.argsFor(3)).toEqual(
+        [Reshape, {x: casted}, {shape: [1, 1, 1, 1]}]);
+    expect(dispatch.calls.argsFor(6)).toEqual(
+        [Reshape, {x: pooled}, {shape: [1, 1, 1, 1]}]);
+  });
+
+  it('rejects invalid average strides before dispatch and preserves layout errors', () => {
+    const input = new Tensor<Rank.R5>([1, 2, 2, 2, 1], 'float32', {}, 89);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel');
+    expect(() => avgPool3d(input, 2, 0, 'valid')).toThrowError(/Stride must be > 0/);
+    expect(() => maxPool3d(input, 2, 1, 'valid', 'floor', 'NCDHW'))
+        .toThrowError(/Only NDHWC/);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('matched division and remainder dispatch', () => {
+  it('preserves kernel names, operand identity and integer division selection', () => {
+    const a = new Tensor<Rank.R1>([2], 'int32', {}, 91);
+    const b = new Tensor<Rank.R1>([1], 'int32', {}, 92);
+    const x = new Tensor<Rank.R1>([2], 'float32', {}, 93);
+    const y = new Tensor<Rank.R1>([1], 'float32', {}, 94);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValues(a, a, a, x);
+    expect(floorDiv(a, b)).toBe(a);
+    expect(mod(a, b)).toBe(a);
+    expect(div(a, b)).toBe(a);
+    expect(div(x, y)).toBe(x);
+    expect(dispatch.calls.allArgs()).toEqual([
+      [FloorDiv, {a, b}], [Mod, {a, b}], [FloorDiv, {a, b}],
+      [RealDiv, {a: x, b: y}, {}]
+    ]);
   });
 });

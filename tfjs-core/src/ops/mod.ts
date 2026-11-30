@@ -15,12 +15,11 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../engine';
-import {Mod, ModInputs} from '../kernel_names';
+import {Mod} from '../kernel_names';
 import {Tensor} from '../tensor';
 import {TensorLike} from '../types';
 
-import {matchedBinaryInputs, op} from './operation';
+import {op, runMatchedBinaryKernel} from './operation';
 
 /**
  * Returns the mod of a and b element-wise.
@@ -51,11 +50,7 @@ import {matchedBinaryInputs, op} from './operation';
  * @doc {heading: 'Operations', subheading: 'Arithmetic'}
  */
 function mod_<T extends Tensor>(a: Tensor|TensorLike, b: Tensor|TensorLike): T {
-  const {a: $a, b: $b} = matchedBinaryInputs(a, b, 'mod');
-
-  const inputs = {a: $a, b: $b} satisfies ModInputs;
-
-  return ENGINE.runKernel(Mod, inputs);
+  return runMatchedBinaryKernel<T>(a, b, 'mod', Mod);
 }
 
 export const mod = /* @__PURE__ */ op({mod_});

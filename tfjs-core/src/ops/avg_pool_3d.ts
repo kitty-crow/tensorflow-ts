@@ -15,19 +15,13 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../engine';
-import {AvgPool3D, AvgPool3DAttrs, AvgPool3DInputs} from '../kernel_names';
+import {AvgPool3D, AvgPool3DAttrs} from '../kernel_names';
 import {Tensor4D, Tensor5D} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
-import * as util from '../util';
 
-import {cast} from './cast';
-import {checkPadOnDimRoundingMode, validatePool3DRankAndFormat} from './conv_util';
-import {batchImage5D} from './batch_image';
 import {op} from './operation';
-import {reshape} from './reshape';
-import {unbatchedShape} from './shape_dimension';
+import {dispatchPool3D} from './pooling_dispatch';
 
 /**
  * Computes the 3D average pooling.
@@ -72,32 +66,8 @@ function avgPool3d_<T extends Tensor4D|Tensor5D>(
     dataFormat: 'NDHWC'|'NCDHW' = 'NDHWC'): T {
   const $x = convertToTensor(x, 'x', 'avgPool3d', 'float32');
 
-  const {tensor: x5D, reshaped: reshapedTo5D} = batchImage5D($x);
-
-  validatePool3DRankAndFormat('avgPool3d', x5D.rank, dataFormat);
-  util.assert(
-      (typeof strides === 'number' && strides > 0) ||
-          (Array.isArray(strides) && strides[0] > 0 && strides[1] > 0 &&
-           strides[2] > 0),
-      () => `Error in avgPool3d: Stride must be > 0, but got '${strides}'`);
-  checkPadOnDimRoundingMode('avgPool3d', pad, dimRoundingMode);
-  const inputs = {x: x5D} satisfies AvgPool3DInputs;
   const attrs = {filterSize, strides, pad, dimRoundingMode, dataFormat} satisfies AvgPool3DAttrs;
-
-  // tslint:disable-next-line: no-unnecessary-type-assertion
-  let res = ENGINE.runKernel(
-                AvgPool3D, inputs,
-                attrs) as T;
-
-  res = cast(res, x5D.dtype);
-
-  if (reshapedTo5D) {
-    return reshape(
-               res, unbatchedShape(res.shape, 5)) as
-        T;
-  }
-
-  return res;
+  return dispatchPool3D<T>(AvgPool3D, $x, attrs);
 }
 
 export const avgPool3d = /* @__PURE__ */ op({avgPool3d_});
