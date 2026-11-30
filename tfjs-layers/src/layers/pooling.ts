@@ -201,7 +201,7 @@ export abstract class Pooling1D extends Layer {
     super(args);
     this.poolSize = pooling1DSize(args.poolSize, 'poolSize');
     assertPositiveInteger(this.poolSize, 'poolSize');
-    const strides = args.strides;
+    const strides = args.strides ?? null;
     this.strides = strides == null ?
         this.poolSize : pooling1DSize(strides, 'strides');
     assertPositiveInteger(this.strides, 'strides');

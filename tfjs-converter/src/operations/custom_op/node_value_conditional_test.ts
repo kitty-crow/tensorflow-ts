@@ -409,9 +409,9 @@ describe('graph signature mapping', () => {
       outputs: {resultAlias: {name: 'result:0'}, missing: {name: 'absent:0'}}
     });
     expect(graph.inputs.map(node => node.name)).toEqual(['second', 'first']);
-    expect(graph.inputs.map(node => node.signatureKey)).toEqual(['secondAlias', 'firstAlias']);
+    expect(graph.inputs.map(node => test_util.requiredTestProperty(node, 'signatureKey'))).toEqual(['secondAlias', 'firstAlias']);
     expect(graph.outputs.map(node => node.name)).toEqual(['result']);
-    expect(graph.outputs.map(node => node.signatureKey)).toEqual(['resultAlias']);
+    expect(graph.outputs.map(node => test_util.requiredTestProperty(node, 'signatureKey'))).toEqual(['resultAlias']);
     expect(graph.outputs.map(node => node.inputs.map(input => input.name))).toEqual([['first']]);
   });
 });

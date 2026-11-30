@@ -26,7 +26,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {isPromise, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -86,7 +86,25 @@ describe('nested string and numeric tensor conversion', () => {
   });
 });
 
+describe('promise recognition', () => {
+  it('recognises thenables and returns a boolean for non-promises', () => {
+    expect(isPromise(Promise.resolve(0))).toBe(true);
+    expect(isPromise({then: () => {}})).toBe(true);
+    expect(isPromise({then: 0})).toBe(false);
+    expect(isPromise(0)).toBe(false);
+    expect(isPromise(null)).toBe(false);
+    expect(isPromise('')).toBe(false);
+  });
+});
+
 describe('saved tensor array contract', () => {
+  it('retains null and narrows a checked tuple of optional values', () => {
+    const values: Array<number|null|undefined> = [0, null];
+    assertArrayLength(values, 2);
+    const [first, second]: [number|null, number|null] = values;
+    expect(first).toBe(0);
+    expect(second).toBeNull();
+  });
   it('retains valid references and order', () => {
     const first = {id: 1};
     const second = {id: 2};

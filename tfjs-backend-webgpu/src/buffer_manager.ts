@@ -30,7 +30,7 @@ export class BufferManager {
       size: number, usage: GPUBufferUsageFlags, mappedAtCreation = false,
       reuse = true): GPUBuffer {
     const key = getBufferKey(size, usage);
-    const free = this.freeBuffers.get(key);
+    const free = this.freeBuffers.get(key) ?? null;
     let buffer: GPUBuffer;
     const recycled = (reuse && free != null ? free.pop() : null) ?? null;
 

@@ -195,7 +195,7 @@ export class EarlyStopping extends Callback {
     if (logs == null) {
       logs = {};
     }
-    const monitorValue = logs[this.monitor];
+    const monitorValue = logs[this.monitor] ?? null;
     if (monitorValue == null) {
       console.warn(
           `Metric for EarlyStopping ${this.monitor} is not available. ` +

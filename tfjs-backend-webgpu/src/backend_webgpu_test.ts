@@ -18,7 +18,7 @@
 import * as tf from '@tensorflow/tfjs-core';
 
 import {GPUData, test_util} from '@tensorflow/tfjs-core';
-const {expectArraysEqual, expectArraysClose, requiredTestValue} = test_util;
+const {expectArraysEqual, expectArraysClose, requiredTestProperty} = test_util;
 
 import {WebGPUBackend, WebGPUMemoryInfo} from './backend_webgpu';
 import {describeWebGPU} from './test_util';
@@ -268,7 +268,7 @@ describeWebGPU('backend webgpu', () => {
     const data = [1,2,3,4,5];
     const tensor = tf.tensor1d(data);
     const res = tensor.dataToGPU();
-    const buffer = requiredTestValue(res.buffer, 'GPU buffer');
+    const buffer = requiredTestProperty(res, 'buffer');
     expect(buffer).toBeDefined();
     const resData = await webGPUBackend.getBufferData(buffer);
     const values = tf.util.convertBackendValuesAndArrayBuffer(
@@ -325,7 +325,7 @@ describeWebGPU('keeping data on gpu ', () => {
     const a = tf.tensor(data, [1, 3, 4]);
     const b = tf.add(a, 0);
     const res = b.dataToGPU();
-    const buffer = requiredTestValue(res.buffer, 'GPU buffer');
+    const buffer = requiredTestProperty(res, 'buffer');
     expectArraysEqual(buffer.size, size);
     if (res.tensorRef.dtype !== 'float32') {
       throw new Error(
@@ -346,7 +346,7 @@ describeWebGPU('keeping data on gpu ', () => {
     const b = tf.tensor([0], [1], 'int32');
     const c = tf.add(a, b);
     const res = c.dataToGPU();
-    const buffer = requiredTestValue(res.buffer, 'GPU buffer');
+    const buffer = requiredTestProperty(res, 'buffer');
     expectArraysEqual(buffer.size, size);
     if (res.tensorRef.dtype !== 'int32') {
       throw new Error(
@@ -399,7 +399,7 @@ describeWebGPU('keeping data on gpu ', () => {
     expect(endDataBuckets).toEqual(startDataBuckets + 1);
 
     const res = result as unknown as GPUData;
-    const buffer = requiredTestValue(res.buffer, 'GPU buffer');
+    const buffer = requiredTestProperty(res, 'buffer');
     const resData = await webGPUBackend.getBufferData(buffer);
     const values = tf.util.convertBackendValuesAndArrayBuffer(
         resData, res.tensorRef.dtype);

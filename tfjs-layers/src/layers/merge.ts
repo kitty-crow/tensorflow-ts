@@ -114,7 +114,7 @@ export abstract class Merge extends Layer {
       if (shape == null) {
         continue;
       }
-      const batchSize = shape[0];
+      const batchSize = generic_utils.requiredElement(shape, 0);
       if (batchSize !== null) {
         batchSizes.push(batchSize);
       }
@@ -234,7 +234,7 @@ export abstract class Merge extends Layer {
       if (shape == null) {
         continue;
       }
-      const batchSize = shape[0];
+      const batchSize = generic_utils.requiredElement(shape, 0);
       if (batchSize !== null) {
         batchSizes.push(batchSize);
       }
@@ -739,8 +739,8 @@ export class Concatenate extends Merge {
     // Porting Note: the line above is because TypeScript doesn't support
     //   negative indices.
     for (const shape of inputShapes.slice(1)) {
-      const currentDim = outputShape[axis];
-      const nextDim = shape[axis];
+      const currentDim = outputShape[axis] ?? null;
+      const nextDim = shape[axis] ?? null;
       if (currentDim == null || nextDim == null) {
         outputShape[axis] = null;
         break;

@@ -205,16 +205,16 @@ describe('shared layer metadata contract', () => {
       ...metadata, input_shape: [2], max_value: 6
     };
     const layer = new ReLU({...metadata, inputShape: [2], maxValue: 6});
-    expect(layer.name).toBe(serialised.name);
-    expect(layer.dtype).toBe(serialised.dtype);
-    expect(layer.trainable).toBe(serialised.trainable);
+    expect(layer.name).toBe(requiredTestProperty(serialised, 'name'));
+    expect(layer.dtype).toBe(requiredTestProperty(serialised, 'dtype'));
+    expect(layer.trainable).toBe(requiredTestProperty(serialised, 'trainable'));
     expect(layer.batchInputShape).toEqual([null, 2]);
-    expect(layer.maxValue).toBe(serialised.max_value);
+    expect(layer.maxValue).toBe(requiredTestProperty(serialised, 'max_value'));
     const config = layer.getConfig();
-    expect(requiredEntry(config, 'name') === serialised.name).toBe(true);
-    expect(requiredEntry(config, 'dtype') === serialised.dtype).toBe(true);
-    expect(requiredEntry(config, 'trainable') === serialised.trainable).toBe(true);
-    expect(requiredEntry(config, 'maxValue') === serialised.max_value).toBe(true);
+    expect(requiredEntry(config, 'name') === requiredTestProperty(serialised, 'name')).toBe(true);
+    expect(requiredEntry(config, 'dtype') === requiredTestProperty(serialised, 'dtype')).toBe(true);
+    expect(requiredEntry(config, 'trainable') === requiredTestProperty(serialised, 'trainable')).toBe(true);
+    expect(requiredEntry(config, 'maxValue') === requiredTestProperty(serialised, 'max_value')).toBe(true);
     const omitted: LayerMetadata = {};
     const defaultLayer = new ReLU({...omitted, inputShape: [2]});
     expect(defaultLayer.dtype).toBe('float32');

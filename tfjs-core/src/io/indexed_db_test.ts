@@ -149,8 +149,7 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
        // requiredTestValue rejects its absence before the assertion.
        //@cg-expect-error
        expect(requiredTestValue(loadedArtifacts.modelInitializer, 'modelInitializer')).toEqual({});
-       expectArrayBuffersEqual(CompositeArrayBuffer.join(
-           loadedArtifacts.weightData), weightData1);
+       expectArrayBuffersEqual(CompositeArrayBuffer.join(requiredTestProperty(loadedArtifacts, 'weightData')), weightData1);
   }));
 
   it('Save two models and load one', runWithLock(async () => {
@@ -213,9 +212,8 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
        // requiredTestValue rejects its absence before the assertion.
        //@cg-expect-error
        expect(requiredTestValue(loadedArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-       expect(loadedArtifacts.weightData).toBeDefined();
-       expectArrayBuffersEqual(CompositeArrayBuffer.join(
-           loadedArtifacts.weightData), weightData1);
+       expect(requiredTestProperty(loadedArtifacts, 'weightData')).toBeDefined();
+       expectArrayBuffersEqual(CompositeArrayBuffer.join(requiredTestProperty(loadedArtifacts, 'weightData')), weightData1);
      }));
 
   it('Loading nonexistent model fails', runWithLock(async () => {

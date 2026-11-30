@@ -633,7 +633,7 @@ export abstract class Container extends Layer {
             tokens.slice(0, -2).concat([generic_utils.requiredElement(tokens, tokens.length - 1)]);
         validatedName = shortenNameArray.join('/');
       }
-      const weight = nameToWeight[validatedName];
+      const weight = nameToWeight[validatedName] ?? null;
       if (weight == null && strict) {
         throw new ValueError(
             `Provided weight data has no target variable: ${name}`);

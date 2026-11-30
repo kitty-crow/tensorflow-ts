@@ -817,8 +817,8 @@ export abstract class Layer extends serialization.Serializable {
       if (!(spec.shape != null)) continue;
       {
         for (let i = 0; i < spec.shape.length; ++i) {
-          const specDim = spec.shape[i];
-          const dim = x.shape[i];
+          const specDim = spec.shape[i] ?? null;
+          const dim = x.shape[i] ?? null;
           if ((specDim != null && dim != null) && (specDim !== dim)) {
               throw new ValueError(
                   `Input ${inputIndex} is incompatible with layer ` +

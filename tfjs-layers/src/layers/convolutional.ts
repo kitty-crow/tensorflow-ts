@@ -546,7 +546,7 @@ export abstract class Conv extends BaseConv {
     inputShape = getExactlyOneShape(inputShape);
     const channelAxis =
         this.dataFormat === 'channelsFirst' ? 1 : inputShape.length - 1;
-    const inputDim = inputShape[channelAxis];
+    const inputDim = inputShape[channelAxis] ?? null;
     if (inputDim == null) {
       throw new ValueError(
           `The channel dimension of the input should be defined. ` +
@@ -1137,7 +1137,7 @@ export class SeparableConv extends Conv {
     }
     const channelAxis =
         this.dataFormat === 'channelsFirst' ? 1 : inputShape.length - 1;
-    const inputDim = inputShape[channelAxis];
+    const inputDim = inputShape[channelAxis] ?? null;
     if (inputDim == null || inputDim < 0) {
       throw new ValueError(
           `The channel dimension of the inputs should be defined, ` +

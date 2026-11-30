@@ -266,14 +266,13 @@ export async function deepMapAndAwaitAll<T>(
 
   // Resolve each memoised leaf in the original order before the second pass.
   const resolved = new Map<unknown, MappedLeaf<Awaited<T>|Promise<T>>>();
-  for (const [key, entry] of Array.from(seen.entries())) {
+  const entries = await Promise.all(Array.from(seen.entries(), async ([key, entry]) => {
     const value = entry.value;
-    if (tf.util.isPromise(value)) {
-      const mappedValue = await entry.value;
-      resolved.set(key, {value: mappedValue});
-    } else {
-      resolved.set(key, entry);
-    }
+    const mappedValue = tf.util.isPromise(value) ? await value : value;
+    return {key, value: mappedValue};
+  }));
+  for (const {key, value} of entries) {
+    resolved.set(key, {value});
   }
 
   // Normal deepMap again, this time filling in the resolved values.

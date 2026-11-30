@@ -43,7 +43,7 @@ export function tensorToString(
   return lines.join('\n');
 }
 
-function requiredFormatEntry<T>(values: ArrayLike<T>, index: number): T {
+function requiredFormatEntry<T>(values: ArrayLike<T>, index: number): NonNullable<T> {
   const value = values[index] ?? null;
   if (value == null) {
     throw new Error(`Missing tensor format entry at index ${index}.`);

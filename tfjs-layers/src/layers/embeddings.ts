@@ -153,7 +153,7 @@ export class Embedding extends Layer {
           `input shape has shape ${inputShape}`);
     }
     for (let k = 0; k < inLens.length; ++k) {
-      const s1 = inLens[k];
+      const s1 = inLens[k] ?? null;
       const s2 = generic_utils.requiredElement(inputShape, k + 1);
       if (s1 != null && s2 != null && s1 !== s2) {
         throw new ValueError(

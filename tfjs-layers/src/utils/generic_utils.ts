@@ -15,7 +15,7 @@ import {DataType, fused, serialization, util} from '@tensorflow/tfjs-core';
 import {AssertionError, ValueError} from '../errors';
 
 /** Read a required aligned array entry. Null remains a valid symbolic dimension or mask. */
-export function requiredElement<T>(values: ArrayLike<T>, index: number): T {
+export function requiredElement<T>(values: ArrayLike<T>, index: number): T & ({}|null) {
   const value = values[index];
   if (typeof value === 'undefined') {
     throw new ValueError(`Missing required element at index ${index}.`);
@@ -24,7 +24,7 @@ export function requiredElement<T>(values: ArrayLike<T>, index: number): T {
 }
 
 /** Read a required graph entry without treating zero or null as missing. */
-export function requiredEntry<T>(values: {[key: string]: T}, key: string|number): T {
+export function requiredEntry<T>(values: {[key: string]: T}, key: string|number): T & ({}|null) {
   const value = values[key];
   if (typeof value === 'undefined') {
     throw new ValueError(`Missing required entry for ${key}.`);
@@ -177,7 +177,7 @@ function convertNDArrayScalarsInConfig(config: serialization.ConfigDictValue):
     return;
   }
   for (const field of Object.keys(config)) {
-    const value = config[field];
+    const value = config[field] ?? null;
     if (value == null || typeof value !== 'object') {
       continue;
     }

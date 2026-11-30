@@ -274,9 +274,5 @@ export function registerClass<T extends Serializable>(
  */
 export function getRegisteredName<T extends Serializable>(
     cls: SerializableConstructor<T>) {
-  if (GLOBAL_CUSTOM_NAMES.has(cls)) {
-    return GLOBAL_CUSTOM_NAMES.get(cls);
-  } else {
-    return cls.className;
-  }
+  return GLOBAL_CUSTOM_NAMES.get(cls) ?? cls.className;
 }

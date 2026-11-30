@@ -38,8 +38,8 @@ describeWithFlags('kernel_registry', ALL_ENVS, (testEnv: TestEnv) => {
       backendName: tf.getBackend(),
       kernelFunc: ({inputs, attrs}) => {
         expect(requiredTestProperty(attrs, 'a')).toBe(5);
-        expect(inputs.x.shape).toEqual([2, 2]);
-        expect(inputs.x.dtype).toBe('float32');
+        expect(requiredTestProperty(inputs, 'x').shape).toEqual([2, 2]);
+        expect(requiredTestProperty(inputs, 'x').dtype).toBe('float32');
         called = true;
         return {dtype: 'float32', shape: [3, 3], dataId: {}};
       }

@@ -26,7 +26,7 @@ import {arraysEqual, encodeString, flatten, isString, isTypedArray} from './util
  * Null elements are retained: some fixtures intentionally contain null.
  */
 export function requiredTestElement<A extends ArrayLike<{}|null|undefined|void>>(
-    values: A, index: number): A[number] {
+    values: A, index: number): A[number] & ({}|null) {
   if (values == null) {
     throw new Error('Expected an array-like test fixture.');
   }
@@ -38,7 +38,7 @@ export function requiredTestElement<A extends ArrayLike<{}|null|undefined|void>>
 }
 
 /** Read a fixture value that must be present, preserving its concrete type. */
-export function requiredTestValue<T>(value: T|undefined, name: string): T {
+export function requiredTestValue<T>(value: T|undefined, name: string): T & ({}|null) {
   if (typeof value === 'undefined') {
     throw new Error(`Missing required test value: ${name}.`);
   }
@@ -56,7 +56,7 @@ export function requiredTestProperty<T, K extends keyof T>(
 }
 
 /** Reads a named test fixture entry; a missing key fails at its origin. */
-export function requiredTestEntry<T>(values: {[key: string]: T}, key: string): T {
+export function requiredTestEntry<T>(values: {[key: string]: T}, key: string): T & ({}|null) {
   if (values == null) {
     throw new Error('Expected a named test fixture.');
   }

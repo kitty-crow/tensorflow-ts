@@ -353,7 +353,7 @@ describe('operationMapper without signature', () => {
 
     describe('function level', () => {
       it('should convert the functions', () => {
-        expect(Object.keys(convertedGraph.functions)).toEqual([
+        expect(Object.keys(test_util.requiredTestProperty(convertedGraph, 'functions'))).toEqual([
           '__inference_while_cond_10_49_frozen',
           '__inference_while_body_11_40_frozen'
         ]);
@@ -388,8 +388,7 @@ describe('operationMapper without signature', () => {
             ]);
       });
       it('should convert signature', () => {
-        expect(test_util.requiredTestValue(functionByName('__inference_while_cond_10_49_frozen')
-                   .signature, 'signature'))
+        expect(test_util.requiredTestProperty(functionByName('__inference_while_cond_10_49_frozen'), 'signature'))
             .toEqual({
               methodName: '__inference_while_cond_10_49_frozen',
               inputs: {

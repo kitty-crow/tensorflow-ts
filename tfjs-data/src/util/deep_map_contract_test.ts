@@ -68,6 +68,18 @@ describe('recursive mapping contracts without a tensor backend', () => {
     expect(calls).toBe(1);
   });
 
+  it('observes a later rejection before an earlier mapping settles', async () => {
+    const first = new Promise<number>(() => {});
+    const failure = new Error('second mapping failed');
+    const result = deepMapAndAwaitAll([1, 2], value => {
+      if (Array.isArray(value)) {
+        return {value: null, recurse: true};
+      }
+      return {value: value === 1 ? first : Promise.reject(failure), recurse: false};
+    });
+    await expectAsync(result).toBeRejectedWith(failure);
+  });
+
   it('keeps array leaves, empty inputs and cycle rejection', () => {
     const result = deepZip([1, 2, 3], values => ({
       value: values.length, recurse: false

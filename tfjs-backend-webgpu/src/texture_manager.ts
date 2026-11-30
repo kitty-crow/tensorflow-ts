@@ -31,7 +31,7 @@ export class TextureManager {
       usage: GPUTextureUsageFlags): GPUTexture {
     const byteSize = width * height * getBytesPerElement(format);
     const key = getTextureKey(width, height, format, usage);
-    const free = this.freeTextures.get(key);
+    const free = this.freeTextures.get(key) ?? null;
     let texture: GPUTexture;
     const recycled = (free == null ? null : free.shift()) ?? null;
     if (recycled != null) {

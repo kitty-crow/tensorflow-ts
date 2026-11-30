@@ -597,12 +597,12 @@ export function isNumericArray(
  * Validate the length and presence of every element of a fixed-rank array.
  * Null dimensions are valid for symbolic shapes; missing elements are not.
  */
-export function assertArrayLength<T>(values: T[], length: 1): asserts values is [T];
-export function assertArrayLength<T>(values: T[], length: 2): asserts values is [T, T];
-export function assertArrayLength<T>(values: T[], length: 3): asserts values is [T, T, T];
-export function assertArrayLength<T>(values: T[], length: 4): asserts values is [T, T, T, T];
-export function assertArrayLength<T>(values: T[], length: 5): asserts values is [T, T, T, T, T];
-export function assertArrayLength<T>(values: T[], length: 6): asserts values is [T, T, T, T, T, T];
+export function assertArrayLength<T>(values: T[], length: 1): asserts values is [T & ({}|null)];
+export function assertArrayLength<T>(values: T[], length: 2): asserts values is [T & ({}|null), T & ({}|null)];
+export function assertArrayLength<T>(values: T[], length: 3): asserts values is [T & ({}|null), T & ({}|null), T & ({}|null)];
+export function assertArrayLength<T>(values: T[], length: 4): asserts values is [T & ({}|null), T & ({}|null), T & ({}|null), T & ({}|null)];
+export function assertArrayLength<T>(values: T[], length: 5): asserts values is [T & ({}|null), T & ({}|null), T & ({}|null), T & ({}|null), T & ({}|null)];
+export function assertArrayLength<T>(values: T[], length: 6): asserts values is [T & ({}|null), T & ({}|null), T & ({}|null), T & ({}|null), T & ({}|null), T & ({}|null)];
 export function assertArrayLength<T>(values: T[], length: number): void;
 export function assertArrayLength<T>(values: T[], length: number): void {
   if (values == null || values.length !== length) {
@@ -840,15 +840,16 @@ export function indexToLoc(
  * This method asserts whether an object is a Promise instance.
  * @param object
  */
-// tslint:disable-next-line: no-any
-export function isPromise(object: any): object is Promise<unknown> {
+export function isPromise(object: unknown): object is Promise<unknown> {
   //  We chose to not use 'obj instanceOf Promise' for two reasons:
   //  1. It only reliably works for es6 Promise, not other Promise
   //  implementations.
   //  2. It doesn't work with framework that uses zone.js. zone.js monkey
   //  patch the async calls, so it is possible the obj (patched) is
   //  comparing to a pre-patched Promise.
-  return object && object.then && typeof object.then === 'function';
+  return object != null &&
+      (typeof object === 'object' || typeof object === 'function') &&
+      'then' in object && typeof object.then === 'function';
 }
 
 /** Rounds a non-negative size up to the power of two used by bitonic TopK. */
@@ -880,7 +881,7 @@ export function requiredNumericEntry(values: ArrayLike<number>, index: number): 
 }
 
 /** Reads a required named entry while preserving falsy values. */
-export function requiredNamedEntry<T>(values: {[key: string]: T}, key: string): T {
+export function requiredNamedEntry<T>(values: {[key: string]: T}, key: string): NonNullable<T> {
   const value = values[key] ?? null;
   if (value === null) {
     throw new Error(`Missing required entry: ${key}.`);

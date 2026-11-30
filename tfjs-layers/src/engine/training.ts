@@ -174,7 +174,7 @@ function verifyInputShapes(
         continue;
       }
       const dim = requiredElement(array.shape, j);
-      const refDim = expectedShape[j];
+      const refDim = expectedShape[j] ?? null;
       if (refDim != null && refDim >= 0 && dim !== refDim) {
         throw new ValueError(
             `${exceptionPrefix} expected a batch of elements where each ` +
@@ -299,7 +299,7 @@ function checkLossAndTargetCompatibility(
       const slicedShape = shape.slice(1);
       for (let j = 0; j < slicedYShape.length; ++j) {
         const targetDim = requiredElement(slicedYShape, j);
-        const outDim = slicedShape[j];
+        const outDim = slicedShape[j] ?? null;
         if (outDim != null && targetDim !== outDim) {
           throw new ValueError(
               `A target Tensor with shape ${y.shape} was passed for an ` +
@@ -375,7 +375,7 @@ function checkInputData(
           continue;
         }
         const dim = requiredElement(array.shape, j);
-        const refDim = expectedShape[j];
+        const refDim = expectedShape[j] ?? null;
         if ((refDim != null) && (refDim !== dim)) {
             throw new ValueError(
                 `Error when checking ${exceptionPrefix}: expected ` +

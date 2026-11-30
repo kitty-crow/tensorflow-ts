@@ -525,8 +525,7 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
       //@cg-expect-error
       expect(requiredTestValue(modelArtifacts.modelInitializer, 'modelInitializer')).toEqual({});
 
-      expect(new Float32Array(CompositeArrayBuffer.join(modelArtifacts
-          .weightData))).toEqual(floatData);
+      expect(new Float32Array(CompositeArrayBuffer.join(requiredTestProperty(modelArtifacts, 'weightData')))).toEqual(floatData);
       expect(Object.keys(requestInits).length).toEqual(2);
       // Assert that fetch is invoked with `window` as the context.
       expect(fetchSpy.calls.mostRecent().object).toEqual(window);
@@ -575,8 +574,7 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
       // requiredTestValue rejects its absence before the assertion.
       //@cg-expect-error
       expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(requiredTestElement(weightManifest1, 0).weights);
-      expect(new Float32Array(CompositeArrayBuffer.join(modelArtifacts
-          .weightData))).toEqual(floatData);
+      expect(new Float32Array(CompositeArrayBuffer.join(requiredTestProperty(modelArtifacts, 'weightData')))).toEqual(floatData);
       expect(Object.keys(requestInits).length).toEqual(2);
       expect(Object.keys(requestInits).length).toEqual(2);
       expect(requiredTestProperty(requiredTestProperty(requestInits, './model.json').headers, 'header_key_1'))
@@ -631,8 +629,7 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
       // requiredTestValue rejects its absence before the assertion.
       //@cg-expect-error
       expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(requiredTestElement(weightManifest1, 0).weights);
-      expect(new Float32Array(CompositeArrayBuffer.join(modelArtifacts
-        .weightData))).toEqual(new Float32Array([1, 3, 3, 7, 4]));
+      expect(new Float32Array(CompositeArrayBuffer.join(requiredTestProperty(modelArtifacts, 'weightData')))).toEqual(new Float32Array([1, 3, 3, 7, 4]));
     });
 
     it('2 groups, 2 weight, 2 paths', async () => {

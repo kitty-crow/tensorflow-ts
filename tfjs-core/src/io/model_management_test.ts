@@ -254,9 +254,9 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
     // requiredTestValue rejects its absence before the assertion.
     //@cg-expect-error
     expect(requiredTestValue(loaded.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    expect(loaded.weightData).toBeDefined();
+    expect(requiredTestProperty(loaded, 'weightData')).toBeDefined();
     expect(new Uint8Array(
-      CompositeArrayBuffer.join(loaded.weightData)))
+      CompositeArrayBuffer.join(requiredTestProperty(loaded, 'weightData'))))
         .toEqual(new Uint8Array(weightData1));
   });
 
@@ -304,7 +304,7 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
     //@cg-expect-error
     expect(requiredTestValue(loaded.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
     expect(new Uint8Array(
-      CompositeArrayBuffer.join(loaded.weightData)))
+      CompositeArrayBuffer.join(requiredTestProperty(loaded, 'weightData'))))
         .toEqual(new Uint8Array(weightData1));
   });
 

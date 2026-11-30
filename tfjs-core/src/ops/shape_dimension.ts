@@ -104,7 +104,7 @@ export function depthToSpaceOutputShape(
 }
 
 /** Required kernel inputs and metadata must not silently become absent. */
-export function requiredKernelEntry<T>(values: ArrayLike<T>, index: number): T {
+export function requiredKernelEntry<T>(values: ArrayLike<T>, index: number): NonNullable<T> {
   const value = values[index] ?? null;
   if (value == null) {
     throw new Error(`Missing kernel entry at index ${index}.`);
@@ -190,7 +190,7 @@ export function resizeAxisScale(
 }
 
 /** Read required shader metadata while preserving zero and empty strings. */
-export function shaderEntry<T>(entries: readonly T[], index: number): T {
+export function shaderEntry<T>(entries: readonly T[], index: number): NonNullable<T> {
   const entry = entries[index] ?? null;
   if (entry == null) {
     throw new Error(`Missing shader entry at index ${index}.`);

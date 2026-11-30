@@ -65,9 +65,9 @@ describe('GPT2Preprocessor', () => {
     const output =
       preprocessor.callAndPackArgs(inputData, {}) as NamedTensorMap;
 
-    expectTensorsClose(output.tokenIds, tensor2d([[6, 1, 3, 4, 2, 5, 6, 0]]));
+    expectTensorsClose(requiredTestEntry(output, 'tokenIds'), tensor2d([[6, 1, 3, 4, 2, 5, 6, 0]]));
     expectTensorsClose(
-      output.paddingMask, tensor2d([[1, 1, 1, 1, 1, 1, 1, 0]], [1, 8], 'bool'));
+      requiredTestEntry(output, 'paddingMask'), tensor2d([[1, 1, 1, 1, 1, 1, 1, 0]], [1, 8], 'bool'));
   });
 
   it('accepts one input segment and rejects empty or multiple segments', () => {
@@ -81,8 +81,8 @@ describe('GPT2Preprocessor', () => {
     if (Array.isArray(scalarInput) || Array.isArray(arrayInput)) {
       throw new Error('Expected packed tensor maps.');
     }
-    expectTensorsClose(arrayInput.tokenIds, scalarInput.tokenIds);
-    expectTensorsClose(arrayInput.paddingMask, scalarInput.paddingMask);
+    expectTensorsClose(requiredTestEntry(arrayInput, 'tokenIds'), requiredTestEntry(scalarInput, 'tokenIds'));
+    expectTensorsClose(requiredTestEntry(arrayInput, 'paddingMask'), requiredTestEntry(scalarInput, 'paddingMask'));
     expect(() => preprocessor.callAndPackArgs(new Array<Tensor>(1), {}))
         .toThrowError(/Missing required element at index 0/);
     expect(() => preprocessor.callAndPackArgs([], {}))
@@ -108,8 +108,8 @@ describe('GPT2Preprocessor', () => {
     const output =
       preprocessor.callAndPackArgs(inputData, {}) as NamedTensorMap;
 
-    expectTensorsClose(output.tokenIds, expectedOutput.tokenIds);
-    expectTensorsClose(output.paddingMask, expectedOutput.paddingMask);
+    expectTensorsClose(requiredTestEntry(output, 'tokenIds'), expectedOutput.tokenIds);
+    expectTensorsClose(requiredTestEntry(output, 'paddingMask'), expectedOutput.paddingMask);
   });
 
   it('tokenize labeled batch', () => {
@@ -139,7 +139,7 @@ describe('GPT2Preprocessor', () => {
       inputData, {sequenceLength: 4}
     ) as NamedTensorMap;
 
-    expectTensorsClose(output.tokenIds, tensor2d([[6, 1, 3, 6]]));
+    expectTensorsClose(requiredTestEntry(output, 'tokenIds'), tensor2d([[6, 1, 3, 6]]));
   });
 
   it('does not leak memory', () => {

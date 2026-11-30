@@ -95,8 +95,8 @@ export class HashTable {
               `elements.`);
 
       for (let i = 0; i < keysLength; i++) {
-        const key = $keys[i];
-        const value = $values[i];
+        const key = $keys[i] ?? null;
+        const value = $values[i] ?? null;
         if (key == null || value == null) {
           throw new Error('Missing hash table key or value.');
         }
@@ -145,7 +145,7 @@ export class HashTable {
   }
 
   private findWithDefault(key: number|string, defaultValue: Tensor): Tensor {
-    const result = this.tensorMap.get(key);
+    const result = this.tensorMap.get(key) ?? null;
 
     return result != null ? result : defaultValue;
   }

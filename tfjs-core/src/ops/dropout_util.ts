@@ -38,7 +38,7 @@ export function getNoiseShape(x: Tensor, noiseShape?: number[]): number[] {
   }
   const newDimension: number[] = [];
   for (let i = 0; i < x.shape.length; i++) {
-    const dimension = noiseShape[i];
+    const dimension = noiseShape[i] ?? null;
     newDimension.push(dimension == null ?
         util.requiredNumericEntry(x.shape, i) : dimension);
   }

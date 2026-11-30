@@ -153,8 +153,8 @@ function parseUncachedNodeName(name: string): [string, number, string?] {
   if (parts.length === 1) {
     return [name, 0, undefined];
   }
-  const nodeName = parts.shift();
-  const lastPart = parts.pop();
+  const nodeName = parts.shift() ?? null;
+  const lastPart = parts.pop() ?? null;
   if (nodeName == null || lastPart == null) {
     throw new Error(`Invalid node name: ${name}`);
   }

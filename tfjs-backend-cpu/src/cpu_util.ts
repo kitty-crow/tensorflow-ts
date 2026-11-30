@@ -89,7 +89,7 @@ export function imageDimensions(shape: readonly number[]):
 }
 
 /** Read required row and partition metadata without coercing absent entries. */
-export function requiredCpuEntry<T>(values: ArrayLike<T>, index: number): T {
+export function requiredCpuEntry<T>(values: ArrayLike<T>, index: number): NonNullable<T> {
   const value = values[index] ?? null;
   if (value == null) {
     throw new Error(`Missing CPU metadata entry at index ${index}.`);

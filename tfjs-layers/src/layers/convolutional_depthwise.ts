@@ -135,7 +135,7 @@ export class DepthwiseConv2D extends BaseConv {
           `Received input shape: ${JSON.stringify(inputShape)}.`);
     }
     const channelAxis = this.dataFormat === 'channelsFirst' ? 1 : 3;
-    const inputDim = inputShape[channelAxis];
+    const inputDim = inputShape[channelAxis] ?? null;
     if (inputDim == null || inputDim < 0) {
       throw new ValueError(
           'The channel dimension of the inputs to DepthwiseConv2D should ' +

@@ -46,7 +46,7 @@ export function getWebGLContext(
       webGLVersion, getWebGLRenderingContext(webGLVersion, customCanvas))) {
     return null;
   }
-  const gl = contexts[webGLVersion];
+  const gl = contexts[webGLVersion] ?? null;
   if (gl == null || gl.isContextLost()) {
     delete contexts[webGLVersion];
     return getWebGLContext(webGLVersion);
