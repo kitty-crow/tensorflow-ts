@@ -17,6 +17,42 @@
 
 import {requiredDimension, requiredKernelEntry} from './shape_dimension';
 
+/** The structural canvas contract also accepts offscreen 2D contexts. */
+export interface PixelReadCanvas {
+  getContext(contextId: '2d'): {
+    getImageData(x: number, y: number, width: number, height: number): {
+      data: Uint8ClampedArray
+    }
+  } | null;
+}
+
+/** Read canvas pixels from the requested extent without erasing context types. */
+export function readCanvasPixels(
+    canvas: PixelReadCanvas, width: number, height: number): Uint8ClampedArray {
+  const context = canvas.getContext('2d');
+  if (context == null) {
+    throw new Error('Unable to obtain a 2D canvas context.');
+  }
+  return context.getImageData(0, 0, width, height).data;
+}
+
+/** Copy RGBA pixels into the requested number of leading channels. */
+export function unpackRgbaPixels(
+    pixels: Uint8Array|Uint8ClampedArray, numPixels: number,
+    numChannels: number): Int32Array {
+  if (numChannels === 4) {
+    return new Int32Array(pixels);
+  }
+  const values = new Int32Array(numPixels * numChannels);
+  for (let i = 0; i < numPixels; i++) {
+    for (let channel = 0; channel < numChannels; ++channel) {
+      // Preserve the original integer-array conversion of missing bytes to zero.
+      values[i * numChannels + channel] = pixels[i * 4 + channel] ?? 0;
+    }
+  }
+  return values;
+}
+
 /** Reads height, width and channel depth for a rank-two or rank-three image. */
 export function pixelGeometry(shape: readonly number[]): [number, number, number] {
   return [

@@ -31,6 +31,15 @@ type MobileNavigator = Pick<Navigator, 'product'|'userAgent'|'vendor'> & {
   userAgentData?: {mobile: boolean}
 };
 
+/** Read the legacy Opera user agent only when a browser window exists. */
+function legacyOperaUserAgent(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  const legacyWindow: Window & {opera?: string} = window;
+  return typeof legacyWindow.opera === 'string' ? legacyWindow.opera : '';
+}
+
 export function isMobile(nav?: MobileNavigator): boolean {
   if (isMobileMock.kind === 'mock') {
     return isMobileMock.value;
@@ -43,13 +52,7 @@ export function isMobile(nav?: MobileNavigator): boolean {
     return true;
   }
 
-  let a = nav.userAgent || nav.vendor;
-  if (!a && typeof window !== 'undefined') {
-    const legacyWindow: Window & {opera?: string} = window;
-    if (typeof legacyWindow.opera === 'string') {
-      a = legacyWindow.opera;
-    }
-  }
+  const a = nav.userAgent || nav.vendor || legacyOperaUserAgent();
   // Use `navigator.userAgentData.mobile` as fallback when available.
   if (!a) {
     const data = nav.userAgentData;

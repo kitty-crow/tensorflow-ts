@@ -289,13 +289,12 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
     const channelAxis =
         this.dataFormat === 'channelsFirst' ? 1 : inputShape.length - 1;
 
-    if (inputShape[channelAxis] == null) {
+    const inputDim = inputShape[channelAxis];
+    if (inputDim == null) {
       throw new ValueError(
           `The channel dimension of the input should be defined. ` +
-          `Found ${inputShape[channelAxis]}`);
+          `Found ${inputDim}`);
     }
-
-    const inputDim = inputShape[channelAxis];
 
     const numOfKernels = 4;
 

@@ -18,7 +18,7 @@
 import * as axis from './axis_util';
 import {computePool2DInfo, computePool3DInfo} from './conv_util';
 import {combineRaggedTensorToTensorShapes, getRaggedRank, RowPartitionType, validateDefaultValueShape} from './ragged_to_dense_util';
-import {pixelBytes, pixelGeometry} from './pixel_util';
+import {pixelBytes, pixelGeometry, readCanvasPixels, unpackRgbaPixels} from './pixel_util';
 import * as complexUtil from '../backends/complex_util';
 import {nonMaxSuppressionV3Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
 import {fingerPrint64, hexToLong} from '../hash_util';
@@ -31,6 +31,37 @@ import {collectGatherOpShapeInfo, computeOutShape} from './segment_util';
 import * as concat from './concat_util';
 import * as slice from './slice_util';
 import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, matMulDimensions, batchMatMulGeometry, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry, expandedShape} from './shape_dimension';
+
+describe('canvas pixel fallback contracts', () => {
+  it('reads the requested rectangle from a structural 2D canvas', () => {
+    const data = new Uint8ClampedArray([0, 255, 12, 255]);
+    const canvas = {
+      getContext: (kind: '2d') => {
+        expect(kind).toBe('2d');
+        return {
+          getImageData: (x: number, y: number, w: number, h: number) => {
+            expect([x, y, w, h]).toEqual([0, 0, 1, 1]);
+            return {data};
+          }
+        };
+      }
+    };
+    expect(readCanvasPixels(canvas, 1, 1)).toBe(data);
+    expect(() => readCanvasPixels({getContext: () => null}, 1, 1))
+        .toThrowError('Unable to obtain a 2D canvas context.');
+  });
+
+  it('preserves channel order, full RGBA copy and missing-byte zero filling', () => {
+    const rgba = new Uint8Array([0, 255, 12, 99, 5, 6, 7, 8]);
+    expect(unpackRgbaPixels(rgba, 2, 3))
+        .toEqual(new Int32Array([0, 255, 12, 5, 6, 7]));
+    expect(unpackRgbaPixels(rgba, 2, 1)).toEqual(new Int32Array([0, 5]));
+    expect(unpackRgbaPixels(rgba, 2, 4)).toEqual(new Int32Array(rgba));
+    expect(unpackRgbaPixels(new Uint8Array([9]), 1, 3))
+        .toEqual(new Int32Array([9, 0, 0]));
+    expect(unpackRgbaPixels(rgba, 0, 3)).toEqual(new Int32Array(0));
+  });
+});
 
 describe('checked shape utility regressions', () => {
   it('interleaves coordinates including zero', () => {

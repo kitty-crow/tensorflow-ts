@@ -26,7 +26,7 @@ import {DrawOptions, ImageOptions, PixelData, TensorLike} from '../types';
 
 import {cast} from './cast';
 import {op} from './operation';
-import {pixelBytes, pixelGeometry} from './pixel_util';
+import {pixelBytes, pixelGeometry, readCanvasPixels, unpackRgbaPixels} from './pixel_util';
 import {tensor3d} from './tensor3d';
 
 let fromPixels2DContext: CanvasRenderingContext2D;
@@ -69,8 +69,8 @@ function classifyPixelSource(pixels: PixelSource): PixelSourceKind {
     return 'image';
   }
   // Canvas-like objects, including OffscreenCanvas, precede ImageBitmap.
-  // tslint:disable-next-line: no-any
-  if ((pixels as any).getContext != null) {
+  if (typeof pixels === 'object' && 'getContext' in pixels &&
+      pixels.getContext != null) {
     return 'canvas';
   }
   if (typeof ImageBitmap !== 'undefined' && pixels instanceof ImageBitmap) {
@@ -172,9 +172,10 @@ function fromPixels_(
 
   switch (sourceKind) {
     case 'canvas':
-      vals =
-          // tslint:disable-next-line:no-any
-          (pixels as any).getContext('2d').getImageData(0, 0, width, height).data;
+      if (!('getContext' in pixels)) {
+        throw new Error('Expected a canvas pixel source.');
+      }
+      vals = readCanvasPixels(pixels, width, height);
       break;
     case 'pixel-data':
     case 'image-data':
@@ -191,18 +192,7 @@ function fromPixels_(
       break;
     }
   }
-  let values: Int32Array;
-  if (numChannels === 4) {
-    values = new Int32Array(vals);
-  } else {
-    const numPixels = width * height;
-    values = new Int32Array(numPixels * numChannels);
-    for (let i = 0; i < numPixels; i++) {
-      for (let channel = 0; channel < numChannels; ++channel) {
-        values[i * numChannels + channel] = vals[i * 4 + channel];
-      }
-    }
-  }
+  const values = unpackRgbaPixels(vals, width * height, numChannels);
   const outShape: [number, number, number] = [height, width, numChannels];
   return tensor3d(values, outShape, 'int32');
 }

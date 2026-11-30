@@ -49,12 +49,25 @@ import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_u
 import {min, max, sum, variance} from '../utils/math_utils';
 import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
+import {ConvLSTM2DCell} from '../layers/convolutional_recurrent';
 import {Sequential} from '../models';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
 import {getOptimizer} from '../optimizers';
 import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {disposeNewTensors, ensureTensorsRank2OrHigher} from './training_tensors';
+
+describe('convolutional recurrent channel contract', () => {
+  it('rejects missing and symbolic channel dimensions before creating weights', () => {
+    const cell = new ConvLSTM2DCell({filters: 2, kernelSize: 1});
+    expect(() => cell.build([1, 3, 3, null]))
+        .toThrowError(/channel dimension.*Found null/);
+    const sparse = [1, 3, 3];
+    sparse.length = 4;
+    expect(() => cell.build(sparse))
+        .toThrowError(/channel dimension.*Found undefined/);
+  });
+});
 
 describe('layers concatenation input contract', () => {
   it('rejects missing required inputs before selecting the concatenation axis', () => {

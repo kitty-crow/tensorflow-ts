@@ -38,6 +38,12 @@ describe('mobile navigator detection', () => {
     expect(isMobile({...nav, userAgentData: {mobile: false}})).toBeFalse();
     expect(isMobile(nav)).toBeFalse();
   });
+  it('uses the vendor before the mobile hint when the user agent is empty', () => {
+    expect(isMobile({product: '', userAgent: '', vendor: 'Android mobile',
+      userAgentData: {mobile: false}})).toBeTrue();
+    expect(isMobile({product: '', userAgent: '', vendor: 'Desktop',
+      userAgentData: {mobile: true}})).toBeFalse();
+  });
   it('preserves user agent precedence and React Native detection', () => {
     expect(isMobile({product: '', userAgent: 'Android mobile', vendor: '',
       userAgentData: {mobile: false}})).toBeTrue();
