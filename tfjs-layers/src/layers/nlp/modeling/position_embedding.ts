@@ -112,7 +112,7 @@ export class PositionEmbedding extends Layer {
   }
 
   override build(inputShape: Shape): void {
-    const featureSize = inputShape[inputShape.length - 1];
+    const featureSize = requiredElement(inputShape, inputShape.length - 1);
     this.positionEmbeddings = this.addWeight(
       'embeddings',
       [this.sequenceLength, featureSize],

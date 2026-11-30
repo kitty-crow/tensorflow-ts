@@ -261,7 +261,7 @@ export class TransformerDecoder extends Layer {
     }
     // Infer the dimension of our hidden feature size from the build shape.
     const hiddenDim =
-      this.decoderSequenceShape[this.decoderSequenceShape.length - 1];
+      requiredElement(this.decoderSequenceShape, this.decoderSequenceShape.length - 1);
     // Attention head size is `hiddenDim` over the number of heads.
     const headDim = Math.floor(hiddenDim / this.numHeads);
 

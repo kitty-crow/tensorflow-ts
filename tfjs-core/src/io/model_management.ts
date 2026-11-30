@@ -26,7 +26,8 @@
  *   one medium to another, by using URL strings.
  */
 
-import {assert} from '../util';
+import {assert, requiredNamedEntry} from '../util';
+import {requiredKernelEntry} from '../ops/shape_dimension';
 
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifactsInfo, ModelStoreManager} from './types';
@@ -98,9 +99,10 @@ function parseURL(url: string): {scheme: string, path: string} {
         `Supported schemes are: ` +
         `${ModelStoreManagerRegistry.getSchemes().join(',')}`);
   }
+  const parts = url.split(URL_SCHEME_SUFFIX);
   return {
-    scheme: url.split(URL_SCHEME_SUFFIX)[0],
-    path: url.split(URL_SCHEME_SUFFIX)[1],
+    scheme: requiredKernelEntry(parts, 0),
+    path: requiredKernelEntry(parts, 1),
   };
 }
 
@@ -120,10 +122,7 @@ async function cloneModelInternal(
       loadHandlers.length < 2,
       () => `Copying failed because more than one (${loadHandlers.length}) ` +
           `load handlers for source URL ${sourceURL}.`);
-  const loadHandler = loadHandlers[0];
-  if (loadHandler == null) {
-    throw new Error('The validated load handler is missing.');
-  }
+  const loadHandler = requiredKernelEntry(loadHandlers, 0);
 
   const saveHandlers = IORouterRegistry.getSaveHandlers(destURL);
   assert(
@@ -134,10 +133,7 @@ async function cloneModelInternal(
       saveHandlers.length < 2,
       () => `Copying failed because more than one (${loadHandlers.length}) ` +
           `save handlers for destination URL ${destURL}.`);
-  const saveHandler = saveHandlers[0];
-  if (saveHandler == null) {
-    throw new Error('The validated save handler is missing.');
-  }
+  const saveHandler = requiredKernelEntry(saveHandlers, 0);
 
   const sourceScheme = parseURL(sourceURL).scheme;
   const sourcePath = parseURL(sourceURL).path;
@@ -209,7 +205,7 @@ async function listModels(): Promise<{[url: string]: ModelArtifactsInfo}> {
         await ModelStoreManagerRegistry.getManager(scheme).listModels();
     for (const path in schemeOut) {
       const url = scheme + URL_SCHEME_SUFFIX + path;
-      out[url] = schemeOut[path];
+      out[url] = requiredNamedEntry(schemeOut, path);
     }
   }
   return out;

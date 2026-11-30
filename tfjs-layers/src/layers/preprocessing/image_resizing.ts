@@ -14,6 +14,7 @@ import {Layer, LayerArgs} from '../../engine/topology';
 import {ValueError} from '../../errors';
 import {Shape} from '../../keras_format/common';
 import {Kwargs} from '../../types';
+import {requiredElement} from '../../utils/generic_utils';
 import {getExactlyOneShape} from '../../utils/types_utils';  //, getExactlyOneTensor
 
 // tf methods unimplemented in tfjs: 'bicubic', 'area', 'lanczos3', 'lanczos5',
@@ -61,7 +62,7 @@ export class Resizing extends Layer {
 
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
     inputShape = getExactlyOneShape(inputShape);
-    const numChannels = inputShape[2];
+    const numChannels = requiredElement(inputShape, 2);
     return [this.height, this.width, numChannels];
   }
 

@@ -23,6 +23,7 @@ import {Shape} from '../keras_format/common';
 import {getRegularizer, Regularizer, serializeRegularizer} from '../regularizers';
 import {Kwargs} from '../types';
 import {getExactlyOneShape, getExactlyOneTensor} from '../utils/types_utils';
+import {requiredElement} from '../utils/generic_utils';
 import {LayerVariable} from '../variables';
 
 export declare interface ReLULayerArgs extends LayerArgs {
@@ -188,7 +189,7 @@ export class PReLU extends Layer {
     const axes: {[axis: number]: number} = {};
     if (this.sharedAxes != null) {
       for (let i = 1; i < inputShape.length; ++i) {
-        axes[i] = inputShape[i];
+        axes[i] = requiredElement(inputShape, i);
       }
     }
     this.inputSpec = [new InputSpec({

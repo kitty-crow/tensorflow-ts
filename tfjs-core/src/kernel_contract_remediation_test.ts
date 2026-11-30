@@ -23,6 +23,10 @@ import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
 import {split} from './ops/split';
+import {addN} from './ops/add_n';
+import {concat} from './ops/concat';
+import {stack} from './ops/stack';
+import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
 import {GradConfig, KernelAttributes, KernelConfig, KernelFunc, requireOrderedKernelInputs} from './kernel_registry';
@@ -738,5 +742,38 @@ describe('shared NMS tensor allocation contracts', () => {
       {shape: [2], dtype: 'int32', values: new Int32Array([0, 2])},
       {shape: [2], dtype: 'float32', values: new Float32Array([0.9, 0.7])}
     ]);
+  });
+});
+
+describe('required tensor list and ragged output contracts', () => {
+  it('rejects a missing first operand before dispatch', () => {
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel');
+    const missing = new Array<Tensor>(1);
+    expect(() => addN(missing)).toThrowError(/Missing kernel entry/);
+    expect(() => concat(missing)).toThrowError(/Missing kernel entry/);
+    expect(() => stack(missing)).toThrowError(/Missing kernel entry/);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('preserves ragged split order and requires a dense output', () => {
+    const splits = new Tensor<Rank.R1>([2], 'int32', {}, 101);
+    const values = new Tensor<Rank.R1>([1], 'float32', {}, 102);
+    const indices = new Tensor<Rank.R1>([1], 'int32', {}, 103);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel')
+        .and.returnValues([splits, values], [values], []);
+    const ragged = raggedGather([splits], values, indices, 1);
+    expect(ragged.outputNestedSplits.length).toBe(1);
+    expect(ragged.outputNestedSplits.includes(splits)).toBeTrue();
+    expect(ragged.outputDenseValues === values).toBeTrue();
+    const dense = raggedGather([splits], values, indices, 0);
+    expect(dense.outputNestedSplits.length).toBe(0);
+    expect(dense.outputDenseValues === values).toBeTrue();
+    expect(() => raggedGather([splits], values, indices, 0))
+        .toThrowError(/Missing kernel entry/);
+    expect(dispatch).toHaveBeenCalledTimes(3);
   });
 });

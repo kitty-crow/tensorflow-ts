@@ -23,6 +23,7 @@ import {TensorLike} from '../types';
 import * as util from '../util';
 
 import {op} from './operation';
+import {requiredKernelEntry} from './shape_dimension';
 
 /**
  * Adds a list of `tf.Tensor`s element-wise, each with the same shape and dtype.
@@ -49,7 +50,7 @@ function addN_<T extends Tensor>(tensors: Array<T|TensorLike>): T {
   const $tensors =
       tensors.map((t, i) => convertToTensor(t, `tensors${i}`, 'addN'));
 
-  const firstTensor = $tensors[0];
+  const firstTensor = requiredKernelEntry($tensors, 0);
   $tensors.forEach(t => {
     if (t.dtype !== firstTensor.dtype) {
       throw new Error(

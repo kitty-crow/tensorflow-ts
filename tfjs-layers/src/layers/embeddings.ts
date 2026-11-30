@@ -154,7 +154,7 @@ export class Embedding extends Layer {
     }
     for (let k = 0; k < inLens.length; ++k) {
       const s1 = inLens[k];
-      const s2 = inputShape[k + 1];
+      const s2 = generic_utils.requiredElement(inputShape, k + 1);
       if (s1 != null && s2 != null && s1 !== s2) {
         throw new ValueError(
             `"inputLength" is ${this.inputLength}, but received ` +
@@ -164,7 +164,7 @@ export class Embedding extends Layer {
         inLens[k] = s2;
       }
     }
-    return [inputShape[0], ...inLens, this.outputDim];
+    return [generic_utils.requiredElement(inputShape, 0), ...inLens, this.outputDim];
   }
 
   override call(inputs: Tensor|Tensor[], kwargs: Kwargs): Tensor|Tensor[] {

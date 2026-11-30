@@ -24,6 +24,7 @@ import {TensorLike} from '../types';
 import * as util from '../util';
 
 import {op} from './operation';
+import {requiredKernelEntry} from './shape_dimension';
 
 /**
  * Stacks a list of rank-`R` `tf.Tensor`s into one rank-`(R+1)` `tf.Tensor`.
@@ -48,10 +49,9 @@ function stack_<T extends Tensor>(
   util.assert(
       $tensors.length >= 1, () => 'Pass at least one tensor to tf.stack');
 
-  if ($tensors.length > 0) {
-    util.assert(
-        axis <= $tensors[0].rank, () => 'Axis must be <= rank of the tensor');
-  }
+  const firstTensor = requiredKernelEntry($tensors, 0);
+  util.assert(
+      axis <= firstTensor.rank, () => 'Axis must be <= rank of the tensor');
 
   const inputs: PackInputs = $tensors;
   const attrs = {axis} satisfies PackAttrs;

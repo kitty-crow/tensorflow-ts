@@ -21,6 +21,7 @@ import {Tensor} from '../tensor';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 import {op} from './operation';
+import {requiredKernelEntry} from './shape_dimension';
 
 /**
  * Gather ragged slices from params axis 0 according to indices.
@@ -68,7 +69,7 @@ function raggedGather_(
       ENGINE.runKernel(RaggedGather, inputs as {}, attrs as {});
   return {
     outputNestedSplits: result.slice(0, result.length - 1),
-    outputDenseValues: result[result.length - 1],
+    outputDenseValues: requiredKernelEntry(result, result.length - 1),
   };
 }
 

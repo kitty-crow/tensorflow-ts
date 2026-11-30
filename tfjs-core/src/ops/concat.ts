@@ -24,6 +24,7 @@ import {assert} from '../util';
 
 import {clone} from './clone';
 import {op} from './operation';
+import {requiredKernelEntry} from './shape_dimension';
 
 /**
  * Concatenates a list of `tf.Tensor`s along a given axis.
@@ -71,7 +72,8 @@ function concat_<T extends Tensor>(tensors: Array<T|TensorLike>, axis = 0): T {
   const $tensors =
       convertToTensorArray(tensors, 'tensors', 'concat', 'string_or_numeric');
 
-  if ($tensors[0].dtype === 'complex64') {
+  const firstTensor = requiredKernelEntry($tensors, 0);
+  if (firstTensor.dtype === 'complex64') {
     $tensors.forEach(tensor => {
       if (tensor.dtype !== 'complex64') {
         throw new Error(`Cannot concatenate complex64 tensors with a tensor
@@ -81,7 +83,7 @@ function concat_<T extends Tensor>(tensors: Array<T|TensorLike>, axis = 0): T {
   }
 
   if ($tensors.length === 1) {
-    return clone($tensors[0]);
+    return clone(firstTensor);
   }
 
   const inputs: ConcatInputs = $tensors;

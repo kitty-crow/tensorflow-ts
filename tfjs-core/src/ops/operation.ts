@@ -21,9 +21,10 @@ import {NamedTensorMap} from '../tensor_types';
 import {makeTypesMatch} from '../tensor_util';
 import {convertToTensor} from '../tensor_util_env';
 import {DataType, TensorLike} from '../types';
-import {assert, isPromise} from '../util';
+import {assert, isPromise, requiredNamedEntry} from '../util';
 
 import {assertAndGetBroadcastShape} from './broadcast_util';
+import {requiredKernelEntry} from './shape_dimension';
 
 export const OP_SCOPE_SUFFIX = '__op';
 
@@ -41,8 +42,8 @@ export function op<T extends Function>(f: {[name: string]: T}): T {
         `${keys.length} keys.`);
   }
 
-  let opName = keys[0];
-  const fn = f[opName];
+  let opName = requiredKernelEntry(keys, 0);
+  const fn = requiredNamedEntry(f, opName);
 
   // Strip the underscore from the end of the function name.
   if (opName.endsWith('_')) {

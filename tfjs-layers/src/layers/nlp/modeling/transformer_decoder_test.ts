@@ -32,6 +32,8 @@ import { SymbolicTensor } from '../../../engine/topology';
 import { input, model } from '../../../exports';
 import { expectTensorsClose, requiredTestConfigDict } from '../../../utils/test_utils';
 import { Dense } from '../../core';
+import { Embedding } from '../../embeddings';
+import { Resizing } from '../../preprocessing/image_resizing';
 import { sliceUpdate, tensorToArr, tensorArrTo2DArr } from '../utils';
 
 import { TransformerDecoder } from './transformer_decoder';
@@ -206,4 +208,19 @@ describe('TransformerDecoder', () => {
   });
 
   // TODO(pforderique): Test mask propagation once supported.
+});
+
+describe('required symbolic shape coordinates', () => {
+  it('retains null dimensions and rejects sparse required coordinates', () => {
+    const embedding = new Embedding({inputDim: 8, outputDim: 4, inputLength: 3});
+    expect(embedding.computeOutputShape([null, 3])).toEqual([null, 3, 4]);
+    const sparse = new Array<number>(2);
+    sparse[0] = 2;
+    expect(() => embedding.computeOutputShape(sparse))
+        .toThrowError(/Missing required element/);
+    const resizing = new Resizing({height: 3, width: 5});
+    expect(resizing.computeOutputShape([2, 4, null])).toEqual([3, 5, null]);
+    expect(() => resizing.computeOutputShape([2, 4]))
+        .toThrowError(/Missing required element/);
+  });
 });

@@ -219,7 +219,7 @@ export class Identity extends Initializer {
 
   apply(shape: Shape, dtype?: DataType): Tensor {
     return tidy(() => {
-      if (shape.length !== 2 || shape[0] !== shape[1]) {
+      if (shape.length !== 2 || requiredElement(shape, 0) !== requiredElement(shape, 1)) {
         throw new ValueError(
             'Identity matrix initializer can only be used for' +
             ' 2D square matrices.');

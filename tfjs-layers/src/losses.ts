@@ -141,7 +141,7 @@ export function sparseCategoricalCrossentropy(
     output = tfc.clipByValue(output, epsilon(), 1 - epsilon());
     const outputShape = output.shape;
     const oneHotTarget = tfc.reshape(
-        tfc.oneHot(flatTarget, outputShape[outputShape.length - 1]),
+        tfc.oneHot(flatTarget, util.requiredNumericEntry(outputShape, outputShape.length - 1)),
         outputShape);
     return categoricalCrossentropy(oneHotTarget, output, fromLogits);
   });

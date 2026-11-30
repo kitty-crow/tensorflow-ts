@@ -10,6 +10,7 @@
 
 import { image, Rank, serialization, Tensor, tidy } from '@tensorflow/tfjs-core';
 import { getExactlyOneTensor, getExactlyOneShape } from '../../utils/types_utils';
+import { requiredElement } from '../../utils/generic_utils';
 import { Shape } from '../../keras_format/common';
 import { Kwargs } from '../../types';
 import { BaseRandomLayer, randomResizeBounds, validateRandomResizeInterpolation } from '../../engine/base_random_layer';
@@ -76,7 +77,7 @@ export class RandomHeight extends BaseRandomLayer {
 
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
     inputShape = getExactlyOneShape(inputShape);
-    const numChannels = inputShape[2];
+    const numChannels = requiredElement(inputShape, 2);
     return [-1, this.imgWidth, numChannels];
   }
 
