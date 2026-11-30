@@ -93,6 +93,15 @@ export interface NamedTensorInfoMap {
   [name: string]: TensorInfo|undefined;
 }
 
+/** Ordered kernels receive the original tensor array, not a named input map. */
+export function requireOrderedKernelInputs(
+    inputs: NamedTensorInfoMap|TensorInfo[]): TensorInfo[] {
+  if (!Array.isArray(inputs)) {
+    throw new Error('Ordered kernel inputs must be an array.');
+  }
+  return inputs;
+}
+
 export interface NamedAttrMap {
   [name: string]: Attribute;
 }

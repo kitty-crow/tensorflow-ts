@@ -26,15 +26,30 @@ import '@tensorflow/tfjs-backend-cpu';
 import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
 // tslint:disable-next-line: no-imports-from-dist
 import '@tensorflow/tfjs-core/dist/register_all_gradients';
-import { Tensor, memory, randomUniform, randomUniformInt, zeros, zerosLike } from '@tensorflow/tfjs-core';
+import { Tensor, memory, randomUniform, randomUniformInt, tensor, zeros, zerosLike } from '@tensorflow/tfjs-core';
 
 import { SymbolicTensor } from '../../../engine/topology';
 import { input, model } from '../../../exports';
 import { expectTensorsClose, requiredTestConfigDict } from '../../../utils/test_utils';
 import { Dense } from '../../core';
-import { sliceUpdate } from '../utils';
+import { sliceUpdate, tensorToArr, tensorArrTo2DArr } from '../utils';
 
 import { TransformerDecoder } from './transformer_decoder';
+
+describe('NLP tensor array contracts', () => {
+  it('copies numeric and decoded string values without erasing their types', () => {
+    const numbers = tensor([0, -3, 2], [3], 'int32');
+    const strings = tensor(['', 'é', '日本語']);
+    const empty = tensor([], [0], 'float32');
+    const copy = tensorToArr(numbers);
+    expect(copy).toEqual([0, -3, 2]);
+    copy[0] = 10;
+    expect(tensorToArr(numbers)).toEqual([0, -3, 2]);
+    expect(tensorArrTo2DArr([numbers, strings, empty]))
+        .toEqual([[0, -3, 2], ['', 'é', '日本語'], []]);
+    [numbers, strings, empty].forEach(t => t.dispose());
+  });
+});
 
 describe('TransformerDecoder', () => {
   let originalTimeout: number;

@@ -15,16 +15,17 @@
  * =============================================================================
  */
 
-import {AddN, backend_util, AddNInputs, env, KernelConfig, KernelFunc, TensorInfo, upcastType} from '@tensorflow/tfjs-core';
+import {AddN, backend_util, AddNInputs, env, KernelConfig, NamedTensorInfoMap, TensorInfo, upcastType} from '@tensorflow/tfjs-core';
 
 import {AddNProgram} from '../addn_gpu';
 import {AddNPackedProgram} from '../addn_packed_gpu';
 import {MathBackendWebGL} from '../backend_webgl';
 import {identity} from './Identity';
 
-export function addN(args: {inputs: AddNInputs, backend: MathBackendWebGL}):
+export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendWebGL}):
     TensorInfo {
-  const {inputs, backend} = args;
+  const {backend} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
 
   const tensors = inputs;
   const first = backend_util.requiredKernelEntry(tensors, 0);
@@ -54,5 +55,5 @@ export function addN(args: {inputs: AddNInputs, backend: MathBackendWebGL}):
 export const addNConfig: KernelConfig = {
   kernelName: AddN,
   backendName: 'webgl',
-  kernelFunc: addN as unknown as KernelFunc
+  kernelFunc: addN
 };

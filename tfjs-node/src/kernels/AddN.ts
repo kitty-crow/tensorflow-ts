@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, AddN, AddNInputs, KernelConfig} from '@tensorflow/tfjs';
+import {backend_util, AddN, KernelConfig} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -23,7 +23,7 @@ export const addNConfig: KernelConfig = {
   kernelName: AddN,
   backendName: 'tensorflow',
   kernelFunc: (args) => {
-    const tensors = args.inputs as unknown as AddNInputs;
+    const tensors = backend_util.requireOrderedKernelInputs(args.inputs);
     const backend = args.backend as NodeJSKernelBackend;
 
     const opAttrs = [

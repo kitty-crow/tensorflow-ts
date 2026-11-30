@@ -15,16 +15,17 @@
  * =============================================================================
  */
 
-import {backend_util, KernelConfig, KernelFunc, Pack, PackAttrs, PackInputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, NamedTensorInfoMap, KernelAttributes, Pack, PackAttrs, PackInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {concat} from './Concat';
 import {expandDims} from './ExpandDims';
 
 export function pack(
-    args: {inputs: PackInputs, backend: WebGPUBackend, attrs: PackAttrs}):
+    args: {inputs: PackInputs|NamedTensorInfoMap, backend: WebGPUBackend, attrs: KernelAttributes<PackAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
+  const {backend, attrs} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const {axis} = attrs;
 
   return backend_util.packTensorInfos(inputs, axis,
@@ -36,5 +37,5 @@ export function pack(
 export const packConfig: KernelConfig = {
   kernelName: Pack,
   backendName: 'webgpu',
-  kernelFunc: pack as unknown as KernelFunc
+  kernelFunc: pack
 };

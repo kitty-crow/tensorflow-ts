@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import { ModelPredictConfig, Scalar, Tensor, tensorScatterUpdate, tidy } from '@tensorflow/tfjs-core';
+import { DataType, ModelPredictConfig, Scalar, Tensor, tensorScatterUpdate, tidy } from '@tensorflow/tfjs-core';
 
 import { History } from '../../base_callbacks';
 import { ContainerArgs } from '../../engine/container';
@@ -24,11 +24,11 @@ import { ModelFitArgs } from '../../engine/training_tensors';
 import { NotImplementedError } from '../../errors';
 import { requiredElement } from '../../utils/generic_utils';
 
-export function tensorToArr(input: Tensor): unknown[] {
-  return Array.from(input.dataSync()) as unknown as unknown[];
+export function tensorToArr(input: Tensor): (number|string)[] {
+  return Array.from<number|string>(input.dataSync<DataType>());
 }
 
-export function tensorArrTo2DArr(inputs: Tensor[]): unknown[][] {
+export function tensorArrTo2DArr(inputs: Tensor[]): (number|string)[][] {
   return inputs.map(input => tensorToArr(input));
 }
 

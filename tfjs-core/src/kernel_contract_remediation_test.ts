@@ -25,7 +25,7 @@ import {add, Engine, ENGINE} from './engine';
 import {split} from './ops/split';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
-import {GradConfig, KernelAttributes, KernelConfig, KernelFunc} from './kernel_registry';
+import {GradConfig, KernelAttributes, KernelConfig, KernelFunc, requireOrderedKernelInputs} from './kernel_registry';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
 import {dilation2dGradConfig} from './gradients/Dilation2D_grad';
 import {eluGradConfig} from './gradients/Elu_grad';
@@ -51,6 +51,18 @@ import {gradientAt, gradientNames} from './optimizers/optimizer';
 import {requiredTestElement, requiredTestErrorMessage, testFailureDescription} from './test_util';
 
 describe('kernel signature and saved-tensor contracts', () => {
+  it('preserves ordered input identity and rejects a named map', () => {
+    const a: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const b: TensorInfo = {dataId: {}, shape: [0], dtype: 'int32'};
+    const inputs = [b, a, b];
+    expect(requireOrderedKernelInputs(inputs)).toBe(inputs);
+    expect(requireOrderedKernelInputs(inputs)).toEqual([b, a, b]);
+    const empty: TensorInfo[] = [];
+    expect(requireOrderedKernelInputs(empty)).toBe(empty);
+    expect(() => requireOrderedKernelInputs({x: a})).toThrowError(
+        'Ordered kernel inputs must be an array.');
+  });
+
   it('registers a structurally typed attribute contract without erasure', () => {
     const input: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     const attrs: KernelAttributes<MaxAttrs> = {reductionIndices: [0], keepDims: false};
@@ -669,10 +681,10 @@ describe('shared concat matrix and complex dispatch', () => {
     const concatenated: TensorInfo[] = [];
     const output: TensorInfo = {dataId: {}, shape: [2], dtype: 'complex64'};
     const result = concatComplexTensorInfos(
-        [a, b], 0,
-        input => {const t = component('real', input); parts.push(t); return t;},
-        input => {const t = component('imag', input); parts.push(t); return t;},
-        (inputs, axis) => {
+        [a, b], 0, {
+          real: input => {const t = component('real', input); parts.push(t); return t;},
+          imag: input => {const t = component('imag', input); parts.push(t); return t;},
+          concatenate: (inputs, axis) => {
           expect(axis).toBe(0);
           expect(inputs.length).toBe(2);
           events.push('concat');
@@ -680,15 +692,16 @@ describe('shared concat matrix and complex dispatch', () => {
           concatenated.push(t);
           return t;
         },
-        (real, imag) => {
+          combine: (real, imag) => {
           expect([real, imag]).toEqual(concatenated);
           events.push('combine');
           return output;
         },
-        input => {
+          dispose: input => {
           events.push('dispose');
           expect(input).toBe(requiredTestElement(parts.concat(concatenated),
               events.filter(e => e === 'dispose').length - 1));
+          }
         });
     expect(result).toBe(output);
     expect(events).toEqual(['reala', 'realb', 'imaga', 'imagb',

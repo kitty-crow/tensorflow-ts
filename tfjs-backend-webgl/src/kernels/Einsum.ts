@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 
@@ -26,9 +26,10 @@ import {transpose} from './Transpose';
 
 export function einsum(
     args:
-        {inputs: EinsumInputs, backend: MathBackendWebGL, attrs: EinsumAttrs}):
+        {inputs: EinsumInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<EinsumAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
+  const {backend, attrs} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const {equation} = attrs;
   return backend_util.einsumTensorInfos(equation, inputs, {
     transpose: (x, perm) => transpose({inputs: {x}, backend, attrs: {perm}}),
@@ -42,5 +43,5 @@ export function einsum(
 export const einsumConfig: KernelConfig = {
   kernelName: Einsum,
   backendName: 'webgl',
-  kernelFunc: einsum as unknown as KernelFunc
+  kernelFunc: einsum
 };

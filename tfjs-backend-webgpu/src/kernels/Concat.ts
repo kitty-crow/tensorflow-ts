@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 
@@ -23,9 +23,10 @@ import {concatImpl} from './Concat_impl';
 import {identity} from './Identity';
 
 export function concat(
-    args: {inputs: ConcatInputs, attrs: ConcatAttrs, backend: WebGPUBackend}):
+    args: {inputs: ConcatInputs|NamedTensorInfoMap, attrs: KernelAttributes<ConcatAttrs>, backend: WebGPUBackend}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
+  const {backend, attrs} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const {axis} = attrs;
   return backend_util.concatGpuTensorInfos(inputs, axis,
       (shape, dtype) => backend.makeTensorInfo(shape, dtype, []),
@@ -36,5 +37,5 @@ export function concat(
 export const concatConfig: KernelConfig = {
   kernelName: Concat,
   backendName: 'webgpu',
-  kernelFunc: concat as unknown as KernelFunc
+  kernelFunc: concat
 };

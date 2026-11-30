@@ -15,17 +15,20 @@
  * =============================================================================
  */
 
-import {Einsum, EinsumInputs, KernelConfig, Tensor} from '@tensorflow/tfjs';
+import {backend_util, Einsum, EinsumAttrs, KernelAttributes, KernelConfig, NamedTensorInfoMap, Tensor} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
 export const einsumConfig: KernelConfig = {
   kernelName: Einsum,
   backendName: 'tensorflow',
-  kernelFunc: (args) => {
+  kernelFunc: (args: {
+    inputs: NamedTensorInfoMap, backend: NodeJSKernelBackend,
+    attrs: KernelAttributes<EinsumAttrs>
+  }) => {
     const {inputs, attrs} = args;
-    const tensors = inputs as unknown as EinsumInputs;
-    const backend = args.backend as NodeJSKernelBackend;
+    const tensors = backend_util.requireOrderedKernelInputs(inputs);
+    const backend = args.backend;
     const {equation} = attrs;
 
     const opAttrs = [

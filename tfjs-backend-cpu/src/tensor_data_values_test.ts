@@ -48,7 +48,8 @@ import {cumsum} from './kernels/Cumsum';
 import {cumprod} from './kernels/Cumprod';
 import {mirrorPad} from './kernels/MirrorPad';
 import {depthToSpace} from './kernels/DepthToSpace';
-import {concat} from './kernels/Concat';
+import {concat, concatConfig} from './kernels/Concat';
+import {addN, addNConfig} from './kernels/AddN';
 import {pack} from './kernels/Pack';
 import {einsum} from './kernels/Einsum';
 import {expandDims} from './kernels/ExpandDims';
@@ -112,6 +113,23 @@ import {raggedTensorToTensorImpl} from './kernels/RaggedTensorToTensor_impl';
 import {sparseFillEmptyRowsImpl} from './kernels/SparseFillEmptyRows_impl';
 
 describe('CPU tensor storage payload', () => {
+  it('preserves ordered registration identity and AddN operand order', () => {
+    const backend = new MathBackendCPU();
+    const a = backend.makeTensorInfo([2], 'float32', new Float32Array([1, 2]));
+    const b = backend.makeTensorInfo([2], 'float32', new Float32Array([3, 4]));
+    const inputs = [a, b, a];
+    expect(addNConfig.kernelFunc).toBe(addN);
+    expect(concatConfig.kernelFunc).toBe(concat);
+    const result = addN({inputs, backend});
+    expect(Array.from(backend.requireValues(result.dataId) as Float32Array))
+        .toEqual([5, 8]);
+    expect(inputs).toEqual([a, b, a]);
+    expect(() => addN({inputs: {x: a}, backend})).toThrowError(
+        'Ordered kernel inputs must be an array.');
+    [a, b, result].forEach(t => backend.disposeIntermediateTensorInfo(t));
+    expect(backend.numDataIds()).toBe(0);
+  });
+
   it('preserves the numeric array identity, including zero and NaN', () => {
     const values = new Float32Array([0, NaN, -2]);
     expect(requireTensorDataValues({values, dtype: 'float32', refCount: 1})).toBe(values);

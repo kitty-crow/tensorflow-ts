@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, KernelFunc, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {requiredCpuEntry} from '../cpu_util';
@@ -28,9 +28,10 @@ import {real} from './Real';
 import {reshape} from './Reshape';
 
 export function concat(
-    args: {inputs: ConcatInputs, backend: MathBackendCPU, attrs: ConcatAttrs}):
+    args: {inputs: ConcatInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<ConcatAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
+  const {backend, attrs} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const {axis} = attrs;
 
   const firstInput = requiredCpuEntry(inputs, 0);
@@ -53,12 +54,13 @@ export function concat(
 
   if (requiredCpuEntry($inputs, 0).dtype === 'complex64') {
     return backend_util.concatComplexTensorInfos(
-        $inputs, $axis,
-        input => real({inputs: {input}, backend}),
-        input => imag({inputs: {input}, backend}),
-        (parts, axis) => concat({inputs: parts, backend, attrs: {axis}}),
-        (real, imag) => complex({inputs: {real, imag}, backend}),
-        input => backend.disposeIntermediateTensorInfo(input));
+        $inputs, $axis, {
+          real: input => real({inputs: {input}, backend}),
+          imag: input => imag({inputs: {input}, backend}),
+          concatenate: (parts, axis) => concat({inputs: parts, backend, attrs: {axis}}),
+          combine: (real, imag) => complex({inputs: {real, imag}, backend}),
+          dispose: input => backend.disposeIntermediateTensorInfo(input)
+        });
   }
 
   // Any concat of n-dimensional tensors across any axis can be reduced to
@@ -97,5 +99,5 @@ export function concat(
 export const concatConfig: KernelConfig = {
   kernelName: Concat,
   backendName: 'cpu',
-  kernelFunc: concat as unknown as KernelFunc
+  kernelFunc: concat
 };

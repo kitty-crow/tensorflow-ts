@@ -15,14 +15,15 @@
  * =============================================================================
  */
 
-import {AddN, backend_util, AddNInputs, buffer, KernelConfig, KernelFunc, Tensor, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {AddN, backend_util, AddNInputs, buffer, KernelConfig, NamedTensorInfoMap, Tensor, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex} from '../cpu_util';
 
-export function addN(args: {inputs: AddNInputs, backend: MathBackendCPU}):
+export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendCPU}):
     TensorInfo {
-  const {inputs, backend} = args;
+  const {backend} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const tensors = inputs as Tensor[];
 
   assertNotComplex(inputs, 'addN');
@@ -45,5 +46,5 @@ export function addN(args: {inputs: AddNInputs, backend: MathBackendCPU}):
 export const addNConfig: KernelConfig = {
   kernelName: AddN,
   backendName: 'cpu',
-  kernelFunc: addN as unknown as KernelFunc
+  kernelFunc: addN
 };

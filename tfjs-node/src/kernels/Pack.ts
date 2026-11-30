@@ -15,13 +15,14 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, Pack, PackAttrs, PackInputs, Tensor, TensorInfo} from '@tensorflow/tfjs';
+import {backend_util, KernelAttributes, KernelConfig, NamedTensorInfoMap, Pack, PackAttrs, PackInputs, Tensor, TensorInfo} from '@tensorflow/tfjs';
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
 export function pack(
-    args: {inputs: PackInputs, backend: NodeJSKernelBackend, attrs: PackAttrs}):
+    args: {inputs: PackInputs|NamedTensorInfoMap, backend: NodeJSKernelBackend, attrs: KernelAttributes<PackAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
+  const {backend, attrs} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const {axis} = attrs;
 
   const opAttrs = [
@@ -37,5 +38,5 @@ export function pack(
 export const packConfig: KernelConfig = {
   kernelName: Pack,
   backendName: 'tensorflow',
-  kernelFunc: pack as unknown as KernelFunc
+  kernelFunc: pack
 };

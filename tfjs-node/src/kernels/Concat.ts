@@ -15,17 +15,20 @@
  * =============================================================================
  */
 
-import {Concat, ConcatAttrs, ConcatInputs, KernelAttributes, KernelConfig, scalar, Tensor} from '@tensorflow/tfjs';
+import {backend_util, Concat, ConcatAttrs, KernelAttributes, KernelConfig, NamedTensorInfoMap, scalar, Tensor} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
 export const concatConfig: KernelConfig = {
   kernelName: Concat,
   backendName: 'tensorflow',
-  kernelFunc: (args) => {
-    const tensors = args.inputs as unknown as ConcatInputs;
-    const backend = args.backend as NodeJSKernelBackend;
-    const {axis} = args.attrs as KernelAttributes<ConcatAttrs>;
+  kernelFunc: (args: {
+    inputs: NamedTensorInfoMap, backend: NodeJSKernelBackend,
+    attrs: KernelAttributes<ConcatAttrs>
+  }) => {
+    const tensors = backend_util.requireOrderedKernelInputs(args.inputs);
+    const backend = args.backend;
+    const {axis} = args.attrs;
 
     const opAttrs = [
       {name: 'N', type: backend.binding.TF_ATTR_INT, value: tensors.length}, {

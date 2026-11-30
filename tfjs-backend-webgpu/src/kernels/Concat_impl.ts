@@ -31,12 +31,13 @@ export function concatImpl(
   const dtype = backend_util.requiredKernelEntry(inputs, 0).dtype;
   if (dtype === 'complex64') {
     return backend_util.concatComplexTensorInfos(
-        inputs, axis,
-        input => real({inputs: {input}, backend}),
-        input => imag({inputs: {input}, backend}),
-        (parts, axis) => concatImpl(parts, axis, backend),
-        (real, imag) => complex({inputs: {real, imag}, backend}),
-        input => backend.disposeData(input.dataId));
+        inputs, axis, {
+          real: input => real({inputs: {input}, backend}),
+          imag: input => imag({inputs: {input}, backend}),
+          concatenate: (parts, axis) => concatImpl(parts, axis, backend),
+          combine: (real, imag) => complex({inputs: {real, imag}, backend}),
+          dispose: input => backend.disposeData(input.dataId)
+        });
   }
 
   let runOnCpu = backend.shouldExecuteOnCPU(inputs);

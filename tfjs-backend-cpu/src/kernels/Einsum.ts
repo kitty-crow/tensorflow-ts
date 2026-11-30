@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 
@@ -25,9 +25,10 @@ import {sum} from './Sum';
 import {transpose} from './Transpose';
 
 export function einsum(
-    args: {inputs: EinsumInputs, backend: MathBackendCPU, attrs: EinsumAttrs}):
+    args: {inputs: EinsumInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<EinsumAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
+  const {backend, attrs} = args;
+  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const {equation} = attrs;
   return backend_util.einsumTensorInfos(equation, inputs, {
     transpose: (x, perm) => transpose({inputs: {x}, backend, attrs: {perm}}),
@@ -41,5 +42,5 @@ export function einsum(
 export const einsumConfig: KernelConfig = {
   kernelName: Einsum,
   backendName: 'cpu',
-  kernelFunc: einsum as unknown as KernelFunc
+  kernelFunc: einsum
 };
