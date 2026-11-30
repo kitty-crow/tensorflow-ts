@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs} from '@tensorflow/tfjs';
+import {KernelAttributes, KernelConfig, NonMaxSuppressionV5, NonMaxSuppressionV5Attrs, NonMaxSuppressionV5Inputs, util} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 import {withNmsInputs} from './native_dispatch';
@@ -30,10 +30,12 @@ export const nonMaxSuppressionV5Config: KernelConfig = {
     const {boxes, scores} = args.inputs;
     const {backend} = args;
     const opAttrs = [createTensorsTypeOpAttr('T', boxes.dtype)];
-    const [selectedIndices, selectedScores, validOutputs] = withNmsInputs(
+    const outputs = withNmsInputs(
         boxes, scores, args.attrs, inputs =>
             backend.executeMultipleOutputs(NonMaxSuppressionV5, opAttrs, inputs, 3),
         [args.attrs.softNmsSigma]);
+    util.assertArrayLength(outputs, 3);
+    const [selectedIndices, selectedScores, validOutputs] = outputs;
     validOutputs.dispose();
     return [selectedIndices, selectedScores];
   }

@@ -364,7 +364,7 @@ export class Bidirectional extends Wrapper {
 
     if (Array.isArray(inputs)) {
       initialState = (inputs as Tensor[] | SymbolicTensor[]).slice(1);
-      inputs = (inputs as Tensor[] | SymbolicTensor[])[0];
+      inputs = generic_utils.requiredElement<Tensor|SymbolicTensor>(inputs, 0);
     }
 
     if ((initialState == null || initialState.length === 0) &&
@@ -395,7 +395,7 @@ export class Bidirectional extends Wrapper {
           'implemented yet.');
     }
 
-    const isSymbolicTensor = additionalInputs[0] instanceof SymbolicTensor;
+    const isSymbolicTensor = generic_utils.requiredElement(additionalInputs, 0) instanceof SymbolicTensor;
     for (const tensor of additionalInputs) {
       if (tensor instanceof SymbolicTensor !== isSymbolicTensor) {
         throw new ValueError(

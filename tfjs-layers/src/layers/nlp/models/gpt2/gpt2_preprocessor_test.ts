@@ -75,6 +75,8 @@ describe('GPT2Preprocessor', () => {
     }
     expectTensorsClose(arrayInput.tokenIds, scalarInput.tokenIds);
     expectTensorsClose(arrayInput.paddingMask, scalarInput.paddingMask);
+    expect(() => preprocessor.callAndPackArgs(new Array<Tensor>(1), {}))
+        .toThrowError(/Missing required element at index 0/);
     expect(() => preprocessor.callAndPackArgs([], {}))
         .toThrowError(/one segment, but received 0/);
     expect(() => preprocessor.callAndPackArgs([inputData, inputData], {}))

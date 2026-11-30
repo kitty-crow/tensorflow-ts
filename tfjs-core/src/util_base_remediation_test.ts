@@ -26,7 +26,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {requiredNamedEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {requiredNamedEntry, requiredNumericEntry, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -75,6 +75,23 @@ describe('saved tensor array contract', () => {
     expect(() => assertArrayLength([1], 2)).toThrowError();
     expect(() => assertArrayLength([1, 2, 3], 2)).toThrowError();
     expect(() => assertArrayLength(new Array<number>(2), 2)).toThrowError();
+  });
+});
+
+describe('native output and gather geometry contracts', () => {
+  it('retains exact one- and three-output result order', () => {
+    const one = [0];
+    assertArrayLength(one, 1);
+    expect(one).toEqual([0]);
+    const three = [0, 2, 1];
+    assertArrayLength(three, 3);
+    expect(three).toEqual([0, 2, 1]);
+    expect(() => assertArrayLength([], 1)).toThrowError();
+    expect(() => assertArrayLength([0, 1], 3)).toThrowError();
+  });
+  it('reads a zero-sized gather dimension and rejects a missing axis', () => {
+    expect(requiredNumericEntry([2, 0], 1)).toBe(0);
+    expect(() => requiredNumericEntry([2, 0], 2)).toThrowError();
   });
 });
 

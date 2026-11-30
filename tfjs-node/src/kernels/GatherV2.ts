@@ -32,9 +32,8 @@ export const gatherV2Config: KernelConfig = {
 
     // Throw error when any index is out of bound.
     const indicesVals = backend.readSync(indices.dataId) as TypedArray;
-    const axisDim = x.shape[axis];
-    for (let i = 0; i < indicesVals.length; ++i) {
-      const index = indicesVals[i];
+    const axisDim = util.requiredNumericEntry(x.shape, axis);
+    for (const index of indicesVals) {
       util.assert(
           index <= axisDim - 1 && index >= 0,
           () => `GatherV2: the index value ${index} is not in [0, ${

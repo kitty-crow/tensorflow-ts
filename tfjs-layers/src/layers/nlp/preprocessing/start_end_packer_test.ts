@@ -36,6 +36,19 @@ describe('StartEndPacker', () => {
     expectTensorsClose(output, expectedOutput);
   });
 
+  it('preserves rank-one padding mask and token order', () => {
+    const input = tensor([0, 7]);
+    const packer = new StartEndPacker({sequenceLength: 4});
+    const [tokens, mask] = packer.callAndReturnPaddingMask(input);
+    expect(tokens.shape).toEqual([4]);
+    expect(tokens.arraySync()).toEqual([0, 7, 0, 0]);
+    expect(mask.shape).toEqual([4]);
+    expect(mask.arraySync()).toEqual([1, 1, 0, 0]);
+    input.dispose();
+    tokens.dispose();
+    mask.dispose();
+  });
+
   it('tensor array input', () => {
     const inputData = [tensor([5, 6, 7])];
     const startEndPacker = new StartEndPacker({sequenceLength: 5});

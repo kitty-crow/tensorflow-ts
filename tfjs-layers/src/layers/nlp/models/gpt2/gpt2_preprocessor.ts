@@ -20,13 +20,14 @@
  */
 
 /* Original source: keras-nlp/models/gpt2/gpt2_preprocessor.py */
-import { NamedTensorMap, Tensor, Tensor2D, serialization, tidy } from '@tensorflow/tfjs-core';
+import { NamedTensorMap, Tensor, serialization, tidy } from '@tensorflow/tfjs-core';
 
 import { LayerArgs } from '../../../../engine/topology';
 import { Preprocessor } from '../preprocessor';
 import { GPT2Tokenizer } from './gpt2_tokenizer';
 import { StartEndPacker } from '../../preprocessing/start_end_packer';
 import { ValueError } from '../../../../errors';
+import { requiredElement } from '../../../../utils/generic_utils';
 
 export declare interface GPT2PreprocessorArgs extends LayerArgs {
   /**
@@ -168,7 +169,7 @@ export class GPT2Preprocessor extends Preprocessor {
   private callAndReturnPaddingMask(
     inputs: Tensor|Tensor[],
     kwargs: GPT2PreprocessorOptions
-  ): NamedTensorMap {
+  ): {tokenIds: Tensor, paddingMask: Tensor} {
     return tidy(() => {
       if (inputs instanceof Array && inputs.length !== 1) {
         throw new ValueError(
@@ -179,7 +180,7 @@ export class GPT2Preprocessor extends Preprocessor {
         );
       }
       if (inputs instanceof Array) {
-        inputs = inputs[0];
+        inputs = requiredElement(inputs, 0);
       }
 
       const sequenceLength = kwargs.sequenceLength ?? this.sequenceLength;
@@ -193,8 +194,8 @@ export class GPT2Preprocessor extends Preprocessor {
       );
 
       return {
-        tokenIds: tokenIds as Tensor2D,
-        paddingMask: paddingMask as Tensor2D
+        tokenIds,
+        paddingMask
       };
     });
   }

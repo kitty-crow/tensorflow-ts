@@ -24,6 +24,7 @@ import { Tensor, Tensor1D, Tensor2D, concat, serialization, stack, tensor, tidy 
 
 import { Layer, LayerArgs } from '../../../engine/topology';
 import { ValueError } from '../../../errors';
+import { requiredElement } from '../../../utils/generic_utils';
 
 export declare interface StartEndPackerArgs extends LayerArgs {
   /**
@@ -170,13 +171,13 @@ export class StartEndPacker extends Layer {
         return ensureLength(ones, sequenceLength, 0).cast('bool');
       });
       const mask = inputIs1d ?
-        paddedMask[0] as Tensor1D
+        requiredElement(paddedMask, 0) as Tensor1D
         : stack(paddedMask) as Tensor2D;
 
       const paddedTensors: Tensor[] =
         x.map(t => ensureLength(t, sequenceLength, this.padValue));
       const outputs = inputIs1d ?
-        paddedTensors[0] as Tensor1D
+        requiredElement(paddedTensors, 0) as Tensor1D
         : stack(paddedTensors) as Tensor2D;
 
       return [outputs, mask];

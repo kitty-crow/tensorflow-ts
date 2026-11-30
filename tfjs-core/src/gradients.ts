@@ -79,6 +79,7 @@ function grad(f: (x: Tensor) => Tensor): (
                 'returned by f(x)');
       }
       checkGrads(grads);
+      util.assertArrayLength(grads, 1);
       return grads[0];
     });
   };
@@ -185,6 +186,7 @@ function valueAndGrad<I extends Tensor, O extends Tensor>(f: (x: I) => O): (
         () => 'The dy passed in valueAndGrad(f)(x, dy) must be a tensor');
     const {grads, value} = ENGINE.gradients(() => f(x), [x], dy);
     checkGrads(grads);
+    util.assertArrayLength(grads, 1);
     return {grad: grads[0] as I, value};
   };
 }
@@ -296,7 +298,7 @@ function variableGrads(f: () => Scalar, varList?: Variable[]):
     // Get all of the trainable variables.
     varList = [];
     for (const varName in ENGINE.registeredVariables) {
-      varList.push(ENGINE.registeredVariables[varName]);
+      varList.push(util.requiredNamedEntry(ENGINE.registeredVariables, varName));
     }
   }
 

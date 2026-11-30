@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, NonMaxSuppressionV4, NonMaxSuppressionV4Attrs, NonMaxSuppressionV4Inputs} from '@tensorflow/tfjs';
+import {KernelAttributes, KernelConfig, NonMaxSuppressionV4, NonMaxSuppressionV4Attrs, NonMaxSuppressionV4Inputs, util} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 import {withNmsInputs} from './native_dispatch';
@@ -37,9 +37,10 @@ export const nonMaxSuppressionV4Config: KernelConfig = {
         value: args.attrs.padToMaxOutputSize
       }
     ];
-    const [selectedIndices, validOutputs] = withNmsInputs(
+    const outputs = withNmsInputs(
         boxes, scores, args.attrs, inputs =>
             backend.executeMultipleOutputs(NonMaxSuppressionV4, opAttrs, inputs, 2));
-    return [selectedIndices, validOutputs];
+    util.assertArrayLength(outputs, 2);
+    return outputs;
   }
 };
