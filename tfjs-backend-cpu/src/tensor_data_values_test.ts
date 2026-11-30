@@ -124,6 +124,14 @@ describe('CPU tensor storage payload', () => {
     expect(Array.from(backend.requireValues(result.dataId) as Float32Array))
         .toEqual([5, 8]);
     expect(inputs).toEqual([a, b, a]);
+    expect(() => addNConfig.kernelFunc({inputs: {}, backend: {}}))
+        .toThrowError('AddN requires a MathBackendCPU backend.');
+    expect(() => concatConfig.kernelFunc({inputs: {}, backend}))
+        .toThrowError('Concat requires a number axis attribute.');
+    expect(() => concatConfig.kernelFunc({inputs: {}, backend, attrs: {axis: '0'}}))
+        .toThrowError('Concat requires a number axis attribute.');
+    expect(() => addNConfig.kernelFunc({inputs: {x: a}, backend}))
+        .toThrowError('Ordered kernel inputs must be an array.');
     expect(() => addN({inputs: {x: a}, backend})).toThrowError(
         'Ordered kernel inputs must be an array.');
     [a, b, result].forEach(t => backend.disposeIntermediateTensorInfo(t));

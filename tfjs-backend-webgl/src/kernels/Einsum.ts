@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, Einsum, EinsumAttrs, EinsumInputs, KernelConfig, KernelFunc, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 
@@ -24,13 +24,20 @@ import {reshape} from './Reshape';
 import {sum} from './Sum';
 import {transpose} from './Transpose';
 
+// Keep the direct-call signature and check the registry's wider contract.
+export function einsum(args: {inputs: EinsumInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<EinsumAttrs>}): TensorInfo;
+export function einsum(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function einsum(
-    args:
-        {inputs: EinsumInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<EinsumAttrs>}):
-    TensorInfo {
+    args: Parameters<KernelFunc>[0]|{inputs: EinsumInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<EinsumAttrs>}): TensorInfo {
   const {backend, attrs} = args;
+  if (!(backend instanceof MathBackendWebGL)) {
+    throw new Error('Einsum requires a MathBackendWebGL backend.');
+  }
+  if (attrs == null || typeof attrs.equation !== 'string') {
+    throw new Error('Einsum requires a string equation attribute.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const {equation} = attrs;
+  const equation = attrs.equation;
   return backend_util.einsumTensorInfos(equation, inputs, {
     transpose: (x, perm) => transpose({inputs: {x}, backend, attrs: {perm}}),
     reshape: (x, shape) => reshape({inputs: {x}, backend, attrs: {shape}}),

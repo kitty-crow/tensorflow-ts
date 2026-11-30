@@ -15,18 +15,26 @@
  * =============================================================================
  */
 
-import {backend_util, KernelConfig, NamedTensorInfoMap, KernelAttributes, Pack, PackAttrs, PackInputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, KernelFunc, NamedTensorInfoMap, KernelAttributes, Pack, PackAttrs, PackInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {concat} from './Concat';
 import {expandDims} from './ExpandDims';
 
+// Keep the direct-call signature and check the registry's wider contract.
+export function pack(args: {inputs: PackInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<PackAttrs>}): TensorInfo;
+export function pack(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function pack(
-    args: {inputs: PackInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<PackAttrs>}):
-    TensorInfo {
+    args: Parameters<KernelFunc>[0]|{inputs: PackInputs|NamedTensorInfoMap, backend: MathBackendWebGL, attrs: KernelAttributes<PackAttrs>}): TensorInfo {
   const {backend, attrs} = args;
+  if (!(backend instanceof MathBackendWebGL)) {
+    throw new Error('Pack requires a MathBackendWebGL backend.');
+  }
+  if (attrs == null || typeof attrs.axis !== 'number') {
+    throw new Error('Pack requires a number axis attribute.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const {axis} = attrs;
+  const axis = attrs.axis;
 
   return backend_util.packTensorInfos(inputs, axis,
       (input, dim) => expandDims({inputs: {input}, backend, attrs: {dim}}),

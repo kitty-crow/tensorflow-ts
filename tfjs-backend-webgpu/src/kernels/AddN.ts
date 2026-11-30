@@ -15,16 +15,22 @@
  * =============================================================================
  */
 
-import {AddN, backend_util, AddNInputs, KernelConfig, NamedTensorInfoMap, TensorInfo, upcastType} from '@tensorflow/tfjs-core';
+import {AddN, backend_util, AddNInputs, KernelConfig, KernelFunc, NamedTensorInfoMap, TensorInfo, upcastType} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 
 import {AddNPackedProgram} from '../addn_packed_webgpu';
 import {identity} from './Identity';
 
-export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: WebGPUBackend}):
-    TensorInfo {
+// Keep the direct-call signature and check the registry's wider contract.
+export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: WebGPUBackend}): TensorInfo;
+export function addN(args: Parameters<KernelFunc>[0]): TensorInfo;
+export function addN(
+    args: Parameters<KernelFunc>[0]|{inputs: AddNInputs|NamedTensorInfoMap, backend: WebGPUBackend}): TensorInfo {
   const {backend} = args;
+  if (!(backend instanceof WebGPUBackend)) {
+    throw new Error('AddN requires a WebGPUBackend backend.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
 
   const tensors = inputs;

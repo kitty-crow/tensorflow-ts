@@ -15,15 +15,23 @@
  * =============================================================================
  */
 
-import {backend_util, KernelAttributes, KernelConfig, NamedTensorInfoMap, Pack, PackAttrs, PackInputs, Tensor, TensorInfo} from '@tensorflow/tfjs';
+import {backend_util, KernelAttributes, KernelConfig, KernelFunc, NamedTensorInfoMap, Pack, PackAttrs, PackInputs, Tensor, TensorInfo} from '@tensorflow/tfjs';
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
+// Keep the direct-call signature and check the registry's wider contract.
+export function pack(args: {inputs: PackInputs|NamedTensorInfoMap, backend: NodeJSKernelBackend, attrs: KernelAttributes<PackAttrs>}): TensorInfo;
+export function pack(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function pack(
-    args: {inputs: PackInputs|NamedTensorInfoMap, backend: NodeJSKernelBackend, attrs: KernelAttributes<PackAttrs>}):
-    TensorInfo {
+    args: Parameters<KernelFunc>[0]|{inputs: PackInputs|NamedTensorInfoMap, backend: NodeJSKernelBackend, attrs: KernelAttributes<PackAttrs>}): TensorInfo {
   const {backend, attrs} = args;
+  if (!(backend instanceof NodeJSKernelBackend)) {
+    throw new Error('Pack requires a NodeJSKernelBackend backend.');
+  }
+  if (attrs == null || typeof attrs.axis !== 'number') {
+    throw new Error('Pack requires a number axis attribute.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const {axis} = attrs;
+  const axis = attrs.axis;
 
   const opAttrs = [
     {name: 'N', type: backend.binding.TF_ATTR_INT, value: inputs.length},

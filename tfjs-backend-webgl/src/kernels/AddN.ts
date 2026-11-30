@@ -15,16 +15,22 @@
  * =============================================================================
  */
 
-import {AddN, backend_util, AddNInputs, env, KernelConfig, NamedTensorInfoMap, TensorInfo, upcastType} from '@tensorflow/tfjs-core';
+import {AddN, backend_util, AddNInputs, env, KernelConfig, KernelFunc, NamedTensorInfoMap, TensorInfo, upcastType} from '@tensorflow/tfjs-core';
 
 import {AddNProgram} from '../addn_gpu';
 import {AddNPackedProgram} from '../addn_packed_gpu';
 import {MathBackendWebGL} from '../backend_webgl';
 import {identity} from './Identity';
 
-export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendWebGL}):
-    TensorInfo {
+// Keep the direct-call signature and check the registry's wider contract.
+export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendWebGL}): TensorInfo;
+export function addN(args: Parameters<KernelFunc>[0]): TensorInfo;
+export function addN(
+    args: Parameters<KernelFunc>[0]|{inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendWebGL}): TensorInfo {
   const {backend} = args;
+  if (!(backend instanceof MathBackendWebGL)) {
+    throw new Error('AddN requires a MathBackendWebGL backend.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
 
   const tensors = inputs;

@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, KernelFunc, NamedTensorInfoMap, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {requiredCpuEntry} from '../cpu_util';
@@ -27,12 +27,20 @@ import {imag} from './Imag';
 import {real} from './Real';
 import {reshape} from './Reshape';
 
+// Keep the direct-call signature and check the registry's wider contract.
+export function concat(args: {inputs: ConcatInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<ConcatAttrs>}): TensorInfo;
+export function concat(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function concat(
-    args: {inputs: ConcatInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<ConcatAttrs>}):
-    TensorInfo {
+    args: Parameters<KernelFunc>[0]|{inputs: ConcatInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<ConcatAttrs>}): TensorInfo {
   const {backend, attrs} = args;
+  if (!(backend instanceof MathBackendCPU)) {
+    throw new Error('Concat requires a MathBackendCPU backend.');
+  }
+  if (attrs == null || typeof attrs.axis !== 'number') {
+    throw new Error('Concat requires a number axis attribute.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const {axis} = attrs;
+  const axis = attrs.axis;
 
   const firstInput = requiredCpuEntry(inputs, 0);
   const $axis = requiredCpuEntry(util.parseAxisParam(axis, firstInput.shape), 0);

@@ -15,14 +15,20 @@
  * =============================================================================
  */
 
-import {AddN, backend_util, AddNInputs, buffer, KernelConfig, NamedTensorInfoMap, Tensor, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {AddN, backend_util, AddNInputs, buffer, KernelConfig, KernelFunc, NamedTensorInfoMap, Tensor, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex} from '../cpu_util';
 
-export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendCPU}):
-    TensorInfo {
+// Keep the direct-call signature and check the registry's wider contract.
+export function addN(args: {inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendCPU}): TensorInfo;
+export function addN(args: Parameters<KernelFunc>[0]): TensorInfo;
+export function addN(
+    args: Parameters<KernelFunc>[0]|{inputs: AddNInputs|NamedTensorInfoMap, backend: MathBackendCPU}): TensorInfo {
   const {backend} = args;
+  if (!(backend instanceof MathBackendCPU)) {
+    throw new Error('AddN requires a MathBackendCPU backend.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
   const tensors = inputs as Tensor[];
 

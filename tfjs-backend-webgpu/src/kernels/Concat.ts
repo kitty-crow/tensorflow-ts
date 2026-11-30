@@ -15,19 +15,27 @@
  * =============================================================================
  */
 
-import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, Concat, ConcatAttrs, ConcatInputs, KernelConfig, KernelFunc, NamedTensorInfoMap, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 
 import {concatImpl} from './Concat_impl';
 import {identity} from './Identity';
 
+// Keep the direct-call signature and check the registry's wider contract.
+export function concat(args: {inputs: ConcatInputs|NamedTensorInfoMap, attrs: KernelAttributes<ConcatAttrs>, backend: WebGPUBackend}): TensorInfo;
+export function concat(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function concat(
-    args: {inputs: ConcatInputs|NamedTensorInfoMap, attrs: KernelAttributes<ConcatAttrs>, backend: WebGPUBackend}):
-    TensorInfo {
+    args: Parameters<KernelFunc>[0]|{inputs: ConcatInputs|NamedTensorInfoMap, attrs: KernelAttributes<ConcatAttrs>, backend: WebGPUBackend}): TensorInfo {
   const {backend, attrs} = args;
+  if (!(backend instanceof WebGPUBackend)) {
+    throw new Error('Concat requires a WebGPUBackend backend.');
+  }
+  if (attrs == null || typeof attrs.axis !== 'number') {
+    throw new Error('Concat requires a number axis attribute.');
+  }
   const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const {axis} = attrs;
+  const axis = attrs.axis;
   return backend_util.concatGpuTensorInfos(inputs, axis,
       (shape, dtype) => backend.makeTensorInfo(shape, dtype, []),
       x => identity({inputs: {x}, backend}),
