@@ -61,7 +61,11 @@ import {scatterNd} from './kernels/ScatterNd';
 import {sparseToDense} from './kernels/SparseToDense';
 import {gatherV2Impl} from './kernels/GatherV2_impl';
 import {tileImpl} from './kernels/Tile_impl';
-import {buffer} from '@tensorflow/tfjs-core';
+import {backend_util, buffer} from '@tensorflow/tfjs-core';
+import {negImpl} from './kernels/Neg';
+import {stringSplit} from './kernels/StringSplit';
+import {sparseFillEmptyRows} from './kernels/SparseFillEmptyRows';
+import {stringToHashBucketFastImpl} from './kernels/StringToHashBucketFast_impl';
 import {sum} from './kernels/Sum';
 import {simpleAbsImpl} from './kernels/Abs';
 import {prodImpl} from './kernels/Prod';
@@ -1128,6 +1132,79 @@ describe('CPU multidimensional matrix batches and required tensor entries', () =
     const indices = buffer([1, 2], 'int32', new Int32Array([1, 0]));
     expect(gatherV2Impl(x, indices, [1, 1, 2, 1]).values)
         .toEqual(new Int32Array([4, 0]));
+  });
+});
+
+describe('checked CPU and shared native storage adapters', () => {
+  it('preserves zero, NaN and empty encoded scalars and rejects missing storage', () => {
+    expect(backend_util.numericStorageScalar(new Float32Array([0]))).toBe(0);
+    expect(backend_util.numericStorageScalar(new Float32Array([NaN]))).toBeNaN();
+    expect(backend_util.encodedStringStorageScalar([new Uint8Array(0)]))
+        .toEqual(new Uint8Array(0));
+    expect(() => backend_util.numericStorageScalar(new Float32Array(0))).toThrowError();
+    expect(() => backend_util.numericStorageScalar([new Uint8Array(0)])).toThrowError();
+    expect(() => backend_util.encodedStringStorageScalar([])).toThrowError();
+    expect(() => backend_util.encodedStringStorageScalar(new Uint8Array([1]))).toThrowError();
+  });
+
+  it('preserves int32 and bool sparse defaults and encoded string updates', () => {
+    const backend = new MathBackendCPU();
+    const sparseIndices = backend.makeTensorInfo([1, 1], 'int32', new Int32Array([1]));
+    const intValues = backend.makeTensorInfo([], 'int32', new Int32Array([7]));
+    const intDefault = backend.makeTensorInfo([], 'int32', new Int32Array([0]));
+    const boolValues = backend.makeTensorInfo([], 'bool', new Uint8Array([0]));
+    const boolDefault = backend.makeTensorInfo([], 'bool', new Uint8Array([1]));
+    const stringValues = backend.makeTensorInfo([], 'string', ['x']);
+    const stringDefault = backend.makeTensorInfo([], 'string', ['']);
+    const run = (sparseValues: typeof intValues, defaultValue: typeof intDefault) =>
+        sparseToDense({inputs: {sparseIndices, sparseValues, defaultValue},
+          backend, attrs: {outputShape: [3]}});
+    const intResult = run(intValues, intDefault);
+    const boolResult = run(boolValues, boolDefault);
+    const stringResult = run(stringValues, stringDefault);
+    expect(backend.readSync(intResult.dataId)).toEqual(new Int32Array([0, 7, 0]));
+    expect(backend.readSync(boolResult.dataId)).toEqual(new Uint8Array([1, 0, 1]));
+    expect(backend.requireValues(stringResult.dataId)).toEqual([
+      new Uint8Array(0), new Uint8Array([120]), new Uint8Array(0)
+    ]);
+    [sparseIndices, intValues, intDefault, boolValues, boolDefault, stringValues,
+     stringDefault, intResult, boolResult, stringResult].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('runs the shared string split and sparse fill adapters with CPU storage', () => {
+    const backend = new MathBackendCPU();
+    const input = backend.makeTensorInfo([1], 'string', ['ab']);
+    const delimiter = backend.makeTensorInfo([], 'string', ['']);
+    const split = stringSplit({inputs: {input, delimiter}, backend, attrs: {skipEmpty: true}});
+    const [splitIndices, splitValues, splitShape] = split;
+    expect(backend.requireValues(splitIndices.dataId)).toEqual(new Int32Array([0, 0, 0, 1]));
+    expect(backend.requireValues(splitValues.dataId)).toEqual([new Uint8Array([97]), new Uint8Array([98])]);
+    expect(backend.requireValues(splitShape.dataId)).toEqual(new Int32Array([1, 2]));
+    const indices = backend.makeTensorInfo([1, 2], 'int32', new Int32Array([1, 0]));
+    const values = backend.makeTensorInfo([1], 'float32', new Float32Array([3]));
+    const denseShape = backend.makeTensorInfo([2], 'int32', new Int32Array([2, 1]));
+    const defaultValue = backend.makeTensorInfo([], 'float32', new Float32Array([0]));
+    const filled = sparseFillEmptyRows({inputs: {indices, values, denseShape, defaultValue}, backend});
+    const [filledIndices, filledValues, emptyRows, reverseMap] = filled;
+    expect(backend.requireValues(filledIndices.dataId)).toEqual(new Int32Array([0, 0, 1, 0]));
+    expect(backend.requireValues(filledValues.dataId)).toEqual(new Float32Array([0, 3]));
+    expect(backend.requireValues(emptyRows.dataId)).toEqual(new Uint8Array([1, 0]));
+    expect(backend.requireValues(reverseMap.dataId)).toEqual(new Int32Array([1]));
+    [input, delimiter, ...split, indices, values, denseShape, defaultValue, ...filled]
+        .forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('preserves scalar negation conversions and rejects sparse hash inputs', () => {
+    expect(negImpl(new Float32Array([2, -3, NaN]), [3], 'float32')[0])
+        .toEqual(new Float32Array([-2, 3, NaN]));
+    expect(negImpl(new Int32Array([2, -3]), [2], 'int32')[0])
+        .toEqual(new Int32Array([-2, 3]));
+    expect(negImpl(new Uint8Array([0, 1]), [2], 'bool')[0])
+        .toEqual(new Uint8Array([0, 1]));
+    expect(stringToHashBucketFastImpl([new Uint8Array(0)], 7).length).toBe(1);
+    expect(() => stringToHashBucketFastImpl(new Array<Uint8Array>(1), 7)).toThrowError();
   });
 });
 

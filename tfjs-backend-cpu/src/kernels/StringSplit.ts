@@ -19,39 +19,16 @@ import {KernelConfig, KernelAttributes, StringSplit, StringSplitAttrs, StringSpl
 
 import {MathBackendCPU} from '../backend_cpu';
 
-import {stringSplitImpl} from './StringSplit_impl';
+import {stringSplitFromStorage} from './StringSplit_impl';
 
 export function stringSplit(args: {
   inputs: StringSplitInputs,
   backend: MathBackendCPU,
   attrs: KernelAttributes<StringSplitAttrs>
 }): [TensorInfo, TensorInfo, TensorInfo] {
-  const {inputs, backend, attrs} = args;
-  const {skipEmpty} = attrs;
-  const {input, delimiter} = inputs;
-
-  if (input.dtype !== 'string') {
-    throw new Error('Input must be of datatype string');
-  }
-  if (input.shape.length !== 1) {
-    throw new Error(`Input must be a vector, got shape: ${input.shape}`);
-  }
-  if (delimiter.shape.length !== 0) {
-    throw new Error(
-        `Delimiter must be a scalar, got shape: ${delimiter.shape}`);
-  }
-
-  const $input = backend.requireValues(input.dataId) as Uint8Array[];
-  const $delimiter = backend.requireValues(delimiter.dataId)[0] as Uint8Array;
-
-  const [indices, values, shape] =
-      stringSplitImpl($input, $delimiter, skipEmpty);
-  const outputSize = values.length;
-  return [
-    backend.makeTensorInfo([outputSize, 2], 'int32', indices),
-    backend.makeTensorInfo([outputSize], 'string', values),
-    backend.makeTensorInfo([2], 'int32', new Int32Array(shape))
-  ];
+  return stringSplitFromStorage(
+      args.inputs, args.attrs, dataId => args.backend.requireValues(dataId),
+      (shape, dtype, values) => args.backend.makeTensorInfo(shape, dtype, values));
 }
 
 export const stringSplitConfig: KernelConfig = {

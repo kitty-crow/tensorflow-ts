@@ -79,6 +79,32 @@ export function isUnencodedStringStorage(
       isString(values[0]);
 }
 
+/** Validate native numeric storage before reading a required scalar or vector. */
+export function numericStorage(values: BackendValues): TypedArray {
+  if (Array.isArray(values)) {
+    throw new Error('Expected numeric backend storage.');
+  }
+  return values;
+}
+
+/** Validate encoded string storage without decoding or copying it. */
+export function encodedStringStorage(values: BackendValues): Uint8Array[] {
+  if (!Array.isArray(values) || !values.every(value => value instanceof Uint8Array)) {
+    throw new Error('Expected encoded string backend storage.');
+  }
+  return values;
+}
+
+/** Read a numeric scalar without confusing zero, NaN and absent values. */
+export function numericStorageScalar(values: BackendValues): number {
+  return requiredNumericEntry(numericStorage(values), 0);
+}
+
+/** Read an encoded scalar, including an empty string, from native storage. */
+export function encodedStringStorageScalar(values: BackendValues): Uint8Array {
+  return requiredKernelEntry(encodedStringStorage(values), 0);
+}
+
 /** Convert synchronously read backend storage using the shared buffer contract. */
 export function bufferFromBackendValues<R extends Rank, D extends DataType>(
     t: TensorInfo, data: BackendValues): TensorBuffer<R, D> {

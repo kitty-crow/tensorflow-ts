@@ -16,6 +16,7 @@
  */
 
 import {TypedArray, util} from '@tensorflow/tfjs-core';
+import {requiredCpuEntry} from '../cpu_util';
 
 export function stringToHashBucketFastImpl(
     input: Uint8Array[], numBuckets: number): TypedArray {
@@ -23,7 +24,7 @@ export function stringToHashBucketFastImpl(
 
   for (let i = 0; i < input.length; ++i) {
     output[i] =
-        util.fingerPrint64(input[i]).modulo(numBuckets).getLowBitsUnsigned();
+        util.fingerPrint64(requiredCpuEntry(input, i)).modulo(numBuckets).getLowBitsUnsigned();
   }
 
   return output;

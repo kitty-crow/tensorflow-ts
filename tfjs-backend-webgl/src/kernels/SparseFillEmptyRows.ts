@@ -15,57 +15,18 @@
  * =============================================================================
  */
 
-import {KernelConfig, SparseFillEmptyRows, SparseFillEmptyRowsInputs, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {KernelConfig, SparseFillEmptyRows, SparseFillEmptyRowsInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
-import {sparseFillEmptyRowsImplCPU} from '../kernel_utils/shared';
+import {sparseFillEmptyRowsFromStorageCPU} from '../kernel_utils/shared';
 
 export function sparseFillEmptyRows(args: {
   inputs: SparseFillEmptyRowsInputs,
   backend: MathBackendWebGL
 }): [TensorInfo, TensorInfo, TensorInfo, TensorInfo] {
-  const {inputs, backend} = args;
-  const {indices, values, denseShape, defaultValue} = inputs;
-  if (denseShape.shape.length !== 1) {
-    throw new Error(`Dense shape must be a vector, saw:
-         ${denseShape.shape}`);
-  }
-  if (indices.shape.length !== 2) {
-    throw new Error(`Indices must be a matrix, saw:
-         ${indices.shape}`);
-  }
-  if (values.shape.length !== 1) {
-    throw new Error(`Values must be a vector, saw:
-         ${values.shape}`);
-  }
-  if (defaultValue.shape.length !== 0) {
-    throw new Error(`Default value must be a scalar, saw:
-        ${defaultValue.shape}`);
-  }
-
-  const $indices = backend.readSync(indices.dataId) as TypedArray;
-  const $values = backend.readSync(values.dataId) as TypedArray;
-  const $denseShape = backend.readSync(denseShape.dataId) as TypedArray;
-  const $defaultValue =
-      backend.readSync(defaultValue.dataId)[0] as number;
-
-  const [outputIndices, outputIndicesShape, outputValues,
-         emptyRowIndicator, reverseIndexMap] =
-      sparseFillEmptyRowsImplCPU(
-          $indices, indices.shape, indices.dtype, $values, values.dtype,
-          $denseShape, $defaultValue);
-  return [
-    backend.makeTensorInfo(outputIndicesShape, indices.dtype, outputIndices),
-    backend.makeTensorInfo(
-        [util.requiredNumericEntry(outputIndicesShape, 0)], values.dtype, outputValues),
-    backend.makeTensorInfo(
-        [emptyRowIndicator.length], 'bool',
-        new Uint8Array(
-            emptyRowIndicator.map((value: boolean) => Number(value)))),
-    backend.makeTensorInfo(
-        [reverseIndexMap.length], indices.dtype,
-        new Int32Array(reverseIndexMap)),
-  ];
+  return sparseFillEmptyRowsFromStorageCPU(
+      args.inputs, dataId => args.backend.readSync(dataId),
+      (shape, dtype, values) => args.backend.makeTensorInfo(shape, dtype, values));
 }
 
 export const sparseFillEmptyRowsConfig: KernelConfig = {

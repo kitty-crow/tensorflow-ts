@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, KernelConfig, KernelAttributes, Rank, SparseToDense, SparseToDenseAttrs, SparseToDenseInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, TypedArray, KernelConfig, KernelAttributes, Rank, SparseToDense, SparseToDenseAttrs, SparseToDenseInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {scatterImpl} from './Scatter_impl';
@@ -35,30 +35,22 @@ export function sparseToDense(args: {
 
   const indicesBuf = backend.bufferSync<Rank, 'int32'>(sparseIndices);
 
-  let outBuf;
+  let outBuf: {dtype: DataType, values: TypedArray|string[]};
   switch (sparseValues.dtype) {
     case 'bool': {
       const updatesBuf = backend.bufferSync<Rank, 'bool'>(sparseValues);
       const $defaultValue =
-          Boolean(backend.requireValues(defaultValue.dataId)[0]);
+          Boolean(backend_util.numericStorageScalar(backend.requireValues(defaultValue.dataId)));
       outBuf = scatterImpl(
           indicesBuf, updatesBuf, outputShape, outputSize, sliceSize,
           numUpdates, sliceRank, strides, $defaultValue, sumDupeIndices);
       break;
     }
-    case 'float32': {
-      const updatesBuf = backend.bufferSync<Rank, 'float32'>(sparseValues);
-      const $defaultValue =
-          backend.requireValues(defaultValue.dataId)[0] as number;
-      outBuf = scatterImpl(
-          indicesBuf, updatesBuf, outputShape, outputSize, sliceSize,
-          numUpdates, sliceRank, strides, $defaultValue, sumDupeIndices);
-      break;
-    }
+    case 'float32':
     case 'int32': {
-      const updatesBuf = backend.bufferSync<Rank, 'int32'>(sparseValues);
+      const updatesBuf = backend.bufferSync<Rank, 'float32'|'int32'>(sparseValues);
       const $defaultValue =
-          backend.requireValues(defaultValue.dataId)[0] as number;
+          backend_util.numericStorageScalar(backend.requireValues(defaultValue.dataId));
       outBuf = scatterImpl(
           indicesBuf, updatesBuf, outputShape, outputSize, sliceSize,
           numUpdates, sliceRank, strides, $defaultValue, sumDupeIndices);
@@ -67,7 +59,7 @@ export function sparseToDense(args: {
     case 'string': {
       const updatesBuf = backend.bufferSync<Rank, 'string'>(sparseValues);
       const $defaultValue = util.decodeString(
-          backend.requireValues(defaultValue.dataId)[0] as Uint8Array);
+          backend_util.encodedStringStorageScalar(backend.requireValues(defaultValue.dataId)));
       outBuf = scatterImpl(
           indicesBuf, updatesBuf, outputShape, outputSize, sliceSize,
           numUpdates, sliceRank, strides, $defaultValue, sumDupeIndices);

@@ -24,7 +24,7 @@ import {multiplyImpl} from './Multiply';
 export function negImpl(xVals: TypedArray, xShape: number[], xDtype: DataType):
     [TypedArray, number[]] {
   const minusOne =
-      util.createScalarValue(-1 as unknown as 'float32', xDtype) as TypedArray;
+      util.toTypedArray([-1], xDtype);
   return multiplyImpl([], xShape, minusOne, xVals, xDtype);
 }
 

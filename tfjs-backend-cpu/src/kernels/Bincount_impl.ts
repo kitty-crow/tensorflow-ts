@@ -33,11 +33,8 @@ export function bincountImpl(
       continue;
     }
 
-    if (weightsSize > 0) {
-      outVals[value] += util.requiredNumericEntry(weightsVals, i);
-    } else {
-      outVals[value] += 1;
-    }
+    const weight = weightsSize > 0 ? util.requiredNumericEntry(weightsVals, i) : 1;
+    outVals[value] = util.requiredNumericEntry(outVals, value) + weight;
   }
 
   return outVals;

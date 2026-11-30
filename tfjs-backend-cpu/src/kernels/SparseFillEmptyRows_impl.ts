@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, DataType, TypedArray, util} from '@tensorflow/tfjs-core';
+import {SparseFillEmptyRowsInputs, TensorInfo, backend_util, DataType, TypedArray, util} from '@tensorflow/tfjs-core';
 import {requiredCpuEntry} from '../cpu_util';
 
 export function sparseFillEmptyRowsImpl(
@@ -138,5 +138,53 @@ export function sparseFillEmptyRowsImpl(
   return [
     outputIndices, [fullIndicesCount, rank], outputValues, emptyRowIndicator,
     reverseIndexMap
+  ];
+}
+
+/** Shared CPU-side sparseFillEmptyRows storage adapter for CPU and WebGL. */
+export function sparseFillEmptyRowsFromStorage(
+    inputs: SparseFillEmptyRowsInputs, read: (dataId: TensorInfo['dataId']) => backend_util.BackendValues,
+    make: (shape: number[], dtype: DataType, values: backend_util.BackendValues) => TensorInfo):
+    [TensorInfo, TensorInfo, TensorInfo, TensorInfo] {
+  const {indices, values, denseShape, defaultValue} = inputs;
+  if (denseShape.shape.length !== 1) {
+    throw new Error(`Dense shape must be a vector, saw:
+        ${denseShape.shape}`);
+  }
+  if (indices.shape.length !== 2) {
+    throw new Error(`Indices must be a matrix, saw:
+        ${indices.shape}`);
+  }
+  if (values.shape.length !== 1) {
+    throw new Error(`Values must be a vector, saw:
+        ${values.shape}`);
+  }
+  if (defaultValue.shape.length !== 0) {
+    throw new Error(`Default value must be a scalar, saw:
+        ${defaultValue.shape}`);
+  }
+
+  const $indices = backend_util.numericStorage(read(indices.dataId));
+  const $values = backend_util.numericStorage(read(values.dataId));
+  const $denseShape = backend_util.numericStorage(read(denseShape.dataId));
+  const $defaultValue =
+      backend_util.numericStorageScalar(read(defaultValue.dataId));
+
+  const [outputIndices, outputIndicesShape, outputValues,
+         emptyRowIndicator, reverseIndexMap] =
+      sparseFillEmptyRowsImpl(
+          $indices, indices.shape, indices.dtype, $values, values.dtype,
+          $denseShape, $defaultValue);
+  return [
+    make(outputIndicesShape, indices.dtype, outputIndices),
+    make(
+        [util.requiredNumericEntry(outputIndicesShape, 0)], values.dtype, outputValues),
+    make(
+        [emptyRowIndicator.length], 'bool',
+        new Uint8Array(
+            emptyRowIndicator.map((value: boolean) => Number(value)))),
+    make(
+        [reverseIndexMap.length], indices.dtype,
+        new Int32Array(reverseIndexMap)),
   ];
 }

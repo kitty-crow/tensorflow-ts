@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {TypedArray, util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, StringSplitInputs, StringSplitAttrs, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
 import {requiredCpuEntry} from '../cpu_util';
 
 /** Keep empty tokens only when requested, for either delimiter path. */
@@ -101,4 +101,37 @@ export function stringSplitImpl(
   }
 
   return [indices, values, shape];
+}
+
+/** Shared CPU-side stringSplit storage adapter for CPU and WebGL. */
+export function stringSplitFromStorage(
+    inputs: StringSplitInputs, attrs: StringSplitAttrs,
+    read: (dataId: TensorInfo['dataId']) => backend_util.BackendValues,
+    make: (shape: number[], dtype: DataType, values: backend_util.BackendValues) => TensorInfo):
+    [TensorInfo, TensorInfo, TensorInfo] {
+  const {skipEmpty} = attrs;
+  const {input, delimiter} = inputs;
+
+  if (input.dtype !== 'string') {
+    throw new Error('Input must be of datatype string');
+  }
+  if (input.shape.length !== 1) {
+    throw new Error(`Input must be a vector, got shape: ${input.shape}`);
+  }
+  if (delimiter.shape.length !== 0) {
+    throw new Error(
+        `Delimiter must be a scalar, got shape: ${delimiter.shape}`);
+  }
+
+  const $input = backend_util.encodedStringStorage(read(input.dataId));
+  const $delimiter = backend_util.encodedStringStorageScalar(read(delimiter.dataId));
+
+  const [indices, values, shape] =
+      stringSplitImpl($input, $delimiter, skipEmpty);
+  const outputSize = values.length;
+  return [
+    make([outputSize, 2], 'int32', indices),
+    make([outputSize], 'string', values),
+    make([2], 'int32', new Int32Array(shape))
+  ];
 }

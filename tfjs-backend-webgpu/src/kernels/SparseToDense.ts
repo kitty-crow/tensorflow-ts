@@ -42,7 +42,7 @@ export function sparseToDense(args: {
     const indicesBuf = backend.bufferSync<Rank, 'int32'>(sparseIndices);
     const updatesBuf = backend.bufferSync<Rank, 'string'>(sparseValues);
     const $defaultValue = util.decodeString(
-        backend.readSync(defaultValue.dataId)[0] as Uint8Array);
+        backend_util.encodedStringStorageScalar(backend.readSync(defaultValue.dataId)));
     const outBuf = scatterImplCPU(
         indicesBuf, updatesBuf, outputShape, outputSize, sliceSize, numUpdates,
         sliceRank, strides, $defaultValue, sumDupeIndices);
