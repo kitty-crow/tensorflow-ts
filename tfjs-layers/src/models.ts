@@ -643,9 +643,7 @@ export class Sequential extends LayersModel {
    */
   override summary(
       lineLength?: number, positions?: number[],
-      printFn:
-          // tslint:disable-next-line:no-any
-      (message?: any, ...optionalParams: any[]) => void = console.log) {
+      printFn: (message: string) => void = console.log) {
     if (!this.built) {
       this.build();
     }

@@ -32,9 +32,7 @@ type SummaryPrinter = (message: string) => void;
  */
 export function printSummary(
     model: Container, lineLength?: number, positions?: number[],
-    // tslint:disable-next-line:no-any
-    printFn: (message?: any, ...optionalParams: any[]) => void =
-        console.log): void {
+    printFn: SummaryPrinter = console.log): void {
   const sequentialLike = isModelSequentialLike(model);
 
   // Header names for different log elements.

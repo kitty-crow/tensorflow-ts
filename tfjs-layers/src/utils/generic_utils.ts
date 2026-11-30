@@ -512,7 +512,7 @@ export function formatAsFriendlyString(value: any): string {
  */
 export function debounce<T>(
     f: (...args: Array<{}>) => T, waitMs: number,
-    nowFunc?: Function): (...args: Array<{}>) => T {
+    nowFunc?: () => number): (...args: Array<{}>) => T {
   let lastTime = nowFunc != null ? nowFunc() : util.now();
   let lastResult: T;
   const f2 = (...args: Array<{}>) => {

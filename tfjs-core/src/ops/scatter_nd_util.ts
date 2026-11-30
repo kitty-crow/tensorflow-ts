@@ -61,8 +61,8 @@ export function validateUpdateShape(
       throw new Error(
           shapeError +
           ` updates.shape[${d + batchDim}] (${
-              requiredDimension(updates.shape, d + batchDim)}) != shape[${d + batchDim}] (${
-              shape[d + batchDim]})`);
+              requiredDimension(updates.shape, d + batchDim)}) != shape[${d + sliceDim}] (${
+              requiredDimension(shape, d + sliceDim)})`);
     }
   }
 }

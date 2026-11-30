@@ -27,7 +27,11 @@ export function mockIsMobile(value: boolean|undefined) {
   isMobileMock = value === undefined ? {kind: 'unset'} : {kind: 'mock', value};
 }
 
-export function isMobile(nav?: Navigator): boolean {
+type MobileNavigator = Pick<Navigator, 'product'|'userAgent'|'vendor'> & {
+  userAgentData?: {mobile: boolean}
+};
+
+export function isMobile(nav?: MobileNavigator): boolean {
   if (isMobileMock.kind === 'mock') {
     return isMobileMock.value;
   }
@@ -39,14 +43,17 @@ export function isMobile(nav?: Navigator): boolean {
     return true;
   }
 
-  const a = nav.userAgent || nav.vendor ||
-      // tslint:disable-next-line:no-any
-      (typeof window !== 'undefined' ? (window as any).opera : '');
-  // Use `navigator.userAgentData.mobile` as fallback.
+  let a = nav.userAgent || nav.vendor;
+  if (!a && typeof window !== 'undefined') {
+    const legacyWindow: Window & {opera?: string} = window;
+    if (typeof legacyWindow.opera === 'string') {
+      a = legacyWindow.opera;
+    }
+  }
+  // Use `navigator.userAgentData.mobile` as fallback when available.
   if (!a) {
-    // tslint:disable-next-line:no-any
-    const navAny = nav as any;
-    return navAny.userAgentData && navAny.userAgentData.mobile;
+    const data = nav.userAgentData;
+    return data != null && data.mobile === true;
   }
   // tslint:disable-next-line:max-line-length
   return /(android|bb\d+|meego).+mobile|avantgo|bada\/|blackberry|blazer|compal|elaine|fennec|hiptop|iemobile|ip(hone|od)|iris|kindle|lge |maemo|midp|mmp|mobile.+firefox|netfront|opera m(ob|in)i|palm( os)?|phone|p(ixi|re)\/|plucker|pocket|psp|series(4|6)0|symbian|treo|up\.(browser|link)|vodafone|wap|windows ce|xda|xiino/i

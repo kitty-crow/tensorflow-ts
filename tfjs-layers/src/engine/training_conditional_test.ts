@@ -43,7 +43,7 @@ import {Dot} from '../layers/merge';
 import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
-import {deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
+import {debounce, deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {min, max, sum, variance} from '../utils/math_utils';
@@ -480,7 +480,10 @@ describe('model summary traversal', () => {
       new ReLU({inputShape: [2], name: 'summary_relu'})
     ]});
     const rows: string[] = [];
-    model.summary(90, null, (line: string) => { rows.push(line); });
+    model.summary(90, null, (...lines: string[]) => {
+      expect(lines.length).toBe(1);
+      rows.push(requiredElement(lines, 0));
+    });
     expect(rows.some(line => line.includes('summary_relu (ReLU)'))).toBe(true);
     expect(rows).toContain('Total params: 0');
     expect(rows).toContain('Trainable params: 0');
@@ -1059,5 +1062,19 @@ describe('callback registry isolation', () => {
     } finally {
       restoreOuter();
     }
+  });
+});
+
+describe('typed layers utility contracts', () => {
+  it('uses the supplied numeric clock and caches the last result', () => {
+    let now = 0;
+    let calls = 0;
+    const wrapped = debounce(() => ++calls, 10, () => now);
+    now = 10;
+    expect(wrapped()).toBe(1);
+    now = 15;
+    expect(wrapped()).toBe(1);
+    now = 20;
+    expect(wrapped()).toBe(2);
   });
 });

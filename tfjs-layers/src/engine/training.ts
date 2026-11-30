@@ -677,9 +677,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    */
   summary(
       lineLength?: number, positions?: number[],
-      printFn:
-          // tslint:disable-next-line:no-any
-      (message?: any, ...optionalParams: any[]) => void = console.log) {
+      printFn: (message: string) => void = console.log) {
     if (!this.built) {
       throw new ValueError(
           `This model has never been called, thus its weights have not been ` +

@@ -30,3 +30,19 @@ describe('mobile detection mock state', () => {
     expect(isMobile()).toBe(detected);
   });
 });
+
+describe('mobile navigator detection', () => {
+  it('uses a mobile hint when the user agent and vendor are empty', () => {
+    const nav = {product: '', userAgent: '', vendor: ''};
+    expect(isMobile({...nav, userAgentData: {mobile: true}})).toBeTrue();
+    expect(isMobile({...nav, userAgentData: {mobile: false}})).toBeFalse();
+    expect(isMobile(nav)).toBeFalse();
+  });
+  it('preserves user agent precedence and React Native detection', () => {
+    expect(isMobile({product: '', userAgent: 'Android mobile', vendor: '',
+      userAgentData: {mobile: false}})).toBeTrue();
+    expect(isMobile({product: '', userAgent: 'Desktop', vendor: '',
+      userAgentData: {mobile: true}})).toBeFalse();
+    expect(isMobile({product: 'ReactNative', userAgent: '', vendor: ''})).toBeTrue();
+  });
+});

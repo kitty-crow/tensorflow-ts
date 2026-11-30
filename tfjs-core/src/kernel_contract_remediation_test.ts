@@ -48,6 +48,7 @@ import {getFloat16Decoder} from './io/io_utils';
 import {TensorInfo} from './tensor_info';
 import {complexComponentViews, requiredComplexParts, retainComplexComponent, retainTensorInfo} from './backends/complex_util';
 import {Rank} from './types';
+import {validateUpdateShape} from './ops/scatter_nd_util';
 import {sparseReshape} from './ops/sparse/sparse_reshape';
 import {floorDiv} from './ops/floorDiv';
 import {mod} from './ops/mod';
@@ -852,5 +853,15 @@ describe('matched division and remainder dispatch', () => {
       [FloorDiv, {a, b}], [Mod, {a, b}], [FloorDiv, {a, b}],
       [RealDiv, {a: x, b: y}, {}]
     ]);
+  });
+});
+
+describe('scatter update shape diagnostics', () => {
+  it('reports the compared output axis when slice and batch ranks differ', () => {
+    const indices = new Tensor<Rank.R2>([2, 2], 'int32', {}, 210);
+    const updates = new Tensor<Rank.R2>([2, 4], 'float32', {}, 211);
+    expect(() => validateUpdateShape([3, 5, 4], indices, updates)).not.toThrow();
+    expect(() => validateUpdateShape([3, 5, 6], indices, updates))
+        .toThrowError(/updates.shape\[1\] \(4\) != shape\[2\] \(6\)/);
   });
 });
