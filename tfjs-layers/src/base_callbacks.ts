@@ -374,7 +374,7 @@ export interface CustomCallbackArgs {
   // Used for test DI mocking.
   // CG305: A custom clock is optional test injection; normal execution uses the default clock.
   //@cg-expect-error
-  nowFunc?: Function;
+  nowFunc?: () => number;
   // CG305: A custom next-frame function is optional test injection; normal execution uses nextFrame.
   //@cg-expect-error
   nextFrameFunc?: Function;
@@ -399,7 +399,7 @@ export class CustomCallback extends BaseCallback {
 
   private yieldEvery: YieldEveryOptions;
   private currentEpoch = 0;
-  public nowFunc: Function;
+  public nowFunc: () => number;
   public nextFrameFunc: Function;
 
   constructor(args: CustomCallbackArgs, yieldEvery?: YieldEveryOptions) {

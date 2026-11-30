@@ -901,6 +901,30 @@ describe('layer first application and symbolic graph output', () => {
 });
 
 describe('custom batch yield scheduling', () => {
+  it('uses the injected numeric clock to throttle frame yields', async () => {
+    let now = 0;
+    const yieldedBatches: number[] = [];
+    let frames = 0;
+    const callback = new CustomCallback({
+      nowFunc: () => now,
+      onYield: (_epoch, batch) => {yieldedBatches.push(batch);},
+      nextFrameFunc: async () => {frames++;}
+    }, 10);
+
+    now = 9;
+    await callback.onBatchEnd(0, {});
+    expect(frames).toBe(0);
+    now = 10;
+    await callback.onBatchEnd(1, {});
+    now = 19;
+    await callback.onBatchEnd(2, {});
+    expect(frames).toBe(1);
+    now = 20;
+    await callback.onBatchEnd(3, {});
+    expect(frames).toBe(2);
+    expect(yieldedBatches).toEqual([1, 3]);
+  });
+
   it('runs the batch hook before the requested frame and skips never yields', async () => {
     const events: string[] = [];
     const args = {
