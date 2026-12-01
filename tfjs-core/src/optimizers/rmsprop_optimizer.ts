@@ -29,7 +29,7 @@ import {zerosLike} from '../ops/zeros_like';
 import {ConfigDict, Serializable, SerializableConstructor} from '../serialization';
 import {NamedTensor, NamedTensorMap} from '../tensor_types';
 
-import {Optimizer, OptimizerVariable, gradientNames, gradientAt} from './optimizer';
+import {Optimizer, OptimizerVariable, gradientNames, gradientAt, getOrCreateOptimizerVariable} from './optimizer';
 
 /** @doclink Optimizer */
 export class RMSPropOptimizer extends Optimizer {
@@ -67,24 +67,13 @@ export class RMSPropOptimizer extends Optimizer {
 
     variableNames.forEach((name, i) => {
       const value = requiredNamedEntry(ENGINE.registeredVariables, name);
-      const trainable = false;
-      if (this.accumulatedMeanSquares[i] == null) {
-        this.accumulatedMeanSquares[i] = {
-          originalName: `${name}/rms`,
-          variable: tidy(() => zerosLike(value).variable(trainable))
-        };
-      }
-      if (this.accumulatedMoments[i] == null) {
-        this.accumulatedMoments[i] = {
-          originalName: `${name}/momentum`,
-          variable: tidy(() => zerosLike(value).variable(trainable))
-        };
-      }
-      if (this.accumulatedMeanGrads[i] == null && this.centered) {
-        this.accumulatedMeanGrads[i] = {
-          originalName: `${name}/mg`,
-          variable: tidy(() => zerosLike(value).variable(trainable))
-        };
+      getOrCreateOptimizerVariable(this.accumulatedMeanSquares, i, `${name}/rms`,
+          () => tidy(() => zerosLike(value).variable(false)));
+      getOrCreateOptimizerVariable(this.accumulatedMoments, i, `${name}/momentum`,
+          () => tidy(() => zerosLike(value).variable(false)));
+      if (this.centered) {
+        getOrCreateOptimizerVariable(this.accumulatedMeanGrads, i, `${name}/mg`,
+            () => tidy(() => zerosLike(value).variable(false)));
       }
 
       const gradient = gradientAt(variableGradients, name, i);

@@ -56,6 +56,19 @@ export interface OptimizerVariable {
   variable: Variable;
 }
 
+/** Allocate a slot exactly once, retaining its position and canonical name. */
+export function getOrCreateOptimizerVariable(
+    slots: OptimizerVariable[], index: number, originalName: string,
+    create: () => Variable): Variable {
+  const existing = slots[index] ?? null;
+  if (existing != null) {
+    return existing.variable;
+  }
+  const variable = create();
+  slots[index] = {originalName, variable};
+  return variable;
+}
+
 /** @doc {heading: 'Training', subheading: 'Classes', namespace: 'train'} */
 export abstract class Optimizer extends Serializable {
   protected iterations_: number;

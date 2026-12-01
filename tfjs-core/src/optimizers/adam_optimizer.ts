@@ -32,7 +32,7 @@ import {ConfigDict, Serializable, SerializableConstructor} from '../serializatio
 import {Variable} from '../tensor';
 import {NamedTensor, NamedVariableMap} from '../tensor_types';
 
-import {Optimizer, OptimizerVariable, gradientNames, gradientAt} from './optimizer';
+import {Optimizer, OptimizerVariable, gradientNames, gradientAt, getOrCreateOptimizerVariable} from './optimizer';
 
 export class AdamOptimizer extends Optimizer {
   /** @nocollapse */
@@ -71,19 +71,10 @@ export class AdamOptimizer extends Optimizer {
 
       varNames.forEach((name, i) => {
         const value = requiredNamedEntry(ENGINE.registeredVariables, name);
-        const trainable = false;
-        if (this.accumulatedFirstMoment[i] == null) {
-          this.accumulatedFirstMoment[i] = {
-            originalName: `${name}/m`,
-            variable: tidy(() => zerosLike(value).variable(trainable))
-          };
-        }
-        if (this.accumulatedSecondMoment[i] == null) {
-          this.accumulatedSecondMoment[i] = {
-            originalName: `${name}/v`,
-            variable: tidy(() => zerosLike(value).variable(trainable))
-          };
-        }
+        getOrCreateOptimizerVariable(this.accumulatedFirstMoment, i, `${name}/m`,
+            () => tidy(() => zerosLike(value).variable(false)));
+        getOrCreateOptimizerVariable(this.accumulatedSecondMoment, i, `${name}/v`,
+            () => tidy(() => zerosLike(value).variable(false)));
 
         const gradient = gradientAt(variableGradients, name, i);
         if (gradient == null) {

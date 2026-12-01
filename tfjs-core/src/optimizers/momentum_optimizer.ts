@@ -27,7 +27,7 @@ import {ConfigDict, Serializable, SerializableConstructor} from '../serializatio
 import {Scalar, Tensor} from '../tensor';
 import {NamedTensor, NamedVariableMap} from '../tensor_types';
 
-import {OptimizerVariable, gradientNames, gradientAt} from './optimizer';
+import {OptimizerVariable, gradientNames, gradientAt, getOrCreateOptimizerVariable} from './optimizer';
 import {SGDOptimizer} from './sgd_optimizer';
 
 /** @doclink Optimizer */
@@ -55,13 +55,8 @@ export class MomentumOptimizer extends SGDOptimizer {
 
     variableNames.forEach((name, i) => {
       const value = requiredNamedEntry(ENGINE.registeredVariables, name);
-      if (this.accumulations[i] == null) {
-        const trainable = false;
-        this.accumulations[i] = {
-          originalName: `${name}/momentum`,
-          variable: tidy(() => zerosLike(value).variable(trainable))
-        };
-      }
+      getOrCreateOptimizerVariable(this.accumulations, i, `${name}/momentum`,
+          () => tidy(() => zerosLike(value).variable(false)));
 
       const accumulation = requiredKernelEntry(this.accumulations, i).variable;
       const gradient = gradientAt(variableGradients, name, i);

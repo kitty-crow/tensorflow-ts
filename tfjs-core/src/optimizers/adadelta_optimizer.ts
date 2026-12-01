@@ -28,7 +28,7 @@ import {zerosLike} from '../ops/zeros_like';
 import {ConfigDict, Serializable, SerializableConstructor} from '../serialization';
 import {NamedTensor, NamedVariableMap} from '../tensor_types';
 
-import {Optimizer, OptimizerVariable, gradientNames, gradientAt} from './optimizer';
+import {Optimizer, OptimizerVariable, gradientNames, gradientAt, getOrCreateOptimizerVariable} from './optimizer';
 
 /** @doclink Optimizer */
 export class AdadeltaOptimizer extends Optimizer {
@@ -57,19 +57,10 @@ export class AdadeltaOptimizer extends Optimizer {
 
     variableNames.forEach((name, i) => {
       const value = requiredNamedEntry(ENGINE.registeredVariables, name);
-      const trainable = false;
-      if (this.accumulatedGrads[i] == null) {
-        this.accumulatedGrads[i] = {
-          originalName: `${name}/accum_grad`,
-          variable: tidy(() => zerosLike(value).variable(trainable))
-        };
-      }
-      if (this.accumulatedUpdates[i] == null) {
-        this.accumulatedUpdates[i] = {
-          originalName: `${name}/accum_var`,
-          variable: tidy(() => zerosLike(value).variable(trainable))
-        };
-      }
+      getOrCreateOptimizerVariable(this.accumulatedGrads, i, `${name}/accum_grad`,
+          () => tidy(() => zerosLike(value).variable(false)));
+      getOrCreateOptimizerVariable(this.accumulatedUpdates, i, `${name}/accum_var`,
+          () => tidy(() => zerosLike(value).variable(false)));
 
       const gradient = gradientAt(variableGradients, name, i);
       if (gradient == null) {

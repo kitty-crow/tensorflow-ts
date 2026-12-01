@@ -242,9 +242,9 @@ describe('converter legacy attribute fallback', () => {
     ]});
     const axis = (name: string) => test_util.requiredTestEntry(
         test_util.requiredTestEntry(graph.nodes, name).attrParams, 'axis').value;
-    expect(axis('legacy')).toEqual([1, 2]);
-    expect(axis('modern')).toEqual([0]);
-    expect(axis('empty')).toEqual([]);
+    expect(test_util.requiredTestValue(axis('legacy'), 'legacy axis')).toEqual([1, 2]);
+    expect(test_util.requiredTestValue(axis('modern'), 'modern axis')).toEqual([0]);
+    expect(test_util.requiredTestValue(axis('empty'), 'empty axis')).toEqual([]);
     expect(axis('absent')).toBeUndefined();
   });
 });

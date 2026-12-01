@@ -31,7 +31,7 @@ import {ConfigDict, Serializable, SerializableConstructor} from '../serializatio
 import {Variable} from '../tensor';
 import {NamedTensor, NamedVariableMap} from '../tensor_types';
 
-import {Optimizer, OptimizerVariable, gradientNames, gradientAt} from './optimizer';
+import {Optimizer, OptimizerVariable, gradientNames, gradientAt, getOrCreateOptimizerVariable} from './optimizer';
 
 export class AdamaxOptimizer extends Optimizer {
   /** @nocollapse */
@@ -73,19 +73,10 @@ export class AdamaxOptimizer extends Optimizer {
 
       variableNames.forEach((name, i) => {
         const value = requiredNamedEntry(ENGINE.registeredVariables, name);
-        const trainable = false;
-        if (this.accumulatedFirstMoment[i] == null) {
-          this.accumulatedFirstMoment[i] = {
-            originalName: `${name}/m`,
-            variable: zerosLike(value).variable(trainable)
-          };
-        }
-        if (this.accumulatedWeightedInfNorm[i] == null) {
-          this.accumulatedWeightedInfNorm[i] = {
-            originalName: `${name}/v`,
-            variable: zerosLike(value).variable(trainable)
-          };
-        }
+        getOrCreateOptimizerVariable(this.accumulatedFirstMoment, i, `${name}/m`,
+            () => zerosLike(value).variable(false));
+        getOrCreateOptimizerVariable(this.accumulatedWeightedInfNorm, i, `${name}/v`,
+            () => zerosLike(value).variable(false));
 
         const gradient = gradientAt(variableGradients, name, i);
         if (gradient == null) {

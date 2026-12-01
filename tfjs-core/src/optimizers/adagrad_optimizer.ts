@@ -28,7 +28,7 @@ import {square} from '../ops/square';
 import {ConfigDict, Serializable, SerializableConstructor} from '../serialization';
 import {NamedTensor, NamedVariableMap} from '../tensor_types';
 
-import {Optimizer, OptimizerVariable, gradientNames, gradientAt} from './optimizer';
+import {Optimizer, OptimizerVariable, gradientNames, gradientAt, getOrCreateOptimizerVariable} from './optimizer';
 
 /** @doclink Optimizer */
 export class AdagradOptimizer extends Optimizer {
@@ -52,15 +52,9 @@ export class AdagradOptimizer extends Optimizer {
 
     variableNames.forEach((name, i) => {
       const value = requiredNamedEntry(ENGINE.registeredVariables, name);
-      if (this.accumulatedGrads[i] == null) {
-        const trainable = false;
-        this.accumulatedGrads[i] = {
-          originalName: `${name}/accumulator`,
-          variable: tidy(
-              () => fill(value.shape, this.initialAccumulatorValue)
-                        .variable(trainable))
-        };
-      }
+      getOrCreateOptimizerVariable(this.accumulatedGrads, i, `${name}/accumulator`,
+          () => tidy(() => fill(value.shape, this.initialAccumulatorValue)
+              .variable(false)));
 
       const gradient = gradientAt(variableGradients, name, i);
       if (gradient == null) {

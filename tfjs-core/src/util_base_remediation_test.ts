@@ -19,7 +19,8 @@
 import './base_side_effects';
 
 import {flatten, toTypedArray} from './util';
-import {TensorBuffer} from './tensor';
+import {TensorBuffer, Variable} from './tensor';
+import {getOrCreateOptimizerVariable, OptimizerVariable} from './optimizers/optimizer';
 import {Rank} from './types';
 import {env} from './environment';
 import {getGradient, GradConfig, registerGradient, unregisterGradient} from './kernel_registry';
@@ -473,5 +474,30 @@ describe('required property lookup', () => {
     expect(failures).toBe(0);
     expect(() => requiredProperty(entries, 'absent', fail)).toThrowError('missing');
     expect(failures).toBe(1);
+  });
+});
+
+
+describe('optimizer slot allocation', () => {
+  it('retains slot identity and canonical names without recreating variables', () => {
+    const slots: OptimizerVariable[] = [];
+    const first = jasmine.createSpyObj<Variable>('first', ['assign']);
+    const second = jasmine.createSpyObj<Variable>('second', ['assign']);
+    let calls = 0;
+    const create = () => { calls++; return first; };
+    expect(getOrCreateOptimizerVariable(slots, 2, 'weight/m', create)).toBe(first);
+    expect(getOrCreateOptimizerVariable(slots, 2, 'renamed/m', create)).toBe(first);
+    expect(calls).toBe(1);
+    expect(requiredTestElement(slots, 2).originalName).toBe('weight/m');
+    expect(getOrCreateOptimizerVariable(slots, 0, 'other/m', () => second)).toBe(second);
+    expect(slots.length).toBe(3);
+    expect(1 in slots).toBeFalse();
+  });
+  it('does not publish a slot when allocation throws', () => {
+    const slots: OptimizerVariable[] = [];
+    expect(() => getOrCreateOptimizerVariable(slots, 0, 'weight/v', () => {
+      throw new Error('allocation failed');
+    })).toThrowError('allocation failed');
+    expect(slots.length).toBe(0);
   });
 });
