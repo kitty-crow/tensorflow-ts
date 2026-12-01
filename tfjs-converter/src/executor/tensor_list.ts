@@ -142,7 +142,9 @@ export class TensorList {
     }
     const outputElementShape =
         inferElementShape(this.elementShape, this.tensors, elementShape);
-    const tensor = this.tensors.pop();
+    const tensor = util.requiredProperty(this.tensors, this.size() - 1,
+        () => new Error('Trying to pop an unwritten element.'));
+    this.tensors.length -= 1;
     tensor.kept = false;
 
     assertShapesMatchAllowUndefinedSize(

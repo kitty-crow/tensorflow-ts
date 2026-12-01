@@ -17,24 +17,34 @@
 
 import {computeDispatch, flatDispatchLayout} from './webgpu_util';
 
-/** Shared geometry and bounds-checking metadata for flat output dispatch. */
-export abstract class FlatDispatchProgram {
+/** Shared geometry for flat dispatch over an independent logical shape. */
+export abstract class FlatDispatchGeometry {
   outputShape: number[];
   dispatchLayout: {x: number[]};
   dispatch: [number, number, number];
   variableNames: string[];
   workgroupSize: [number, number, number];
+  protected constructor(
+      outputShape: number[], dispatchShape: number[], workgroupSize: [number, number, number],
+      variableNames: string[], elementsPerThread: [number, number, number] =
+          [1, 1, 1]) {
+    this.outputShape = outputShape;
+    this.workgroupSize = workgroupSize;
+    this.variableNames = variableNames;
+    this.dispatchLayout = flatDispatchLayout(dispatchShape);
+    this.dispatch = computeDispatch(
+        this.dispatchLayout, dispatchShape, workgroupSize, elementsPerThread);
+  }
+}
+
+/** Flat output dispatch with the standard output-size uniform. */
+export abstract class FlatDispatchProgram extends FlatDispatchGeometry {
   size = true;
 
   protected constructor(
       outputShape: number[], workgroupSize: [number, number, number],
       variableNames: string[], elementsPerThread: [number, number, number] =
           [1, 1, 1]) {
-    this.outputShape = outputShape;
-    this.workgroupSize = workgroupSize;
-    this.variableNames = variableNames;
-    this.dispatchLayout = flatDispatchLayout(outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, outputShape, workgroupSize, elementsPerThread);
+    super(outputShape, outputShape, workgroupSize, variableNames, elementsPerThread);
   }
 }

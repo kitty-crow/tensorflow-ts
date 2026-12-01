@@ -19,25 +19,17 @@ import {backend_util, DataType} from '@tensorflow/tfjs-core';
 
 import {atomicAddSnippet} from './shader_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchGeometry} from './flat_dispatch_program';
 
-export class Dilation2DBackpropInputProgram implements WebGPUProgram {
-  outputShape: number[];
+export class Dilation2DBackpropInputProgram extends FlatDispatchGeometry implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  variableNames = ['x', 'w', 'dy'];
   uniforms =
       'filterDims: vec2<i32>, pads: vec2<i32>, strides: vec2<i32>, dilations: vec2<i32>, dySize: i32,';
-  workgroupSize: [number, number, number] = [64, 1, 1];
   atomic = true;
   type: DataType;
 
   constructor(convInfo: backend_util.Conv2DInfo, outputDtype: DataType) {
-    this.outputShape = convInfo.inShape;
-    this.dispatchLayout = flatDispatchLayout(convInfo.outShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, convInfo.outShape, this.workgroupSize);
+    super(convInfo.inShape, convInfo.outShape, [64, 1, 1], ['x', 'w', 'dy']);
 
     if (outputDtype !== 'float32' && outputDtype !== 'int32') {
       throw new Error(`Dilation2DBackpropInput only supports float32 and int32
@@ -100,25 +92,17 @@ export class Dilation2DBackpropInputProgram implements WebGPUProgram {
   }
 }
 
-export class Dilation2DBackpropFilterProgram implements WebGPUProgram {
-  outputShape: number[];
+export class Dilation2DBackpropFilterProgram extends FlatDispatchGeometry implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  variableNames = ['x', 'w', 'dy'];
   uniforms =
       'filterDims: vec2<i32>, pads: vec2<i32>, strides: vec2<i32>, dilations: vec2<i32>, dySize: i32,';
-  workgroupSize: [number, number, number] = [64, 1, 1];
   atomic = true;
   type: DataType;
 
   constructor(
       convInfo: backend_util.Conv2DInfo, shape: number[],
       outputDtype: DataType) {
-    this.outputShape = convInfo.filterShape;
-    this.dispatchLayout = flatDispatchLayout(convInfo.outShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, convInfo.outShape, this.workgroupSize);
+    super(convInfo.filterShape, convInfo.outShape, [64, 1, 1], ['x', 'w', 'dy']);
 
     if (outputDtype !== 'float32' && outputDtype !== 'int32') {
       throw new Error(`Dilation2DBackpropFilter only supports float32 and int32

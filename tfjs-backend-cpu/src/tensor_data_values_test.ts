@@ -466,6 +466,15 @@ describe('checked CPU volumetric and depthwise geometry', () => {
     expect(imageDimensions([2, 0, 3, 1])).toEqual([2, 0, 3, 1]);
     expect(() => rankFiveStrides([6, 3, 1])).toThrowError();
     expect(() => imageDimensions([2, 3, 1])).toThrowError();
+    expect(() => matrixDimensions([3])).toThrowError(
+        'Matrix shape must have two trailing dimensions.');
+    expect(() => matrixBatchStrides(new Array<number>(2))).toThrowError(
+        'Matrix batch must have two explicit strides.');
+    expect(() => rankFiveStrides(new Array<number>(4))).toThrowError(
+        'Rank-five tensor must have four explicit strides.');
+    expect(() => imageDimensions(new Array<number>(4))).toThrowError(
+        'Image shape must have four dimensions.');
+    expect(matrixDimensions([NaN, 0])).toEqual([NaN, 0]);
   });
 
   it('preserves volumetric forward, input gradient and filter gradient', () => {

@@ -19,6 +19,30 @@ import {ModelStoreManagerRegistry, moveModel} from './model_management';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo} from './types';
 
+describe('model store scheme identity', () => {
+  it('registers prototype-named schemes as own entries', () => {
+    const restore = ModelStoreManagerRegistry.isolateForTest();
+    const info: ModelArtifactsInfo = {
+      dateSaved: new Date(0), modelTopologyType: 'JSON'
+    };
+    const manager = {listModels: async () => ({}), removeModel: async () => info};
+    try {
+      expect(() => ModelStoreManagerRegistry.getManager('constructor'))
+          .toThrowError("Cannot find model manager for scheme 'constructor'");
+      for (const scheme of ['__proto__', 'constructor', 'toString']) {
+        ModelStoreManagerRegistry.registerManager(`${scheme}://`, manager);
+        expect(ModelStoreManagerRegistry.getManager(scheme)).toBe(manager);
+        expect(() => ModelStoreManagerRegistry.registerManager(scheme, manager))
+            .toThrowError(`A model store manager is already registered for scheme '${scheme}'.`);
+      }
+      expect(ModelStoreManagerRegistry.getSchemes()).toEqual(
+          ['__proto__', 'constructor', 'toString']);
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe('model move storage boundary', () => {
   const source = 'probe-source://model';
   const destination = 'probe-destination://model';

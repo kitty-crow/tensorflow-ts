@@ -19,24 +19,16 @@ import {DataType} from '@tensorflow/tfjs-core';
 
 import {atomicAddSnippet} from './shader_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchGeometry} from './flat_dispatch_program';
 
-export class UnsortedSegmentSumProgram implements WebGPUProgram {
-  outputShape: number[] = [];
+export class UnsortedSegmentSumProgram extends FlatDispatchGeometry implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  variableNames = ['x', 'segmentIds'];
   uniforms = 'numSegments : i32, xSize: i32,';
-  workgroupSize: [number, number, number] = [64, 1, 1];
   atomic = true;
   type: DataType;
 
   constructor(inShape: number[], outShape: number[], outputDtype: DataType) {
-    this.outputShape = outShape;
-    this.dispatchLayout = flatDispatchLayout(inShape);
-    this.dispatch =
-        computeDispatch(this.dispatchLayout, inShape, this.workgroupSize);
+    super(outShape, inShape, [64, 1, 1], ['x', 'segmentIds']);
     if (outputDtype !== 'float32' && outputDtype !== 'int32') {
       throw new Error(`UnsortedSegmentSum only supports float32 and int32
               types, does not support ${outputDtype} type.`);

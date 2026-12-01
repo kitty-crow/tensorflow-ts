@@ -19,26 +19,17 @@ import {DataType} from '@tensorflow/tfjs-core';
 
 import {atomicAddSnippet} from './shader_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {FlatDispatchProgram} from './flat_dispatch_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchGeometry, FlatDispatchProgram} from './flat_dispatch_program';
 
-export class SparseSegmentSumProgram implements WebGPUProgram {
-  variableNames = ['input', 'indices', 'segmentIds'];
-  outputShape: number[] = [];
+export class SparseSegmentSumProgram extends FlatDispatchGeometry implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
   uniforms = 'segmentSize : i32, sparseSize : i32,';
-  workgroupSize: [number, number, number] = [64, 1, 1];
   atomic = true;
   type: DataType;
 
   constructor(outShape: number[], sparseSize: number, outputDtype: DataType) {
-    this.outputShape = outShape;
+    super(outShape, [sparseSize], [64, 1, 1], ['input', 'indices', 'segmentIds']);
     this.type = outputDtype;
-    this.dispatchLayout = flatDispatchLayout([sparseSize]);
-    this.dispatch =
-        computeDispatch(this.dispatchLayout, [sparseSize], this.workgroupSize);
 
     this.shaderKey = 'sparseSegmentSum';
   }
@@ -64,20 +55,12 @@ export class SparseSegmentSumProgram implements WebGPUProgram {
   }
 }
 
-export class SparseSegmentIdCountProgram implements WebGPUProgram {
-  variableNames = ['segmentIds'];
-  outputShape: number[] = [];
+export class SparseSegmentIdCountProgram extends FlatDispatchGeometry implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  workgroupSize: [number, number, number] = [64, 1, 1];
   atomic = true;
 
   constructor(outShape: number, segmentIdsShape: number[]) {
-    this.outputShape = [outShape];
-    this.dispatchLayout = flatDispatchLayout(segmentIdsShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, segmentIdsShape, this.workgroupSize);
+    super([outShape], segmentIdsShape, [64, 1, 1], ['segmentIds']);
 
     this.shaderKey = 'sparseSegmentIdCountProgram';
   }

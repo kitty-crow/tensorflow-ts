@@ -50,6 +50,8 @@ import {OneHotProgram} from './onehot_webgpu';
 import {ReduceProgram} from './reduce_webgpu';
 import {ResizeBilinearProgram} from './resize_bilinear_webgpu';
 import {MergeProgram, SwapProgram} from './top_k_webgpu';
+import {SparseSegmentIdCountProgram, SparseSegmentSumProgram} from './sparse_segment_reduce_webgpu';
+import {UnsortedSegmentSumProgram} from './unsorted_segment_sum_webgpu';
 import {resizeBackpropGeometry} from './kernels/resize_backprop_geometry';
 
 describe('concat prefix width uniforms', () => {
@@ -62,6 +64,25 @@ describe('concat prefix width uniforms', () => {
 });
 
 describe('flat WebGPU program dispatch', () => {
+  it('dispatches atomic segment kernels over input rather than output', () => {
+    const shape = [2, 3];
+    const sparse = new SparseSegmentSumProgram(shape, 129, 'float32');
+    const count = new SparseSegmentIdCountProgram(2, [129]);
+    const unsorted = new UnsortedSegmentSumProgram([1, 129], shape, 'int32');
+    expect(sparse.outputShape).toBe(shape);
+    expect(count.outputShape).toEqual([2]);
+    expect(unsorted.outputShape).toBe(shape);
+    for (const program of [sparse, count, unsorted]) {
+      expect(program.dispatch).toEqual([3, 1, 1]);
+      expect(program.atomic).toBe(true);
+      expect('size' in program).toBe(false);
+    }
+    expect(sparse.dispatchLayout).toEqual({x: [0]});
+    expect(unsorted.dispatchLayout).toEqual({x: [0, 1]});
+    expect(new SparseSegmentIdCountProgram(2, [0]).dispatch).toEqual([0, 1, 1]);
+    expect(sparse.getUserCode()).toContain('uniforms.sparseSize');
+    expect(unsorted.getUserCode()).toContain('uniforms.xSize');
+  });
   it('retains shape identity and scalar and empty dispatches', () => {
     const shape: number[] = [];
     const scalar = new FillProgram(shape);

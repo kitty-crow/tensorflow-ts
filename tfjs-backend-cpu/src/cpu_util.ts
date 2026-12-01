@@ -34,30 +34,32 @@ export function assertNotComplex(
 
 /** Read the two trailing dimensions of a matrix or a batch of matrices. */
 export function matrixDimensions(shape: readonly number[]): [number, number] {
-  const [rows, columns] = shape.slice(-2);
-  if (rows == null || columns == null) {
-    throw new Error('Matrix shape must have two trailing dimensions.');
-  }
-  return [rows, columns];
+  const dimensions = shape.slice(-2);
+  const missing = () => new Error('Matrix shape must have two trailing dimensions.');
+  return [
+    util.requiredProperty(dimensions, 0, missing),
+    util.requiredProperty(dimensions, 1, missing)
+  ];
 }
 
 /** Strides for a rank-three matrix batch, excluding its implicit unit stride. */
 export function matrixBatchStrides(strides: readonly number[]): [number, number] {
-  const [batch, row] = strides;
-  if (batch == null || row == null) {
-    throw new Error('Matrix batch must have two explicit strides.');
-  }
-  return [batch, row];
+  const missing = () => new Error('Matrix batch must have two explicit strides.');
+  return [
+    util.requiredProperty(strides, 0, missing),
+    util.requiredProperty(strides, 1, missing)
+  ];
 }
 
 /** Read the three explicit strides of a rank-four tensor. */
 export function rankFourStrides(strides: readonly number[]):
     [number, number, number] {
-  const [first, second, third] = strides;
-  if (first == null || second == null || third == null) {
-    throw new Error('Rank-four tensor must have three explicit strides.');
-  }
-  return [first, second, third];
+  const missing = () => new Error('Rank-four tensor must have three explicit strides.');
+  return [
+    util.requiredProperty(strides, 0, missing),
+    util.requiredProperty(strides, 1, missing),
+    util.requiredProperty(strides, 2, missing)
+  ];
 }
 
 /** Convert physical strides to batch, row, column and channel order. */
@@ -71,21 +73,25 @@ export function spatialStrides2D(
 /** Read the four explicit strides of a rank-five tensor. */
 export function rankFiveStrides(strides: readonly number[]):
     [number, number, number, number] {
-  const [first, second, third, fourth] = strides;
-  if (first == null || second == null || third == null || fourth == null) {
-    throw new Error('Rank-five tensor must have four explicit strides.');
-  }
-  return [first, second, third, fourth];
+  const missing = () => new Error('Rank-five tensor must have four explicit strides.');
+  return [
+    util.requiredProperty(strides, 0, missing),
+    util.requiredProperty(strides, 1, missing),
+    util.requiredProperty(strides, 2, missing),
+    util.requiredProperty(strides, 3, missing)
+  ];
 }
 
 /** Read the four dimensions of an NHWC image tensor. */
 export function imageDimensions(shape: readonly number[]):
     [number, number, number, number] {
-  const [batch, height, width, channels] = shape;
-  if (batch == null || height == null || width == null || channels == null) {
-    throw new Error('Image shape must have four dimensions.');
-  }
-  return [batch, height, width, channels];
+  const missing = () => new Error('Image shape must have four dimensions.');
+  return [
+    util.requiredProperty(shape, 0, missing),
+    util.requiredProperty(shape, 1, missing),
+    util.requiredProperty(shape, 2, missing),
+    util.requiredProperty(shape, 3, missing)
+  ];
 }
 
 /** Read required row and partition metadata without coercing absent entries. */

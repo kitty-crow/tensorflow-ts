@@ -26,7 +26,6 @@
  *   one medium to another, by using URL strings.
  */
 
-import {requiredProperty} from '../util_base';
 import {assert, requiredNamedEntry} from '../util';
 import {requiredKernelEntry} from '../ops/shape_dimension';
 
@@ -52,6 +51,18 @@ export class ModelStoreManagerRegistry {
     return ModelStoreManagerRegistry.instance;
   }
 
+  /** Isolate manager registrations for a test, returning the restore action. */
+  static isolateForTest(): () => void {
+    const previous = ModelStoreManagerRegistry.instance;
+    ModelStoreManagerRegistry.instance = new ModelStoreManagerRegistry();
+    return () => { ModelStoreManagerRegistry.instance = previous; };
+  }
+
+  private managerForScheme(scheme: string): ModelStoreManager|null {
+    return Object.prototype.hasOwnProperty.call(this.managers, scheme) ?
+        this.managers[scheme] ?? null : null;
+  }
+
   /**
    * Register a save-handler router.
    *
@@ -66,15 +77,19 @@ export class ModelStoreManagerRegistry {
     assert(scheme.length > 0, () => 'scheme must not be an empty string.');
     const registry = ModelStoreManagerRegistry.getInstance();
     assert(
-        registry.managers[scheme] == null,
+        registry.managerForScheme(scheme) === null,
         () => `A model store manager is already registered for scheme '${
             scheme}'.`);
-    registry.managers[scheme] = manager;
+    Object.defineProperty(registry.managers, scheme, {
+      value: manager, enumerable: true, configurable: true, writable: true
+    });
   }
 
   static getManager(scheme: string): ModelStoreManager {
-    const manager = requiredProperty(ModelStoreManagerRegistry.getInstance().managers, scheme,
-        () => new Error(`Cannot find model manager for scheme '${scheme}'`));
+    const manager = ModelStoreManagerRegistry.getInstance().managerForScheme(scheme);
+    if (manager === null) {
+      throw new Error(`Cannot find model manager for scheme '${scheme}'`);
+    }
     return manager;
   }
 

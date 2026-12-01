@@ -109,6 +109,16 @@ describe('TensorList', () => {
   });
 
   describe('popBack', () => {
+    it('rejects an unwritten trailing slot without changing list size', () => {
+      const resized = tensorList.resize(2);
+      try {
+        expect(() => resized.popBack(SHAPE, DTYPE)).toThrowError(
+            'Trying to pop an unwritten element.');
+        expect(resized.size()).toBe(2);
+      } finally {
+        resized.clearAndClose();
+      }
+    });
     it('should add new tensor', () => {
       tensorList.pushBack(tensor);
       tensorList.popBack(SHAPE, DTYPE);
