@@ -165,17 +165,20 @@ export function weightsLoaderFactory(
     weightNames?: string[]): Promise<NamedTensorMap> => {
     // Collect all the groups, weights, and their relative offsets to be
     // fetched.
-    const groupIndicesToFetchMap = manifest.map(() => false);
-    const groupWeightsToFetch: {
-      [group: string]: Array<{
+    const groupsToFetch: Array<{
+      paths: string[];
+      weights: Array<{
         manifestEntry: WeightsManifestEntry; groupOffset: number;
         sizeBytes: number;
-      }>
-    } = {};
+      }>;
+    }> = [];
     const weightsFound =
       weightNames != null ? weightNames.map(() => false) : [];
     const allManifestWeightNames: string[] = [];
-    manifest.forEach((manifestGroupConfig, groupIndex) => {
+    manifest.forEach(manifestGroupConfig => {
+      const group: typeof groupsToFetch[number] = {
+        paths: manifestGroupConfig.paths, weights: []
+      };
       let groupOffset = 0;
       manifestGroupConfig.weights.forEach(weightsEntry => {
         const rawDtype = ('quantization' in weightsEntry) ?
@@ -186,12 +189,7 @@ export function weightsLoaderFactory(
           util.sizeFromShape(weightsEntry.shape);
 
         const enqueueWeightsForFetchingFn = () => {
-          groupIndicesToFetchMap[groupIndex] = true;
-          if (groupWeightsToFetch[groupIndex] == null) {
-            groupWeightsToFetch[groupIndex] = [];
-          }
-
-          groupWeightsToFetch[groupIndex].push({
+          group.weights.push({
             manifestEntry: weightsEntry,
             groupOffset,
             sizeBytes: weightsBytes
@@ -212,10 +210,14 @@ export function weightsLoaderFactory(
         allManifestWeightNames.push(weightsEntry.name);
         groupOffset += weightsBytes;
       });
+      if (group.weights.length > 0) {
+        groupsToFetch.push(group);
+      }
     });
 
-    if (!weightsFound.every(found => found)) {
-      const weightsNotFound = weightNames.filter((_, i) => !weightsFound[i]);
+    if (weightNames != null && !weightsFound.every(found => found)) {
+      const weightsNotFound = weightNames.filter((_, i) =>
+          !requiredKernelEntry(weightsFound, i));
       throw new Error(
         `Could not find weights in manifest with names: ` +
         `${weightsNotFound.join(', ')}. \n` +
@@ -223,19 +225,9 @@ export function weightsLoaderFactory(
         `${allManifestWeightNames.join(', ')}.`);
     }
 
-    // Convert the one-hot boolean groupId => shouldFetch map to a list of group
-    // IDs.
-    const groupIndicesToFetch =
-      groupIndicesToFetchMap.reduce((accumulator, shouldFetch, i) => {
-        if (shouldFetch) {
-          accumulator.push(i);
-        }
-        return accumulator;
-      }, []);
-
     const fetchUrls: string[] = [];
-    groupIndicesToFetch.forEach(i => {
-      requiredKernelEntry(manifest, i).paths.forEach(filepath => {
+    groupsToFetch.forEach(group => {
+      group.paths.forEach(filepath => {
         const fetchUrl = filePathPrefix +
           (!filePathPrefix.endsWith('/') ? '/' : '') + filepath;
         fetchUrls.push(fetchUrl);
@@ -245,15 +237,13 @@ export function weightsLoaderFactory(
 
     const weightsTensorMap: NamedTensorMap = {};
     let bufferIndexOffset = 0;
-    groupIndicesToFetch.forEach(i => {
-      const numBuffers = requiredKernelEntry(manifest, i).paths.length;
+    groupsToFetch.forEach(group => {
+      const numBuffers = group.paths.length;
 
       const weightsBuffer = new CompositeArrayBuffer(
         buffers.slice(bufferIndexOffset, bufferIndexOffset + numBuffers));
 
-      const weightsEntries = util.requiredNamedEntry(groupWeightsToFetch, String(i));
-
-      weightsEntries.forEach(weightsEntry => {
+      group.weights.forEach(weightsEntry => {
         const byteBuffer = weightsBuffer.slice(
           weightsEntry.groupOffset,
           weightsEntry.groupOffset + weightsEntry.sizeBytes);

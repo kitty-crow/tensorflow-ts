@@ -32,6 +32,7 @@ import {count, pyListRepeat, requiredElement, requiredEntry, singletonOrArray, t
 import {printSummary} from '../utils/layer_utils';
 import {range} from '../utils/math_utils';
 import {convertPythonicToTs} from '../utils/serialization_utils';
+import {countParamsInWeights} from '../utils/variable_utils';
 import {LayerVariable} from '../variables';
 import {version} from '../version';
 
@@ -682,7 +683,11 @@ export class LayersModel extends Container implements tfc.InferenceModel {
           `created yet. So no summary can be displayed. Build the model ` +
           `first (e.g., by calling it on some test data).`);
     }
-    printSummary(this, lineLength, positions, printFn);
+    printSummary(this, () => {
+      this.checkTrainableWeightsConsistency();
+      return countParamsInWeights(
+          this.collectedTrainableWeights ?? this.trainableWeights);
+    }, lineLength, positions, printFn);
   }
 
   /**

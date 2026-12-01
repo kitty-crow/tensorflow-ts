@@ -21,7 +21,39 @@ import {expectArraysEqual, requiredTestProperty} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
 import {getModelArtifactsForJSON, getModelArtifactsForJSONSync} from './io_utils';
 import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} from './types';
-import {streamWeights} from './weights_loader';
+import {streamWeights, weightsLoaderFactory} from './weights_loader';
+
+describe('weight shard selection', () => {
+  it('requests only selected groups in manifest order and retains path order', async () => {
+    const failure = new Error('stop before decoding');
+    const load = weightsLoaderFactory(async urls => {
+      expect(urls).toEqual(['./a', './b', './d']);
+      throw failure;
+    });
+    await expectAsync(load([
+      {paths: ['a', 'b'], weights: [{name: 'first', dtype: 'float32', shape: [1]}]},
+      {paths: ['c'], weights: [{name: 'ignored', dtype: 'float32', shape: [1]}]},
+      {paths: ['d'], weights: [{name: 'last', dtype: 'float32', shape: [1]}]}
+    ], './', ['last', 'first', 'first'])).toBeRejectedWith(failure);
+  });
+
+  it('rejects missing names before requesting data and handles no selection', async () => {
+    let calls = 0;
+    const load = weightsLoaderFactory(async urls => {
+      calls++;
+      expect(urls).toEqual([]);
+      return [];
+    });
+    const manifest: import('./types').WeightsManifestConfig = [
+      {paths: ['a'], weights: [{name: 'present', dtype: 'float32', shape: [1]}]}
+    ];
+    await expectAsync(load(manifest, './', ['missing', 'missing']))
+        .toBeRejectedWithError(/Could not find weights in manifest with names: missing, missing/);
+    expect(calls).toBe(0);
+    expect(await load(manifest, './', [])).toEqual({});
+    expect(calls).toBe(1);
+  });
+});
 
 describe('weight stream response boundary', () => {
   it('retains chunk order across response boundaries and reports progress', async () => {

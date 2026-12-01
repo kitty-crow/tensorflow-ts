@@ -572,6 +572,22 @@ describe('input layer shape normalisation', () => {
 });
 
 describe('model summary traversal', () => {
+  it('reads live trainable weights only when printing parameter counts', () => {
+    const model = new Sequential({layers: [new ReLU({inputShape: [2]})]});
+    const rows: string[] = [];
+    const weight = jasmine.createSpyObj<LayerVariable>('summaryWeight', ['read'],
+        {shape: [2, 3]});
+    const trainable = spyOnProperty(model, 'trainableWeights', 'get').and.returnValue([]);
+    model.summary(90, null, line => {
+      rows.push(line);
+      if (line.startsWith('Layer (type)')) {
+        trainable.and.returnValue([weight]);
+      }
+    });
+    expect(rows).toContain('Trainable params: 6');
+    expect(rows).toContain('Total params: 6');
+  });
+
   it('prints layer rows and parameter counts through a string callback', () => {
     const model = new Sequential({layers: [
       new ReLU({inputShape: [2], name: 'summary_relu'})

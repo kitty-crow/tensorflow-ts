@@ -31,7 +31,8 @@ type SummaryPrinter = (message: string) => void;
  *   function in order to capture the string summary. Defaults to `console.log`.
  */
 export function printSummary(
-    model: Container, lineLength?: number, positions?: number[],
+    model: Container, countTrainable: () => number,
+    lineLength?: number, positions?: number[],
     printFn: SummaryPrinter = console.log): void {
   const sequentialLike = isModelSequentialLike(model);
 
@@ -75,29 +76,13 @@ export function printSummary(
     printFn((i === layers.length - 1 ? '=' : '_').repeat(lineLength));
   }
 
-  // tslint:disable-next-line:no-any
-  (model as any).checkTrainableWeightsConsistency();
-
-  const trainableCount = countTrainableParams(model);
+  const trainableCount = countTrainable();
   const nonTrainableCount = countParamsInWeights(model.nonTrainableWeights);
 
   printFn(`Total params: ${trainableCount + nonTrainableCount}`);
   printFn(`Trainable params: ${trainableCount}`);
   printFn(`Non-trainable params: ${nonTrainableCount}`);
   printFn('_'.repeat(lineLength));
-}
-
-function countTrainableParams(model: Container): number {
-  let trainableCount: number;
-  // tslint:disable:no-any
-  if ((model as any).collectedTrainableWeights != null) {
-    trainableCount =
-        countParamsInWeights((model as any).collectedTrainableWeights);
-  } else {
-    trainableCount = countParamsInWeights(model.trainableWeights);
-  }
-  // tslint:enable:no-any
-  return trainableCount;
 }
 
 function isModelSequentialLike(model: Container): boolean {

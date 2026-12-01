@@ -470,8 +470,9 @@ describe('graph dictionaries treat names as data', () => {
 
   it('preserves own weight names in both execution paths', async () => {
     // These are pre-existing weights, so neither path needs a backend kernel.
-    const getBool = env().getBool.bind(env());
-    spyOn(env(), 'getBool').and.callFake(name =>
+    const environment = env();
+    const getBool: (name: string) => boolean = environment.getBool.bind(environment);
+    spyOn(environment, 'getBool').and.callFake(name =>
         name === 'KEEP_INTERMEDIATE_TENSORS' ? false : getBool(name));
     const graph = OperationMapper.Instance.transformGraph({node: [
       {name: '__proto__', op: 'Const'},
@@ -514,7 +515,7 @@ describe('graph dictionaries treat names as data', () => {
       outputs: {result: {name: '__proto__:0'}, missing: {name: 'toString:0'}}
     });
     expect(Object.keys(graph.nodes)).toEqual(['constructor', '__proto__']);
-    expect(graph.inputs.map(node => node.signatureKey)).toEqual(['__proto__']);
+    expect(graph.inputs.map(node => test_util.requiredTestProperty(node, 'signatureKey'))).toEqual(['__proto__']);
     expect(graph.outputs.map(node => node.name)).toEqual(['__proto__']);
     const value = new Tensor<Rank.R0>([], 'float32', {}, 422);
     const inputs = {constructor: value};
