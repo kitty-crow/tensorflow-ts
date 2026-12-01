@@ -636,3 +636,27 @@ describe('graph feed and model names', () => {
     expect(model.execute([])).toBe(captured);
   });
 });
+
+
+describe('graph debug flag failure recovery', () => {
+  it('executes both paths when flag lookup throws a non-Error value', async () => {
+    const environment = env();
+    const getBool: (name: string) => boolean = environment.getBool.bind(environment);
+    spyOn(environment, 'getBool').and.callFake(name => {
+      if (name === 'KEEP_INTERMEDIATE_TENSORS') {
+        throw null;
+      }
+      return getBool(name);
+    });
+    const warn = spyOn(console, 'warn');
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: 'input', op: 'Placeholder'}
+    ]});
+    const value = new Tensor<Rank.R0>([], 'float32', {}, 906);
+    const executor = new GraphExecutor(graph);
+    expect(executor.execute({input: value}, ['input'])).toEqual([value]);
+    expect(await executor.executeAsync({input: value}, ['input'])).toEqual([value]);
+    expect(warn.calls.count()).toBe(2);
+    expect(warn).toHaveBeenCalledWith('null');
+  });
+});

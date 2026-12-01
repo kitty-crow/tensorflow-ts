@@ -879,3 +879,18 @@ describe('saved operand validation', () => {
         .toThrowError(/exactly 1 elements/);
   });
 });
+
+
+describe('backend initialisation failure recovery', () => {
+  it('returns false for synchronous and asynchronous non-Error failures', async () => {
+    const engine = new Engine(new Environment({}));
+    engine.registerBackend('sync-failure', () => {throw null;});
+    engine.registerBackend('async-failure', async () => {throw null;});
+    expect(await engine.setBackend('sync-failure')).toBeFalse();
+    expect(await engine.setBackend('async-failure')).toBeFalse();
+    const backend = new KernelBackend();
+    engine.registerBackend('replacement', () => backend);
+    expect(await engine.setBackend('replacement')).toBeTrue();
+    expect(engine.backend).toBe(backend);
+  });
+});

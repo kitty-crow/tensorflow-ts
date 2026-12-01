@@ -274,7 +274,7 @@ export class GraphExecutor implements FunctionExecutor {
       this.keepIntermediateTensors = env().getBool('KEEP_INTERMEDIATE_TENSORS');
     } catch (e) {
       this.keepIntermediateTensors = false;
-      console.warn(e.message);
+      console.warn(util.describeError(e));
     }
     const tensorArrayMap: TensorArrayMap = {};
     const tensorListMap: TensorListMap = {};
@@ -479,7 +479,7 @@ export class GraphExecutor implements FunctionExecutor {
       this.keepIntermediateTensors = env().getBool('KEEP_INTERMEDIATE_TENSORS');
     } catch (e) {
       this.keepIntermediateTensors = false;
-      console.warn(e.message);
+      console.warn(util.describeError(e));
     }
 
     const context = new ExecutionContext(

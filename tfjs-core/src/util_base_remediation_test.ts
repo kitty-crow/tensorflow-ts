@@ -27,7 +27,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {isPromise, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {isPromise, describeError, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -499,5 +499,27 @@ describe('optimizer slot allocation', () => {
       throw new Error('allocation failed');
     })).toThrowError('allocation failed');
     expect(slots.length).toBe(0);
+  });
+});
+
+
+describe('error description for untrusted rejection reasons', () => {
+  it('preserves messages and optionally prefers a nonempty stack', () => {
+    const error = new Error('failure');
+    error.stack = 'stack trace';
+    expect(describeError(error)).toBe('failure');
+    expect(describeError(error, true)).toBe('stack trace');
+    error.stack = '';
+    expect(describeError(error, true)).toBe('failure');
+    expect(describeError({message: ''})).toBe('');
+  });
+
+  it('reports primitive and unprintable rejection reasons without throwing', () => {
+    expect(describeError(null)).toBe('null');
+    expect(describeError('failure')).toBe('failure');
+    expect(describeError(0)).toBe('0');
+    const reason = {};
+    Object.setPrototypeOf(reason, null);
+    expect(describeError(reason)).toBe('Unknown error');
   });
 });

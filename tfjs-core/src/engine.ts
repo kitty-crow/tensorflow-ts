@@ -353,14 +353,14 @@ export class Engine implements TensorTracker, DataMover {
                   this.pendingBackendInit = null;
                   return true;
                 })
-                .catch(err => {
+                .catch((err: unknown) => {
                   // Outdated promise. Another backend was set in the meantime.
                   if (promiseId < this.pendingBackendInitId) {
                     return false;
                   }
                   this.pendingBackendInit = null;
                   log.warn(`Initialization of backend ${backendName} failed`);
-                  log.warn(err.stack || err.message);
+                  log.warn(util.describeError(err, true));
                   return false;
                 });
         this.pendingBackendInit = success;
@@ -371,7 +371,7 @@ export class Engine implements TensorTracker, DataMover {
       }
     } catch (err) {
       log.warn(`Initialization of backend ${backendName} failed`);
-      log.warn(err.stack || err.message);
+      log.warn(util.describeError(err, true));
       return {success: false, asyncInit: false};
     }
   }

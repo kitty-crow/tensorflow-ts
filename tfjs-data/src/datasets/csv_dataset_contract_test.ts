@@ -1,0 +1,53 @@
+/**
+ * @license
+ * Copyright 2018 Google LLC. All Rights Reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * =============================================================================
+ */
+
+import {FileDataSource} from '../sources/file_data_source';
+import {CSVDataset} from './csv_dataset';
+
+function source(text: string): FileDataSource {
+  return new FileDataSource(new TextEncoder().encode(text), {chunkSize: 7});
+}
+
+describe('CSV column dictionary contracts', () => {
+  it('retains special keys, ordinary keys, zero and missing values', async () => {
+    const dataset = new CSVDataset(source('__proto__,constructor,ordinary\n0,2,'));
+    expect(await dataset.columnNames()).toEqual(['__proto__', 'constructor', 'ordinary']);
+    const row = dataset.makeDataElement('0,2,');
+    expect(Object.keys(row)).toEqual(['__proto__', 'constructor', 'ordinary']);
+    expect(Reflect.getPrototypeOf(row)).toBe(Object.prototype);
+    expect(row).toEqual({['__proto__']: 0, constructor: 2, ordinary: undefined});
+  });
+
+  it('reports repeated special column names in enumeration order', async () => {
+    const dataset = new CSVDataset(source('__proto__,constructor,__proto__,constructor\n1,2,3,4'));
+    await expectAsync(dataset.columnNames()).toBeRejectedWithError(
+        'Duplicate column names found: __proto__,constructor');
+  });
+
+  it('selects only configured own columns, including special label names', async () => {
+    const dataset = new CSVDataset(source('__proto__,constructor,ordinary\n1,2,3'), {
+      columnConfigs: {['__proto__']: {isLabel: true}, ordinary: {dtype: 'int32'}},
+      configuredColumnsOnly: true
+    });
+    expect(await dataset.columnNames()).toEqual(['__proto__', 'ordinary']);
+    expect(dataset.makeDataElement('1,2,3')).toEqual({
+      xs: {ordinary: 3}, ys: {['__proto__']: 1}
+    });
+    expect(() => dataset.makeDataElement('1,2')).toThrowError(/Invalid row/);
+  });
+});

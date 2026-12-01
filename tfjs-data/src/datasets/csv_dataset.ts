@@ -101,12 +101,14 @@ export class CSVDataset extends Dataset<TensorContainer> {
     // Check if there are duplicate column names.
     const counts: {[key: string]: number} = this.fullColumnNames.reduce(
         (countAcc: {[key: string]: number}, name) => {
-          countAcc[name] = (countAcc[name] + 1) || 1;
+          const count = Object.prototype.hasOwnProperty.call(countAcc, name) ?
+              util.requiredNamedEntry(countAcc, name) : 0;
+          util.setNamedEntry(countAcc, name, count + 1);
           return countAcc;
         },
         {});
     const duplicateNames =
-        Object.keys(counts).filter((name) => (counts[name] > 1));
+        Object.keys(counts).filter(name => util.requiredNamedEntry(counts, name) > 1);
     util.assert(
         duplicateNames.length === 0,
         () => 'Duplicate column names found: ' + duplicateNames.toString());
@@ -213,15 +215,20 @@ export class CSVDataset extends Dataset<TensorContainer> {
     const labels: {[key: string]: TensorContainer} = {};
 
     for (let i = 0; i < this.fullColumnNames.length; i++) {
-      const key = this.fullColumnNames[i];
-      const config = this.columnConfigs ? this.columnConfigs[key] : null;
+      const key = util.requiredProperty(this.fullColumnNames, i,
+          () => new Error(`Missing CSV column name at index ${i}.`));
+      const config: ColumnConfig = this.columnConfigs &&
+              Object.prototype.hasOwnProperty.call(this.columnConfigs, key) ?
+          this.columnConfigs[key] ?? null : null;
       if (this.configuredColumnsOnly && !config) {
         // This column is not selected.
         continue;
       }
-      const parsedValue = this.parseColumnValue(values[i], config, key, line);
-      (config && config.isLabel) ? labels[key] = parsedValue :
-                                   features[key] = parsedValue;
+      const value = util.requiredProperty(values, i,
+          () => new Error(`Missing CSV field at index ${i}.`));
+      const parsedValue = this.parseColumnValue(value, config, key, line);
+      util.setNamedEntry(config && config.isLabel ? labels : features, key,
+          parsedValue);
     }
     // If label exists, return an object of features and labels as {xs:features,
     // ys:labels}, otherwise return features only.

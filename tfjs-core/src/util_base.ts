@@ -861,6 +861,29 @@ export function roundUpToPow2(num: number): number {
   return pow2;
 }
 
+/** Describe an arbitrary thrown value without assuming it is an Error. */
+export function describeError(error: unknown, preferStack = false): string {
+  try {
+    if (typeof error === 'object' && error !== null) {
+      if (preferStack && 'stack' in error) {
+        const stack = error.stack;
+        if (typeof stack === 'string' && stack.length > 0) {
+          return stack;
+        }
+      }
+      if ('message' in error) {
+        const message = error.message;
+        if (typeof message === 'string') {
+          return message;
+        }
+      }
+    }
+    return String(error);
+  } catch {
+    return 'Unknown error';
+  }
+}
+
 /** Read a required property or index, preserving falsy values and the caller's error contract. */
 export function requiredProperty<T, K extends keyof T>(
     source: T, key: K, missing: () => Error): NonNullable<T[K]> {
