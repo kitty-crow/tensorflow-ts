@@ -15,8 +15,9 @@
  * =============================================================================
  */
 
-import {backend_util, NamedTensorMap, util} from '@tensorflow/tfjs-core';
+import {backend_util, NamedTensorMap} from '@tensorflow/tfjs-core';
 
+import {ownGraphEntry, setGraphEntry} from '../data/graph_entries';
 import {NamedTensorsMap} from '../data/types';
 import {parseNodeName} from '../operations/executors/utils';
 import {Graph, Node} from '../operations/types';
@@ -39,8 +40,10 @@ function popRequired<T>(values: T[]): T {
 }
 
 function requiredGraphEntry<T>(entries: Record<string, T>, key: string): T {
-  const value = util.requiredProperty(entries, key,
-      () => new Error(`Missing graph entry: ${key}.`));
+  const value = ownGraphEntry(entries, key);
+  if (value == null) {
+    throw new Error(`Missing graph entry: ${key}.`);
+  }
   return value;
 }
 
@@ -90,7 +93,7 @@ export function getExecutionSubgraph(
     usedNodes.add(node.name);
 
     // Weights are dead end since we already have their values.
-    if (weightMap[node.name] != null) {
+    if (ownGraphEntry(weightMap, node.name) != null) {
       continue;
     }
     // This node is a dead end since it's one of the user-provided inputs.
@@ -149,14 +152,14 @@ export function getNodesInTopologicalOrder(
 
   const inCounts: Record<string, number> = {};
   for (const node of allNodes) {
-    inCounts[node.name] = inCounts[node.name] || 0;
+    setGraphEntry(inCounts, node.name, ownGraphEntry(inCounts, node.name) || 0);
     for (const child of node.children) {
       // When the child is unused, set in counts to infinity so that it will
       // never be decreased to 0 and added to the execution list.
       if (!isUsed(child)) {
-        inCounts[child.name] = Number.POSITIVE_INFINITY;
+        setGraphEntry(inCounts, child.name, Number.POSITIVE_INFINITY);
       }
-      inCounts[child.name] = (inCounts[child.name] || 0) + 1;
+      setGraphEntry(inCounts, child.name, (ownGraphEntry(inCounts, child.name) || 0) + 1);
     }
   }
 

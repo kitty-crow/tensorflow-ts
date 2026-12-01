@@ -25,7 +25,7 @@ import {ModelAndWeightsConfig, modelFromJSON} from '../models';
 import {L1L2, serializeRegularizer} from '../regularizers';
 import {Kwargs} from '../types';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {checkedTestConfig, testConfigNumber, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, describeMathWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestValue, requiredTestProperty} from '../utils/test_utils';
+import {checkedTestConfig, testConfigNumber, describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, describeMathWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestProperty, splitRecurrentDropoutConfig} from '../utils/test_utils';
 
 import {GRUCellLayerArgs, GRULayerArgs, LSTMCellLayerArgs, LSTMLayerArgs, rnn, RNN, RNNCell, SimpleRNNCellLayerArgs, SimpleRNNLayerArgs} from './recurrent';
 
@@ -1088,11 +1088,12 @@ describeMathCPU('SimpleRNN Serialization', () => {
     it('should return the expected values', () => {
       const cell = tfl.layers.simpleRNNCell(cellConfig);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual(expectedCellConfigPrime);
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 
@@ -1114,7 +1115,8 @@ describeMathCPU('SimpleRNN Serialization', () => {
 
       const cell = tfl.layers.simpleRNN(config);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual({
         ...expectedCellConfigPrime,
@@ -1125,8 +1127,8 @@ describeMathCPU('SimpleRNN Serialization', () => {
         unroll: true,
         goBackwards: true,
       });
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 });
@@ -1659,11 +1661,9 @@ describeMathCPU('GRU-deserialization', () => {
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
     expectTensorsClose(yPrime, y);
-    expect(requiredTestValue(
-        layerPrime.getConfig()['recurrentActivation'], 'round-trip activation'))
+    expect(requiredTestProperty(layerPrime.getConfig(), 'recurrentActivation'))
         .toEqual('hardSigmoid');
-    expect(requiredTestValue(
-        layer.getConfig()['recurrentActivation'], 'original activation'))
+    expect(requiredTestProperty(layer.getConfig(), 'recurrentActivation'))
         .toEqual('hardSigmoid');
   });
 
@@ -1681,11 +1681,9 @@ describeMathCPU('GRU-deserialization', () => {
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
     expectTensorsClose(yPrime, y);
-    expect(requiredTestValue(
-        layerPrime.getConfig()['recurrentActivation'], 'round-trip activation'))
+    expect(requiredTestProperty(layerPrime.getConfig(), 'recurrentActivation'))
         .toEqual('tanh');
-    expect(requiredTestValue(
-        layer.getConfig()['recurrentActivation'], 'original activation'))
+    expect(requiredTestProperty(layer.getConfig(), 'recurrentActivation'))
         .toEqual('tanh');
   });
 });
@@ -1744,11 +1742,12 @@ describeMathCPU('GRU Serialization', () => {
     it('should return the expected values', () => {
       const cell = tfl.layers.gruCell(cellConfig);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual(expectedCellConfigPrime);
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 
@@ -1770,7 +1769,8 @@ describeMathCPU('GRU Serialization', () => {
 
       const cell = tfl.layers.gru(config);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual({
         ...expectedCellConfigPrime,
@@ -1781,8 +1781,8 @@ describeMathCPU('GRU Serialization', () => {
         unroll: true,
         goBackwards: true,
       });
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 });
@@ -2746,11 +2746,9 @@ describeMathCPU('LSTM-deserialization', () => {
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
     expectTensorsClose(yPrime, y);
-    expect(requiredTestValue(
-        layerPrime.getConfig()['recurrentActivation'], 'round-trip activation'))
+    expect(requiredTestProperty(layerPrime.getConfig(), 'recurrentActivation'))
         .toEqual('hardSigmoid');
-    expect(requiredTestValue(
-        layer.getConfig()['recurrentActivation'], 'original activation'))
+    expect(requiredTestProperty(layer.getConfig(), 'recurrentActivation'))
         .toEqual('hardSigmoid');
   });
 
@@ -2768,11 +2766,9 @@ describeMathCPU('LSTM-deserialization', () => {
     layerPrime.setWeights(layer.getWeights());
     const yPrime = layerPrime.apply(x) as Tensor;
     expectTensorsClose(yPrime, y);
-    expect(requiredTestValue(
-        layerPrime.getConfig()['recurrentActivation'], 'round-trip activation'))
+    expect(requiredTestProperty(layerPrime.getConfig(), 'recurrentActivation'))
         .toEqual('tanh');
-    expect(requiredTestValue(
-        layer.getConfig()['recurrentActivation'], 'original activation'))
+    expect(requiredTestProperty(layer.getConfig(), 'recurrentActivation'))
         .toEqual('tanh');
   });
 });
@@ -3014,11 +3010,12 @@ describeMathCPU('LSTM Serialization', () => {
     it('should return the expected values', () => {
       const cell = tfl.layers.lstmCell(cellConfig);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual(expectedCellConfigPrime);
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 
@@ -3040,7 +3037,8 @@ describeMathCPU('LSTM Serialization', () => {
 
       const cell = tfl.layers.lstm(config);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual({
         ...expectedCellConfigPrime,
@@ -3051,8 +3049,8 @@ describeMathCPU('LSTM Serialization', () => {
         unroll: true,
         goBackwards: true,
       });
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 });

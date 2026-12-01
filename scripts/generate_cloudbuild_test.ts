@@ -59,3 +59,20 @@ describe('dependency graph contracts', () => {
     expect(() => parseDependencyGraph('{"a":["b"]}')).toThrowError('Graph edge b of node a not found in the graph');
   });
 });
+
+describe('dependency graph own keys and one-shot iterables', () => {
+  it('keeps isolated nodes and reverses inherited-like names as ordinary keys', () => {
+    const graph = parseDependencyGraph('{"isolated":[],"constructor":["__proto__"],"__proto__":[]}');
+    const reverse = transposeGraph(graph);
+    expect(Object.keys(reverse).sort()).toEqual(['__proto__', 'constructor', 'isolated']);
+    expect([...findSubgraph('__proto__', reverse)]).toEqual(['constructor']);
+    expect([...findSubgraph('toString', graph)]).toEqual([]);
+    expect([...findSubgraph('isolated', reverse)]).toEqual([]);
+  });
+
+  it('does not consume iterator edges during validation', () => {
+    function* dependency() { yield 'dependency'; }
+    expect(topologicalSort({root: dependency(), dependency: []})).toEqual(['dependency', 'root']);
+    expect([...findSubgraph('dependency', transposeGraph({root: dependency(), dependency: []}))]).toEqual(['root']);
+  });
+});

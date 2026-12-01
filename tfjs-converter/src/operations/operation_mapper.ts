@@ -18,6 +18,7 @@
 import {DataType, env} from '@tensorflow/tfjs-core';
 
 import * as tensorflow from '../data/compiled_api';
+import {ownGraphEntry, setGraphEntry} from '../data/graph_entries';
 
 import {getRegisteredOp} from './custom_op/register';
 import {getNodeNameAndIndex} from './executors/utils';
@@ -57,7 +58,7 @@ function linkNodes(nodes: {[key: string]: Node}): void {
   for (const node of Object.values(nodes)) {
     node.inputNames.forEach((name, index) => {
       const [nodeName, , outputName] = getNodeNameAndIndex(name);
-      const inputNode = nodes[nodeName] ?? null;
+      const inputNode = ownGraphEntry(nodes, nodeName);
       if (inputNode == null) {
         throw new Error(`Missing input node "${nodeName}" for "${node.name}".`);
       }
@@ -78,7 +79,7 @@ function mapSignatureEntries(entries: {[k: string]: tensorflow.ITensorInfo}) {
         if (entry.name == null) {
           throw new Error(`Signature entry "${key}" is missing its tensor name.`);
         }
-        prev[entry.name] = key;
+        setGraphEntry(prev, entry.name, key);
         return prev;
       }, {});
 }
@@ -104,7 +105,7 @@ export class OperationMapper {
 
     this.opMappers = mappersJson.reduce<{[key: string]: OpMapper}>(
         (map, mapper: OpMapper) => {
-          map[mapper.tfOpName] = mapper;
+          setGraphEntry(map, mapper.tfOpName, mapper);
           return map;
         },
         {});
@@ -124,7 +125,7 @@ export class OperationMapper {
     const initNodes: Node[] = [];
     const nodes = tfNodes.reduce<{[key: string]: Node}>((map, node) => {
       const mapped = this.mapNode(node);
-      map[mapped.name] = mapped;
+      setGraphEntry(map, mapped.name, mapped);
       if (mapped.op.startsWith('Placeholder')) {
         placeholders.push(mapped);
         return map;
@@ -160,7 +161,7 @@ export class OperationMapper {
     } else {
       Object.entries(outputNodeNameToKey).forEach(([name, key]) => {
         const [nodeName, ] = getNodeNameAndIndex(name);
-        const node = nodes[nodeName] ?? null;
+        const node = ownGraphEntry(nodes, nodeName);
         if (node != null) {
           node.signatureKey = key;
           outputs.push(node);
@@ -171,7 +172,7 @@ export class OperationMapper {
     if (Object.keys(inputNodeNameToKey).length > 0) {
       Object.entries(inputNodeNameToKey).forEach(([name, key]) => {
         const [nodeName, ] = getNodeNameAndIndex(name);
-        const node = nodes[nodeName] ?? null;
+        const node = ownGraphEntry(nodes, nodeName);
         if (node) {
           node.signatureKey = key;
           inputs.push(node);
@@ -188,7 +189,7 @@ export class OperationMapper {
       if (signature == null || signature.name == null) {
         throw new Error('Graph function is missing its signature name.');
       }
-      functions[signature.name] = this.mapFunction(func, signature, signature.name);
+      setGraphEntry(functions, signature.name, this.mapFunction(func, signature, signature.name));
     }
 
     const result: Graph =
@@ -210,7 +211,7 @@ export class OperationMapper {
     // Unsupported ops will cause an error at run-time (not parse time), since
     // they may not be used by the actual execution subgraph.
     const mapper: OpMapper =
-        getRegisteredOp(op) || (this.opMappers[op] ?? null) || {tfOpName: op};
+        getRegisteredOp(op) || ownGraphEntry(this.opMappers, op) || {tfOpName: op};
     if (node.attr == null) {
       node.attr = {};
     }
@@ -235,11 +236,11 @@ export class OperationMapper {
       newNode.inputParams =
           mapper.inputs.reduce<{[key: string]: InputParamValue}>(
               (map, param) => {
-                map[param.name] = {
+                setGraphEntry(map, param.name, {
                   type: param.type,
                   inputIndexStart: param.start,
                   inputIndexEnd: param.end
-                };
+                });
                 return map;
               },
               {});
@@ -302,7 +303,7 @@ export class OperationMapper {
                 throw new Error(
                     `Unsupported param type: ${param.type} for op: ${op}`);
             }
-            map[param.name] = {value, type};
+            setGraphEntry(map, param.name, {value, type});
             return map;
           }, {});
     }
@@ -320,7 +321,7 @@ export class OperationMapper {
     if (tfNodes != null) {
       nodes = tfNodes.reduce<{[key: string]: Node}>((map, node) => {
         const mapped = this.mapNode(node);
-        map[mapped.name] = mapped;
+        setGraphEntry(map, mapped.name, mapped);
         if (mapped.op === 'Const') {
           weights.push(mapped);
         }
@@ -355,8 +356,8 @@ export class OperationMapper {
       };
       node.signatureKey = name;
       inputs.push(node);
-      nodes[nodeName] = node;
-      inputSignature[name] = {name, dtype: arg.type};
+      setGraphEntry(nodes, nodeName, node);
+      setGraphEntry(inputSignature, name, {name, dtype: arg.type});
     });
 
     linkNodes(nodes);
@@ -368,13 +369,13 @@ export class OperationMapper {
       if (name == null) {
         throw new Error(`Graph function "${methodName}" has an unnamed output.`);
       }
-      const returnName = returnNodeMap[name] ?? null;
+      const returnName = ownGraphEntry(returnNodeMap, name);
       if (returnName == null) {
         throw new Error(`Graph function "${methodName}" is missing return "${name}".`);
       }
       const [nodeName, index] = getNodeNameAndIndex(returnName);
-      outputSignature[name] = {name: returnName, dtype: output.type};
-      const node = nodes[nodeName] ?? null;
+      setGraphEntry(outputSignature, name, {name: returnName, dtype: output.type});
+      const node = ownGraphEntry(nodes, nodeName);
       if (node != null) {
         node.defaultOutput = index;
         outputs.push(node);
@@ -411,7 +412,7 @@ export function parseStringParam(s: []|string, keepCase: boolean): string {
 export function getStringParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string, def: string,
     keepCase = false): string {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   if (param != null) {
     return parseStringParam(param.s, keepCase);
   }
@@ -421,14 +422,14 @@ export function getStringParam(
 export function getBoolParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: boolean): boolean {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   return param ? param.b : def;
 }
 
 export function getNumberParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: number): number {
-  const param = attrs[name] || {};
+  const param = ownGraphEntry(attrs, name) || {};
   const value =
       param['i'] != null ? param['i'] : (param['f'] != null ? param['f'] : def);
   return (typeof value === 'number') ? value : parseInt(value, 10);
@@ -468,7 +469,7 @@ export function parseDtypeParam(value: string|tensorflow.DataType): DataType {
 export function getFuncParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: string): string {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   if (param && param.func) {
     return param.func.name;
   }
@@ -478,7 +479,7 @@ export function getFuncParam(
 export function getDtypeParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: DataType): DataType {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   if (param && param.type) {
     return parseDtypeParam(param.type);
   }
@@ -488,7 +489,7 @@ export function getDtypeParam(
 /** Missing list attributes use the caller's default; a present empty list stays empty. */
 function getListParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string) {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   return param == null ? null : (param.list ?? null);
 }
 
@@ -519,7 +520,7 @@ export function parseTensorShapeParam(shape: tensorflow.ITensorShape): number[]|
 export function getTensorShapeParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def?: number[]): number[]|undefined {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   if (param && param.shape) {
     return parseTensorShapeParam(param.shape);
   }
@@ -529,7 +530,7 @@ export function getTensorShapeParam(
 export function getNumericArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: number[]): number[] {
-  const param = attrs[name] ?? null;
+  const param = ownGraphEntry(attrs, name);
   if (param == null) {
     return def;
   }

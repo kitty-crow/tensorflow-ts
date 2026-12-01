@@ -67,22 +67,39 @@ export function verifyGraph(graph: Graph) {
   }
 }
 
+/** Materialise one-shot iterables before validating or revisiting their edges. */
+function snapshotGraph(graph: Graph): Graph<string[]> {
+  return Object.fromEntries(Object.entries(graph).map(
+      ([node, edges]): [string, string[]] => [node, Array.from(edges)]));
+}
+
 /**
  * Transpose a directed graph i.e. reverse the direction of the edges.
  */
 export function transposeGraph(graph: Graph) {
-  verifyGraph(graph);
-  const transposed: Graph<Set<string>> = {};
-  for (const [nodeName, connectedNodes] of Object.entries(graph)) {
+  const edges = snapshotGraph(graph);
+  verifyGraph(edges);
+  const transposed = new Map<string, Set<string>>();
+  function ensureNode(name: string): Set<string> {
+    const existing = transposed.get(name) ?? null;
+    if (existing != null) {
+      return existing;
+    }
+    const dependents = new Set<string>();
+    transposed.set(name, dependents);
+    return dependents;
+  }
+  for (const [nodeName, connectedNodes] of Object.entries(edges)) {
     for (const connectedNode of connectedNodes) {
-      const dependents = transposed[connectedNode] ?? new Set<string>();
-      transposed[connectedNode] = dependents;
-      // Make sure the node itself ends up in the transposed graph.
-      transposed[nodeName] = transposed[nodeName] ?? new Set<string>();
-      dependents.add(nodeName);
+      ensureNode(connectedNode).add(nodeName);
+      ensureNode(nodeName);
     }
   }
-  return transposed;
+  // Retain isolated vertices as well as sources and sinks.
+  for (const nodeName of Object.keys(edges)) {
+    ensureNode(nodeName);
+  }
+  return Object.fromEntries(transposed);
 }
 
 /**
@@ -95,13 +112,14 @@ export function topologicalSort(graph: Graph) {
   // We can't use a standard sorting algorithm because
   // often, two packages won't have any dependency relationship
   // between each other, meaning they are incomparable.
-  verifyGraph(graph);
+  const edgesByNode = snapshotGraph(graph);
+  verifyGraph(edgesByNode);
   const sorted: string[] = [];
 
-  while (sorted.length < Object.keys(graph).length) {
+  while (sorted.length < Object.keys(edgesByNode).length) {
     // Find nodes not yet in 'sorted' that have edges
     // only to nodes already in 'sorted'
-    const emptyNodes = Object.entries(graph)
+    const emptyNodes = Object.entries(edgesByNode)
                            .filter(([node, edges]) => {
                              if (sorted.includes(node)) {
                                return false;
@@ -133,7 +151,8 @@ export function topologicalSort(graph: Graph) {
  */
 export function findSubgraph(
     node: string, graph: Graph, subnodes = new Set<string>()): Set<string> {
-  const directSubnodes = graph[node] ?? [];
+  const directSubnodes = Object.prototype.hasOwnProperty.call(graph, node) ?
+      (graph[node] ?? []) : [];
   for (const directSubnode of directSubnodes) {
     if (subnodes.has(directSubnode)) {
       continue;

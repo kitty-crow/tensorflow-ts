@@ -1,0 +1,74 @@
+/**
+ * @license
+ * Copyright 2018 Google LLC. All Rights Reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * =============================================================================
+ */
+
+import {ModelStoreManagerRegistry, moveModel} from './model_management';
+import {IORouterRegistry} from './router_registry';
+import {ModelArtifacts, ModelArtifactsInfo} from './types';
+
+describe('model move storage boundary', () => {
+  const source = 'probe-source://model';
+  const destination = 'probe-destination://model';
+  const sameDestination = 'probe-source://new-model';
+  const info: ModelArtifactsInfo = {
+    dateSaved: new Date(0), modelTopologyType: 'JSON'
+  };
+  const artifacts: ModelArtifacts = {modelTopology: {}};
+  let events: string[];
+  let restore: () => void;
+
+  beforeEach(() => {
+    events = [];
+    restore = IORouterRegistry.isolateForTest();
+    IORouterRegistry.registerLoadRouter(url => url === source ? {
+      load: async () => { events.push('load'); return artifacts; }
+    } : null);
+    spyOn(ModelStoreManagerRegistry, 'getManager').and.returnValue({
+      listModels: async () => ({}),
+      removeModel: async (path: string) => { events.push(`remove:${path}`); return info; }
+    });
+  });
+  afterEach(() => restore());
+
+  it('deletes the original only after a cross-medium save succeeds', async () => {
+    IORouterRegistry.registerSaveRouter(url => url === destination ? {
+      save: async data => {
+        expect(data).toBe(artifacts);
+        events.push('save');
+        return {modelArtifactsInfo: info};
+      }
+    } : null);
+    expect(await moveModel(source, destination)).toBe(info);
+    expect(events).toEqual(['load', 'save', 'remove:model']);
+  });
+
+  it('retains the original when a cross-medium save fails', async () => {
+    const failure = new Error('destination unavailable');
+    IORouterRegistry.registerSaveRouter(url => url === destination ? {
+      save: async () => { events.push('save'); throw failure; }
+    } : null);
+    await expectAsync(moveModel(source, destination)).toBeRejectedWith(failure);
+    expect(events).toEqual(['load', 'save']);
+  });
+
+  it('retains the same-medium space-saving order', async () => {
+    IORouterRegistry.registerSaveRouter(url => url === sameDestination ? {
+      save: async () => { events.push('save'); return {modelArtifactsInfo: info}; }
+    } : null);
+    await moveModel(source, sameDestination);
+    expect(events).toEqual(['load', 'remove:model', 'save']);
+  });
+});

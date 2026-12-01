@@ -22,7 +22,7 @@ import {modelFromJSON} from '../models';
 import {L1L2, serializeRegularizer} from '../regularizers';
 import {getCartesianProductOfValues} from '../utils/generic_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
-import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestValue, requiredTestProperty} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, requiredTestElement, requiredTestProperty, splitRecurrentDropoutConfig} from '../utils/test_utils';
 
 import {ConvLSTM2DArgs, ConvLSTM2DCellArgs} from './convolutional_recurrent';
 
@@ -834,11 +834,12 @@ describeMathCPU('ConvLSTM2D Serialization and Deserialization', () => {
     it('should return the expected values', () => {
       const cell = tfl.layers.convLstm2dCell(cellConfig);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual(expectedCellConfigPrime);
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 
@@ -860,7 +861,8 @@ describeMathCPU('ConvLSTM2D Serialization and Deserialization', () => {
 
       const cell = tfl.layers.convLstm2d(config);
 
-      const {dropout, recurrentDropout, ...configPrime} = cell.getConfig();
+      const {dropout, recurrentDropout, configPrime} =
+          splitRecurrentDropoutConfig(cell.getConfig());
 
       expect(configPrime).toEqual({
         ...expectedCellConfigPrime,
@@ -871,8 +873,8 @@ describeMathCPU('ConvLSTM2D Serialization and Deserialization', () => {
         unroll: false,
         goBackwards: true,
       });
-      expect(requiredTestValue(dropout, 'dropout')).toBeCloseTo(0.1);
-      expect(requiredTestValue(recurrentDropout, 'recurrentDropout')).toBeCloseTo(0.2);
+      expect(dropout).toBeCloseTo(0.1);
+      expect(recurrentDropout).toBeCloseTo(0.2);
     });
   });
 

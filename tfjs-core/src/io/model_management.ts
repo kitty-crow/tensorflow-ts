@@ -134,9 +134,8 @@ async function cloneModelInternal(
           `save handlers for destination URL ${destURL}.`);
   const saveHandler = requiredKernelEntry(saveHandlers, 0);
 
-  const sourceScheme = parseURL(sourceURL).scheme;
-  const sourcePath = parseURL(sourceURL).path;
-  const sameMedium = sourceScheme === parseURL(sourceURL).scheme;
+  const {scheme: sourceScheme, path: sourcePath} = parseURL(sourceURL);
+  const sameMedium = destURL.startsWith(sourceScheme + URL_SCHEME_SUFFIX);
 
   const modelArtifacts = await loadHandler.load();
 

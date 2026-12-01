@@ -18,6 +18,7 @@
 import {DataType, Tensor, util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
 
+import {setGraphEntry} from '../../data/graph_entries';
 import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {getTensor} from '../executors/utils';
@@ -38,7 +39,7 @@ export class NodeValueImpl implements GraphNode {
     if (rawAttrs != null) {
       this.attrs = Object.keys(rawAttrs)
                        .reduce((attrs: {[key: string]: AttributeValue}, key) => {
-                         attrs[key] = this.getAttr(rawAttrs, key);
+                         setGraphEntry(attrs, key, this.getAttr(rawAttrs, key));
                          return attrs;
                        }, {});
     }

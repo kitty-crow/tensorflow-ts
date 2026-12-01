@@ -14,6 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
+import {ownGraphValue, setGraphEntry} from '../data/graph_entries';
 import {HashTableMap, NamedTensorMap} from '../data/types';
 import {HashTable} from './hash_table';
 
@@ -35,7 +36,7 @@ export class ResourceManager {
    * @param hashTable The `HashTable` to be added to resource manager.
    */
   addHashTable(name: string, hashTable: HashTable) {
-    this.hashTableNameToHandle[name] = hashTable.handle;
+    setGraphEntry(this.hashTableNameToHandle, name, hashTable.handle);
     this.hashTableMap[hashTable.id] = hashTable;
   }
 
@@ -45,7 +46,7 @@ export class ResourceManager {
    *     used in the inputs list of lookup and import `HashTable` ops.
    */
   getHashTableHandleByName(name: string) {
-    return this.hashTableNameToHandle[name];
+    return ownGraphValue(this.hashTableNameToHandle, name);
   }
 
   /**
@@ -60,13 +61,13 @@ export class ResourceManager {
    * Dispose `ResourceManager`, including its hashTables and tensors in them.
    */
   dispose() {
-    for (const key in this.hashTableMap) {
-      this.hashTableMap[key].clearAndClose();
-      delete this.hashTableMap[key];
+    for (const [key, table] of Object.entries(this.hashTableMap)) {
+      table.clearAndClose();
+      delete this.hashTableMap[Number(key)];
     }
 
-    for (const name in this.hashTableNameToHandle) {
-      this.hashTableNameToHandle[name].dispose();
+    for (const [name, handle] of Object.entries(this.hashTableNameToHandle)) {
+      handle.dispose();
       delete this.hashTableNameToHandle[name];
     }
   }

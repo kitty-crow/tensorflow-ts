@@ -17,6 +17,7 @@
 
 import {clone, Tensor, util} from '@tensorflow/tfjs-core';
 
+import {ownGraphEntry, ownGraphValue} from '../../data/graph_entries';
 import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {ResourceManager} from '../../executor/resource_manager';
@@ -25,9 +26,9 @@ import {Node, ValueType} from '../types';
 export function getParamValue(
     paramName: string, node: Node, tensorMap: NamedTensorsMap,
     context: ExecutionContext, resourceManager?: ResourceManager): ValueType {
-  const inputParam = node.inputParams[paramName];
-  if (!inputParam || inputParam.inputIndexStart === undefined) {
-    const attrParam = node.attrParams[paramName];
+  const inputParam = ownGraphEntry(node.inputParams, paramName);
+  if (inputParam == null || inputParam.inputIndexStart === undefined) {
+    const attrParam = ownGraphValue(node.attrParams, paramName);
     return attrParam && attrParam.value;
   }
   const start = inputParam.inputIndexStart;
@@ -86,13 +87,15 @@ export function getTensor(
     return resourceTensor;
   }
 
-  const contextId = context.currentContextIds.find(contextId => {
-    return !!tensorsMap[getNodeNameWithContextId(nodeName, contextId)];
-  });
-
-  return contextId !== undefined ?
-      tensorsMap[getNodeNameWithContextId(nodeName, contextId)][index] :
-      undefined;
+  for (const contextId of context.currentContextIds) {
+    const tensors = ownGraphEntry(
+        tensorsMap, getNodeNameWithContextId(nodeName, contextId));
+    if (tensors != null) {
+      // A missing slot in the nearest context must not fall back to a parent.
+      return tensors[index];
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -103,7 +106,8 @@ export function getTensor(
 export function getTensorsForCurrentContext(
     name: string, tensorsMap: NamedTensorsMap,
     context: ExecutionContext): Tensor[] {
-  return tensorsMap[getNodeNameWithContextId(name, context.currentContextId)];
+  return ownGraphValue(
+      tensorsMap, getNodeNameWithContextId(name, context.currentContextId));
 }
 
 /**
@@ -134,16 +138,15 @@ export function parseNodeName(
     return ['', 0, undefined];
   }
 
-  const isCacheEnabled = context != null && context.parseNodeNameCache != null;
-  const cachedResult = isCacheEnabled ?
-      context.parseNodeNameCache.get(name) : null;
+  const cache = context == null ? null : (context.parseNodeNameCache ?? null);
+  const cachedResult = cache == null ? null : (cache.get(name) ?? null);
   if (cachedResult != null) {
     return cachedResult;
   }
 
   const result = parseUncachedNodeName(name);
-  if (isCacheEnabled) {
-    context.parseNodeNameCache.set(name, result);
+  if (cache != null) {
+    cache.set(name, result);
   }
   return result;
 }

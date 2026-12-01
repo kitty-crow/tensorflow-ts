@@ -78,6 +78,18 @@ export function testConfigNumber(config: serialization.ConfigDict, key: string):
   return value;
 }
 
+/** Keep floating-point dropout checks separate from exact config comparisons. */
+export function splitRecurrentDropoutConfig(config: serialization.ConfigDict): {
+  configPrime: serialization.ConfigDict, dropout: number, recurrentDropout: number
+} {
+  const configPrime = {...config};
+  const dropout = testConfigNumber(configPrime, 'dropout');
+  const recurrentDropout = testConfigNumber(configPrime, 'recurrentDropout');
+  delete configPrime['dropout'];
+  delete configPrime['recurrentDropout'];
+  return {configPrime, dropout, recurrentDropout};
+}
+
 export function testConfigBoolean(config: serialization.ConfigDict, key: string):
     boolean {
   const value = requiredTestEntry(config, key);

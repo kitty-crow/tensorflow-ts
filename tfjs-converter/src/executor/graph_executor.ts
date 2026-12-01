@@ -17,7 +17,8 @@
 
 import {DataType, env, keep, NamedTensorMap, Tensor, tidy, util} from '@tensorflow/tfjs-core';
 
-import {ISignatureDef} from '../data/compiled_api';
+import {ISignatureDef, ITensorInfo} from '../data/compiled_api';
+import {ownGraphEntry, setGraphEntry} from '../data/graph_entries';
 import {NamedTensorsMap, TensorArrayMap, TensorInfo, TensorListMap} from '../data/types';
 import {getNodeNameAndIndex, getParamValue, getTensor, getTensorsForCurrentContext, parseNodeName} from '../operations/executors/utils';
 import {executeOp} from '../operations/operation_executor';
@@ -35,8 +36,8 @@ interface NodeWithContexts {
 
 /** Preserve the public metadata shape, including absent attributes. */
 function nodeTensorInfo(node: Node): TensorInfo {
-  const shape = node.attrParams['shape'];
-  const dtype = node.attrParams['dtype'];
+  const shape = ownGraphEntry(node.attrParams, 'shape');
+  const dtype = ownGraphEntry(node.attrParams, 'dtype');
   return {
     name: node.name,
     shape: shape ? shape.value as number[] : undefined,
@@ -109,7 +110,7 @@ export class GraphExecutor implements FunctionExecutor {
 
   get functions(): {[key: string]: ISignatureDef} {
     return Object.entries(this._functions).reduce((map, [key, graph]) => {
-      map[key] = graph.signature;
+      setGraphEntry(map, key, graph.signature);
       return map;
     }, {} as {[key: string]: ISignatureDef});
   }
@@ -131,8 +132,8 @@ export class GraphExecutor implements FunctionExecutor {
     // create sub-graph executors
     if (graph.functions != null) {
       Object.entries(graph.functions).forEach(([name, functionGraph]) => {
-        this._functionExecutorMap[name] =
-            new GraphExecutor(functionGraph, this);
+        setGraphEntry(this._functionExecutorMap, name,
+            new GraphExecutor(functionGraph, this));
       });
     }
   }
@@ -270,16 +271,16 @@ export class GraphExecutor implements FunctionExecutor {
         const [nodeName, index] = parseNodeName(name, context);
         const tensors: Tensor[] = [];
         tensors[index] = input;
-        tensorsMap[nodeName] = tensors;
+        setGraphEntry(tensorsMap, nodeName, tensors);
         if (this.keepIntermediateTensors) {
-          this.clonedTensorsMap[nodeName] = this.cloneTensorList(tensors);
+          setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(tensors));
         }
       });
 
       const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
       const {orderedNodes, nodeLiveUntilMap} = compilation;
       for (const node of orderedNodes) {
-        if (tensorsMap[node.name]) {
+        if (ownGraphEntry(tensorsMap, node.name) != null) {
           continue;
         }
         const tensors =
@@ -290,9 +291,9 @@ export class GraphExecutor implements FunctionExecutor {
               `The execution of the op '${node.op}' returned a promise. ` +
               `Please use model.executeAsync() instead.`);
         }
-        tensorsMap[node.name] = tensors;
+        setGraphEntry(tensorsMap, node.name, tensors);
         if (this.keepIntermediateTensors) {
-          this.clonedTensorsMap[node.name] = this.cloneTensorList(tensors);
+          setGraphEntry(this.clonedTensorsMap, node.name, this.cloneTensorList(tensors));
         }
         this.checkLiveTensorDisposal(
             node, tensorsMap, context, tensorsToKeep, outputNodeNameSet,
@@ -512,7 +513,7 @@ export class GraphExecutor implements FunctionExecutor {
     const mappedInputs = inputs.reduce((map, tensor, index) => {
       const input = util.requiredProperty(this.inputs, index,
           () => new Error(`Missing function input at index ${index}`));
-      map[input.name] = tensor;
+      setGraphEntry(map, input.name, tensor);
       return map;
     }, {} as NamedTensorMap);
 
@@ -561,7 +562,7 @@ export class GraphExecutor implements FunctionExecutor {
       const [nodeName, index] = parseNodeName(name);
       const tensors: Tensor[] = [];
       tensors[index] = input;
-      tensorsMap[nodeName] = tensors;
+      setGraphEntry(tensorsMap, nodeName, tensors);
     });
     const intermediateTensorConsumerCount: {[key: number]: number} = {};
     const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
@@ -621,7 +622,7 @@ export class GraphExecutor implements FunctionExecutor {
 
       // only process nodes that are not in the tensorMap yet, this include
       // inputNodes and internal initNodes.
-      if (tensorMap[item.node.name] != null) {
+      if (ownGraphEntry(tensorMap, item.node.name) != null) {
         this.processChildNodes(
             item.node, stack, context, tensorMap, added, usedNodes);
         continue;
@@ -634,9 +635,9 @@ export class GraphExecutor implements FunctionExecutor {
       const currentContext = context.currentContext;
       if (util.isPromise(tensors)) {
         promises.push(tensors.then(t => {
-          tensorMap[nodeName] = t;
+          setGraphEntry(tensorMap, nodeName, t);
           if (this.keepIntermediateTensors) {
-            this.clonedTensorsMap[nodeName] = this.cloneTensorList(t);
+            setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(t));
           }
           context.currentContext = currentContext;
           this.checkTensorForDisposal(
@@ -648,9 +649,9 @@ export class GraphExecutor implements FunctionExecutor {
         }));
         continue;
       }
-      tensorMap[nodeName] = tensors;
+      setGraphEntry(tensorMap, nodeName, tensors);
       if (this.keepIntermediateTensors) {
-        this.clonedTensorsMap[nodeName] = this.cloneTensorList(tensors);
+        setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(tensors));
       }
       this.checkTensorForDisposal(
           nodeName, item.node, tensorMap, context, tensorsToKeep,
@@ -667,7 +668,7 @@ export class GraphExecutor implements FunctionExecutor {
       usedNodes: Set<string>) {
     node.children.forEach((childNode) => {
       const [nodeName, ] = getNodeNameAndIndex(childNode.name, context);
-      if (added[nodeName] || !usedNodes.has(childNode.name)) {
+      if (ownGraphEntry(added, nodeName) || !usedNodes.has(childNode.name)) {
         return;
       }
       // Merge may run as soon as any input is available; other ops need all.
@@ -676,7 +677,7 @@ export class GraphExecutor implements FunctionExecutor {
           childNode.inputNames.some(hasValue) :
           childNode.inputNames.every(hasValue);
       if (ready) {
-        added[nodeName] = true;
+        setGraphEntry(added, nodeName, true);
         stack.push({contexts: context.currentContext, node: childNode});
       }
     });
@@ -694,7 +695,7 @@ export class GraphExecutor implements FunctionExecutor {
     Object.entries(inputs).forEach(([name, input]) => {
       const [nodeName, ] = parseNodeName(name);
       const node = this.requireGraphNode(nodeName);
-      const shapeParam = node.attrParams['shape'];
+      const shapeParam = ownGraphEntry(node.attrParams, 'shape');
       if (shapeParam && shapeParam.value) {
         const shape = shapeParam.value as number[];
         const match = shape.length === input.shape.length &&
@@ -709,7 +710,7 @@ export class GraphExecutor implements FunctionExecutor {
                 `model.execute(dict) must be [${shape}], but was ` +
                 `[${input.shape}]`);
       }
-      const dtypeParam = node.attrParams['dtype'];
+      const dtypeParam = ownGraphEntry(node.attrParams, 'dtype');
       if (dtypeParam && dtypeParam.value) {
         util.assert(
             input.dtype === dtypeParam.value as string,
@@ -722,32 +723,36 @@ export class GraphExecutor implements FunctionExecutor {
 
   private mapInputs(inputs: NamedTensorMap): NamedTensorMap {
     const result: NamedTensorMap = {};
-    for (const inputName in inputs) {
+    const signatureInputs: {[key: string]: ITensorInfo} = this._signature == null ? {} :
+        (this._signature.inputs ?? {});
+    for (const inputName of Object.keys(inputs)) {
       const input = util.requiredProperty(inputs, inputName,
           () => new Error(`Missing tensor for input '${inputName}'`));
-      const tensor = this._signature ?.inputs ?.[inputName];
+      const tensor = ownGraphEntry(signatureInputs, inputName);
       if (tensor == null) {
-        result[inputName] = input;
+        setGraphEntry(result, inputName, input);
         continue;
       }
       if (tensor.name == null) {
         throw new Error(`Missing signature tensor name for input '${inputName}'`);
       }
-      result[tensor.name] = input;
+      setGraphEntry(result, tensor.name, input);
     }
     return result;
   }
 
   private requireGraphNode(name: string): Node {
-    const node = util.requiredProperty(this.graph.nodes, name,
-        () => new Error(`Missing graph node '${name}'`));
+    const node = ownGraphEntry(this.graph.nodes, name);
+    if (node == null) {
+      throw new Error(`Missing graph node '${name}'`);
+    }
     return node;
   }
 
   private checkInputs(inputs: NamedTensorMap) {
     const notInGraph = Object.keys(inputs).filter(name => {
       const [nodeName] = parseNodeName(name);
-      return this.graph.nodes[nodeName] == null;
+      return ownGraphEntry(this.graph.nodes, nodeName) == null;
     });
     if (notInGraph.length > 0) {
       throw new Error(
@@ -757,8 +762,10 @@ export class GraphExecutor implements FunctionExecutor {
   }
 
   private mapOutputs(outputs: string[]): string[] {
+    const signatureOutputs: {[key: string]: ITensorInfo} = this._signature == null ? {} :
+        (this._signature.outputs ?? {});
     return outputs.map(name => {
-      const tensor = this._signature ?.outputs ?.[name];
+      const tensor = ownGraphEntry(signatureOutputs, name);
       if (tensor == null) {
         return name;
       }
@@ -772,7 +779,7 @@ export class GraphExecutor implements FunctionExecutor {
   private checkOutputs(outputs: string[]): void {
     outputs.forEach(name => {
       const [normalizedName] = parseNodeName(name);
-      if (!this.graph.nodes[normalizedName]) {
+      if (ownGraphEntry(this.graph.nodes, normalizedName) == null) {
         throw new Error(`The output '${name}' is not found in the graph`);
       }
     });

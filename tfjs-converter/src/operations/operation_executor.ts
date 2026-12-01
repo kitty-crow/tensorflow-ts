@@ -117,8 +117,9 @@ export function executeOp(
                 `, or register a custom execution with tf.registerOp()`);
         }
       })(node, tensorMap, context);
+  const result: tfc.Tensor[] = [];
   if (tfc.util.isPromise(value)) {
-    return value.then((data) => [].concat(data));
+    return value.then(data => result.concat(data));
   }
-  return [].concat(value);
+  return result.concat(value);
 }

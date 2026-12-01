@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {test_util} from '@tensorflow/tfjs-core';
+import {Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
 import {ExecutionContext} from '../../executor/execution_context';
 import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../executor/tensor_utils';
@@ -26,7 +26,9 @@ import {getBoolArrayParam, getDtypeArrayParam, getNumericArrayParam, getStringAr
 
 import {NodeValueImpl} from './node_value_impl';
 import {spyOnAllFunctions} from '../executors/spy_ops';
-import {getPadding, parseNodeName, getParamValue} from '../executors/utils';
+import {getPadding, parseNodeName, getParamValue, getTensor, getTensorsForCurrentContext} from '../executors/utils';
+import {deregisterOp, getRegisteredOp, registerOp} from './register';
+import {ResourceManager} from '../../executor/resource_manager';
 import {validateParam} from '../executors/test_helper';
 
 describe('custom node attribute conditional dispatch', () => {
@@ -437,5 +439,55 @@ describe('graph executor input and output metadata', () => {
     expect(outputInfo.shape).toBeUndefined();
     expect(outputInfo.dtype).toBeUndefined();
     expect(Object.keys(outputInfo)).toEqual(['name', 'shape', 'dtype']);
+  });
+});
+
+describe('graph dictionaries treat names as data', () => {
+  it('rejects inherited entries but preserves own names and context precedence', () => {
+    const context = new ExecutionContext();
+    const value = new Tensor<Rank.R0>([], 'float32', {}, 420);
+    const resourceManager = new ResourceManager();
+    expect(getTensor('constructor', {}, context, resourceManager)).toBeUndefined();
+    expect(getTensorsForCurrentContext('toString', {}, context)).toBeUndefined();
+    const tensors = {['__proto__']: [value], constructor: [value]};
+    expect(getTensor('__proto__', tensors, context)).toBe(value);
+    expect(getTensor('constructor', tensors, context, resourceManager)).toBe(value);
+    context.enterFrame('frame');
+    const nested: {[key: string]: Tensor[]} = {...tensors, ['constructor-/frame-0']: []};
+    expect(getTensor('constructor', nested, context)).toBeUndefined();
+    expect(getTensor('__proto__', nested, context)).toBe(value);
+  });
+
+  it('registers and deregisters op names without prototype collisions', () => {
+    expect(getRegisteredOp('constructor')).toBeUndefined();
+    const value = new Tensor<Rank.R0>([], 'float32', {}, 421);
+    try {
+      registerOp('__proto__', () => value);
+      expect(test_util.requiredTestProperty(getRegisteredOp('__proto__'), 'tfOpName')).toBe('__proto__');
+    } finally {
+      deregisterOp('__proto__');
+    }
+    expect(getRegisteredOp('__proto__')).toBeUndefined();
+  });
+
+  it('preserves special graph names, aliases and topological ordering', () => {
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: 'constructor', op: 'Placeholder'},
+      {name: '__proto__', op: 'Identity', input: ['constructor']}
+    ]}, {
+      inputs: {['__proto__']: {name: 'constructor:0'}},
+      outputs: {result: {name: '__proto__:0'}, missing: {name: 'toString:0'}}
+    });
+    expect(Object.keys(graph.nodes)).toEqual(['constructor', '__proto__']);
+    expect(graph.inputs.map(node => node.signatureKey)).toEqual(['__proto__']);
+    expect(graph.outputs.map(node => node.name)).toEqual(['__proto__']);
+    const value = new Tensor<Rank.R0>([], 'float32', {}, 422);
+    const inputs = {constructor: value};
+    const info = getExecutionSubgraph(inputs, graph.outputs, {});
+    expect(info.missingInputs).toEqual([]);
+    expect(getNodesInTopologicalOrder(graph, info).map(node => node.name)).toEqual(['constructor', '__proto__']);
+    expect(() => OperationMapper.Instance.transformGraph({node: [
+      {name: 'bad', op: 'Identity', input: ['constructor']}
+    ]})).toThrowError(/Missing input node/);
   });
 });

@@ -18,7 +18,7 @@
 
 import {OpExecutor, OpMapper} from '../types';
 
-const CUSTOM_OPS: {[key: string]: OpMapper} = {};
+const CUSTOM_OPS = new Map<string, OpMapper>();
 
 /**
  * Register an Op for graph model executor. This allows you to register
@@ -54,7 +54,7 @@ export function registerOp(name: string, opFunc: OpExecutor) {
     customExecutor: opFunc
   };
 
-  CUSTOM_OPS[name] = opMapper;
+  CUSTOM_OPS.set(name, opMapper);
 }
 
 /**
@@ -65,7 +65,7 @@ export function registerOp(name: string, opFunc: OpExecutor) {
  * @doc {heading: 'Models', subheading: 'Op Registry'}
  */
 export function getRegisteredOp(name: string): OpMapper {
-  return CUSTOM_OPS[name];
+  return CUSTOM_OPS.get(name);
 }
 
 /**
@@ -76,5 +76,5 @@ export function getRegisteredOp(name: string): OpMapper {
  * @doc {heading: 'Models', subheading: 'Op Registry'}
  */
 export function deregisterOp(name: string) {
-  delete CUSTOM_OPS[name];
+  CUSTOM_OPS.delete(name);
 }

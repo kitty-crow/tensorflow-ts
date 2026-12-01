@@ -44,7 +44,7 @@ import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
 import {debounce, deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
-import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair, requiredTestProperty} from '../utils/test_utils';
+import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair, requiredTestProperty, splitRecurrentDropoutConfig} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {arrayProd, median, min, max, sum, variance} from '../utils/math_utils';
 import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
@@ -1152,5 +1152,20 @@ describe('numeric product and median bounds', () => {
     expect(median(new Float32Array([4, 0]))).toBe(2);
     expect(Number.isNaN(median([]))).toBeTrue();
     expect(Number.isNaN(median(new Array<number>(1)))).toBeTrue();
+  });
+});
+
+
+describe('recurrent dropout fixture contract', () => {
+  it('separates numeric tolerances without changing the source config', () => {
+    const config = {dropout: 0, recurrentDropout: 0.2, units: 3};
+    expect(splitRecurrentDropoutConfig(config)).toEqual({
+      configPrime: {units: 3}, dropout: 0, recurrentDropout: 0.2
+    });
+    expect(config).toEqual({dropout: 0, recurrentDropout: 0.2, units: 3});
+  });
+  it('rejects a malformed numeric field', () => {
+    expect(() => splitRecurrentDropoutConfig({dropout: '0.1', recurrentDropout: 0}))
+        .toThrowError(/numeric configuration field dropout/);
   });
 });
