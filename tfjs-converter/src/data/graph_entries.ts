@@ -36,3 +36,8 @@ export function setGraphEntry<T>(entries: {[key: string]: T}, name: string, valu
     value, enumerable: true, configurable: true, writable: true
   });
 }
+
+/** Shallow-copy own graph entries without invoking inherited setters. */
+export function copyGraphEntries<T>(entries: {[key: string]: T}): {[key: string]: T} {
+  return Object.fromEntries(Object.entries(entries));
+}

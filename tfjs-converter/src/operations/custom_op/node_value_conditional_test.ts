@@ -15,8 +15,9 @@
  * =============================================================================
  */
 
-import {Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
+import {env, Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
+import {copyGraphEntries, setGraphEntry} from '../../data/graph_entries';
 import {ExecutionContext} from '../../executor/execution_context';
 import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../executor/tensor_utils';
 import {Graph, Node} from '../types';
@@ -453,9 +454,37 @@ describe('graph dictionaries treat names as data', () => {
     expect(getTensor('__proto__', tensors, context)).toBe(value);
     expect(getTensor('constructor', tensors, context, resourceManager)).toBe(value);
     context.enterFrame('frame');
-    const nested: {[key: string]: Tensor[]} = {...tensors, ['constructor-/frame-0']: []};
+    const nested = copyGraphEntries(tensors);
+    setGraphEntry(nested, 'constructor-/frame-0', []);
+    expect(Object.prototype.hasOwnProperty.call(nested, '__proto__')).toBe(true);
+    expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
     expect(getTensor('constructor', nested, context)).toBeUndefined();
     expect(getTensor('__proto__', nested, context)).toBe(value);
+  });
+
+  it('preserves own weight names in both execution paths', async () => {
+    // These are pre-existing weights, so neither path needs a backend kernel.
+    const getBool = env().getBool.bind(env());
+    spyOn(env(), 'getBool').and.callFake(name =>
+        name === 'KEEP_INTERMEDIATE_TENSORS' ? false : getBool(name));
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: '__proto__', op: 'Const'},
+      {name: 'constructor', op: 'Const'}
+    ]});
+    const first = new Tensor<Rank.R0>([], 'float32', {}, 423);
+    const second = new Tensor<Rank.R0>([], 'float32', {}, 424);
+    const executor = new GraphExecutor(graph);
+    const weights = {['__proto__']: [first], constructor: [second]};
+    executor.weightMap = weights;
+    const outputs = ['__proto__', 'constructor'];
+    const sync = executor.execute({}, outputs);
+    expect(test_util.requiredTestElement(sync, 0)).toBe(first);
+    expect(test_util.requiredTestElement(sync, 1)).toBe(second);
+    const asyncResult = await executor.executeAsync({}, outputs);
+    expect(test_util.requiredTestElement(asyncResult, 0)).toBe(first);
+    expect(test_util.requiredTestElement(asyncResult, 1)).toBe(second);
+    expect(executor.weightMap).toBe(weights);
+    expect(Object.keys(weights)).toEqual(outputs);
   });
 
   it('registers and deregisters op names without prototype collisions', () => {

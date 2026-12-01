@@ -18,7 +18,7 @@
 import {DataType, env, keep, NamedTensorMap, Tensor, tidy, util} from '@tensorflow/tfjs-core';
 
 import {ISignatureDef, ITensorInfo} from '../data/compiled_api';
-import {ownGraphEntry, setGraphEntry} from '../data/graph_entries';
+import {copyGraphEntries, ownGraphEntry, setGraphEntry} from '../data/graph_entries';
 import {NamedTensorsMap, TensorArrayMap, TensorInfo, TensorListMap} from '../data/types';
 import {getNodeNameAndIndex, getParamValue, getTensor, getTensorsForCurrentContext, parseNodeName} from '../operations/executors/utils';
 import {executeOp} from '../operations/operation_executor';
@@ -262,7 +262,7 @@ export class GraphExecutor implements FunctionExecutor {
       const context = new ExecutionContext(
           this.weightMap, tensorArrayMap, tensorListMap,
           this.functionExecutorMap, this.parseNodeNameCache);
-      const tensorsMap: NamedTensorsMap = {...this.weightMap};
+      const tensorsMap = copyGraphEntries(this.weightMap);
       if (this.keepIntermediateTensors) {
         this.clonedTensorsMap = this.cloneTensorMap(this.weightMap);
       }
@@ -557,7 +557,7 @@ export class GraphExecutor implements FunctionExecutor {
     ].map(node => {
       return {node, contexts: context.currentContext};
     });
-    const tensorsMap: NamedTensorsMap = {...this.weightMap};
+    const tensorsMap = copyGraphEntries(this.weightMap);
     Object.entries(inputs).forEach(([name, input]) => {
       const [nodeName, index] = parseNodeName(name);
       const tensors: Tensor[] = [];
