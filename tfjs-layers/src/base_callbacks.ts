@@ -310,11 +310,8 @@ export class History extends BaseCallback {
     }
     this.epoch.push(epoch);
     for (const key in logs) {
-      if (this.history[key] == null) {
-        this.history[key] = [];
-      }
-      generic_utils.requiredEntry(this.history, key).push(
-          generic_utils.requiredEntry(logs, key));
+      const values = this.history[key] ?? (this.history[key] = []);
+      values.push(generic_utils.requiredEntry(logs, key));
     }
   }
 
@@ -511,7 +508,7 @@ export function standardizeCallbacks(
     CustomCallbackArgs[],
     yieldEvery: YieldEveryOptions): BaseCallback[] {
   if (callbacks == null) {
-    callbacks = {} as BaseCallback;
+    return [new CustomCallback({}, yieldEvery)];
   }
   if (callbacks instanceof BaseCallback) {
     return [callbacks];
@@ -563,11 +560,9 @@ export class CallbackConstructorRegistry {
         () => `Verbosity level is expected to be an integer >= 0, ` +
             `but got ${verbosityLevel}`);
     CallbackConstructorRegistry.checkForDuplicate(callbackConstructor);
-    if (CallbackConstructorRegistry.constructors[verbosityLevel] == null) {
-      CallbackConstructorRegistry.constructors[verbosityLevel] = [];
-    }
-    generic_utils.requiredEntry(CallbackConstructorRegistry.constructors, verbosityLevel).push(
-        callbackConstructor);
+    const constructors = CallbackConstructorRegistry.constructors[verbosityLevel] ??
+        (CallbackConstructorRegistry.constructors[verbosityLevel] = []);
+    constructors.push(callbackConstructor);
   }
 
   private static checkForDuplicate(callbackConstructor:

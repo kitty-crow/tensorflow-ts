@@ -10,6 +10,8 @@
 
 import {argMax, clone, dispose, mul, reshape, Tensor, Tensor1D, tensor1d, tidy} from '@tensorflow/tfjs-core';
 
+import {requiredElement} from '../utils/generic_utils';
+
 /**
  * For multi-class classification problems, this object is designed to store a
  * mapping from class index to the "weight" of the class, where higher weighted
@@ -42,8 +44,9 @@ function standardizeSampleOrClassWeights(
     return xWeight;
   }
   if (numOutputs === 1) {
-    return typeof xWeight === 'object' && outputNames[0] in xWeight ?
-        [(xWeight as ClassWeightMap)[outputNames[0]]] :
+    const outputName = requiredElement(outputNames, 0);
+    return typeof xWeight === 'object' && outputName in xWeight ?
+        [(xWeight as ClassWeightMap)[outputName]] :
         [xWeight as ClassWeight];
   }
   if (Array.isArray(xWeight) && xWeight.length !== numOutputs) {
@@ -55,10 +58,9 @@ function standardizeSampleOrClassWeights(
   if (Array.isArray(xWeight)) {
     return xWeight;
   }
-  if (
-      typeof xWeight === 'object' && Object.keys(xWeight).length > 0 &&
-      typeof (xWeight as ClassWeightMap)[Object.keys(xWeight)[0]] ===
-          'object') {
+  const keys = typeof xWeight === 'object' ? Object.keys(xWeight) : [];
+  if (keys.length > 0 &&
+      typeof (xWeight as ClassWeightMap)[requiredElement(keys, 0)] === 'object') {
     const output: ClassWeight[] = [];
     outputNames.forEach(outputName => {
       if (outputName in xWeight) {
@@ -165,14 +167,14 @@ export async function standardizeWeights(
     dispose(yClasses);
     const classSampleWeight: number[] = [];
     yClassIndices.forEach(classIndex => {
-      if (classWeight[classIndex] == null) {
+      const weight = classWeight[classIndex];
+      if (weight == null) {
         throw new Error(
             `classWeight must contain all classes in the training data. ` +
             `The class ${classIndex} exists in the data but not in ` +
             `classWeight`);
-      } else {
-        classSampleWeight.push(classWeight[classIndex]);
       }
+      classSampleWeight.push(weight);
     });
 
     return tensor1d(classSampleWeight, 'float32');

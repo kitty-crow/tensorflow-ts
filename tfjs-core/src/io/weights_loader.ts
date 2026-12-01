@@ -83,14 +83,11 @@ export function streamWeights(fetchURLs: string[], loadOptions: LoadOptions): Re
     pull: async (controller) => {
       while (fetchIndex < fetchURLs.length) {
         if (!chunkReader) {
-          const body = (await fetchFunc(requiredKernelEntry(fetchURLs, fetchIndex),
-                                         loadOptions.requestInit,
-                                         {isBinary: true})).body;
-
-          if (body == null) {
-            throw new Error('Weight response has no readable body.');
-          }
-          chunkReader = body.getReader();
+          const response = await fetchFunc(requiredKernelEntry(fetchURLs, fetchIndex),
+                                           loadOptions.requestInit,
+                                           {isBinary: true});
+          chunkReader = util.requiredProperty(response, 'body',
+              () => new Error('Weight response has no readable body.')).getReader();
         }
 
         const result = await chunkReader.read();

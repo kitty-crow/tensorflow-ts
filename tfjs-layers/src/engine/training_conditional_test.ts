@@ -8,12 +8,12 @@
  * =============================================================================
  */
 
-import {Rank, Tensor} from '@tensorflow/tfjs-core';
+import {Optimizer, Rank, Tensor} from '@tensorflow/tfjs-core';
 import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
 import {Identity, VarianceScaling} from '../initializers';
 import {getUniqueTensorName} from '../common';
-import {BaseLogger, CallbackConstructorRegistry, CustomCallback, History} from '../base_callbacks';
+import {BaseLogger, CallbackConstructorRegistry, CustomCallback, History, standardizeCallbacks} from '../base_callbacks';
 import {EarlyStopping} from '../callbacks';
 import {Resizing} from '../layers/preprocessing/image_resizing';
 import {RandomHeight} from '../layers/preprocessing/random_height';
@@ -55,6 +55,8 @@ import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metada
 import {getOptimizer} from '../optimizers';
 import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData} from './training';
 import {standardizeClassWeights} from './training_utils';
+import {Dataset} from './dataset_stub';
+import {fitDataset} from './training_dataset';
 import {disposeNewTensors, ensureTensorsRank2OrHigher} from './training_tensors';
 
 describe('convolutional recurrent channel contract', () => {
@@ -104,6 +106,79 @@ describe('cropping, tokenizer and symbolic shape regressions', () => {
     }
     const model = new LayersModel({inputs: input, outputs: output});
     expect(model.computeOutputShape([2, 8, 9, 3])).toEqual([2, 6, 5, 3]);
+  });
+});
+
+describe('dataset and callback boundary regressions', () => {
+  it('retains default, empty and existing callback array semantics', async () => {
+    const defaults = standardizeCallbacks(null, 'never');
+    expect(defaults.length).toBe(1);
+    expect(requiredElement(defaults, 0) instanceof CustomCallback).toBe(true);
+    const empty: CustomCallback[] = [];
+    expect(standardizeCallbacks(empty, 'never')).toEqual([]);
+    expect(standardizeCallbacks(empty, 'never')).not.toBe(empty);
+    const existing = [new CustomCallback({}, 'never')];
+    expect(standardizeCallbacks(existing, 'never')).toBe(existing);
+    await requiredElement(defaults, 0).onBatchEnd(0);
+  });
+
+  it('preserves iterator construction, exhaustion and missing config checks', async () => {
+    const model = jasmine.createSpyObj<LayersModel>('model', ['evaluateDataset'], {
+      optimizer: jasmine.createSpyObj<Optimizer>('optimizer', ['dispose'])
+    });
+    let training = false;
+    const state = {
+      getIsTraining: () => training,
+      setIsTraining: (value: boolean) => { training = value; },
+      makeTrainFunction: () => () => [],
+      getDedupedMetricsNames: () => [],
+      getStopTraining: () => false,
+      setStopTraining: () => {}
+    };
+    let factories = 0;
+    let reads = 0;
+    const dataset: Dataset<null> = {
+      size: 0,
+      iterator: async () => {
+        ++factories;
+        let first = true;
+        return {next: async (): Promise<IteratorResult<null, null>> => {
+          ++reads;
+          if (first) {
+            first = false;
+            return {value: null};
+          }
+          return {done: true, value: null};
+        }};
+      }
+    };
+    const restore = CallbackConstructorRegistry.isolateForTest();
+    try {
+      await expectAsync(fitDataset(model, dataset, null, state))
+          .toBeRejectedWithError(/config.*required/);
+      for (const batchesPerEpoch of [0, -1, NaN, 1.5, Infinity]) {
+        await expectAsync(fitDataset(model, dataset, {epochs: 1, batchesPerEpoch}, state))
+            .toBeRejectedWithError(/batchesPerEpoch.*positive integer/);
+      }
+      const history = await fitDataset(model, dataset,
+          {epochs: 2, callbacks: [], yieldEvery: 'never'}, state);
+      expect(history.epoch).toEqual([0, 1]);
+      expect(factories).toBe(3);
+      expect(reads).toBe(4);
+      expect(training).toBe(false);
+      const warning = spyOn(console, 'warn');
+      factories = 0;
+      reads = 0;
+      const bounded = await fitDataset(model, dataset,
+          {epochs: 2, batchesPerEpoch: 1, callbacks: [], yieldEvery: 'never'}, state);
+      expect(bounded.epoch).toEqual([0, 1]);
+      expect(factories).toBe(1);
+      expect(reads).toBe(3);
+      expect(warning.calls.count()).toBe(2);
+      expect(training).toBe(false);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -687,6 +762,10 @@ describe('class weight normalization branches', () => {
     expect(standardizeClassWeights(first, ['first'])).toEqual([first]);
     expect(standardizeClassWeights({second, first}, ['first', 'second']))
         .toEqual([first, second]);
+    const zero = {0: 0};
+    expect(standardizeClassWeights({first: zero}, ['first', 'second']))
+        .toEqual([zero, null]);
+    expect(standardizeClassWeights([], ['first', 'second'])).toEqual([null, null]);
     expect(() => standardizeClassWeights(single, ['first', 'second']))
         .toThrowError(/model has 2 outputs/);
   });

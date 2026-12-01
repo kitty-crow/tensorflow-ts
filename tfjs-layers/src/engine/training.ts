@@ -2171,7 +2171,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       convertedBy: null,
     };
 
-    const includeOptimizer = config == null ? false : config.includeOptimizer;
+    const includeOptimizer = config == null ? false : (config.includeOptimizer ?? false);
     if (includeOptimizer && this.optimizer != null) {
       modelArtifacts.trainingConfig = this.getTrainingConfig();
       const weightType = 'optimizer';
@@ -2324,7 +2324,7 @@ export function selectValidationMode(args: ModelFitArgs): ValidationMode {
 
 /** Validate the explicitly supplied validation data tuple. */
 function requireValidationPair(
-    data: ModelFitArgs['validationData']): [Tensor|Tensor[], Tensor|Tensor[]] {
+    data: NonNullable<ModelFitArgs['validationData']>): [Tensor|Tensor[], Tensor|Tensor[]] {
   if (data.length === 2) {
     return [data[0], data[1]];
   }

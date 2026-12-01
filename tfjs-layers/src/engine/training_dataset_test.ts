@@ -488,7 +488,7 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       epochs,
       callbacks: {
         onEpochEnd: async (epoch, logs) => {
-          trainLogs.push(logs);
+          trainLogs.push(requiredTestValue(logs, 'logs'));
         }
       }
     });
@@ -522,8 +522,12 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
     class TestCallback extends CustomCallback {
       constructor() {
         super({
-          onTrainBegin: async (logs?: Logs) => {
-            recordedSteps = this.params.steps as number;
+          onTrainBegin: async () => {
+            const steps = this.params.steps;
+            if (typeof steps !== 'number') {
+              throw new Error('Expected a numeric step count.');
+            }
+            recordedSteps = steps;
           }
         });
       }
@@ -563,8 +567,12 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
     class TestCallback extends CustomCallback {
       constructor() {
         super({
-          onTrainBegin: async (logs?: Logs) => {
-            recordedSteps = this.params.steps as number;
+          onTrainBegin: async () => {
+            const steps = this.params.steps;
+            if (typeof steps !== 'number') {
+              throw new Error('Expected a numeric step count.');
+            }
+            recordedSteps = steps;
           }
         });
       }
@@ -853,7 +861,7 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          epochs,
          validationData: [valXs, valYs],
          callbacks: {
-           onEpochEnd: async (epoch, logs) => {
+           onEpochEnd: async (epoch) => {
              expect(tfc.memory().numTensors).toEqual(numTensors0);
            }
          }
@@ -887,7 +895,7 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          epochs,
          validationData: [valXs, valYs],
          callbacks: {
-           onEpochEnd: async (epoch, logs) => {
+           onEpochEnd: async (epoch) => {
              expect(tfc.memory().numTensors).toEqual(numTensors0);
            }
          }
@@ -991,7 +999,7 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
              epochEndLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'loss'));
              epochEndAccs.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'acc'));
            },
-           onBatchBegin: async (batch, logs) => {
+           onBatchBegin: async (batch) => {
              batchBeginBatches.push(batch);
            },
            onBatchEnd: async (batch, logs) => {
@@ -1088,7 +1096,7 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
              epochEndLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'loss'));
              epochEndAccs.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'acc'));
            },
-           onBatchBegin: async (batch, logs) => {
+           onBatchBegin: async (batch) => {
              batchBeginBatches.push(batch);
            },
            onBatchEnd: async (batch, logs) => {
@@ -2774,10 +2782,9 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       numBatches: batchesPerEpoch * epochs
     });
 
-    await expectAsync(model.fitDataset(
-          dataset,
-          // tslint:disable-next-line:no-any
-          {epochs: 1, batchesPerEpoch: 2, validationSplit: 0.25} as any)).toBeRejectedWithError(/.*validationSplit.*not supported.*validationData/);
+    const args = {epochs: 1, batchesPerEpoch: 2, validationSplit: 0.25};
+    await expectAsync(model.fitDataset(dataset, args))
+        .toBeRejectedWithError(/.*validationSplit.*not supported.*validationData/);
   });
 
   it('Stop training resets at start of LayersModel.fitDataset()', async () => {
@@ -2826,7 +2833,7 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
     let counter = 0;
     let prevTime = 0;
     const nowFunc = jasmine.createSpy('now').and.callFake(() => {
-      prevTime += timeBetweenCalls[counter++];
+      prevTime += requiredTestElement(timeBetweenCalls, counter++);
       return prevTime;
     });
     let nextFrameCallCount = 0;
