@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {copyPixelChannels} from './kernels/pixel_channels';
+import {copyPixelChannels, copyReadbackChannels} from './kernels/pixel_channels';
 import {BatchNormProgram} from './batchnorm_webgpu';
 import {BincountProgram} from './bincount_webgpu';
 import {DepthToSpaceProgram} from './depth_to_space_webgpu';
@@ -502,6 +502,18 @@ describe('shared WebGPU pooling update source', () => {
 });
 
 describe('WebGPU RGBA channel extraction', () => {
+  it('merges the two canvas readbacks without overwriting the other channels', () => {
+    const destination = new Uint8ClampedArray(8);
+    copyReadbackChannels(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255]),
+        destination, 'opaque');
+    expect(destination).toEqual(new Uint8ClampedArray([3, 2, 1, 0, 6, 5, 4, 0]));
+    copyReadbackChannels(new Uint8ClampedArray([0, 0, 0, 7, 0, 0, 0, 0]),
+        destination, 'premultiplied');
+    expect(destination).toEqual(new Uint8ClampedArray([3, 2, 1, 7, 6, 5, 4, 0]));
+    expect(() => copyReadbackChannels(new Uint8ClampedArray(3), destination, 'opaque'))
+        .toThrowError(/matching whole-pixel buffers/);
+    copyReadbackChannels(new Uint8ClampedArray(0), new Uint8ClampedArray(0), 'opaque');
+  });
   it('retains leading channels from each pixel and handles empty input', () => {
     const rgba = new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(copyPixelChannels(rgba, 2, 1, 1)).toEqual(new Uint8Array([1, 5]));

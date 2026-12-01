@@ -23,6 +23,7 @@ import type {GPUKernelTimingInfo as WebGPUKernelInfo, GPUTimingInfo as WebGPUTim
 
 import {AdapterInfo} from './adapter_info';
 import {BufferManager} from './buffer_manager';
+import {copyReadbackChannels} from './kernels/pixel_channels';
 import {TextureManager} from './texture_manager';
 import * as webgpu_program from './webgpu_program';
 import * as webgpu_util from './webgpu_util';
@@ -414,13 +415,14 @@ export class WebGPUBackend extends KernelBackend {
     const valsGPU = new ArrayBuffer(bufferSize);
     // TODO: adjust the reading window size according the `bufferSize`.
     const canvasWidth = 256, canvasHeight = 256;
-    const stagingDeviceStorage: OffscreenCanvas[] =
-        alphaModes.map(_ => new OffscreenCanvas(canvasWidth, canvasHeight));
+    const stagingDeviceStorage = alphaModes.map(alphaMode => ({
+      storage: new OffscreenCanvas(canvasWidth, canvasHeight), alphaMode
+    }));
     const stagingHostStorage = new OffscreenCanvas(canvasWidth, canvasHeight);
 
     this.endComputePassEncoder();
     stagingDeviceStorage
-        .map((storage, index) => {
+        .map(({storage, alphaMode}) => {
           const context = storage.getContext('webgpu');
           // TODO: use rgba8unorm format when this format is supported on Mac.
           // https://bugs.chromium.org/p/chromium/issues/detail?id=1298618
@@ -428,11 +430,11 @@ export class WebGPUBackend extends KernelBackend {
             device: this.device,
             format: 'bgra8unorm',
             usage: GPUTextureUsage.COPY_DST,
-            alphaMode: alphaModes[index],
+            alphaMode,
           });
-          return context.getCurrentTexture();
+          return {texture: context.getCurrentTexture(), storage, alphaMode};
         })
-        .map((texture, index) => {
+        .map(({texture, storage, alphaMode}) => {
           const bytesPerRow = canvasWidth * 4;
           const readDataGPUToCPU =
               (width: number, height: number, offset: number) => {
@@ -456,22 +458,12 @@ export class WebGPUBackend extends KernelBackend {
                   willReadFrequently: true,
                 });
                 context.clearRect(0, 0, width, height);
-                context.drawImage(stagingDeviceStorage[index], 0, 0);
+                context.drawImage(storage, 0, 0);
                 const stagingValues =
                     context.getImageData(0, 0, width, height).data;
-                const alphaMode = alphaModes[index];
                 const span =
                     new Uint8ClampedArray(valsGPU, offset, width * height * 4);
-                for (let k = 0; k < span.length; k += 4) {
-                  if (alphaMode === 'premultiplied') {
-                    span[k + 3] = stagingValues[k + 3];
-                  } else {
-                    const value = stagingValues[k];
-                    span[k] = stagingValues[k + 2];
-                    span[k + 1] = stagingValues[k + 1];
-                    span[k + 2] = value;
-                  }
-                }
+                copyReadbackChannels(stagingValues, span, alphaMode);
               };
 
           const fullyReadCount =
@@ -683,7 +675,10 @@ export class WebGPUBackend extends KernelBackend {
     const kernelMs = await Promise.all(flattenedActiveTimerQueries);
     res.kernelMs = util.sum(kernelMs);
     res.getExtraProfileInfo = () =>
-        kernelMs.map((d, i) => ({name: flattenedActiveTimerNames[i], ms: d}))
+        kernelMs.map((d, i) => ({
+          name: util.requiredProperty(flattenedActiveTimerNames, i,
+              () => new Error(`Missing WebGPU timer name at index ${i}.`)), ms: d
+        }))
             .map(d => `${d.name}: ${d.ms}`)
             .join(', ');
     this.uploadWaitMs = 0;
@@ -888,7 +883,8 @@ export class WebGPUBackend extends KernelBackend {
       this.pipelineCache[program.shaderKey] = webgpu_program.compileProgram(
           this.device, program, inputsData, output, parallelCompilation);
     }
-    program.pipeline = this.pipelineCache[program.shaderKey];
+    program.pipeline = util.requiredProperty(this.pipelineCache, program.shaderKey,
+        () => new Error(`Missing WebGPU pipeline for ${program.shaderKey}.`));
 
     if (!parallelCompilation) {
       this.recordAndSubmit(program, output, inputs, programDefinedUniform);
@@ -899,7 +895,9 @@ export class WebGPUBackend extends KernelBackend {
   private recordAndSubmit(
       program: webgpu_program.WebGPUProgram, output: TensorInfo,
       inputs: TensorInfo[], programDefinedUniform?: ProgramUniform) {
-    if (program.pipeline instanceof Promise) {
+    const pipeline = util.requiredProperty(program, 'pipeline',
+        () => new Error('WebGPU program has no compiled pipeline.'));
+    if (pipeline instanceof Promise) {
       throw new Error(
           'Please call checkCompileCompletionAsync to ensure parallel compilation is done!');
     }
@@ -944,7 +942,7 @@ export class WebGPUBackend extends KernelBackend {
     this.commandQueueOwnedIds.add(output.dataId);
 
     const bindGroup = this.device.createBindGroup({
-      layout: program.pipeline.getBindGroupLayout(0),
+      layout: pipeline.getBindGroupLayout(0),
       entries: bindings.map((b, i) => ({binding: i, resource: b})),
     });
 
@@ -961,7 +959,7 @@ export class WebGPUBackend extends KernelBackend {
           this.commandEncoder.beginComputePass(computePassDescriptor);
     }
 
-    this.computePassEncoder.setPipeline(program.pipeline);
+    this.computePassEncoder.setPipeline(pipeline);
     this.computePassEncoder.setBindGroup(0, bindGroup);
     this.computePassEncoder.dispatchWorkgroups(
         program.dispatch[0], program.dispatch[1], program.dispatch[2]);

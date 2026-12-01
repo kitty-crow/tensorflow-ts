@@ -14,12 +14,13 @@
  * limitations under the License.
  * =============================================================================
  */
-import {backend_util, DataType, TypedArray, util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, DataTypeMap, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {maxPoolPositions, pool} from '../utils/pool_utils';
 export function maxPoolWithArgmaxImpl(
     xValues: TypedArray, xShape: number[], dtype: DataType,
-    includeBatchInIndex: boolean, convInfo: backend_util.Conv2DInfo) {
+    includeBatchInIndex: boolean, convInfo: backend_util.Conv2DInfo):
+    [DataTypeMap[DataType], Int32Array] {
   const strides = util.computeStrides(xShape);
   const maxPools = pool(xValues, xShape, dtype, strides, convInfo, 'max');
   const maxPositions = maxPoolPositions(

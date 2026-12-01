@@ -24,6 +24,7 @@ import RowPartitionType = backend_util.RowPartitionType;
 class RaggedTensorToTensorOp {
   private readonly rowPartitionTypes: RowPartitionType[];
   private readonly raggedRank: number;
+  private readonly partitionOffset: number;
   constructor(
       private shape: TypedArray, private shapeShape: number[],
       private values: TypedArray, private valuesShape: number[],
@@ -35,23 +36,16 @@ class RaggedTensorToTensorOp {
     this.rowPartitionTypes =
         backend_util.getRowPartitionTypesHelper(rowPartitionTypeStrings);
     this.raggedRank = backend_util.getRaggedRank(this.rowPartitionTypes);
+    this.partitionOffset = this.rowPartitionTypes.length - this.raggedRank;
   }
 
   private getRowPartitionTypeByDimension(dimension: number) {
-    if (this.rowPartitionTypes[0] === RowPartitionType.FIRST_DIM_SIZE) {
-      return requiredCpuEntry(this.rowPartitionTypes, dimension + 1);
-    } else {
-      return requiredCpuEntry(this.rowPartitionTypes, dimension);
-    }
+    return requiredCpuEntry(this.rowPartitionTypes, dimension + this.partitionOffset);
   }
 
   // Returns the relationship between dimension and dimension + 1.
   private getRowPartitionTensor(dimension: number) {
-    if (this.rowPartitionTypes[0] === RowPartitionType.FIRST_DIM_SIZE) {
-      return requiredCpuEntry(this.rowPartitionValues, dimension + 1);
-    } else {
-      return requiredCpuEntry(this.rowPartitionValues, dimension);
-    }
+    return requiredCpuEntry(this.rowPartitionValues, dimension + this.partitionOffset);
   }
 
   private getMaxWidth(dimension: number) {

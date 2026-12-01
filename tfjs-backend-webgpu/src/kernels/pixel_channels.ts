@@ -32,3 +32,21 @@ export function copyPixelChannels(
   }
   return pixelArray;
 }
+
+/** Combine the RGB and alpha canvas readbacks into the original BGRA bytes. */
+export function copyReadbackChannels(
+    source: Uint8ClampedArray, destination: Uint8ClampedArray,
+    alphaMode: GPUCanvasAlphaMode): void {
+  if (source.length !== destination.length || destination.length % 4 !== 0) {
+    throw new Error('WebGPU readback requires matching whole-pixel buffers.');
+  }
+  for (let i = 0; i < destination.length; i += 4) {
+    if (alphaMode === 'premultiplied') {
+      destination[i + 3] = util.requiredNumericEntry(source, i + 3);
+      continue;
+    }
+    destination[i] = util.requiredNumericEntry(source, i + 2);
+    destination[i + 1] = util.requiredNumericEntry(source, i + 1);
+    destination[i + 2] = util.requiredNumericEntry(source, i);
+  }
+}

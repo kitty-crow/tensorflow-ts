@@ -60,6 +60,7 @@ import {batchMatMul} from './kernels/BatchMatMul';
 import {scatterNd} from './kernels/ScatterNd';
 import {sparseToDense} from './kernels/SparseToDense';
 import {gatherV2Impl} from './kernels/GatherV2_impl';
+import {maxPoolWithArgmaxImpl} from './kernels/MaxPoolWithArgmax_impl';
 import {tileImpl} from './kernels/Tile_impl';
 import {backend_util, buffer} from '@tensorflow/tfjs-core';
 import {negImpl} from './kernels/Neg';
@@ -1298,6 +1299,24 @@ describe('CPU shared cumulative and sparse segment dispatch', () => {
 });
 
 describe('CPU bounds and ragged validation regressions', () => {
+  it('retains the fixed pooling pair and batch-relative index convention', () => {
+    const shape: [number, number, number, number] = [2, 2, 2, 1];
+    const values = new Float32Array([1, 4, 2, 3, 8, 5, 7, 6]);
+    const info = backend_util.computePool2DInfo(shape, 2, 2, [1, 1], 'valid');
+    expect(maxPoolWithArgmaxImpl(values, shape, 'float32', false, info))
+        .toEqual([new Float32Array([4, 8]), new Int32Array([1, 0])]);
+    expect(maxPoolWithArgmaxImpl(values, shape, 'float32', true, info))
+        .toEqual([new Float32Array([4, 8]), new Int32Array([1, 4])]);
+  });
+
+  it('skips the explicit first-dimension partition when indexing row IDs', () => {
+    const values = new Int32Array([1, 2, 3]);
+    const output = raggedTensorToTensorImpl(new Int32Array([-1]), [],
+        values, [3], 'int32', new Int32Array([0]), [],
+        [new Int32Array([3]), new Int32Array([0, 0, 2])], [[], [3]],
+        ['FIRST_DIM_SIZE', 'VALUE_ROWIDS']);
+    expect(output).toEqual([[3, 2], new Int32Array([1, 2, 0, 0, 3, 0])]);
+  });
   it('retains gather defaults for negative and oversized indices', () => {
     const x = buffer([1, 1, 2, 1], 'int32', new Int32Array([0, 4]));
     const indices = buffer([1, 4], 'int32', new Int32Array([-1, 1, 2, 0]));

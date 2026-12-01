@@ -366,14 +366,16 @@ export async function fitDataset<T>(
     const doValidation = initialValidationData != null;
     let valXs: tfc.Tensor|tfc.Tensor[];
     let valYs: tfc.Tensor|tfc.Tensor[];
-    if (initialValidationData != null && isDatasetObject(initialValidationData)) {
+    const datasetValidation = doValidation && isDatasetObject(initialValidationData);
+    if (datasetValidation) {
       tfc.util.assert(
           args.validationBatches == null ||
               (args.validationBatches > 0 && Number.isInteger(args.validationBatches)),
           () => `For fitDataset() with dataset-based validation, ` +
               `config.validationBatches is expected not to be provided, ` +
               `or to be a positive integer, but got ${args.validationBatches}`);
-    } else if (initialValidationData != null) {
+    }
+    if (doValidation && !datasetValidation) {
       const validationData = standardizeTensorValidationData(
           initialValidationData as
               [tfc.Tensor | tfc.Tensor[], tfc.Tensor | tfc.Tensor[]] |

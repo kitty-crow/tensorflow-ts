@@ -160,6 +160,15 @@ describe('dataset and callback boundary regressions', () => {
         await expectAsync(fitDataset(model, dataset, {epochs: 1, batchesPerEpoch}, state))
             .toBeRejectedWithError(/batchesPerEpoch.*positive integer/);
       }
+      await expectAsync(fitDataset(model, dataset, {
+        epochs: 1, validationData: dataset, validationBatches: 0
+      }, state)).toBeRejectedWithError(/validationBatches.*positive integer/);
+      const tensor = new Tensor([1, 1], 'float32', {}, 101);
+      await expectAsync(fitDataset(model, dataset, {
+        epochs: 1, validationData: [tensor, tensor, tensor]
+      }, state)).toBeRejectedWithError(/Validation with sample weights/);
+      expect(training).toBe(false);
+      expect(factories).toBe(0);
       const history = await fitDataset(model, dataset,
           {epochs: 2, callbacks: [], yieldEvery: 'never'}, state);
       expect(history.epoch).toEqual([0, 1]);
@@ -223,7 +232,7 @@ describe('training conditional regression coverage', () => {
   it('preserves rank-two tensors and rejects scalars before expanding', () => {
     const matrix = new Tensor([1, 2], 'float32', {}, 1);
     const scalar = new Tensor([], 'float32', {}, 2);
-    expect(ensureTensorsRank2OrHigher(matrix)[0]).toBe(matrix);
+    expect(requiredElement(ensureTensorsRank2OrHigher(matrix), 0)).toBe(matrix);
     expect(() => ensureTensorsRank2OrHigher(scalar))
         .toThrowError(/Expected tensor to be at least 1D/);
   });
@@ -466,7 +475,7 @@ describe('typed JSON test fixture boundaries', () => {
     const source = {config: {name: 'original', count: 0, enabled: false},
       shape: [null, 2]};
     const copy = cloneTestJsonDict(source);
-    requireTestJsonDict(copy['config'], 'config')['name'] = 'changed';
+    requireTestJsonDict(requiredTestProperty(copy, 'config'), 'config')['name'] = 'changed';
     expect(source.config.name).toBe('original');
     expect(JSON.stringify(copy)).toBe(
         '{"config":{"name":"changed","count":0,"enabled":false},"shape":[null,2]}');
@@ -1140,7 +1149,7 @@ describe('shared axis and channel-order configuration', () => {
     const concatenate: ConcatenateLayerConfig = {};
     expect(requiredTestProperty(softmax, 'axis')).toBe(0);
     expect(Object.keys(concatenate)).not.toContain('axis');
-    concatenate.axis = softmax.axis;
+    concatenate.axis = requiredTestProperty(softmax, 'axis');
     expect(requiredTestProperty(concatenate, 'axis')).toBe(0);
   });
 
