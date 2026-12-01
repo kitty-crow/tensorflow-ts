@@ -880,6 +880,18 @@ export function requiredNumericEntry(values: ArrayLike<number>, index: number): 
   return value;
 }
 
+/** Store a data-map key without invoking an inherited property setter. */
+export function setNamedEntry<T>(
+    entries: {[key: string]: T}, key: string, value: T): void {
+  if (Object.prototype.hasOwnProperty.call(entries, key)) {
+    entries[key] = value;
+    return;
+  }
+  Object.defineProperty(entries, key, {
+    value, enumerable: true, configurable: true, writable: true
+  });
+}
+
 /** Reads a required named entry while preserving falsy values. */
 export function requiredNamedEntry<T>(values: {[key: string]: T}, key: string): NonNullable<T> {
   const value = values[key] ?? null;

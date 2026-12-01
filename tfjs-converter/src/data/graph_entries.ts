@@ -14,6 +14,8 @@
  * limitations under the License.
  * =============================================================================
  */
+import {util} from '@tensorflow/tfjs-core';
+
 /** Graph names and signature aliases are data, not object prototype members. */
 export function ownGraphValue<T>(entries: {[key: string]: T}, name: string): T|undefined {
   if (!Object.prototype.hasOwnProperty.call(entries, name)) {
@@ -28,13 +30,7 @@ export function ownGraphEntry<T>(entries: {[key: string]: T}, name: string): T|n
 
 /** Store graph entries without invoking the inherited __proto__ setter. */
 export function setGraphEntry<T>(entries: {[key: string]: T}, name: string, value: T): void {
-  if (Object.prototype.hasOwnProperty.call(entries, name)) {
-    entries[name] = value;
-    return;
-  }
-  Object.defineProperty(entries, name, {
-    value, enumerable: true, configurable: true, writable: true
-  });
+  util.setNamedEntry(entries, name, value);
 }
 
 /** Shallow-copy own graph entries without invoking inherited setters. */

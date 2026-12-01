@@ -18,6 +18,7 @@
 import {dispose, InferenceModel, io, ModelPredictConfig, NamedTensorMap, Tensor, util} from '@tensorflow/tfjs-core';
 
 import * as tensorflow from '../data/compiled_api';
+import {setGraphEntry} from '../data/graph_entries';
 import {NamedTensorsMap, TensorInfo} from '../data/types';
 import {OperationMapper} from '../operations/operation_mapper';
 
@@ -157,7 +158,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     type Result =
         IOHandler extends io.IOHandlerSync ? boolean : Promise<boolean>;
 
-    const loadResult = this.handler.load() as ReturnType<IOHandler['load']>;
+    const loadResult: io.ModelArtifacts|Promise<io.ModelArtifacts> =
+        this.handler.load();
     if (util.isPromise(loadResult)) {
       return loadResult.then(artifacts => {
         if (artifacts.getWeightStream == null) {
@@ -317,7 +319,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
           (outputTensor, i) => {
             const key = util.requiredProperty(this.structuredOutputKeys, i,
                 () => new Error(`Missing structured output key at index ${i}`));
-            outputTensorMap[key] = outputTensor;
+            setGraphEntry(outputTensorMap, key, outputTensor);
           });
 
       return outputTensorMap;
@@ -433,7 +435,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     for (const input in signatureInputs) {
       const tensor = util.requiredNamedEntry(signatureInputs, input);
       if (tensor.resourceId != null) {
-        inputs[input] = this.requireCapturedInput(tensor.resourceId);
+        setGraphEntry(inputs, input, this.requireCapturedInput(tensor.resourceId));
       }
     }
   }
@@ -460,12 +462,12 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     return this.inputNodes.reduce((map, inputName) => {
       const resourceId = this.signature?.inputs?.[inputName]?.resourceId;
       if (resourceId != null) {
-        map[inputName] = this.requireCapturedInput(resourceId);
+        setGraphEntry(map, inputName, this.requireCapturedInput(resourceId));
         return map;
       }
       const tensor = util.requiredProperty(inputTensors, inputIndex++,
           () => new Error(`Missing input tensor for '${inputName}'`));
-      map[inputName] = tensor;
+      setGraphEntry(map, inputName, tensor);
       return map;
     }, {} as NamedTensorMap);
   }
@@ -592,7 +594,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
 
   private convertTensorMapToTensorsMap(map: NamedTensorMap): NamedTensorsMap {
     return Object.entries(map).reduce((newMap: NamedTensorsMap, [key, tensor]) => {
-      newMap[key] = [tensor];
+      setGraphEntry(newMap, key, [tensor]);
       return newMap;
     }, {});
   }

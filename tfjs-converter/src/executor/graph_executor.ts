@@ -182,6 +182,27 @@ export class GraphExecutor implements FunctionExecutor {
     return {orderedNodes, nodeLiveUntilMap};
   }
 
+  /** Collect every supplied output slot before merging feeds with weights. */
+  private createExecutionTensorMap(
+      inputs: NamedTensorMap, context: ExecutionContext|null,
+      cloneInputs: boolean): NamedTensorsMap {
+    const tensorsMap = copyGraphEntries(this.weightMap);
+    const feeds = new Map<string, Tensor[]>();
+    for (const [name, input] of Object.entries(inputs)) {
+      const [nodeName, index] = parseNodeName(name, context);
+      const tensors = feeds.get(nodeName) ?? [];
+      tensors[index] = input;
+      feeds.set(nodeName, tensors);
+    }
+    for (const [nodeName, tensors] of feeds) {
+      setGraphEntry(tensorsMap, nodeName, tensors);
+      if (cloneInputs) {
+        setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(tensors));
+      }
+    }
+    return tensorsMap;
+  }
+
   private cloneAndKeepTensor(tensor: Tensor) {
     if (tensor == null) {
       return null;
@@ -262,20 +283,11 @@ export class GraphExecutor implements FunctionExecutor {
       const context = new ExecutionContext(
           this.weightMap, tensorArrayMap, tensorListMap,
           this.functionExecutorMap, this.parseNodeNameCache);
-      const tensorsMap = copyGraphEntries(this.weightMap);
       if (this.keepIntermediateTensors) {
         this.clonedTensorsMap = this.cloneTensorMap(this.weightMap);
       }
-
-      Object.entries(inputs).forEach(([name, input]) => {
-        const [nodeName, index] = parseNodeName(name, context);
-        const tensors: Tensor[] = [];
-        tensors[index] = input;
-        setGraphEntry(tensorsMap, nodeName, tensors);
-        if (this.keepIntermediateTensors) {
-          setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(tensors));
-        }
-      });
+      const tensorsMap = this.createExecutionTensorMap(
+          inputs, context, this.keepIntermediateTensors);
 
       const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
       const {orderedNodes, nodeLiveUntilMap} = compilation;
@@ -557,13 +569,7 @@ export class GraphExecutor implements FunctionExecutor {
     ].map(node => {
       return {node, contexts: context.currentContext};
     });
-    const tensorsMap = copyGraphEntries(this.weightMap);
-    Object.entries(inputs).forEach(([name, input]) => {
-      const [nodeName, index] = parseNodeName(name);
-      const tensors: Tensor[] = [];
-      tensors[index] = input;
-      setGraphEntry(tensorsMap, nodeName, tensors);
-    });
+    const tensorsMap = this.createExecutionTensorMap(inputs, null, false);
     const intermediateTensorConsumerCount: {[key: number]: number} = {};
     const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
     const added: {[key: string]: boolean} = {};

@@ -250,7 +250,7 @@ export function weightsLoaderFactory(
         const nameToTensorMap =
           decodeWeights(byteBuffer, [weightsEntry.manifestEntry]);
         for (const name in nameToTensorMap) {
-          weightsTensorMap[name] = util.requiredNamedEntry(nameToTensorMap, name);
+          util.setNamedEntry(weightsTensorMap, name, util.requiredNamedEntry(nameToTensorMap, name));
         }
       });
 

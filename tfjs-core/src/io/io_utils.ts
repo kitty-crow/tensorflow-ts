@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {requiredProperty} from '../util_base';
+import {requiredProperty, setNamedEntry} from '../util_base';
 import {complex} from '../ops/complex';
 import {tensor} from '../ops/tensor';
 import {NamedTensor, NamedTensorMap} from '../tensor_types';
@@ -124,8 +124,8 @@ export function decodeWeights(
     const byteLength = getWeightBytelength(spec, (start, end) => {
       return compositeBuffer.slice(offset + start, offset + end);
     });
-    out[spec.name] = decodeWeight(spec, compositeBuffer
-      .slice(offset, offset + byteLength));
+    setNamedEntry(out, spec.name, decodeWeight(spec, compositeBuffer
+      .slice(offset, offset + byteLength)));
     offset += byteLength;
   }
   return out;
@@ -336,7 +336,7 @@ export async function decodeWeightsStream(
     data = data.slice(byteLength);
 
     const weightTensor = decodeWeight(spec, tensorData);
-    tensors[spec.name] = weightTensor;
+    setNamedEntry(tensors, spec.name, weightTensor);
 
     // TODO(mattsoulanille): Better way to call uploadToGPU.
     // TODO(mattsoulanille): Make this work for webgl too.

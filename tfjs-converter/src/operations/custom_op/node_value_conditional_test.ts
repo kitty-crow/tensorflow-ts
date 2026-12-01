@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {env, Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
+import {env, io, NamedTensorMap, Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
 import {copyGraphEntries, setGraphEntry} from '../../data/graph_entries';
 import {ExecutionContext} from '../../executor/execution_context';
@@ -23,6 +23,7 @@ import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../exec
 import {Graph, Node} from '../types';
 import {getExecutionSubgraph, getNodesInTopologicalOrder, getNodeLiveUntilMap} from '../../executor/model_analysis';
 import {GraphExecutor} from '../../executor/graph_executor';
+import {GraphModel} from '../../executor/graph_model';
 import {getBoolArrayParam, getDtypeArrayParam, getNumericArrayParam, getStringArrayParam, getTensorShapeArrayParam, OperationMapper, parseDtypeParam, parseStringParam} from '../operation_mapper';
 
 import {NodeValueImpl} from './node_value_impl';
@@ -545,5 +546,93 @@ describe('graph dictionaries treat names as data', () => {
     expect(() => OperationMapper.Instance.transformGraph({node: [
       {name: 'bad', op: 'Identity', input: ['constructor']}
     ]})).toThrowError(/Missing input node/);
+  });
+});
+
+
+describe('graph feed and model names', () => {
+  beforeEach(() => {
+    const environment = env();
+    const getBool: (name: string) => boolean = environment.getBool.bind(environment);
+    spyOn(environment, 'getBool').and.callFake(name =>
+        name === 'KEEP_INTERMEDIATE_TENSORS' ? false : getBool(name));
+  });
+
+  it('retains distinct output slots of one fed node in sync and async execution', async () => {
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: '__proto__', op: 'Placeholder'}
+    ]});
+    const first = new Tensor<Rank.R0>([], 'float32', {}, 901);
+    const second = new Tensor<Rank.R0>([], 'float32', {}, 902);
+    const weight = new Tensor<Rank.R0>([], 'float32', {}, 903);
+    const executor = new GraphExecutor(graph);
+    const weightSlots = [weight];
+    executor.weightMap = {['__proto__']: weightSlots};
+    const outputs = ['__proto__:0', '__proto__:1'];
+    for (const feeds of [
+      {'__proto__:0': first, '__proto__:1': second},
+      {'__proto__:1': second, '__proto__:0': first}
+    ]) {
+      expect(executor.execute(feeds, outputs)).toEqual([first, second]);
+      expect(await executor.executeAsync(feeds, outputs)).toEqual([first, second]);
+      expect(test_util.requiredTestEntry(executor.weightMap, '__proto__')).toBe(weightSlots);
+      expect(weightSlots).toEqual([weight]);
+    }
+  });
+
+  it('preserves positional input aliases and structured result keys', async () => {
+    const signature: tensorflow.ISignatureDef = {
+      inputs: {['__proto__']: {name: 'input:0'}},
+      outputs: {['__proto__']: {name: 'input:0'}}
+    };
+    const artifacts: io.ModelArtifacts = {modelTopology: {
+      versions: {producer: 1, minConsumer: 0},
+      node: [{name: 'input', op: 'Placeholder'}]},
+      weightData: new ArrayBuffer(0), weightSpecs: [], signature,
+      userDefinedMetadata: {structuredOutputKeys: ['__proto__']}};
+    const model = new GraphModel({load: () => artifacts});
+    expect(model.load()).toBe(true);
+    const asyncModel = new GraphModel({load: async () => artifacts});
+    expect(await asyncModel.load()).toBe(true);
+    const input = new Tensor<Rank.R0>([], 'float32', {}, 904);
+    const named: NamedTensorMap = {['__proto__']: input};
+    const check = (result: Tensor|Tensor[]|NamedTensorMap) => {
+      if (result instanceof Tensor || Array.isArray(result)) {
+        throw new Error('Expected structured outputs');
+      }
+      expect(Object.keys(result)).toEqual(['__proto__']);
+      expect(Reflect.getPrototypeOf(result)).toBe(Object.prototype);
+      expect(test_util.requiredTestEntry(result, '__proto__')).toBe(input);
+    };
+    // Use the input alias as output alias too, since both refer to one node.
+    check(model.predict(input));
+    check(await asyncModel.predictAsync(named));
+  });
+
+  it('retains captured resource keys and weight names without changing the caller map prototype', () => {
+    const captured = new Tensor<Rank.R0>([], 'float32', {}, 905);
+    const signature: tensorflow.ISignatureDef = {
+      inputs: {['__proto__']: {name: 'input:0', resourceId: 0}},
+      outputs: {['__proto__']: {name: 'input:0'}}
+    };
+    const initializerSignature: tensorflow.ISignatureDef = {
+      outputs: {['__proto__']: {name: '__proto__:0', resourceId: 0}}
+    };
+    const model = new GraphModel('unused', {}, {
+      ...io, decodeWeights: () => ({['__proto__']: captured})
+    });
+    model.loadSync({modelTopology: {versions: {producer: 1, minConsumer: 0},
+      node: [{name: 'input', op: 'Placeholder'}]},
+      modelInitializer: {node: [{name: '__proto__', op: 'Const'}]},
+      weightData: new ArrayBuffer(0), weightSpecs: [], signature, initializerSignature});
+    const named: NamedTensorMap = {};
+    expect(model.execute(named)).toBe(captured);
+    expect(Object.keys(named)).toEqual(['__proto__']);
+    expect(Reflect.getPrototypeOf(named)).toBe(Object.prototype);
+    expect(test_util.requiredTestEntry(named, '__proto__')).toBe(captured);
+    expect(Object.keys(model.weights)).toEqual(['__proto__']);
+    expect(Reflect.getPrototypeOf(model.weights)).toBe(Object.prototype);
+    expect(test_util.requiredTestEntry(model.weights, '__proto__')).toEqual([captured]);
+    expect(model.execute([])).toBe(captured);
   });
 });

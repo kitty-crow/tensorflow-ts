@@ -17,9 +17,12 @@
 // Initialise the real platform for standalone Jasmine execution.
 import '../base_side_effects';
 
-import {expectArraysEqual, requiredTestProperty} from '../test_util';
+import {expectArraysEqual, requiredTestEntry, requiredTestProperty} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
-import {getModelArtifactsForJSON, getModelArtifactsForJSONSync} from './io_utils';
+import {ENGINE} from '../engine';
+import {Tensor} from '../tensor';
+import {NamedTensorMap} from '../tensor_types';
+import {decodeWeights, decodeWeightsStream, getModelArtifactsForJSON, getModelArtifactsForJSONSync} from './io_utils';
 import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} from './types';
 import {streamWeights, weightsLoaderFactory} from './weights_loader';
 
@@ -306,5 +309,43 @@ describe('mixed shard stride', () => {
     expectArraysEqual(new Uint8Array(composite.slice(4, 8)), [4, 5, 6, 7]);
     expectArraysEqual(new Uint8Array(composite.slice(3, 4)), [3]);
     expectArraysEqual(new Uint8Array(composite.slice(0, 9)), [0,1,2,3,4,5,6,7,8]);
+  });
+});
+
+
+describe('weight names are own data entries', () => {
+  it('retains special keys across buffered, streamed and sharded decoding', async () => {
+    // Capture real decoder output at allocation, without requiring a GPU or CPU kernel.
+    const valuesById = new Map<number, number[]>();
+    let id = 900;
+    spyOn(ENGINE, 'makeTensor').and.callFake((values, shape, dtype) => {
+      if (!(values instanceof Float32Array)) {
+        throw new Error('Expected float weights');
+      }
+      const result = new Tensor(shape, dtype, {}, id++);
+      valuesById.set(result.id, Array.from(values));
+      return result;
+    });
+    const specs: WeightsManifestEntry[] = [
+      {name: '__proto__', dtype: 'float32', shape: [1]},
+      {name: 'constructor', dtype: 'float32', shape: [1]},
+      {name: 'ordinary', dtype: 'float32', shape: [1]}
+    ];
+    const data = new Float32Array([1, 2, 3]).buffer;
+    const check = (map: NamedTensorMap) => {
+      expect(Object.keys(map)).toEqual(['__proto__', 'constructor', 'ordinary']);
+      expect(Reflect.getPrototypeOf(map)).toBe(Object.prototype);
+      for (const [key, expected] of [['__proto__', 1], ['constructor', 2], ['ordinary', 3]] as const) {
+        expect(requiredTestProperty({values: valuesById.get(requiredTestEntry(map, key).id)}, 'values')).toEqual([expected]);
+      }
+    };
+    check(decodeWeights(data, specs));
+    const stream = new ReadableStream<ArrayBuffer>({start(controller) {
+      controller.enqueue(data);
+      controller.close();
+    }});
+    check(await decodeWeightsStream(stream, specs));
+    const load = weightsLoaderFactory(async () => [data]);
+    check(await load([{paths: ['weights'], weights: specs}], './'));
   });
 });
