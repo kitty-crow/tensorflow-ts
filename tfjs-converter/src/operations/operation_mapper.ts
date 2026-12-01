@@ -253,11 +253,11 @@ export class OperationMapper {
             switch (param.type) {
               case 'string':
                 value = readMappedAttribute(param,
-                    name => getStringParam(attrs, name, param.defaultValue as string, param.keepCase));
+                    name => getStringParam(attrs, name, param.defaultValue as string, param.keepCase ?? false));
                 break;
               case 'string[]':
                 value = readMappedAttribute(param,
-                    name => getStringArrayParam(attrs, name, param.defaultValue as string[], param.keepCase));
+                    name => getStringArrayParam(attrs, name, param.defaultValue as string[], param.keepCase ?? false));
                 break;
               case 'number':
                 value = readMappedAttribute(param,

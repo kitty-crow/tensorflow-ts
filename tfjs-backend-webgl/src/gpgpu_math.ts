@@ -21,7 +21,7 @@ import {GPGPUContext, GPGPUContextProgram} from './gpgpu_context';
 import {shaderEntry} from './packing_util';
 import * as shader_compiler from './shader_compiler';
 import {InputInfo, ShapeInfo, UniformType} from './shader_compiler';
-import {PackingScheme, requireTexture, requireTextureShape, TextureData, TextureUsage} from './tex_util';
+import {PackingScheme, requireTexture, requireTextureShape, TextureData, TextureUsage, textureIsPacked} from './tex_util';
 import {createFragmentShader} from './webgl_util';
 
 export interface GPGPUProgram {
@@ -90,7 +90,7 @@ export function compileProgram<T extends Tensor, K extends Tensor>(
       logicalShape: input.shape,
       texShape: input.isUniform ? null : requireTextureShape(input.texData),
       isUniform: input.isUniform,
-      isPacked: input.isUniform ? false : input.texData.isPacked,
+      isPacked: input.isUniform ? false : textureIsPacked(input.texData),
       flatOffset: null
     };
     if (input.texData != null && input.texData.slice != null &&
@@ -104,7 +104,7 @@ export function compileProgram<T extends Tensor, K extends Tensor>(
     logicalShape: output.shape,
     texShape: requireTextureShape(output.texData),
     isUniform: false,
-    isPacked: output.texData.isPacked,
+    isPacked: textureIsPacked(output.texData),
     flatOffset: null
   };
   const source = shader_compiler.makeShader(inputInfos, outShapeInfo, program);
@@ -143,7 +143,7 @@ export function compileProgram<T extends Tensor, K extends Tensor>(
 
 export function getUniformLocations(
     gpgpu: GPGPUContext, program: GPGPUProgram,
-    webGLProgram: WebGLProgram): GPGPUBinaryLocations {
+    webGLProgram: WebGLProgram) {
   const {enableShapeUniforms = false} = program;
   const variablesLocations: GPGPUVariableLocations[] = [];
   const customUniformLocations: WebGLUniformLocation[] = [];
@@ -238,6 +238,18 @@ function validateBinaryAndProgram(
   });
 }
 
+/** A linked uniform may be optimized out (null), but must have a slot. */
+export function requiredCustomUniformLocation(
+    binary: GPGPUBinaryLocations, index: number): WebGLUniformLocation|null {
+  const locations = util.requiredProperty(binary, 'customUniformLocations',
+      () => new Error('Shader custom uniform locations are not available.'));
+  const location = locations[index];
+  if (location === undefined) {
+    throw new Error(`Missing custom uniform location at index ${index}.`);
+  }
+  return location;
+}
+
 export function runProgram<T extends Tensor, K extends Tensor>(
     gpgpu: GPGPUContext, binary: GPGPUBinary, inputs: TensorData[],
     output: TensorData, customUniformValues?: number[][]): void {
@@ -249,7 +261,7 @@ export function runProgram<T extends Tensor, K extends Tensor>(
 
   const outTex = requireTexture(output.texData);
   const outTexShape = requireTextureShape(output.texData);
-  if (output.texData.isPacked) {
+  if (textureIsPacked(output.texData)) {
     gpgpu.setOutputPackedMatrixTexture(
         outTex.texture, outTexShape[0], outTexShape[1]);
   } else {
@@ -275,7 +287,8 @@ export function runProgram<T extends Tensor, K extends Tensor>(
       offset: varOffsetLoc,
       shape: varShapeLoc,
       texShape: varTexShapeLoc,
-    } = shaderEntry(binary.variablesLocations, i);
+    } = shaderEntry(util.requiredProperty(binary, 'variablesLocations',
+        () => new Error('Shader variable locations are not available.')), i);
 
     if (varShapeLoc) {
       const {uniformShape} = shader_compiler.getUniformInfoFromShape(
@@ -367,7 +380,7 @@ export function runProgram<T extends Tensor, K extends Tensor>(
   if (binary.program.customUniforms && customUniformValues) {
     for (let i = 0; i < binary.program.customUniforms.length; ++i) {
       const d = shaderEntry(binary.program.customUniforms, i);
-      const customLoc = binary.customUniformLocations[i];
+      const customLoc = requiredCustomUniformLocation(binary, i);
       const customValue = shaderEntry(customUniformValues, i);
       switch (d.type) {
         case 'float':

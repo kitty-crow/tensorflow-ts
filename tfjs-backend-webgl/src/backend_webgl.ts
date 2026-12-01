@@ -313,9 +313,9 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   override async read(dataId: DataId): Promise<BackendValues> {
-    if (this.pendingRead.has(dataId)) {
-      const subscribers = this.pendingRead.get(dataId);
-      return new Promise<TypedArray>(resolve => subscribers.push(resolve));
+    const pendingSubscribers = this.pendingRead.get(dataId) ?? null;
+    if (pendingSubscribers != null) {
+      return new Promise<TypedArray>(resolve => pendingSubscribers.push(resolve));
     }
     const texData = this.texData.get(dataId);
     const {values, shape, slice, dtype, complexTensorInfos} = texData;
@@ -356,7 +356,8 @@ export class MathBackendWebGL extends KernelBackend {
           tex_util.requireTexture(tmpData).texture, ...tex_util.getDenseTexShape(shape));
     }
 
-    this.pendingRead.set(dataId, []);
+    const subscribers: Array<(arr: TypedArray) => void> = [];
+    this.pendingRead.set(dataId, subscribers);
 
     if (dtype !== 'complex64') {
       // Create a fence and wait for it to resolve.
@@ -389,7 +390,6 @@ export class MathBackendWebGL extends KernelBackend {
     }
     const dTypeVals = this.convertAndCacheOnCPU(dataId, vals);
 
-    const subscribers = this.pendingRead.get(dataId);
     this.pendingRead.delete(dataId);
 
     // Notify all pending reads.
@@ -562,7 +562,7 @@ export class MathBackendWebGL extends KernelBackend {
         res['kernelMs'] = util.sum(kernelMs);
         res['getExtraProfileInfo'] = () =>
             kernelMs
-                .map((d, i) => ({name: flattenedActiveTimerNames[i], ms: d}))
+                .map((d, i) => ({name: backend_util.requiredKernelEntry(flattenedActiveTimerNames, i), ms: d}))
                 .map(d => `${d.name}: ${d.ms}`)
                 .join(', ');
       } else {
@@ -606,7 +606,8 @@ export class MathBackendWebGL extends KernelBackend {
       return this.gpgpu.waitForQueryAndGetTime(query as WebGLQuery);
     }
     const timerQuery = query as CPUTimerQuery;
-    return timerQuery.endMs - timerQuery.startMs;
+    return util.requiredProperty(timerQuery, 'endMs',
+        () => new Error('CPU timer query has not ended.')) - timerQuery.startMs;
   }
 
   private pendingDeletes = 0;
@@ -985,7 +986,7 @@ export class MathBackendWebGL extends KernelBackend {
       program: GPGPUProgram, inputs: TensorInfo[], outputDtype?: DataType,
       customUniformValues?: number[][],
       preventEagerUnpackingOfOutput = false): TensorInfo {
-    outputDtype = outputDtype || inputs[0].dtype;
+    outputDtype = outputDtype || backend_util.requiredKernelEntry(inputs, 0).dtype;
     const outInfo = this.runWebGLProgram(
         program, inputs, outputDtype, customUniformValues,
         preventEagerUnpackingOfOutput);
@@ -997,7 +998,7 @@ export class MathBackendWebGL extends KernelBackend {
     if (!(key in this.binaryCache)) {
       this.binaryCache[key] = getBinary();
     }
-    return this.binaryCache[key];
+    return util.requiredNamedEntry(this.binaryCache, key);
   }
 
   getTextureManager(): TextureManager {
@@ -1015,7 +1016,7 @@ export class MathBackendWebGL extends KernelBackend {
     if (!env().getBool('IS_TEST')) {
       const allKeys = Object.keys(this.binaryCache);
       allKeys.forEach(key => {
-        this.gpgpu.deleteProgram(this.binaryCache[key].webGLProgram);
+        this.gpgpu.deleteProgram(util.requiredNamedEntry(this.binaryCache, key).webGLProgram);
         delete this.binaryCache[key];
       });
     }

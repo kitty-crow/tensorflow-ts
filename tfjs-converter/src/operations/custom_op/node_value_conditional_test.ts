@@ -238,6 +238,12 @@ describe('converter legacy attribute fallback', () => {
       {name: 'empty', op: 'Squeeze', input: ['input'], attr: {
         axis: {list: {i: []}}, squeeze_dims: {list: {i: [1, 2]}}
       }},
+      {name: 'emptyList', op: 'Squeeze', input: ['input'], attr: {
+        axis: {list: {}}, squeeze_dims: {list: {i: [1, 2]}}
+      }},
+      {name: 'nullAxis', op: 'Squeeze', input: ['input'], attr: {
+        axis: null, squeeze_dims: {list: {i: [1, 2]}}
+      }},
       {name: 'absent', op: 'Squeeze', input: ['input']}
     ]});
     const axis = (name: string) => test_util.requiredTestEntry(
@@ -245,7 +251,21 @@ describe('converter legacy attribute fallback', () => {
     expect(test_util.requiredTestValue(axis('legacy'), 'legacy axis')).toEqual([1, 2]);
     expect(test_util.requiredTestValue(axis('modern'), 'modern axis')).toEqual([0]);
     expect(test_util.requiredTestValue(axis('empty'), 'empty axis')).toEqual([]);
+    expect(test_util.requiredTestValue(axis('emptyList'), 'empty list axis')).toEqual([]);
+    expect(test_util.requiredTestValue(axis('nullAxis'), 'null axis fallback')).toEqual([1, 2]);
     expect(axis('absent')).toBeUndefined();
+    const absentEntry = test_util.requiredTestEntry(
+        test_util.requiredTestEntry(graph.nodes, 'absent').attrParams, 'axis');
+    expect(Object.prototype.hasOwnProperty.call(absentEntry, 'value')).toBeTrue();
+  });
+
+  it('does not fall back from a malformed present modern attribute', () => {
+    expect(() => OperationMapper.Instance.transformGraph({node: [
+      {name: 'input', op: 'Placeholder'},
+      {name: 'malformed', op: 'Squeeze', input: ['input'], attr: {
+        axis: {}, squeeze_dims: {list: {i: [1, 2]}}
+      }}
+    ]})).toThrowError(/missing its list/);
   });
 });
 

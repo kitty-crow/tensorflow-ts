@@ -28,7 +28,8 @@ import {TransposeProgram} from './transpose_gpu';
 import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
 import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked} from './tex_util';
-import {makeShaderKey, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
+import {getUniformLocations, GPGPUProgram, makeShaderKey, requiredCustomUniformLocation, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
+import {GPGPUContext} from './gpgpu_context';
 import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFlatIndexByUniform, getOutputLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
@@ -583,5 +584,32 @@ describe('WebGL binary cache identity', () => {
     expect(getBinaryCache(1)).toBe(first);
     expect(getBinaryCache(2)).toBe(second);
     expect(first).not.toBe(second);
+  });
+});
+
+
+describe('linked WebGL uniform locations', () => {
+  it('retains nullable entries and the original shape metadata', () => {
+    spyOn(env(), 'getNumber').and.returnValue(2);
+    const activeLocation: WebGLUniformLocation = {};
+    const gpgpu = jasmine.createSpyObj<GPGPUContext>('gpgpu', ['getUniformLocation']);
+    gpgpu.getUniformLocation.and.callFake((_program, name) =>
+        name === 'active' ? activeLocation : null);
+    const program: GPGPUProgram = {
+      variableNames: ['x'], outputShape: [1], userCode: '',
+      customUniforms: [{name: 'inactive', type: 'float'}, {name: 'active', type: 'float'}]
+    };
+    const locations = getUniformLocations(gpgpu, program, {});
+    expect(locations.variablesLocations).toEqual([{name: 'x', uniform: null, offset: null}]);
+    expect(requiredCustomUniformLocation(locations, 0)).toBeNull();
+    expect(requiredCustomUniformLocation(locations, 1)).toBe(activeLocation);
+    expect(() => requiredCustomUniformLocation(locations, 2)).toThrowError(/Missing custom uniform location/);
+    expect(Object.keys(locations).length).toBe(7);
+    expect(locations.outShapeLocation).toBeUndefined();
+    expect(() => requiredCustomUniformLocation({infLoc: null, nanLoc: null}, 0))
+        .toThrowError(/custom uniform locations are not available/);
+    expect(getUniformLocations(gpgpu, {
+      variableNames: [], outputShape: [], userCode: ''
+    }, {}).customUniformLocations).toEqual([]);
   });
 });
