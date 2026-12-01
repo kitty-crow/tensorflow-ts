@@ -293,7 +293,7 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
     if (inputDim == null) {
       throw new ValueError(
           `The channel dimension of the input should be defined. ` +
-          `Found ${inputDim}`);
+          `Found ${inputShape[channelAxis] === null ? 'null' : 'undefined'}`);
     }
 
     const numOfKernels = 4;
