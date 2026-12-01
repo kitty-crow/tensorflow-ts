@@ -1060,7 +1060,7 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     await model.fit(xs, ys, {
       epochs: 3,
       callbacks: {
-        onEpochEnd: async (epoch, logs) => {
+        onEpochEnd: async (epoch) => {
           layer1KernelValues.push(
               requiredTestElement(requiredTestElement(model.layers, 0).getWeights(), 0).dataSync() as Float32Array);
           layer2KernelValues.push(
@@ -1081,11 +1081,11 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
             // The 2nd dense layer is never frozen. So its kernel should
             // be updated in every training epoch.
             // TODO(cais): Use `expectArraysNotClose()` when available.
-            expect(tensor1d(requiredTestElement(layer2KernelValues, epoch))
-                       .sub(tensor1d(requiredTestElement(layer2KernelValues, epoch - 1)))
-                       .abs()
-                       .max()
-                       .dataSync()[0])
+            const difference = tensor1d(requiredTestElement(layer2KernelValues, epoch))
+                .sub(tensor1d(requiredTestElement(layer2KernelValues, epoch - 1)))
+                .abs()
+                .max();
+            expect(tfc.util.requiredNumericEntry(difference.dataSync(), 0))
                 .toBeGreaterThan(0);
           }
           // The 1st dense layer is frozen after the 2nd epoch (epoch === 1),

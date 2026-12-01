@@ -20,7 +20,7 @@ import {RandomHeight} from '../layers/preprocessing/random_height';
 import {RandomWidth} from '../layers/preprocessing/random_width';
 import {randomResizeBounds, validateRandomResizeInterpolation} from './base_random_layer';
 import {Shape} from '../keras_format/common';
-import {getSourceInputs, SymbolicTensor} from './topology';
+import {getSourceInputs, InputSpec, SymbolicTensor} from './topology';
 import {Input, InputLayer, InputLayerArgs} from './input_layer';
 import {disposeTensorsInLogs, resolveScalarsInLogs, UnresolvedLogs} from '../logs';
 import {analyzeEinsumString} from '../layers/nlp/einsum_dense';
@@ -53,7 +53,7 @@ import {ConvLSTM2DCell} from '../layers/convolutional_recurrent';
 import {Sequential} from '../models';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
 import {getOptimizer} from '../optimizers';
-import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData} from './training';
+import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData, standardizeLossWeights} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {Dataset} from './dataset_stub';
 import {fitDataset} from './training_dataset';
@@ -1271,5 +1271,71 @@ describe('recurrent dropout fixture contract', () => {
   it('rejects a malformed numeric field', () => {
     expect(() => splitRecurrentDropoutConfig({dropout: '0.1', recurrentDropout: 0}))
         .toThrowError(/numeric configuration field dropout/);
+  });
+});
+
+
+describe('symbolic singleton shape compatibility', () => {
+  it('uses the original shape for direct and singleton-list inputs', () => {
+    const warn = spyOn(console, 'warn');
+    for (const batchShape of [[null, 5], [2, 5], [0, 5]]) {
+      const layer = new LayerForTest({batchInputShape: [null, 5]});
+      const input = Input({batchShape});
+      const direct = layer.apply(input);
+      const singleton = layer.apply([input]);
+      if (!(direct instanceof SymbolicTensor) ||
+          !(singleton instanceof SymbolicTensor)) {
+        throw new Error('Expected symbolic outputs.');
+      }
+      expect(singleton.shape).toEqual(direct.shape);
+      expect(singleton.shape).toEqual(batchShape);
+      expect(layer.inboundNodes.length).toBe(2);
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('reports the same incompatible shape for both input forms', () => {
+    const warn = spyOn(console, 'warn');
+    const input = Input({shape: [4]});
+    const layer = new LayerForTest({batchInputShape: [null, 5]});
+    layer.apply(input);
+    layer.apply([input]);
+    expect(warn.calls.count()).toBe(2);
+    expect(warn.calls.argsFor(0)).toEqual(warn.calls.argsFor(1));
+    expect(() => layer.apply([])).toThrowError(/must be all/);
+  });
+
+  it('keeps null dimensions distinct from missing axis entries', () => {
+    const layer = new LayerForTest();
+    const shape = new SymbolicTensor('float32', [null, 2], layer, [], {});
+    layer.inputSpec = [new InputSpec({axes: {[-1]: 2, 0: 3}})];
+    expect(() => layer.checkInput(shape)).not.toThrow();
+    const sparse = new SymbolicTensor('float32', new Array<number>(2), layer, [], {});
+    expect(() => layer.checkInput(sparse)).toThrowError(/expected axis/);
+    layer.inputSpec = [new InputSpec({shape: [3, 2]})];
+    expect(() => layer.checkInput(sparse)).not.toThrow();
+    layer.inputSpec = [new InputSpec({axes: {0: 0}})];
+    expect(() => layer.checkInput(new SymbolicTensor('float32', [0, 2], layer, [], {}))).not.toThrow();
+    layer.inputSpec = [new InputSpec({axes: {2: 3}})];
+    expect(() => layer.checkInput(shape)).toThrowError(/expected axis/);
+  });
+});
+
+describe('loss weight validation order', () => {
+  it('preserves zero, output order, and independent list storage', () => {
+    expect(standardizeLossWeights(0, ['a'])).toEqual([0]);
+    expect(standardizeLossWeights({b: 2, a: 0}, ['a', 'b'])).toEqual([0, 2]);
+    const weights = [0, 2];
+    const normalized = standardizeLossWeights(weights, ['a', 'b']);
+    expect(normalized).toEqual(weights);
+    expect(normalized).not.toBe(weights);
+  });
+  it('reports all missing outputs before malformed present weights', () => {
+    const weights: {[key: string]: number} = {};
+    Reflect.set(weights, 'a', 'invalid');
+    expect(() => standardizeLossWeights(weights, ['a', 'b', 'c']))
+        .toThrowError(/missing output\(s\): b,c/);
+    expect(() => standardizeLossWeights({...weights, extra: 0}, ['a', 'b']))
+        .toThrowError(/Unknown output.*extra/);
   });
 });

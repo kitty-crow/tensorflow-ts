@@ -316,13 +316,15 @@ describeMathCPU('Layer', () => {
          expect(layer.batchInputShape).toEqual(batchInputShape);
        });
 
-    for (const [batchSize, inputShape, expectedBatchInputShape] of [
-             [null, [], [null]], [null, [1], [null, 1]], [3, [], [3]],
-             [3, [1], [3, 1]]]) {
+    const batchShapeCases: Array<[number, Shape, Shape]> = [
+      [null, [], [null]], [null, [1], [null, 1]], [3, [], [3]],
+      [3, [1], [3, 1]]
+    ];
+    for (const [batchSize, inputShape, expectedBatchInputShape] of batchShapeCases) {
       it('initializes batchInputShape to layerConfig.inputShape.', () => {
         const layer = new LayerForTest(
-            {batchSize: batchSize as number, inputShape: inputShape as Shape});
-        expect(layer.batchInputShape).toEqual(expectedBatchInputShape as Shape);
+            {batchSize, inputShape});
+        expect(layer.batchInputShape).toEqual(expectedBatchInputShape);
       });
     }
 
@@ -436,10 +438,9 @@ describeMathCPU('Layer', () => {
 
   describe('assertInputCompatibility()', () => {
     function runAssert(
-        layer: Layer,
+        layer: LayerForTest,
         inputs: Tensor|Tensor[]|tfl.SymbolicTensor|tfl.SymbolicTensor[]) {
-      // tslint:disable-next-line:no-any
-      (layer as any).assertInputCompatibility(inputs);
+      layer.checkInput(inputs);
     }
     const testInputs = [
       () => ones([1]), () => [ones([1])],
@@ -1086,9 +1087,9 @@ describeMathCPUAndGPU('loadWeightsFromNamedTensorMap', () => {
     const model = tfl.model({inputs: inputTensor, outputs: output});
 
     const namedWeightsMap: NamedTensorMap = {};
-    namedWeightsMap[requiredTestElement(denseLayer.weights, 0).originalName.split('/')[0] + '/0'] =
+    namedWeightsMap[requiredTestElement(requiredTestElement(denseLayer.weights, 0).originalName.split('/'), 0) + '/0'] =
         tensor2d([1, 2, 3, 4, 5, 6], [3, 2]);
-    namedWeightsMap[requiredTestElement(denseLayer.weights, 1).originalName.split('/')[0] + '/1'] =
+    namedWeightsMap[requiredTestElement(requiredTestElement(denseLayer.weights, 1).originalName.split('/'), 0) + '/1'] =
         tensor1d([10, 20]);
     model.loadWeights(namedWeightsMap);
     expectTensorsClose(

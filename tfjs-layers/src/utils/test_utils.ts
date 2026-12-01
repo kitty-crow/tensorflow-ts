@@ -18,7 +18,7 @@ import {ALL_ENVS, describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_ut
 
 import type {History} from '../base_callbacks';
 import {Callback} from '../callbacks';
-import {Layer, LayerArgs} from '../engine/topology';
+import {Layer, LayerArgs, SymbolicTensor} from '../engine/topology';
 import {ValueError} from '../errors';
 import type {Logs} from '../logs';
 import {PyJsonDict, PyJsonValue} from '../keras_format/types';
@@ -164,6 +164,10 @@ export class LayerForTest extends Layer {
   static className = 'LayerForTest';
   constructor(args: LayerArgs = {}) {
     super(args);
+  }
+
+  checkInput(inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[]): void {
+    this.assertInputCompatibility(inputs);
   }
 }
 

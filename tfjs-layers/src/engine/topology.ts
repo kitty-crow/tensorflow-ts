@@ -1047,9 +1047,11 @@ export abstract class Layer extends serialization.Serializable {
     const outputShape = this.computeOutputShape(inputShape);
     let output: SymbolicTensor|SymbolicTensor[];
     const outputDType = guessOutputDType(inputs);
+    // The collected shape collapses singleton lists, so select the first
+    // original tensor rather than indexing the collected shape union.
     this.warnOnIncompatibleInputShape(
-        Array.isArray(inputs) ? inputShape[0] as Shape :
-                                inputShape as Shape);
+        Array.isArray(inputs) ? generic_utils.requiredElement(inputs, 0).shape :
+                                inputs.shape);
 
     if (outputShape != null && outputShape.length > 0 &&
         Array.isArray(outputShape[0])) {
