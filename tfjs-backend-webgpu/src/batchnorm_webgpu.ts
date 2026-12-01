@@ -17,32 +17,22 @@
 
 import {backend_util} from '@tensorflow/tfjs-core';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchProgram} from './flat_dispatch_program';
 
-export class BatchNormProgram implements WebGPUProgram {
-  outputShape: number[];
+export class BatchNormProgram extends FlatDispatchProgram implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[], y?: number[], z?: number[]};
-  dispatch: [number, number, number];
-  variableNames: string[];
+  declare dispatchLayout: {x: number[], y?: number[], z?: number[]};
   uniforms = 'varianceEpsilon : f32,';
-  // This is an experimental value.
-  workgroupSize: [number, number, number] = [128, 1, 1];
   offsetShape: number[]|null;
   scaleShape: number[]|null;
   varianceEpsilon: number;
-  size = true;
 
   constructor(
       xShape: number[], meanShape: number[], varianceShape: number[],
       offsetShape: number[]|null, scaleShape: number[]|null) {
-    this.variableNames = ['x', 'mean', 'variance'];
     backend_util.assertAndGetBroadcastShape(xShape, meanShape);
     backend_util.assertAndGetBroadcastShape(xShape, varianceShape);
-    this.outputShape = xShape;
-    this.dispatchLayout = flatDispatchLayout(this.outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, this.outputShape, this.workgroupSize);
+    super(xShape, [128, 1, 1], ['x', 'mean', 'variance']);
 
     if (offsetShape != null) {
       backend_util.assertAndGetBroadcastShape(xShape, offsetShape);

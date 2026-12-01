@@ -16,24 +16,15 @@
  */
 
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchProgram} from './flat_dispatch_program';
 
-export class DepthToSpaceProgram implements WebGPUProgram {
-  variableNames = ['x'];
-  outputShape: number[];
+export class DepthToSpaceProgram extends FlatDispatchProgram implements WebGPUProgram {
   dataFormat: string;
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  workgroupSize: [number, number, number] = [64, 1, 1];
-  size = true;
   uniforms = 'blockSize : i32,';
 
   constructor(outputShape: number[], dataFormat: 'NHWC'|'NCHW') {
-    this.outputShape = outputShape;
-    this.dispatchLayout = flatDispatchLayout(this.outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, this.outputShape, this.workgroupSize);
+    super(outputShape, [64, 1, 1], ['x']);
     this.shaderKey = `depthToSpace_${dataFormat}`;
     this.dataFormat = dataFormat;
   }

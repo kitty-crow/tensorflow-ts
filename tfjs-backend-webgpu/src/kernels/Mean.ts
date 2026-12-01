@@ -18,16 +18,12 @@
 import {KernelConfig, KernelAttributes, Mean, MeanAttrs, MeanInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {reduce} from '../kernel_utils/reduce';
+import {reduceWithAxis} from '../kernel_utils/reduce';
 
 export function mean(
     args: {inputs: MeanInputs, attrs: KernelAttributes<MeanAttrs>, backend: WebGPUBackend}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {keepDims, axis} = attrs;
-
-  return reduce(x, axis, keepDims, 'mean', backend);
+  return reduceWithAxis(args, 'mean');
 }
 
 export const meanConfig: KernelConfig = {

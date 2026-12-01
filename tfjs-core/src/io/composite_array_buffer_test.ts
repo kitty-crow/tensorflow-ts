@@ -21,6 +21,48 @@ import {expectArraysEqual, requiredTestProperty} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
 import {getModelArtifactsForJSON, getModelArtifactsForJSONSync} from './io_utils';
 import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} from './types';
+import {streamWeights} from './weights_loader';
+
+describe('weight stream response boundary', () => {
+  it('retains chunk order across response boundaries and reports progress', async () => {
+    const urls: string[] = [];
+    const fractions: number[] = [];
+    const reader = streamWeights(['first', 'second'], {
+      fetchFunc: async url => {
+        urls.push(String(url));
+        const values = url === 'first' ? [[0, 1], [2]] : [[3, 4]];
+        return new Response(new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const value of values) {
+              controller.enqueue(new Uint8Array(value));
+            }
+            controller.close();
+          }
+        }));
+      },
+      onProgress: fraction => {fractions.push(fraction);}
+    }).getReader();
+    const bytes: number[] = [];
+    for (;;) {
+      const result = await reader.read();
+      if (result.done) {
+        break;
+      }
+      bytes.push(...new Uint8Array(result.value));
+    }
+    expect(bytes).toEqual([0, 1, 2, 3, 4]);
+    expect(urls).toEqual(['first', 'second']);
+    expect(fractions).toEqual([0, 0.5, 1]);
+  });
+
+  it('rejects a response with no readable body', async () => {
+    const reader = streamWeights(['empty'], {
+      fetchFunc: async () => new Response(null)
+    }).getReader();
+    await expectAsync(reader.read()).toBeRejectedWithError(
+        'Weight response has no readable body.');
+  });
+});
 
 describe('sorted buffer search', () => {
   it('returns minus one for missing values without reading outside the array', () => {

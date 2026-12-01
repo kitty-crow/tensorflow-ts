@@ -18,16 +18,12 @@
 import {KernelConfig, KernelAttributes, Min, MinAttrs, MinInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {reduce} from '../kernel_utils/reduce';
+import {reduceWithAxis} from '../kernel_utils/reduce';
 
 export function min(
     args: {inputs: MinInputs, backend: WebGPUBackend, attrs: KernelAttributes<MinAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis, keepDims} = attrs;
-
-  return reduce(x, axis, keepDims, 'min', backend);
+  return reduceWithAxis(args, 'min');
 }
 
 export const minConfig: KernelConfig = {

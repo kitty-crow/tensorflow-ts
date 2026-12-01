@@ -17,7 +17,7 @@
 
 import {atomicAddSnippet} from './shader_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchGeometry} from './flat_dispatch_program';
 
 const writeSnippet = `
   fn bincount_write(index: i32, value: f32) {
@@ -31,14 +31,9 @@ const binaryWriteSnippet = `
   }
 `;
 
-export class BincountProgram implements WebGPUProgram {
-  outputShape: number[] = [];
+export class BincountProgram extends FlatDispatchGeometry implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  variableNames = ['x'];
   uniforms = 'binCountSize : i32,';
-  workgroupSize: [number, number, number] = [64, 1, 1];
   atomic = true;
   hasWeights = true;
   binaryOutput = false;
@@ -47,11 +42,8 @@ export class BincountProgram implements WebGPUProgram {
   constructor(
       shape: [number]|[number, number], hasWeights: boolean,
       binaryOutput = false) {
-    this.outputShape = shape;
+    super(shape, shape, [64, 1, 1], ['x']);
     this.rank = shape.length;
-    this.dispatchLayout = flatDispatchLayout(this.outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, this.outputShape, this.workgroupSize);
 
     this.binaryOutput = binaryOutput;
     if (binaryOutput) {

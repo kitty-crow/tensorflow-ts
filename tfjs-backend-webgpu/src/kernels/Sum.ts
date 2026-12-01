@@ -18,16 +18,12 @@
 import {KernelConfig, KernelAttributes, Sum, SumAttrs, SumInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {reduce} from '../kernel_utils/reduce';
+import {reduceWithAxis} from '../kernel_utils/reduce';
 
 export function sum(
     args: {inputs: SumInputs, backend: WebGPUBackend, attrs: KernelAttributes<SumAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis, keepDims} = attrs;
-
-  return reduce(x, axis, keepDims, 'sum', backend);
+  return reduceWithAxis(args, 'sum');
 }
 
 export const sumConfig: KernelConfig = {

@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {DataType, Tensor} from '@tensorflow/tfjs-core';
+import {ModelTensorInfo, Tensor} from '@tensorflow/tfjs-core';
 
 import {HashTable} from '../executor/hash_table';
 import {TensorArray} from '../executor/tensor_array';
@@ -40,8 +40,5 @@ export type HashTableMap = {
   [key: number]: HashTable
 };
 
-export interface TensorInfo {
-  name: string;
-  shape?: number[];
-  dtype: DataType;
-}
+/** Graph metadata uses the common model tensor fields, without native dtype. */
+export interface TensorInfo extends Pick<ModelTensorInfo, 'name'|'shape'|'dtype'> {}

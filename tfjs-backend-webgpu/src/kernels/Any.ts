@@ -18,16 +18,12 @@
 import {Any, AnyAttrs, AnyInputs, KernelConfig, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {reduce} from '../kernel_utils/reduce';
+import {reduceWithAxis} from '../kernel_utils/reduce';
 
 export function any(
     args: {inputs: AnyInputs, attrs: KernelAttributes<AnyAttrs>, backend: WebGPUBackend}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {keepDims, axis} = attrs;
-
-  return reduce(x, axis, keepDims, 'any', backend);
+  return reduceWithAxis(args, 'any');
 }
 
 export const anyConfig: KernelConfig = {

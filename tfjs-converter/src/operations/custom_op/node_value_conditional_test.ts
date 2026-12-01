@@ -85,7 +85,8 @@ describe('graph executor map contracts', () => {
       inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: [],
       signatureKey: 'feature'};
     const output: Node = {...input, name: 'second', signatureKey: 'result',
-      defaultOutput: 1};
+      defaultOutput: 1, attrParams: {shape: {type: 'number[]', value: [0, -1]},
+        dtype: {type: 'dtype', value: 'int32'}}};
     const signature = {inputs: {}, outputs: {}};
     const functionGraph: Graph = {nodes: {}, placeholders: [], inputs: [],
       outputs: [], weights: [], signature};
@@ -95,6 +96,11 @@ describe('graph executor map contracts', () => {
     const executor = new GraphExecutor(graph);
     expect(executor.inputNodes).toEqual(['feature']);
     expect(executor.outputNodes).toEqual(['result:1']);
+    const inputInfo = test_util.requiredTestElement(executor.inputs, 0);
+    expect(inputInfo.name).toBe('first');
+    expect(inputInfo.shape).toBeUndefined();
+    expect(inputInfo.dtype).toBeUndefined();
+    expect(executor.outputs).toEqual([{name: 'second', shape: [0, -1], dtype: 'int32'}]);
     expect(executor.functions).toEqual({inner: signature});
     executor.weightMap = {};
     expect(executor.weightIds).toEqual([]);

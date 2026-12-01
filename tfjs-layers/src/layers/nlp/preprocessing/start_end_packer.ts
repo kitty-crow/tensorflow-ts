@@ -155,7 +155,10 @@ export class StartEndPacker extends Layer {
           return input.pad([[0, length - input.size]], padValue);
         }
 
-        const strInput = input.arraySync() as unknown as string[];
+        if (input.dtype !== 'string') {
+          throw new ValueError('String padding requires a string input tensor.');
+        }
+        const strInput = input.dataSync<'string'>();
 
         if (strInput.length <= length) {
           const pads = Array<string>(length - strInput.length).fill(padValue);

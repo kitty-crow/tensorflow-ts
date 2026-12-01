@@ -18,16 +18,12 @@
 import {KernelConfig, KernelAttributes, Prod, ProdAttrs, ProdInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {reduce} from '../kernel_utils/reduce';
+import {reduceWithAxis} from '../kernel_utils/reduce';
 
 export function prod(
     args: {inputs: ProdInputs, backend: WebGPUBackend, attrs: KernelAttributes<ProdAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis, keepDims} = attrs;
-
-  return reduce(x, axis, keepDims, 'prod', backend);
+  return reduceWithAxis(args, 'prod');
 }
 
 export const prodConfig: KernelConfig = {

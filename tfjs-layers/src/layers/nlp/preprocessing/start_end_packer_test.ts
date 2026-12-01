@@ -169,6 +169,31 @@ describe('StartEndPacker', () => {
     expect(output.dataSync<'string'>()).toEqual(expectedOutput.dataSync<'string'>());
   });
 
+  it('pads rank-one string tokens without losing empty or Unicode values', () => {
+    const input = tensor(['', 'é']);
+    const packer = new StartEndPacker({sequenceLength: 4});
+    const [tokens, mask] = packer.callAndReturnPaddingMask(input);
+    try {
+      expect(tokens.dataSync<'string'>()).toEqual(['', 'é', '', '']);
+      expect(mask.arraySync()).toEqual([1, 1, 0, 0]);
+    } finally {
+      input.dispose();
+      tokens.dispose();
+      mask.dispose();
+    }
+  });
+
+  it('rejects a string padding token for numeric input', () => {
+    const input = tensor([1, 2]);
+    const packer = new StartEndPacker({sequenceLength: 4, padValue: 'x'});
+    try {
+      expect(() => packer.call(input))
+          .toThrowError('String padding requires a string input tensor.');
+    } finally {
+      input.dispose();
+    }
+  });
+
   it('reads decoded string tensors synchronously and asynchronously', async () => {
     const scalar = tensor('');
     const matrix = tensor2d([['', 'é'], ['a', 'b']]);

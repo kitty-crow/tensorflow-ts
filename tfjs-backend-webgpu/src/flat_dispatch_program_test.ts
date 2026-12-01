@@ -16,6 +16,17 @@
  */
 
 import {copyPixelChannels} from './kernels/pixel_channels';
+import {BatchNormProgram} from './batchnorm_webgpu';
+import {BincountProgram} from './bincount_webgpu';
+import {DepthToSpaceProgram} from './depth_to_space_webgpu';
+import {FromPixelsProgram} from './from_pixels_webgpu';
+import {WebGPUBackend} from './backend_webgpu';
+import {all} from './kernels/All';
+import {any} from './kernels/Any';
+import {mean} from './kernels/Mean';
+import {min} from './kernels/Min';
+import {prod} from './kernels/Prod';
+import {sum} from './kernels/Sum';
 import {shaderEntry, symbolicallyComputeStrides} from './shader_util';
 import {concatOffsetUniforms} from './kernels/Concat_impl';
 import {MatMulPackedProgram} from './matmul_packed_webgpu';
@@ -38,7 +49,7 @@ import {Conv2DMMProgram} from './conv2d_mm_webgpu';
 import {SoftmaxProgram} from './softmax_webgpu';
 import {Pool2DProgram, Pool3DProgram} from './pool_webgpu';
 import {CropAndResizeProgram} from './crop_and_resize_webgpu';
-import {backend_util, TensorInfo, test_util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, TensorInfo, test_util} from '@tensorflow/tfjs-core';
 import {pool2DBackpropUniforms, pool3DBackpropUniforms} from './kernels/pool_backprop_uniforms';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {ClipVec4Program} from './clip_vec4_webgpu';
@@ -64,6 +75,40 @@ describe('concat prefix width uniforms', () => {
 });
 
 describe('flat WebGPU program dispatch', () => {
+  it('preserves specialised pixel, bin count and ordinary dispatch metadata', () => {
+    const shape = [1, 257, 1, 3];
+    const depth = new DepthToSpaceProgram(shape, 'NHWC');
+    expect(depth.outputShape).toBe(shape);
+    expect(depth.dispatch).toEqual([13, 1, 1]);
+    expect(depth.getUserCode()).toContain('getX(b, in_h, in_w, in_d)');
+    expect(new DepthToSpaceProgram(shape, 'NCHW').getUserCode())
+        .toContain('getX(b, in_d, in_h, in_w)');
+    const pixels = new FromPixelsProgram([1, 257, 3], 3, true);
+    expect(pixels.dispatch).toEqual([2, 1, 1]);
+    expect(pixels.getUserCode()).toContain('texture_external');
+    expect('size' in pixels).toBe(false);
+    const bins = new BincountProgram([65], true);
+    expect(bins.dispatch).toEqual([2, 1, 1]);
+    expect(bins.variableNames).toEqual(['x', 'w']);
+    expect(bins.atomic).toBe(true);
+    expect('size' in bins).toBe(false);
+    expect(new BincountProgram([0], false, true).dispatch).toEqual([0, 1, 1]);
+    expect(new BincountProgram([1], false, true).atomic).toBe(false);
+    const batch = new BatchNormProgram(shape, [3], [3], [3], null);
+    expect(batch.dispatch).toEqual([7, 1, 1]);
+    expect(batch.variableNames).toEqual(['x', 'mean', 'variance', 'offset']);
+    expect(batch.size).toBe(true);
+    expect(batch.getUserCode()).toContain('getOffsetByOutputIndex(index)');
+    expect(() => new BatchNormProgram(shape, [2], [3], null, null)).toThrowError();
+    const gather = new GatherProgram([1, 1, 2, 1], shape);
+    const slice = new SliceProgram([0, 0, 0, 0], shape);
+    expect(gather.outputShape).toBe(shape);
+    expect(slice.outputShape).toBe(shape);
+    expect(gather.dispatch).toEqual(depth.dispatch);
+    expect(slice.dispatch).toEqual(depth.dispatch);
+    expect(slice.workPerThread).toBe(1);
+    expect(gather.size && slice.size).toBe(true);
+  });
   it('dispatches atomic segment kernels over input rather than output', () => {
     const shape = [2, 3];
     const sparse = new SparseSegmentSumProgram(shape, 129, 'float32');
@@ -144,6 +189,35 @@ describe('flat WebGPU program dispatch', () => {
 });
 
 describe('reduction dispatch selection', () => {
+  it('preserves the six axis-based reduction kernel adapters', () => {
+    const limits = jasmine.createSpyObj<GPUSupportedLimits>(
+        'limits', [], {maxComputeWorkgroupSizeX: 256});
+    const device = jasmine.createSpyObj<GPUDevice>('device', [], {limits});
+    const backend = jasmine.createSpyObj<WebGPUBackend>('backend',
+        ['shouldExecuteOnCPU', 'runWebGPUProgram', 'incRef', 'disposeData'], {device});
+    backend.shouldExecuteOnCPU.and.returnValue(false);
+    const x: TensorInfo = {dataId: {}, shape: [2, 3], dtype: 'int32'};
+    const cases: Array<[typeof all, string, DataType]> = [
+      [all, 'all', 'bool'], [any, 'any', 'bool'], [mean, 'mean', 'float32'],
+      [min, 'min', 'int32'], [prod, 'prod', 'int32'], [sum, 'sum', 'int32']
+    ];
+    for (const [kernel, name, dtype] of cases) {
+      backend.runWebGPUProgram.calls.reset();
+      const reduced: TensorInfo = {dataId: {}, shape: [2], dtype};
+      backend.runWebGPUProgram.and.returnValue(reduced);
+      const result = kernel({inputs: {x}, attrs: {axis: -1, keepDims: true}, backend});
+      expect(result).toEqual({dataId: reduced.dataId, shape: [2, 1], dtype});
+      const call = backend.runWebGPUProgram.calls.mostRecent();
+      expect(call.args[0].shaderKey).toBe('reduce_' + name);
+      expect(call.args[1]).toEqual([x]);
+      expect(call.args[2]).toBe(dtype);
+      expect(call.args[3]).toEqual([{type: 'int32', data: [3]}]);
+      expect(backend.incRef).toHaveBeenCalledWith(reduced.dataId);
+      expect(backend.disposeData).toHaveBeenCalledWith(reduced.dataId);
+      expect(kernel({inputs: {x}, attrs: {axis: [1], keepDims: false}, backend}).shape)
+          .toEqual([2]);
+    }
+  });
   it('preserves workgroup boundaries and the device limit', () => {
     expect(new ReduceProgram({batchSize: 1, inSize: 4095, outSize: 1, windowSize: 4095}, 'sum', 512)
         .workgroupSize).toEqual([64, 1, 1]);

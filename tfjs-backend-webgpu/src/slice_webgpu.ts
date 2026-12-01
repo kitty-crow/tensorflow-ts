@@ -17,28 +17,18 @@
 
 import {shaderEntry} from './shader_util';
 import {getCoordsDataType, getCoordsXYZ, getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchProgram} from './flat_dispatch_program';
 
-export class SliceProgram implements WebGPUProgram {
-  variableNames = ['source'];
+export class SliceProgram extends FlatDispatchProgram implements WebGPUProgram {
   uniforms: string;
-  outputShape: number[];
   shaderKey: string;
   rank: number;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
   workPerThread = 1;
-  workgroupSize: [number, number, number] = [64, 1, 1];
   start: number[];
-  size = true;
 
   constructor(start: number[], destSize: number[]) {
-    this.outputShape = destSize;
+    super(destSize, [64, 1, 1], ['source']);
     this.rank = destSize.length;
-    this.dispatchLayout = flatDispatchLayout(this.outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, this.outputShape, this.workgroupSize,
-        [this.workPerThread, 1, 1]);
 
     this.start = start;
     this.uniforms = `start : ${getCoordsDataType(start.length)}, `;

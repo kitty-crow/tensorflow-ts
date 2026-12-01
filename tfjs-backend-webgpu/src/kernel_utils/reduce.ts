@@ -32,6 +32,16 @@ const RETURN_TYPES: {[key in ReduceTypes]?: DataType} = {
   'any': 'bool',
 };
 
+/** Shared argument adapter for reductions with an axis attribute. */
+export function reduceWithAxis(args: {
+  inputs: {x: TensorInfo},
+  attrs: {axis: number|number[], keepDims: boolean},
+  backend: WebGPUBackend
+}, reduceType: Exclude<ReduceTypes, 'max'>): TensorInfo {
+  const {inputs, attrs, backend} = args;
+  return reduce(inputs.x, attrs.axis, attrs.keepDims, reduceType, backend);
+}
+
 export function reduce(
     x: TensorInfo, axis: number|number[], keepDims: boolean,
     reduceType: ReduceTypes, backend: WebGPUBackend): TensorInfo {

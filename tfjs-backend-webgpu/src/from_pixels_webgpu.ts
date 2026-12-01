@@ -16,25 +16,15 @@
  */
 
 import {getMainHeaderString as main, PixelsOpType, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchGeometry} from './flat_dispatch_program';
 
-export class FromPixelsProgram implements WebGPUProgram {
-  dispatch: [number, number, number];
-  dispatchLayout: {x: number[]};
+export class FromPixelsProgram extends FlatDispatchGeometry implements WebGPUProgram {
   pixelsOpType = PixelsOpType.FROM_PIXELS;
-  outputShape: number[] = [0];
   shaderKey: string;
   importVideo: boolean;
-  variableNames: string[] = [];
-  workgroupSize: [number, number, number] =
-      [256, 1, 1];  // The empirical value.
 
   constructor(outputShape: number[], numChannels: number, importVideo = false) {
-    this.outputShape = outputShape;
-    this.dispatchLayout = flatDispatchLayout(this.outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, this.outputShape, this.workgroupSize,
-        [numChannels, 1, 1]);
+    super(outputShape, outputShape, [256, 1, 1], [], [numChannels, 1, 1]);
 
     this.importVideo = importVideo;
     this.shaderKey = `fromPixels_${this.importVideo}`;

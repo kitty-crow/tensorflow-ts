@@ -77,7 +77,7 @@ export function streamWeights(fetchURLs: string[], loadOptions: LoadOptions): Re
     loadOptions.fetchFunc;
 
   let fetchIndex = 0;
-  let chunkReader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let chunkReader: ReadableStreamDefaultReader<Uint8Array>|null = null;
   loadOptions.onProgress?.(0);
   return new ReadableStream<Uint8Array>({
     pull: async (controller) => {
@@ -87,18 +87,21 @@ export function streamWeights(fetchURLs: string[], loadOptions: LoadOptions): Re
                                          loadOptions.requestInit,
                                          {isBinary: true})).body;
 
+          if (body == null) {
+            throw new Error('Weight response has no readable body.');
+          }
           chunkReader = body.getReader();
         }
 
-        const {done, value} = await chunkReader.read();
+        const result = await chunkReader.read();
 
-        if (done) {
+        if (result.done) {
           fetchIndex++;
-          chunkReader = undefined;
+          chunkReader = null;
           loadOptions.onProgress?.(fetchIndex / fetchURLs.length);
           continue;
         }
-        controller.enqueue(value);
+        controller.enqueue(result.value);
         return;
       }
       controller.close();

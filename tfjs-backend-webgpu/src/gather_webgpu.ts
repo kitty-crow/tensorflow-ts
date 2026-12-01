@@ -17,25 +17,15 @@
 
 import {shaderEntry} from './shader_util';
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
-import {computeDispatch, flatDispatchLayout} from './webgpu_util';
+import {FlatDispatchProgram} from './flat_dispatch_program';
 
-export class GatherProgram implements WebGPUProgram {
-  outputShape: number[];
+export class GatherProgram extends FlatDispatchProgram implements WebGPUProgram {
   shaderKey: string;
-  dispatchLayout: {x: number[]};
-  dispatch: [number, number, number];
-  variableNames: string[] = ['A', 'indices'];
-  workgroupSize: [number, number, number] = [64, 1, 1];
   aShape: number[];
-  size = true;
 
   constructor(aShape: number[], outputShape: number[]) {
-    this.outputShape = aShape.slice();
+    super(outputShape, [64, 1, 1], ['A', 'indices']);
     this.aShape = aShape;
-    this.outputShape = outputShape;
-    this.dispatchLayout = flatDispatchLayout(this.outputShape);
-    this.dispatch = computeDispatch(
-        this.dispatchLayout, this.outputShape, this.workgroupSize);
     this.shaderKey = `gather`;
   }
 
