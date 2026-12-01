@@ -8,7 +8,7 @@
  * =============================================================================
  */
 
-import {Optimizer, Rank, Tensor} from '@tensorflow/tfjs-core';
+import {Optimizer, Rank, Scalar, Tensor} from '@tensorflow/tfjs-core';
 import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
 import {Identity, VarianceScaling} from '../initializers';
@@ -130,8 +130,8 @@ describe('dataset and callback boundary regressions', () => {
     const state = {
       getIsTraining: () => training,
       setIsTraining: (value: boolean) => { training = value; },
-      makeTrainFunction: () => () => [],
-      getDedupedMetricsNames: () => [],
+      makeTrainFunction: (): ((data: Tensor[]) => Scalar[]) => () => [],
+      getDedupedMetricsNames: (): string[] => [],
       getStopTraining: () => false,
       setStopTraining: () => {}
     };
