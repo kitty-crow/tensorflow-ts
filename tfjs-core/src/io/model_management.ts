@@ -75,7 +75,7 @@ export class ModelStoreManagerRegistry {
       scheme = scheme.slice(0, scheme.indexOf(URL_SCHEME_SUFFIX));
     }
     assert(scheme.length > 0, () => 'scheme must not be an empty string.');
-    const registry = ModelStoreManagerRegistry.getInstance();
+    const registry = this.getInstance();
     assert(
         registry.managerForScheme(scheme) === null,
         () => `A model store manager is already registered for scheme '${
@@ -94,7 +94,7 @@ export class ModelStoreManagerRegistry {
   }
 
   static getSchemes(): string[] {
-    return Object.keys(ModelStoreManagerRegistry.getInstance().managers);
+    return Object.keys(this.getInstance().managers);
   }
 }
 

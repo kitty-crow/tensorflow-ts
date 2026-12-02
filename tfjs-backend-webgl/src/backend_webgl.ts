@@ -965,27 +965,26 @@ export class MathBackendWebGL extends KernelBackend {
       texData = this.texData.get(input.dataId);
       return {shape: input.shape, texData, isUniform: false};
     }
-    if (isPacked &&
-        !webgl_util.isReshapeFree(texData.shape, input.shape)) {
-      // This is a special case where a texture exists for a tensor
-      // but the shapes are incompatible (due to packing constraints) because
-      // the tensor did not have a chance to go through the packed reshape
-      // shader. This only happens when we reshape the *same* tensor to form
-      // *distinct* inputs to an op, e.g. dotting a vector with itself. This
-      // case will disappear once packed uploading is the default.
-
-      const savedInput = input;
-      const targetShape = input.shape;
-
-      input.shape = texData.shape;
-      input = this.packedReshape(input as Tensor, targetShape);
+    if (isPacked && !webgl_util.isReshapeFree(texData.shape, input.shape)) {
+      input = this.reshapePackedInput(input, texData.shape);
       dataToDispose.push(input);
       texData = this.texData.get(input.dataId);
-
-      savedInput.shape = targetShape;
     }
 
     return {shape: input.shape, texData, isUniform: false};
+  }
+
+  /** Repack aliased tensor views, restoring the original shape on failure too. */
+  private reshapePackedInput(input: TensorInfo, textureShape: number[]): TensorInfo {
+    const targetShape = input.shape;
+    // Distinct inputs to a single op may share packed storage with different
+    // logical shapes, which cannot always be handled by a free reshape.
+    input.shape = textureShape;
+    try {
+      return this.packedReshape(input as Tensor, targetShape);
+    } finally {
+      input.shape = targetShape;
+    }
   }
 
   compileAndRun(
@@ -1281,11 +1280,10 @@ export class MathBackendWebGL extends KernelBackend {
       values: WebGLData, shape: number[], dtype: DataType): Tensor {
     values.channels = values.channels || 'RGBA';
     const {texture, height, width, channels} = values;
-    const backend = engine().backend as MathBackendWebGL;
-
+    // Validate and write through the instance that owns the WebGL context.
     // Have to throw an error, otherwise WebGL just warns and returns wrong
     // values.
-    if (!backend.gpgpu.gl.isTexture(texture)) {
+    if (!this.gpgpu.gl.isTexture(texture)) {
       throw new Error(
           `The texture is invalid. Also, please make sure the texture and ` +
           `the TFJS WebGL backend are using the same canvas. If you want to ` +
@@ -1295,8 +1293,8 @@ export class MathBackendWebGL extends KernelBackend {
     }
 
     const dataId =
-        backend.writeTexture(texture, shape, dtype, height, width, channels);
-    return engine().makeTensorFromDataId(dataId, shape, dtype, backend);
+        this.writeTexture(texture, shape, dtype, height, width, channels);
+    return engine().makeTensorFromDataId(dataId, shape, dtype, this);
   }
 }
 

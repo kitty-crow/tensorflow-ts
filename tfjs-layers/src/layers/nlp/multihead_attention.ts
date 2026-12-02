@@ -740,7 +740,7 @@ export class MultiHeadAttention extends Layer {
 
       // TODO(pforderique): Support RaggedTensor inputs.
 
-      attentionMask = this.computeAttentionMask(
+      attentionMask = computeAttentionMask(
         query,
         value,
         attentionMask,
@@ -772,66 +772,7 @@ export class MultiHeadAttention extends Layer {
     });
   }
 
-  /**
-   * Computes the attention mask.
-   *
-   * * The `query`'s mask is reshaped from [B, T] to [B, T, 1].
-   * * The `value`'s mask is reshaped from [B, S] to [B, 1, S].
-   * * The `key`'s mask is reshaped from [B, S] to [B, 1, S]. The `key`'s
-   *   mask is ignored if `key` is `None` or if `key is value`.
-   * * If `useCausalMask=true`, then the causal mask is computed. Its shape
-   *   is [1, T, S].
-   *
-   * All defined masks are merged using a logical AND operation (`&`).
-   *
-   * In general, if the `query` and `value` are masked, then there is no need
-   * to define the `attentionMask`.
-   *
-   * @param query Projected query `Tensor` of shape `(B, T, N, keyDim)`.
-   * @param key  Projected key `Tensor` of shape `(B, S, N, keyDim)`.
-   * @param value Projected value `Tensor` of shape `(B, S, N, valueDim)`.
-   * @param attentionMask A boolean mask of shape `(B, T, S)`, that prevents
-   *    attention to certain positions.
-   * @param useCausalMask  A boolean to indicate whether to apply a causal
-   *    mask to prevent tokens from attending to future tokens (e.g.,
-   *    used in a decoder Transformer).
-   * @returns attentionMask: A boolean mask of shape `(B, T, S)`, that prevents
-   *    attention to certain positions, based on the Keras masks of the
-   *    `query`, `key`, `value`, and `attentionMask` tensors, and the
-   *    causal mask if `useCausalMask=true`.
-   */
-  private computeAttentionMask(
-    query: Tensor,
-    value: Tensor,
-    attentionMask?: Tensor,
-    useCausalMask = false
-  ): Tensor {
-    return tidy(() => {
-      let autoMask: Tensor;
 
-      const queryMask = query.kerasMask;
-      const valueMask = value.kerasMask;
-      if (queryMask != null) {
-        autoMask = queryMask.expandDims(2); // Shape is [B, T, 1]
-      }
-      if (valueMask != null) {
-        const mask = valueMask.expandDims(1); // Shape is [B, 1, S]
-        autoMask = autoMask ? logicalAnd(autoMask, mask) : mask;
-      }
-      if (useCausalMask) {
-        // the shape of the causal mask is [1, T, S]
-        const mask = computeCausalMask(query, value);
-        autoMask = autoMask ? logicalAnd(autoMask, mask) : mask;
-      }
-      if (autoMask != null) {
-        // Merge attentionMask & automatic mask, to shape [B, T, S]
-        attentionMask = attentionMask ?
-          cast(attentionMask, 'bool').logicalAnd(autoMask) : autoMask;
-      }
-
-      return attentionMask;
-    });
-  }
 
 
   /**
@@ -892,5 +833,66 @@ function computeCausalMask(query: Tensor, value?: Tensor): Tensor {
     const vSeqLength = value ? requiredElement(value.shape, 1) : qSeqLength;
     // Create a lower triangular matrix.
     return linalg.bandPart(ones([1, qSeqLength, vSeqLength], 'bool'), -1, 0);
+  });
+}
+
+/**
+ * Computes the attention mask.
+ *
+ * * The `query`'s mask is reshaped from [B, T] to [B, T, 1].
+ * * The `value`'s mask is reshaped from [B, S] to [B, 1, S].
+ * * The `key`'s mask is reshaped from [B, S] to [B, 1, S]. The `key`'s
+ *   mask is ignored if `key` is `None` or if `key is value`.
+ * * If `useCausalMask=true`, then the causal mask is computed. Its shape
+ *   is [1, T, S].
+ *
+ * All defined masks are merged using a logical AND operation (`&`).
+ *
+ * In general, if the `query` and `value` are masked, then there is no need
+ * to define the `attentionMask`.
+ *
+ * @param query Projected query `Tensor` of shape `(B, T, N, keyDim)`.
+ * @param key  Projected key `Tensor` of shape `(B, S, N, keyDim)`.
+ * @param value Projected value `Tensor` of shape `(B, S, N, valueDim)`.
+ * @param attentionMask A boolean mask of shape `(B, T, S)`, that prevents
+ *    attention to certain positions.
+ * @param useCausalMask  A boolean to indicate whether to apply a causal
+ *    mask to prevent tokens from attending to future tokens (e.g.,
+ *    used in a decoder Transformer).
+ * @returns attentionMask: A boolean mask of shape `(B, T, S)`, that prevents
+ *    attention to certain positions, based on the Keras masks of the
+ *    `query`, `key`, `value`, and `attentionMask` tensors, and the
+ *    causal mask if `useCausalMask=true`.
+ */
+function computeAttentionMask(
+  query: Tensor,
+  value: Tensor,
+  attentionMask?: Tensor,
+  useCausalMask = false
+): Tensor {
+  return tidy(() => {
+    let autoMask: Tensor;
+
+    const queryMask = query.kerasMask;
+    const valueMask = value.kerasMask;
+    if (queryMask != null) {
+      autoMask = queryMask.expandDims(2); // Shape is [B, T, 1]
+    }
+    if (valueMask != null) {
+      const mask = valueMask.expandDims(1); // Shape is [B, 1, S]
+      autoMask = autoMask ? logicalAnd(autoMask, mask) : mask;
+    }
+    if (useCausalMask) {
+      // the shape of the causal mask is [1, T, S]
+      const mask = computeCausalMask(query, value);
+      autoMask = autoMask ? logicalAnd(autoMask, mask) : mask;
+    }
+    if (autoMask != null) {
+      // Merge attentionMask & automatic mask, to shape [B, T, S]
+      attentionMask = attentionMask ?
+        cast(attentionMask, 'bool').logicalAnd(autoMask) : autoMask;
+    }
+
+    return attentionMask;
   });
 }

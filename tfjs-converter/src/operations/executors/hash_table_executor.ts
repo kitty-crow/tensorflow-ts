@@ -37,28 +37,29 @@ export const executeOp: InternalOpAsyncExecutor = async(
     case 'InitializeTableV2':
     case 'LookupTableImport':
     case 'LookupTableImportV2': {
+      const handle = tableHandle(node, tensorMap, context, resourceManager);
       const keys = getParamValue('keys', node, tensorMap, context) as Tensor;
       const values =
           getParamValue('values', node, tensorMap, context) as Tensor;
 
-      const hashTable = resolveTable(node, tensorMap, context, resourceManager);
-
+      const hashTable = resourceManager.getHashTableById(handle.id);
       return [await hashTable.import(keys, values)];
     }
     case 'LookupTableFind':
     case 'LookupTableFindV2': {
+      const handle = tableHandle(node, tensorMap, context, resourceManager);
       const keys = getParamValue('keys', node, tensorMap, context) as Tensor;
       const defaultValue =
           getParamValue('defaultValue', node, tensorMap, context) as Tensor;
 
-      const hashTable = resolveTable(node, tensorMap, context, resourceManager);
+      const hashTable = resourceManager.getHashTableById(handle.id);
       return [await hashTable.find(keys, defaultValue)];
     }
     case 'LookupTableSize':
     case 'LookupTableSizeV2': {
 
-      const hashTable = resolveTable(node, tensorMap, context, resourceManager);
-      return [hashTable.tensorSize()];
+      const handle = tableHandle(node, tensorMap, context, resourceManager);
+      return [resourceManager.getHashTableById(handle.id).tensorSize()];
     }
     default:
       throw unsupportedOpError(node.op);
@@ -81,9 +82,8 @@ function getOrCreateTable(node: Node, tensorMap: NamedTensorsMap,
   return table.handle;
 }
 
-function resolveTable(node: Node, tensorMap: NamedTensorsMap,
-    context: ExecutionContext, resourceManager: ResourceManager): HashTable {
-  const handle = getParamValue('tableHandle', node, tensorMap, context,
+function tableHandle(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, resourceManager: ResourceManager): Tensor {
+  return getParamValue('tableHandle', node, tensorMap, context,
       resourceManager) as Tensor;
-  return resourceManager.getHashTableById(handle.id);
 }

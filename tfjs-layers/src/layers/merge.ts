@@ -1053,11 +1053,12 @@ serialization.registerClass(Dot);
 
 /** Lift missing or lower-rank masks into the corresponding input's shape. */
 function concatInputMasks(inputs: Tensor[], masks: Tensor[]): Tensor[] {
-  return inputs.map((input, i) => {
+  const output: Tensor[] = [];
+  for (let i = 0; i < inputs.length; ++i) {
+    const input = generic_utils.requiredElement(inputs, i);
     const mask = masks[i] ?? null;
-    if (mask == null) {
-      return tfc.cast(tfc.onesLike(input), 'bool');
-    }
-    return mask.rank < input.rank ? tfc.expandDims(mask, -1) : mask;
-  });
+    output.push(mask == null ? tfc.cast(tfc.onesLike(input), 'bool') :
+        mask.rank < input.rank ? tfc.expandDims(mask, -1) : mask);
+  }
+  return output;
 }

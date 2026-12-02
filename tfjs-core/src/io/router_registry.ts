@@ -82,7 +82,7 @@ export class IORouterRegistry {
    * @throws Error if a router supplies a handler without that capability.
    */
   static getSaveHandlers(url: string|string[]): SavingIOHandler[] {
-    return IORouterRegistry.getHandlers(url, 'save').map(handler => {
+    return this.getHandlers(url, 'save').map(handler => {
       if (!hasSaveCapability(handler)) {
         throw new Error('A registered save router returned a handler without save().');
       }
@@ -100,7 +100,7 @@ export class IORouterRegistry {
    */
   static getLoadHandlers(url: string|string[], loadOptions?: LoadOptions):
       LoadingIOHandler[] {
-    return IORouterRegistry.getHandlers(url, 'load', loadOptions).map(handler => {
+    return this.getHandlers(url, 'load', loadOptions).map(handler => {
       if (!hasLoadCapability(handler)) {
         throw new Error('A registered load router returned a handler without load().');
       }

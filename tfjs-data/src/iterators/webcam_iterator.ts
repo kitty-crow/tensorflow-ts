@@ -73,14 +73,9 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
           'tf.data.webcam is only supported in browser environment.');
     }
 
-    if (!webcamVideoElement) {
-      webcamVideoElement = createHiddenWebcamVideo(webcamConfig);
-    }
-    const webcamIterator = new WebcamIterator(webcamVideoElement, webcamConfig);
-
-    // Call async function to initialize the video stream.
+    const video = webcamVideoElement ?? createHiddenWebcamVideo(webcamConfig);
+    const webcamIterator = new WebcamIterator(video, webcamConfig);
     await webcamIterator.start();
-
     return webcamIterator;
   }
 
