@@ -35,8 +35,8 @@ import {LayerMetadata} from '../keras_format/topology_config';
 import {ReLU} from '../layers/advanced_activations';
 import {Dense, Dropout, Flatten, FlattenLayerArgs, RepeatVector, Reshape} from '../layers/core';
 import {Embedding} from '../layers/embeddings';
-import {getLossOrMetricName, metricsMap} from '../metrics';
-import {lossesMap} from '../losses';
+import {get as getMetric, getLossOrMetricName, metricsMap} from '../metrics';
+import {get as getLoss, lossesMap} from '../losses';
 import {GlobalMaxPooling2D, GlobalPooling2DLayerArgs, MaxPooling1D, MaxPooling2D, MaxPooling3D} from '../layers/pooling';
 import {ZeroPadding2D} from '../layers/padding';
 import {Dot} from '../layers/merge';
@@ -216,6 +216,40 @@ describe('training conditional regression coverage', () => {
     expect(requiredElement(single, 0)).toEqual(['accuracy']);
     expect(collectMetrics({second: 'mse'}, ['first', 'second']))
         .toEqual([[], ['mse']]);
+  });
+
+  it('handles caller dictionaries with special keys and rejects inherited registry names', () => {
+    const metrics = {hasOwnProperty: 'mse'};
+    expect(collectMetrics(metrics, ['hasOwnProperty', 'constructor']))
+        .toEqual([['mse'], []]);
+    Object.setPrototypeOf(metrics, null);
+    expect(collectMetrics(metrics, ['hasOwnProperty'])).toEqual([['mse']]);
+    const inputs = {hasOwnProperty: new Tensor([1, 2], 'float32', {}, 12)};
+    expect(() => standardizeInputData(inputs, [])).toThrowError(/expected no data/);
+    const empty = {};
+    Object.setPrototypeOf(empty, null);
+    expect(standardizeInputData(empty, [])).toEqual([]);
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      expect(() => getLoss(name)).toThrowError(/Unknown loss/);
+      expect(() => getMetric(name)).toThrowError(/Unknown metric/);
+    }
+    expect(getLoss('meanSquaredError')).toBe(requiredEntry(lossesMap, 'meanSquaredError'));
+    expect(getMetric('binaryAccuracy')).toBe(requiredEntry(metricsMap, 'binaryAccuracy'));
+  });
+
+  it('retains own special output keys in training configuration', () => {
+    const model = new class extends LayersModel {
+      trainingConfig() { return this.getTrainingConfig(); }
+    }({inputs: [], outputs: []});
+    const optimizer = jasmine.createSpyObj<Optimizer>('optimizer', ['getClassName', 'getConfig']);
+    optimizer.getClassName.and.returnValue('SGD');
+    optimizer.getConfig.and.returnValue({});
+    model.optimizer = optimizer;
+    model.loss = {['__proto__']: 'meanSquaredError', normal: 'mse'};
+    model.metrics = {['__proto__']: 'binaryAccuracy', normal: 'mse'};
+    const config = model.trainingConfig();
+    expect(JSON.stringify(config.loss)).toBe('{"__proto__":"mean_squared_error","normal":"mse"}');
+    expect(JSON.stringify(config.metrics)).toBe('{"__proto__":"binary_accuracy","normal":"mse"}');
   });
 
   it('preserves named input order and reports missing or excess inputs', () => {

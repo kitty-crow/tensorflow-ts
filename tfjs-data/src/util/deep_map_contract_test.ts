@@ -18,7 +18,7 @@
 
 import {test_util} from '@tensorflow/tfjs-core';
 
-import {array, zip} from '../dataset';
+import {array, DatasetContainer, zip} from '../dataset';
 import {resolveMicrophoneSampleRate} from '../iterators/microphone_iterator';
 import {computeDatasetStatistics} from '../statistics';
 import {deepMap, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
@@ -105,6 +105,21 @@ describe('dataset size and scalar statistics contracts', () => {
     expect(zip([long, array<number>([])]).size).toBe(0);
     expect(zip([]).size).toBeNull();
     expect(zip({}).size).toBeNull();
+  });
+
+  it('computes nested zip sizes and keeps unknown cardinality conservative', () => {
+    const long = array([1, 2, 3]);
+    const short = array([4, 5]);
+    const unknown = long.filter(value => value > 1);
+    expect(zip({a: {long}, b: [short]}).size).toBe(2);
+    expect(zip([long.repeat(), {short}]).size).toBe(2);
+    expect(zip([unknown, short]).size).toBeNull();
+    expect(zip([short, unknown]).size).toBeNull();
+    expect(zip({unknown, empty: array<number>([])}).size).toBe(0);
+    expect(zip({nested: []}).size).toBeNull();
+    const cycle: DatasetContainer = [long];
+    cycle.push(cycle);
+    expect(zip(cycle).size).toBe(3);
   });
 
   it('accumulates finite scalars, ignores strings and skips nonfinite values', async () => {

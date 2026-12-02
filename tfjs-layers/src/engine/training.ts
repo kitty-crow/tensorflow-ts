@@ -99,7 +99,7 @@ function hasUnexpectedInputData(
     return true;
   }
   for (const key in data) {
-    if (data.hasOwnProperty(key)) {
+    if (Object.prototype.hasOwnProperty.call(data, key)) {
       return true;
     }
   }
@@ -424,7 +424,8 @@ export function collectMetrics(
   const nestedMetrics: Array<Array<string|LossOrMetricFn>> = [];
   for (const name of outputNames) {
     const outputMetrics: string|LossOrMetricFn|Array<string|LossOrMetricFn> =
-        metrics.hasOwnProperty(name) ? requiredEntry(metrics, name) : [];
+        Object.prototype.hasOwnProperty.call(metrics, name) ?
+            requiredEntry(metrics, name) : [];
     nestedMetrics.push(Array.isArray(outputMetrics) ? outputMetrics : [outputMetrics]);
   }
   return nestedMetrics;
@@ -2009,8 +2010,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       if (typeof loss !== 'string') {
         throw new Error('Serialization of non-string loss is not supported.');
       }
-      lossNames[outputName] =
-          toSnakeCase(loss) as LossIdentifier;
+      util.setNamedEntry(lossNames, outputName, toSnakeCase(loss) as LossIdentifier);
     }
     return lossNames;
   }
@@ -2027,8 +2027,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     } else {
       const metricsIdentifiers: {[key: string]: MetricsIdentifier} = {};
       for (const key in this.metrics) {
-        metricsIdentifiers[key] =
-            toSnakeCase(Metrics.getLossOrMetricName(requiredEntry(this.metrics, key)));
+        util.setNamedEntry(metricsIdentifiers, key,
+            toSnakeCase(Metrics.getLossOrMetricName(requiredEntry(this.metrics, key))));
       }
       return metricsIdentifiers;
     }
@@ -2355,7 +2355,7 @@ function deserializeTrainingLoss(loss: TrainingConfig['loss']): ModelCompileArgs
   }
   const result: {[outputName: string]: LossIdentifier} = {};
   for (const key in loss) {
-    result[key] = toCamelCase(requiredEntry(loss, key)) as LossIdentifier;
+    util.setNamedEntry(result, key, toCamelCase(requiredEntry(loss, key)) as LossIdentifier);
   }
   return result;
 }
@@ -2371,7 +2371,7 @@ function deserializeTrainingMetrics(
   }
   const result: {[outputName: string]: MetricsIdentifier} = {};
   for (const key in metrics) {
-    result[key] = toCamelCase(requiredEntry(metrics, key)) as MetricsIdentifier;
+    util.setNamedEntry(result, key, toCamelCase(requiredEntry(metrics, key)) as MetricsIdentifier);
   }
   return result;
 }

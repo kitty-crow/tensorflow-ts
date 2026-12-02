@@ -193,6 +193,7 @@ export class Engine implements TensorTracker, DataMover {
   private profiler: Profiler;
   private backendInstance: KernelBackend;
   private pendingBackendInit: Promise<boolean>;
+  private pendingBackendName: string;
   private pendingBackendInitId = 0;
 
   constructor(public ENV: Environment) {
@@ -247,20 +248,21 @@ export class Engine implements TensorTracker, DataMover {
   }
 
   findBackend(backendName: string): KernelBackend {
-    if (backendName in this.registry) {
+    if (Object.prototype.hasOwnProperty.call(this.registry, backendName)) {
       return util.requiredNamedEntry(this.registry, backendName);
     }
     // Initialize a registered backend if it is not already available.
-    if (!(backendName in this.registryFactory)) {
+    if (!Object.prototype.hasOwnProperty.call(this.registryFactory, backendName)) {
       return null;
     }
-    const {asyncInit} = this.initializeBackend(backendName);
-    return asyncInit ? null : this.registry[backendName];
+    const {success, asyncInit} = this.initializeBackend(backendName);
+    return !asyncInit && success === true ?
+        util.requiredNamedEntry(this.registry, backendName) : null;
   }
 
   findBackendFactory(backendName: string):
       () => KernelBackend | Promise<KernelBackend> {
-    if (!(backendName in this.registryFactory)) {
+    if (!Object.prototype.hasOwnProperty.call(this.registryFactory, backendName)) {
       return null;
     }
     return util.requiredNamedEntry(this.registryFactory, backendName).factory;
@@ -270,26 +272,32 @@ export class Engine implements TensorTracker, DataMover {
       backendName: string,
       factory: () => KernelBackend | Promise<KernelBackend>,
       priority = 1): boolean {
-    if (backendName in this.registryFactory) {
+    if (Object.prototype.hasOwnProperty.call(this.registryFactory, backendName)) {
       log.warn(
           `${backendName} backend was already registered. ` +
           `Reusing existing backend factory.`);
       return false;
     }
-    this.registryFactory[backendName] = {factory, priority};
+    util.setNamedEntry(this.registryFactory, backendName, {factory, priority});
     return true;
   }
 
   async setBackend(backendName: string): Promise<boolean> {
-    if (this.registryFactory[backendName] == null) {
+    if (!Object.prototype.hasOwnProperty.call(this.registryFactory, backendName)) {
       throw new Error(`Backend name '${backendName}' not found in registry`);
     }
+    // A synchronous or cached selection also supersedes pending initialization.
+    this.pendingBackendInitId++;
+    this.pendingBackendInit = null;
+    this.pendingBackendName = null;
     this.backendName = backendName;
     let initialised = true;
-    if (this.registry[backendName] == null) {
+    if (!Object.prototype.hasOwnProperty.call(this.registry, backendName)) {
       this.backendInstance = null;
       const {success, asyncInit} = this.initializeBackend(backendName);
-      initialised = Boolean(asyncInit ? await success : success);
+      const initId = this.pendingBackendInitId;
+      initialised = Boolean(asyncInit ? await success : success) &&
+          initId === this.pendingBackendInitId && this.backendName === backendName;
     }
     if (!initialised) {
       return false;
@@ -328,6 +336,9 @@ export class Engine implements TensorTracker, DataMover {
    */
   private initializeBackend(backendName: string):
       {success: boolean|Promise<boolean>, asyncInit: boolean} {
+    if (Object.prototype.hasOwnProperty.call(this.registry, backendName)) {
+      return {success: true, asyncInit: false};
+    }
     const registryFactoryEntry = requiredProperty(this.registryFactory, backendName,
         () => new Error(
           `Cannot initialize backend ${backendName}, no registration found.`));
@@ -349,8 +360,9 @@ export class Engine implements TensorTracker, DataMover {
                   if (promiseId < this.pendingBackendInitId) {
                     return false;
                   }
-                  this.registry[backendName] = backendInstance;
+                  util.setNamedEntry(this.registry, backendName, backendInstance);
                   this.pendingBackendInit = null;
+                  this.pendingBackendName = null;
                   return true;
                 })
                 .catch((err: unknown) => {
@@ -359,14 +371,16 @@ export class Engine implements TensorTracker, DataMover {
                     return false;
                   }
                   this.pendingBackendInit = null;
+                  this.pendingBackendName = null;
                   log.warn(`Initialization of backend ${backendName} failed`);
                   log.warn(util.describeError(err, true));
                   return false;
                 });
         this.pendingBackendInit = success;
+        this.pendingBackendName = backendName;
         return {success, asyncInit: true};
       } else {
-        this.registry[backendName] = backend as KernelBackend;
+        util.setNamedEntry(this.registry, backendName, backend as KernelBackend);
         return {success: true, asyncInit: false};
       }
     } catch (err) {
@@ -377,16 +391,17 @@ export class Engine implements TensorTracker, DataMover {
   }
 
   removeBackend(backendName: string): void {
-    if (!(backendName in this.registryFactory)) {
+    if (!Object.prototype.hasOwnProperty.call(this.registryFactory, backendName)) {
       throw new Error(`${backendName} backend not found in registry`);
     }
-    if (this.backendName === backendName && this.pendingBackendInit != null) {
-      // There is a pending promise of the backend we want to remove. Make it
-      // obsolete.
+    if (this.pendingBackendName === backendName) {
+      // Lazy initialization can be pending without selecting this backend.
       this.pendingBackendInitId++;
+      this.pendingBackendInit = null;
+      this.pendingBackendName = null;
     }
 
-    if (backendName in this.registry) {
+    if (Object.prototype.hasOwnProperty.call(this.registry, backendName)) {
       this.disposeRegisteredKernels(backendName);
       util.requiredNamedEntry(this.registry, backendName).dispose();
       delete this.registry[backendName];
@@ -396,7 +411,6 @@ export class Engine implements TensorTracker, DataMover {
 
     // Unset the backend if it is active.
     if (this.backendName === backendName) {
-      this.pendingBackendInit = null;
       this.backendName = null;
       this.backendInstance = null;
     }
@@ -1274,7 +1288,7 @@ export class Engine implements TensorTracker, DataMover {
     this.ENV.reset();
     this.state = new EngineState();
 
-    for (const backendName in this.registry) {
+    for (const backendName of Object.keys(this.registry)) {
       this.disposeRegisteredKernels(backendName);
       util.requiredNamedEntry(this.registry, backendName).dispose();
       delete this.registry[backendName];
@@ -1282,6 +1296,7 @@ export class Engine implements TensorTracker, DataMover {
     this.backendName = null;
     this.backendInstance = null;
     this.pendingBackendInit = null;
+    this.pendingBackendName = null;
   }
 }
 

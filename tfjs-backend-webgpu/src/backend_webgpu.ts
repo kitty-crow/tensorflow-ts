@@ -321,18 +321,19 @@ export class WebGPUBackend extends KernelBackend {
 
   // Check if parallel compilation is done.
   async checkCompileCompletionAsync() {
-    let pipelines: GPUComputePipeline[];
+    const entries = Object.entries(this.pipelineCache);
     try {
-      pipelines = await Promise.all(Object.values(this.pipelineCache));
+      const pipelines = await Promise.all(entries.map(async ([key, original]) =>
+        ({key, original, pipeline: await original})));
+      for (const {key, original, pipeline} of pipelines) {
+        // A later compilation may have replaced or removed this entry.
+        if (this.pipelineCache[key] === original) {
+          this.pipelineCache[key] = pipeline;
+        }
+      }
     } catch (e) {
-      // TODO: Add test case to catch this exception.
-      throw new Error(e.message);
+      throw new Error(util.describeError(e));
     }
-    Object.keys(this.pipelineCache).forEach((key, i) => {
-      const pipeline = util.requiredProperty(pipelines, i,
-          () => new Error(`Missing compiled WebGPU pipeline for '${key}'`));
-      this.pipelineCache[key] = pipeline;
-    });
   }
 
   public async getBufferData(buffer: GPUBuffer): Promise<ArrayBuffer> {
@@ -378,13 +379,14 @@ export class WebGPUBackend extends KernelBackend {
 
   override readSync(dataId: object): BackendValues {
     const tensorData = this.tensorMap.get(dataId);
-    const {values, complexTensorInfos} = tensorData;
+    const {values} = tensorData;
 
     if (values != null || tensorData.dtype === 'string') {
       return values;
     }
 
     if (tensorData.dtype === 'complex64') {
+      const complexTensorInfos = backend_util.requiredComplexParts(tensorData);
       const realValues =
           this.readSync(complexTensorInfos.real.dataId) as Float32Array;
       const imagValues =
@@ -511,13 +513,10 @@ export class WebGPUBackend extends KernelBackend {
     // Download the values from the GPU.
     let vals: BackendValues;
     if (tensorData.dtype === 'complex64') {
-      const ps = await Promise.all([
-        this.read(tensorData.complexTensorInfos.real.dataId),
-        this.read(tensorData.complexTensorInfos.imag.dataId)
+      const parts = backend_util.requiredComplexParts(tensorData);
+      const [realValues, imagValues] = await Promise.all([
+        this.read(parts.real.dataId), this.read(parts.imag.dataId)
       ]);
-
-      const realValues = ps[0];
-      const imagValues = ps[1];
       vals = backend_util.mergeRealAndImagArrays(
           realValues as Float32Array, imagValues as Float32Array);
     } else {

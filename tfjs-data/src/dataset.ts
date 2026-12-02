@@ -21,7 +21,7 @@ import {TensorContainer, TensorLike} from '@tensorflow/tfjs-core';
 import * as seedrandom from 'seedrandom';
 
 import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, LazyIterator, ZipMismatchMode} from './iterators/lazy_iterator';
-import {Container} from './types';
+import {Container, ContainerOrT} from './types';
 import {canTensorify, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, isIterable} from './util/deep_map';
 
 /**
@@ -532,24 +532,35 @@ export function array<T extends tf.TensorContainer>(items: T[]): Dataset<T> {
       async () => iteratorFromItems(items), items.length);
 }
 
-/** Compute the top-level size using the original array/object traversal. */
-function zippedDatasetSize<O extends tf.TensorContainer>(
-    datasets: DatasetContainer): number {
+/** Compute size from dataset leaves without starting their iterators. */
+function zippedDatasetSize(datasets: DatasetContainer): number {
   let size: number = null;
-  if (Array.isArray(datasets)) {
-    for (let i = 0; i < datasets.length; i++) {
-      size = size == null ? (datasets[i] as Dataset<O>).size :
-                            Math.min(size, (datasets[i] as Dataset<O>).size);
+  let unknownSize = false;
+  const visited = new Set<DatasetContainer>();
+  const visit = (value: ContainerOrT<Dataset<TensorContainer>>): void => {
+    if (value instanceof Dataset) {
+      const leafSize = value.size;
+      unknownSize = unknownSize || leafSize == null;
+      size = leafSize == null ? size : Math.min(size ?? Infinity, leafSize);
+      return;
     }
-    return size;
-  }
-  if (datasets instanceof Object) {
-    for (const ds in datasets) {
-      size = size == null ? (datasets[ds] as Dataset<O>).size :
-                            Math.min(size, (datasets[ds] as Dataset<O>).size);
+    // Structural errors remain the iterator's responsibility.
+    if (!isIterable(value) || visited.has(value)) {
+      return;
     }
-  }
-  return size;
+    visited.add(value);
+    if (Array.isArray(value)) {
+      for (const child of value) {
+        visit(child);
+      }
+      return;
+    }
+    for (const key in value) {
+      visit(value[key]);
+    }
+  };
+  visit(datasets);
+  return unknownSize && size !== 0 ? null : size;
 }
 
 /**
@@ -599,7 +610,7 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
   if (!isIterable(datasets)) {
     throw new Error('The argument to zip() must be an object or array.');
   }
-  const size = zippedDatasetSize<O>(datasets);
+  const size = zippedDatasetSize(datasets);
   return datasetFromIteratorFn<O>(async () => {
     const streams = await deepMapAndAwaitAll(datasets, (d): DeepMapAsyncResult => {
       if (d instanceof Dataset) {

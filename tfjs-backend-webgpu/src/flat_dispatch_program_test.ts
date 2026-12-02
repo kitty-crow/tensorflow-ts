@@ -586,3 +586,38 @@ describe('shared fused shader bindings and required metadata', () => {
         .toContain('sourceLoc.y = uniforms.start.y + coords.y;');
   });
 });
+
+
+describe('WebGPU compilation cache snapshots', () => {
+  it('does not misassociate compiled pipelines with newer cache entries', async () => {
+    const first = jasmine.createSpyObj<GPUComputePipeline>('first', ['getBindGroupLayout']);
+    const second = jasmine.createSpyObj<GPUComputePipeline>('second', ['getBindGroupLayout']);
+    let finish: (pipeline: GPUComputePipeline) => void;
+    const pending = new Promise<GPUComputePipeline>(resolve => {finish = resolve;});
+    const cache: Record<string, GPUComputePipeline|Promise<GPUComputePipeline>> =
+        {first: pending, removed: pending, replaced: pending};
+    const backend = {pipelineCache: cache};
+    const completion = WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend);
+    const next = Promise.resolve(second);
+    cache.added = next;
+    cache.replaced = next;
+    delete cache.removed;
+    finish(first);
+    await completion;
+    expect(cache.first).toBe(first);
+    expect(cache.added).toBe(next);
+    expect(cache.replaced).toBe(next);
+    expect(Object.keys(cache)).toEqual(['first', 'replaced', 'added']);
+    await WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend);
+    expect(cache.added).toBe(second);
+    expect(cache.replaced).toBe(second);
+  });
+
+  it('preserves compilation errors and describes non-Error failures', async () => {
+    for (const reason of [new Error('compile failed'), null]) {
+      const backend = {pipelineCache: {failed: Promise.reject(reason)}};
+      await expectAsync(WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend))
+          .toBeRejectedWithError(reason == null ? 'null' : 'compile failed');
+    }
+  });
+});

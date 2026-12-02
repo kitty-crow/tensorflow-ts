@@ -263,8 +263,8 @@ export function get(identifierOrFn: string|LossOrMetricFn): LossOrMetricFn {
     return identifierOrFn;
   }
   {
-    if (identifierOrFn in lossesMap) {
-      return lossesMap[identifierOrFn];
+    if (Object.prototype.hasOwnProperty.call(lossesMap, identifierOrFn)) {
+      return util.requiredNamedEntry(lossesMap, identifierOrFn);
     }
     let errMsg = `Unknown loss ${identifierOrFn}`;
     if (identifierOrFn.toLowerCase().includes('softmaxcrossentropy')) {

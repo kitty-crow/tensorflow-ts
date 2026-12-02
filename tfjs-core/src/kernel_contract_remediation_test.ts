@@ -894,3 +894,63 @@ describe('backend initialisation failure recovery', () => {
     expect(engine.backend).toBe(backend);
   });
 });
+
+
+describe('backend selection and registry contracts', () => {
+  it('keeps synchronous and cached selections when an earlier factory completes', async () => {
+    for (const cached of [false, true]) {
+      const engine = new Engine(new Environment({}));
+      const previous = new KernelBackend();
+      const selected = new KernelBackend();
+      let finish: (backend: KernelBackend) => void;
+      const pending = new Promise<KernelBackend>(resolve => {finish = resolve;});
+      engine.registerBackend('pending', () => pending);
+      engine.registerBackend('selected', () => selected);
+      if (cached) {
+        expect(engine.findBackend('selected')).toBe(selected);
+      }
+      const switching = engine.setBackend('pending');
+      expect(await engine.setBackend('selected')).toBeTrue();
+      expect(engine.backend).toBe(selected);
+      finish(previous);
+      expect(await switching).toBeFalse();
+      expect(engine.backendName).toBe('selected');
+      expect(engine.backend).toBe(selected);
+    }
+  });
+
+  it('does not resurrect a removed lazy backend', async () => {
+    const engine = new Engine(new Environment({}));
+    let finish: (backend: KernelBackend) => void;
+    const pending = new Promise<KernelBackend>(resolve => {finish = resolve;});
+    engine.registerBackend('lazy', () => pending);
+    expect(engine.findBackend('lazy')).toBeNull();
+    const ready = engine.ready();
+    engine.removeBackend('lazy');
+    finish(new KernelBackend());
+    await ready;
+    expect(engine.findBackend('lazy')).toBeNull();
+    expect(engine.backendNames()).toEqual([]);
+    expect(Object.keys(engine.registry)).toEqual([]);
+  });
+
+  it('reuses a completed lazy factory after ready and treats only own names as registered', async () => {
+    const engine = new Engine(new Environment({}));
+    const backend = new KernelBackend();
+    let calls = 0;
+    expect(engine.findBackend('toString')).toBeNull();
+    expect(engine.findBackendFactory('constructor')).toBeNull();
+    engine.registerBackend('failed', () => {throw new Error('failed');}, 0);
+    expect(engine.findBackend('failed')).toBeNull();
+    expect(engine.registerBackend('__proto__', async () => {
+      calls++;
+      return backend;
+    }, 2)).toBeTrue();
+    expect(() => engine.backend).toThrowError(/highest priority backend/);
+    await engine.ready();
+    expect(engine.backend).toBe(backend);
+    expect(engine.backendName).toBe('__proto__');
+    expect(calls).toBe(1);
+    expect(Object.keys(engine.registry)).toEqual(['__proto__']);
+  });
+});

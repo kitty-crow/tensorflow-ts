@@ -271,7 +271,7 @@ export class MathBackendWebGL extends KernelBackend {
 
   override readSync(dataId: DataId): BackendValues {
     const texData = this.texData.get(dataId);
-    const {values, dtype, complexTensorInfos, slice, shape} = texData;
+    const {values, dtype, slice, shape} = texData;
     const isPacked = tex_util.textureIsPacked(texData);
 
     // The presence of `slice` indicates this tensor is a shallow slice of a
@@ -297,6 +297,7 @@ export class MathBackendWebGL extends KernelBackend {
 
     let result: Float32Array;
     if (dtype === 'complex64') {
+      const complexTensorInfos = backend_util.requiredComplexParts(texData);
       const realValues =
           this.readSync(complexTensorInfos.real.dataId) as Float32Array;
       const imagValues =

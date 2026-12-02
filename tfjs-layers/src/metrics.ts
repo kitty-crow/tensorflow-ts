@@ -147,8 +147,9 @@ export const metricsMap: {[functionName: string]: LossOrMetricFn} = {
 };
 
 export function get(identifier: string|LossOrMetricFn): LossOrMetricFn {
-  if (typeof identifier === 'string' && identifier in metricsMap) {
-    return metricsMap[identifier];
+  if (typeof identifier === 'string' &&
+      Object.prototype.hasOwnProperty.call(metricsMap, identifier)) {
+    return tfc.util.requiredNamedEntry(metricsMap, identifier);
   }
   if (typeof identifier !== 'string' && identifier != null) {
     return identifier;
