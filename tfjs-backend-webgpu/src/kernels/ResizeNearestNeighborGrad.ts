@@ -27,9 +27,8 @@ export function resizeNearestNeighborGrad(args: {
   backend: WebGPUBackend,
   attrs: KernelAttributes<ResizeNearestNeighborGradAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {images, dy} = inputs;
-  const {alignCorners} = attrs;
+  const {inputs: {images, dy}, backend,
+    attrs: {alignCorners}} = args;
 
   const {effectiveXSize, effectiveYSize, invHeightScale, invWidthScale,
     winHeight, winWidth} = resizeBackpropGeometry(

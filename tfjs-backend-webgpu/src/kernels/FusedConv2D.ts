@@ -26,17 +26,8 @@ export function fusedConv2d(args: {
   attrs: KernelAttributes<FusedConv2DAttrs>,
   backend: WebGPUBackend
 }) {
-  const {inputs, backend, attrs} = args;
-  const {x, filter, bias, preluActivationWeights} = inputs;
-  const {
-    strides,
-    pad,
-    dataFormat,
-    dilations,
-    dimRoundingMode,
-    activation,
-    leakyreluAlpha
-  } = attrs;
+  const {inputs: {x, filter, bias, preluActivationWeights}, backend,
+    attrs: {strides, pad, dataFormat, dilations, dimRoundingMode, activation, leakyreluAlpha}} = args;
 
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   const convInfo = backend_util.computeConv2DInfo(

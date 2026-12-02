@@ -25,9 +25,8 @@ export function searchSorted(args: {
   backend: WebGPUBackend,
   attrs: KernelAttributes<SearchSortedAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {sortedSequence, values} = inputs;
-  const {side} = attrs;
+  const {inputs: {sortedSequence, values}, backend,
+    attrs: {side}} = args;
 
   const program =
       new SearchSortedProgram([backend_util.requiredDimension(values.shape, 0), backend_util.requiredDimension(values.shape, 1)], side);

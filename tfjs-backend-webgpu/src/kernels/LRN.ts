@@ -23,9 +23,8 @@ import {LRNProgram, LRNSharedProgram} from '../lrn_webgpu';
 export function lrn(
     args: {inputs: LRNInputs, backend: WebGPUBackend, attrs: KernelAttributes<LRNAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {depthRadius, bias, alpha, beta} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {depthRadius, bias, alpha, beta}} = args;
 
   // When the adjacent channels is less than or equal to 16, which could cover
   // most cases, we use shared memory version to get better performance.

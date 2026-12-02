@@ -24,9 +24,8 @@ import {reshape} from './Reshape';
 export function oneHot(
     args: {inputs: OneHotInputs, backend: WebGPUBackend, attrs: KernelAttributes<OneHotAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {indices} = inputs;
-  const {dtype, depth, onValue, offValue} = attrs;
+  const {inputs: {indices}, backend,
+    attrs: {dtype, depth, onValue, offValue}} = args;
 
   const indicesSize = util.sizeFromShape(indices.shape);
   const program = new OneHotProgram(indicesSize, depth);

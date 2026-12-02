@@ -27,9 +27,8 @@ export function gatherV2(
     args:
         {inputs: GatherV2Inputs, backend: WebGPUBackend, attrs: KernelAttributes<GatherV2Attrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x, indices} = inputs;
-  const {axis, batchDims} = attrs;
+  const {inputs: {x, indices}, backend,
+    attrs: {axis, batchDims}} = args;
 
   // Unlike WebGL, WebGPU won't check if index is out of bound by calling
   // backend.readSync() function in debug mode.

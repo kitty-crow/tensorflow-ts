@@ -23,9 +23,8 @@ import {reduce} from '../kernel_utils/reduce';
 export function max(
     args: {inputs: MaxInputs, backend: WebGPUBackend, attrs: KernelAttributes<MaxAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {reductionIndices, keepDims} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {reductionIndices, keepDims}} = args;
 
   return reduce(x, reductionIndices, keepDims, 'max', backend);
 }

@@ -25,9 +25,8 @@ export function resizeNearestNeighbor(args: {
   backend: WebGPUBackend,
   attrs: KernelAttributes<ResizeNearestNeighborAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {images} = inputs;
-  const {alignCorners, halfPixelCenters, size} = attrs;
+  const {inputs: {images}, backend,
+    attrs: {alignCorners, halfPixelCenters, size}} = args;
 
   const [newHeight, newWidth] = size;
   const adjustHeight = alignCorners && newHeight > 1 ? 1.0 : 0.0;

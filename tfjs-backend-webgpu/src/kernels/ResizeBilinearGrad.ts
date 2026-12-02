@@ -27,9 +27,8 @@ export function resizeBilinearGrad(args: {
   backend: WebGPUBackend,
   attrs: KernelAttributes<ResizeBilinearGradAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {images, dy} = inputs;
-  const {alignCorners} = attrs;
+  const {inputs: {images, dy}, backend,
+    attrs: {alignCorners}} = args;
 
   const {effectiveXSize, effectiveYSize, heightScale, widthScale,
     invHeightScale, invWidthScale, winHeight, winWidth} = resizeBackpropGeometry(

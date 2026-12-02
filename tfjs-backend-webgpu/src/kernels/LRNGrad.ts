@@ -23,9 +23,8 @@ import {LRNGradProgram} from '../lrn_grad_webgpu';
 export function lrnGrad(
     args: {inputs: LRNGradInputs, backend: WebGPUBackend, attrs: KernelAttributes<LRNGradAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x, y, dy} = inputs;
-  const {depthRadius, bias, alpha, beta} = attrs;
+  const {inputs: {x, y, dy}, backend,
+    attrs: {depthRadius, bias, alpha, beta}} = args;
 
   const program = new LRNGradProgram(x.shape);
   const uniformData = [
