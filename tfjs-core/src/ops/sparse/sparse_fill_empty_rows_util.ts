@@ -20,7 +20,7 @@
  *
  * @param indicesLength The first dimension of indices.
  */
-export function getSparseFillEmptyRowsIndicesDenseShapeMismatch(
+export function sparseFillShapeMismatch(
     indicesLength: number) {
   return `Received SparseTensor with denseShape[0] = 0 but
   indices.shape[0] = ${indicesLength}`;
@@ -32,7 +32,7 @@ export function getSparseFillEmptyRowsIndicesDenseShapeMismatch(
  * @param index The index with a negative value.
  * @param value The negative value.
  */
-export function getSparseFillEmptyRowsNegativeIndexErrorMessage(
+export function sparseFillNegativeIndex(
     index: number, value: number) {
   return `indices(${index}, 0) is invalid: ${value} < 0`;
 }
@@ -44,7 +44,7 @@ export function getSparseFillEmptyRowsNegativeIndexErrorMessage(
  * @param value The out of range value.
  * @param limit The upper limit for indices.
  */
-export function getSparseFillEmptyRowsOutOfRangeIndexErrorMessage(
+export function sparseFillIndexRange(
     index: number, value: number, limit: number) {
   return `indices(${index}, 0) is invalid: ${value} >= ${limit}`;
 }

@@ -22,7 +22,7 @@ import {sizeFromShape} from '../../util';
  * @param dim1 The first dimension with a negative 1 value.
  * @param dim2 The second dimension with a negative 1 value.
  */
-export function getSparseReshapeMultipleNegativeOneOutputDimErrorMessage(
+export function sparseReshapeMultipleInferDims(
     dim1: number, dim2: number) {
   return `only one output dimension may be -1, not both ${dim1} and ${dim2}`;
 }
@@ -33,7 +33,7 @@ export function getSparseReshapeMultipleNegativeOneOutputDimErrorMessage(
  * @param dim The dimension with a negative value.
  * @param value The negative value.
  */
-export function getSparseReshapeNegativeOutputDimErrorMessage(
+export function sparseReshapeNegativeDim(
     dim: number, value: number) {
   return `size ${dim} must be non-negative, not ${value}`;
 }
@@ -42,7 +42,7 @@ export function getSparseReshapeNegativeOutputDimErrorMessage(
  * Generates sparse reshape empty tensor zero output dimension error message.
  *
  */
-export function getSparseReshapeEmptyTensorZeroOutputDimErrorMessage() {
+export function sparseReshapeEmptyDim() {
   return 'reshape cannot infer the missing input size for an empty tensor ' +
       'unless all specified input sizes are non-zero';
 }
@@ -53,7 +53,7 @@ export function getSparseReshapeEmptyTensorZeroOutputDimErrorMessage() {
  * @param inputShape the input shape.
  * @param outputShape the requested output shape.
  */
-export function getSparseReshapeInputOutputMultipleErrorMessage(
+export function sparseReshapeSizeMultiple(
     inputShape: number[], outputShape: number[]) {
   const inputSize = sizeFromShape(inputShape);
   const outputSize = sizeFromShape(outputShape);
@@ -68,7 +68,7 @@ export function getSparseReshapeInputOutputMultipleErrorMessage(
  * @param inputShape the input shape.
  * @param outputShape the requested output shape.
  */
-export function getSparseReshapeInputOutputMismatchErrorMessage(
+export function sparseReshapeSizeMismatch(
     inputShape: number[], outputShape: number[]) {
   const inputSize = sizeFromShape(inputShape);
   const outputSize = sizeFromShape(outputShape);

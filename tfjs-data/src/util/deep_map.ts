@@ -224,7 +224,7 @@ export function zipToList(x: unknown[]): DeepMapResult<unknown[]> {
 }
 
 /**
- * A return value for an async map function for use with deepMapAndAwaitAll.
+ * A return value for an async map function for use with mapAsyncTree.
  *
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
@@ -256,7 +256,7 @@ export type DeepMapAsyncResult<T = any> = {
  *   that the decision whether or not to recurse must be made immediately; only
  *   the mapped value may be promised.
  */
-export async function deepMapAndAwaitAll<T>(
+export async function mapAsyncTree<T>(
     input: unknown, mapFn: (x: unknown) => DeepMapAsyncResult<T>):
     Promise<DeepMapTree<Awaited<T>|Promise<T>>> {
   const seen = new Map<unknown, MappedLeaf<Promise<T>>>();

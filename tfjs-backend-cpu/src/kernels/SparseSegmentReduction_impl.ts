@@ -35,7 +35,7 @@ export function sparseSegmentReductionImpl(
 
   if (outputRows < 0) {
     throw new Error(
-        backend_util.getSparseSegmentReductionNegativeSegmentIdsErrorMessage());
+        backend_util.sparseSegmentNegativeId());
   }
 
   const outputShape = inputShape.slice();
@@ -55,7 +55,7 @@ export function sparseSegmentReductionImpl(
 
   if (outputRows <= 0) {
     throw new Error(
-        backend_util.getSparseSegmentReductionNegativeSegmentIdsErrorMessage());
+        backend_util.sparseSegmentNegativeId());
   }
 
   let start = 0, end = 1;
@@ -73,12 +73,12 @@ export function sparseSegmentReductionImpl(
     // We have a new segment here. Verify that the segment ids are growing.
     if (hasNext && outIndex >= nextIndex) {
       throw new Error(backend_util
-          .getSparseSegmentReductionNonIncreasingSegmentIdsErrorMessage());
+          .sparseSegmentUnsortedIds());
     }
 
     if (outIndex < 0 || outIndex >= outputRows) {
       throw new Error(
-          backend_util.getSparseSegmentReductionSegmentIdOutOfRangeErrorMessage(
+          backend_util.sparseSegmentIdRange(
               outIndex, outputRows));
     }
 
@@ -92,7 +92,7 @@ export function sparseSegmentReductionImpl(
       const index = requiredCpuEntry(indices, i);
       if (index < 0 || index >= numRows) {
         throw new Error(
-            backend_util.getSparseSegmentReductionIndicesOutOfRangeErrorMessage(
+            backend_util.sparseSegmentIndexRange(
                 i, index, numRows));
       }
       for (let j = 0; j < numCol; j++) {

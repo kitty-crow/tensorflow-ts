@@ -33,7 +33,7 @@ export function sparseFillEmptyRowsImpl(
 
   if (denseRows === 0 && indicesCount !== 0) {
     throw new Error(
-        backend_util.getSparseFillEmptyRowsIndicesDenseShapeMismatch(
+        backend_util.sparseFillShapeMismatch(
             indicesCount));
   }
   if (denseRows === 0) {
@@ -53,11 +53,11 @@ export function sparseFillEmptyRowsImpl(
     const row = requiredCpuEntry(indices, i * rank);
     if (row < 0) {
       throw new Error(
-          backend_util.getSparseFillEmptyRowsNegativeIndexErrorMessage(i, row));
+          backend_util.sparseFillNegativeIndex(i, row));
     }
     if (row >= denseRows) {
       throw new Error(
-          backend_util.getSparseFillEmptyRowsOutOfRangeIndexErrorMessage(
+          backend_util.sparseFillIndexRange(
               i, row, denseRows));
     }
     csrOffset[row] = requiredCpuEntry(csrOffset, row) + 1;

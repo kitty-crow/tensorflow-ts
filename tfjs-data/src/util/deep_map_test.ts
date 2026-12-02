@@ -19,7 +19,7 @@
 import * as tf from '@tensorflow/tfjs-core';
 
 // tslint:disable-next-line:max-line-length
-import {canTensorify, deepMap, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
+import {canTensorify, deepMap, mapAsyncTree, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
 
 const integerNames = [
   'zero', 'one', 'two', 'three', ['an array representing', 'four'],
@@ -156,24 +156,24 @@ describe('deepMap', () => {
 
 describe('asyncDeepMap', () => {
   it('Maps single mappable objects', async () => {
-    expectMappedValue(await deepMapAndAwaitAll(null, asyncTransform), null);
-    expectMappedValue(await deepMapAndAwaitAll(1, asyncTransform), 'one');
-    expectMappedValue(await deepMapAndAwaitAll(3, asyncTransform), 'three');
-    expectMappedValue(await deepMapAndAwaitAll('hello', asyncTransform), 'hello');
+    expectMappedValue(await mapAsyncTree(null, asyncTransform), null);
+    expectMappedValue(await mapAsyncTree(1, asyncTransform), 'one');
+    expectMappedValue(await mapAsyncTree(3, asyncTransform), 'three');
+    expectMappedValue(await mapAsyncTree('hello', asyncTransform), 'hello');
   });
   it('Maps arrays of mappable objects', async () => {
-    expectMappedValue(await deepMapAndAwaitAll([null, 1], asyncTransform), [
+    expectMappedValue(await mapAsyncTree([null, 1], asyncTransform), [
       null, 'one'
     ]);
-    expectMappedValue(await deepMapAndAwaitAll([1, 2, 3], asyncTransform), [
+    expectMappedValue(await mapAsyncTree([1, 2, 3], asyncTransform), [
       'one', 'two', 'three'
     ]);
-    expectMappedValue(await deepMapAndAwaitAll([1, 'hello', 3, null], asyncTransform), ['one', 'hello', 'three', null]);
+    expectMappedValue(await mapAsyncTree([1, 'hello', 3, null], asyncTransform), ['one', 'hello', 'three', null]);
   });
   it('Maps objects containing mappable fields', async () => {
-    expectMappedValue(await deepMapAndAwaitAll({a: null, b: 1}, asyncTransform), {a: null, b: 'one'});
-    expectMappedValue(await deepMapAndAwaitAll({a: 1, b: 2, c: 3}, asyncTransform), {a: 'one', b: 'two', c: 'three'});
-    expectMappedValue(await deepMapAndAwaitAll(
+    expectMappedValue(await mapAsyncTree({a: null, b: 1}, asyncTransform), {a: null, b: 'one'});
+    expectMappedValue(await mapAsyncTree({a: 1, b: 2, c: 3}, asyncTransform), {a: 'one', b: 'two', c: 'three'});
+    expectMappedValue(await mapAsyncTree(
                {a: 1, b: 'hello', c: 3, d: null}, asyncTransform), {a: 'one', b: 'hello', c: 'three', d: null});
   });
   it('Maps nested structures containing mappable fields', async () => {
@@ -182,7 +182,7 @@ describe('asyncDeepMap', () => {
       a: 'hello',
       b: ['two', 'three', null, {ba: 'zero', bb: 'world'}]
     };
-    expectMappedValue(await deepMapAndAwaitAll(input, asyncTransform), expected);
+    expectMappedValue(await mapAsyncTree(input, asyncTransform), expected);
   });
   it('maps elements that produce arrays or objects', async () => {
     const input = {a: 'hello', b: [2, 4, null, {ba: 5, bb: 'world'}]};
@@ -193,11 +193,11 @@ describe('asyncDeepMap', () => {
         {ba: {five: 'I am a dict'}, bb: 'world'}
       ]
     };
-    expectMappedValue(await deepMapAndAwaitAll(input, asyncTransform), expected);
+    expectMappedValue(await mapAsyncTree(input, asyncTransform), expected);
   });
   it('handles repetitions', async () => {
     const input = {a1: 4, a2: 4, b1: 5, b2: 5};
-    const result = await deepMapAndAwaitAll(input, asyncTransform);
+    const result = await mapAsyncTree(input, asyncTransform);
     expectMappedValue(result, {
       a1: ['an array representing', 'four'],
       a2: ['an array representing', 'four'],
@@ -215,7 +215,7 @@ describe('asyncDeepMap', () => {
     const c = {a: 'hello', b};
     b[4] = c;
     const input = [b, c];
-    expect(await tf.test_util.rejectedErrorMessage(deepMapAndAwaitAll(input, asyncTransform)))
+    expect(await tf.test_util.rejectedErrorMessage(mapAsyncTree(input, asyncTransform)))
         .toBe('Circular references are not supported.');
   });
 });

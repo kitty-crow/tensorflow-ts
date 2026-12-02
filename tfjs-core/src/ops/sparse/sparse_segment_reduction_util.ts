@@ -19,7 +19,7 @@
  * Generates sparse segment reduction negative segment ids error message.
  *
  */
-export function getSparseSegmentReductionNegativeSegmentIdsErrorMessage() {
+export function sparseSegmentNegativeId() {
   return `segment ids must be >= 0`;
 }
 
@@ -27,7 +27,7 @@ export function getSparseSegmentReductionNegativeSegmentIdsErrorMessage() {
  * Generates sparse segment reduction non increasing segment ids error message.
  *
  */
-export function getSparseSegmentReductionNonIncreasingSegmentIdsErrorMessage() {
+export function sparseSegmentUnsortedIds() {
   return `segment ids are not increasing`;
 }
 
@@ -37,7 +37,7 @@ export function getSparseSegmentReductionNonIncreasingSegmentIdsErrorMessage() {
  * @param segmentId The segment id index that is out of range.
  * @param outputRows Upper bound of valid segment id values.
  */
-export function getSparseSegmentReductionSegmentIdOutOfRangeErrorMessage(
+export function sparseSegmentIdRange(
     segmentId: number, outputRows: number) {
   return `Segment id ${segmentId} out of range [0, ${
       outputRows}), possibly because segmentIds input is not sorted.`;
@@ -50,7 +50,7 @@ export function getSparseSegmentReductionSegmentIdOutOfRangeErrorMessage(
  * @param indexValue The value that is out of range.
  * @param inputRows Upper bound of valid index values.
  */
-export function getSparseSegmentReductionIndicesOutOfRangeErrorMessage(
+export function sparseSegmentIndexRange(
     index: number, indexValue: number, inputRows: number) {
   return `Bad: indices[${index}] == ${indexValue} out of range [0, ${
       inputRows})`;

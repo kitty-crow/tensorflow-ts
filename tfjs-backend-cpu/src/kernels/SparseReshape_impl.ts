@@ -35,7 +35,7 @@ export function sparseReshapeImpl(
     const size = requiredCpuEntry(targetShape, d);
     if (size === -1 && unknownIndex !== -1) {
       throw new Error(
-          backend_util.getSparseReshapeMultipleNegativeOneOutputDimErrorMessage(
+          backend_util.sparseReshapeMultipleInferDims(
               unknownIndex, d));
     }
     if (size === -1) {
@@ -45,14 +45,14 @@ export function sparseReshapeImpl(
     }
     if (size < 0) {
       throw new Error(
-          backend_util.getSparseReshapeNegativeOutputDimErrorMessage(d, size));
+          backend_util.sparseReshapeNegativeDim(d, size));
     }
     product *= size;
     outputShape.push(size);
   }
   if (unknownIndex !== -1 && product <= 0) {
     throw new Error(
-        backend_util.getSparseReshapeEmptyTensorZeroOutputDimErrorMessage());
+        backend_util.sparseReshapeEmptyDim());
   }
   if (unknownIndex !== -1) {
     outputShape[unknownIndex] =
@@ -61,7 +61,7 @@ export function sparseReshapeImpl(
   const outputSize = util.sizeFromShape(outputShape);
   if (outputSize !== denseSize) {
     throw new Error(
-        backend_util.getSparseReshapeInputOutputMismatchErrorMessage(
+        backend_util.sparseReshapeSizeMismatch(
             inputShape, outputShape));
   }
 
@@ -106,7 +106,7 @@ function inferSparseDimension(
   const missing = Math.trunc(denseSize / product);
   if (product * missing !== denseSize) {
     throw new Error(
-        backend_util.getSparseReshapeInputOutputMultipleErrorMessage(
+        backend_util.sparseReshapeSizeMultiple(
             inputShape, outputShape));
   }
   return missing;

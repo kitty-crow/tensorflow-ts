@@ -21,7 +21,7 @@ import * as seedrandom from 'seedrandom';
 
 import {Container} from '../types';
 import {deepClone} from '../util/deep_clone';
-import {deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, zipToList} from '../util/deep_map';
+import {mapAsyncTree, DeepMapAsyncResult, DeepMapResult, deepZip, zipToList} from '../util/deep_map';
 import {GrowingRingBuffer} from '../util/growing_ring_buffer';
 import {RingBuffer} from '../util/ring_buffer';
 
@@ -1067,7 +1067,7 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
       }
     }
 
-    const mapped: O = await deepMapAndAwaitAll(this.iterators, getNext);
+    const mapped: O = await mapAsyncTree(this.iterators, getNext);
 
     if (numIterators === iteratorsDone) {
       // The streams have all ended.

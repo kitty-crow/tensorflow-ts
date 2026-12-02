@@ -18,7 +18,7 @@
 import {NamedTensorMap, test_util} from '@tensorflow/tfjs';
 import * as tf from './index';
 import {nodeBackend} from './nodejs_kernel_backend';
-import {getEnumKeyFromValue, getSignatureDefEntryFromMetaGraphInfo, readSavedModelProto} from './saved_model';
+import {getEnumKeyFromValue, findSignatureDef, readSavedModelProto} from './saved_model';
 
 import * as messages from './proto/api_pb';
 
@@ -193,7 +193,7 @@ describe('SavedModel', () => {
   it('get input and output node names from SavedModel metagraphs', async () => {
     const modelInfo = await tf.node.getMetaGraphsFromSavedModel(
         './test_objects/saved_model/times_three_float');
-    const signature = getSignatureDefEntryFromMetaGraphInfo(
+    const signature = findSignatureDef(
         modelInfo, ['serve'], 'serving_default');
     expect(Object.keys(signature).length).toBe(2);
     expect(test_util.requiredTestEntry(signature.inputs, 'x').name).toBe('serving_default_x:0');

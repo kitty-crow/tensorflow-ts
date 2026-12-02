@@ -84,7 +84,7 @@ export async function getMetaGraphsFromSavedModel(path: string):
  * @param tags The tags of the MetaGraph to get input/output node names from.
  * @param signature The signature to get input/output node names from.
  */
-export function getSignatureDefEntryFromMetaGraphInfo(
+export function findSignatureDef(
     savedModelInfo: MetaGraph[], tags: string[],
     signature: string): SignatureDefEntry {
   for (const metaGraphInfo of savedModelInfo) {
@@ -310,7 +310,7 @@ export async function loadSavedModel(
 
   const savedModelInfo = await getMetaGraphsFromSavedModel(path);
   const signatureDefEntry =
-      getSignatureDefEntryFromMetaGraphInfo(savedModelInfo, tags, signature);
+      findSignatureDef(savedModelInfo, tags, signature);
 
   let sessionId: number;
 

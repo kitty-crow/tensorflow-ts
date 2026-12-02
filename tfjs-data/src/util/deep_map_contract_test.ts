@@ -21,7 +21,7 @@ import {test_util} from '@tensorflow/tfjs-core';
 import {array, DatasetContainer, zip} from '../dataset';
 import {resolveMicrophoneSampleRate} from '../iterators/microphone_iterator';
 import {computeDatasetStatistics} from '../statistics';
-import {deepMap, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
+import {deepMap, mapAsyncTree, DeepMapAsyncResult, DeepMapResult, deepZip, isIterable} from './deep_map';
 
 describe('recursive mapping contracts without a tensor backend', () => {
   it('preserves object identity for repeated mapped leaves', () => {
@@ -50,7 +50,7 @@ describe('recursive mapping contracts without a tensor backend', () => {
     const leaf = {key: 1};
     const replacement = {mapped: true};
     let calls = 0;
-    const result = await deepMapAndAwaitAll([leaf, leaf], (value): DeepMapAsyncResult<typeof replacement> => {
+    const result = await mapAsyncTree([leaf, leaf], (value): DeepMapAsyncResult<typeof replacement> => {
       if (value === leaf) {
         calls++;
         return {value: Promise.resolve(replacement), recurse: false};
@@ -72,7 +72,7 @@ describe('recursive mapping contracts without a tensor backend', () => {
     const first = new Promise<number>(() => {});
     const failure = new Error('second mapping failed');
     let visited = 0;
-    const result = deepMapAndAwaitAll([1, 2], value => {
+    const result = mapAsyncTree([1, 2], value => {
       if (Array.isArray(value)) {
         return {value: null, recurse: true};
       }
