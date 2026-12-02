@@ -656,8 +656,12 @@ describe('graph debug flag failure recovery', () => {
     const executor = new GraphExecutor(graph);
     expect(executor.weightIds).toEqual([]);
     expect(executor.execute({input: value}, ['input'])).toEqual([value]);
+    expect(warn.calls.allArgs()).toEqual([['null']]);
     expect(await executor.executeAsync({input: value}, ['input'])).toEqual([value]);
-    expect(warn.calls.count()).toBe(2);
-    expect(warn).toHaveBeenCalledWith('null');
+    expect(warn.calls.allArgs()).toEqual([
+      ['null'], ['null'],
+      ['This model execution did not contain any nodes with control ' +
+       'flow or dynamic output shapes. You can use model.execute() instead.']
+    ]);
   });
 });
