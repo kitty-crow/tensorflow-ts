@@ -609,8 +609,8 @@ describe('WebGPU compilation cache snapshots', () => {
     expect(cache.replaced).toBe(next);
     expect(Object.keys(cache)).toEqual(['first', 'replaced', 'added']);
     await WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend);
-    expect(cache.added).toBe(second);
-    expect(cache.replaced).toBe(second);
+    expect(backend.pipelineCache.added).toBe(second);
+    expect(backend.pipelineCache.replaced).toBe(second);
   });
 
   it('preserves compilation errors and describes non-Error failures', async () => {
