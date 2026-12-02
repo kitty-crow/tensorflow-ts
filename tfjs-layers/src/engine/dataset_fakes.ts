@@ -226,11 +226,11 @@ export class FakeNumericDatasetLegacyArrayForm extends
   async iterator():
       Promise<LazyIterator<[TensorOrArrayOrMap, TensorOrArrayOrMap]>> {
     const it = await this.ds.iterator();
-    return new FakeNumericIteratorLegacyArrayForm(it);
+    return new LegacyNumericIterator(it);
   }
 }
 
-class FakeNumericIteratorLegacyArrayForm extends
+class LegacyNumericIterator extends
     LazyIterator<[TensorOrArrayOrMap, TensorOrArrayOrMap]> {
   constructor(private readonly it: LazyIterator<FitDatasetElement>) {
     super();

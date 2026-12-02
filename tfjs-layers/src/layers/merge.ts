@@ -279,21 +279,43 @@ export abstract class Merge extends Layer {
   }
 }
 
-export class Add extends Merge {
-  /** @nocollapse */
-  static className = 'Add';
-  constructor(args?: LayerArgs) {
+/** The reduction order and ownership of the initial input vary by merge kind. */
+abstract class ElementwiseMerge extends Merge {
+  protected constructor(args: LayerArgs,
+      private readonly combine: (left: Tensor, right: Tensor) => Tensor,
+      private readonly initial: (value: Tensor) => Tensor,
+      private readonly finalise: (value: Tensor, count: number) => Tensor) {
     super(args);
   }
 
   protected override mergeFunction(inputs: Tensor[]): Tensor {
     return tidy(() => {
-      let output = generic_utils.requiredElement(inputs, 0).clone();
+      let output = this.initial(generic_utils.requiredElement(inputs, 0));
       for (let i = 1; i < inputs.length; ++i) {
-        output = tfc.add(output, generic_utils.requiredElement(inputs, i));
+        output = this.combine(output, generic_utils.requiredElement(inputs, i));
       }
-      return output;
+      return this.finalise(output, inputs.length);
     });
+  }
+}
+
+function copyMergeInput(value: Tensor): Tensor {
+  return value.clone();
+}
+
+function retainMerged(value: Tensor): Tensor {
+  return value;
+}
+
+function averageMerged(value: Tensor, count: number): Tensor {
+  return tfc.mul(1 / count, value);
+}
+
+export class Add extends ElementwiseMerge {
+  /** @nocollapse */
+  static className = 'Add';
+  constructor(args?: LayerArgs) {
+    super(args, tfc.add, copyMergeInput, retainMerged);
   }
 }
 serialization.registerClass(Add);
@@ -354,21 +376,11 @@ export function add(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
   }
 }
 
-export class Multiply extends Merge {
+export class Multiply extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Multiply';
   constructor(args?: LayerArgs) {
-    super(args);
-  }
-
-  protected override mergeFunction(inputs: Tensor[]): Tensor {
-    return tidy(() => {
-      let output = generic_utils.requiredElement(inputs, 0).clone();
-      for (let i = 1; i < inputs.length; ++i) {
-        output = tfc.mul(output, generic_utils.requiredElement(inputs, i));
-      }
-      return output;
-    });
+    super(args, tfc.mul, copyMergeInput, retainMerged);
   }
 }
 serialization.registerClass(Multiply);
@@ -429,21 +441,11 @@ export function multiply(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
   }
 }
 
-export class Average extends Merge {
+export class Average extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Average';
   constructor(args?: LayerArgs) {
-    super(args);
-  }
-
-  protected override mergeFunction(inputs: Tensor[]): Tensor {
-    return tidy(() => {
-      let output = generic_utils.requiredElement(inputs, 0).clone();
-      for (let i = 1; i < inputs.length; ++i) {
-        output = tfc.add(output, generic_utils.requiredElement(inputs, i));
-      }
-      return tfc.mul(1 / inputs.length, output);
-    });
+    super(args, tfc.add, copyMergeInput, averageMerged);
   }
 }
 serialization.registerClass(Average);
@@ -505,21 +507,11 @@ export function average(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
   }
 }
 
-export class Maximum extends Merge {
+export class Maximum extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Maximum';
   constructor(args?: LayerArgs) {
-    super(args);
-  }
-
-  protected override mergeFunction(inputs: Tensor[]): Tensor {
-    return tidy(() => {
-      let output = generic_utils.requiredElement(inputs, 0);
-      for (let i = 1; i < inputs.length; ++i) {
-        output = tfc.maximum(output, generic_utils.requiredElement(inputs, i));
-      }
-      return output;
-    });
+    super(args, tfc.maximum, retainMerged, retainMerged);
   }
 }
 serialization.registerClass(Maximum);
@@ -580,21 +572,11 @@ export function maximum(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
   }
 }
 
-export class Minimum extends Merge {
+export class Minimum extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Minimum';
   constructor(args?: LayerArgs) {
-    super(args);
-  }
-
-  protected override mergeFunction(inputs: Tensor[]): Tensor {
-    return tidy(() => {
-      let output = generic_utils.requiredElement(inputs, 0);
-      for (let i = 1; i < inputs.length; ++i) {
-        output = tfc.minimum(output, generic_utils.requiredElement(inputs, i));
-      }
-      return output;
-    });
+    super(args, tfc.minimum, retainMerged, retainMerged);
   }
 }
 serialization.registerClass(Minimum);

@@ -69,12 +69,13 @@ export function reduce(
     resOutShape = backend_util.expandShapeToKeepDim(reduceOutShape, origAxes);
   }
 
+  const plan: ReductionPlan = {input, axes, reduceShape, resOutShape, reduceType, dtype: x.dtype};
   let res: TensorInfo;
   if ((reduceType === 'max' || reduceType === 'prod') &&
       backend.shouldExecuteOnCPU([input])) {
-    res = reduceOnCPU(x, input, axes, reduceShape, resOutShape, reduceType, backend);
+    res = reduceOnCPU(plan, backend);
   } else {
-    res = reduceOnGPU(x, input, reduceShape, resOutShape, reduceType, backend, toDispose);
+    res = reduceOnGPU(plan, backend, toDispose);
   }
 
   toDispose.forEach(t => backend.disposeData(t.dataId));
@@ -82,16 +83,24 @@ export function reduce(
   return res;
 }
 
-function reduceOnCPU(x: TensorInfo, input: TensorInfo, axes: number[],
-    reduceShape: number[], resOutShape: number[], reduceType: ReduceTypes,
-    backend: WebGPUBackend): TensorInfo {
+interface ReductionPlan {
+  input: TensorInfo;
+  axes: number[];
+  reduceShape: number[];
+  resOutShape: number[];
+  reduceType: ReduceTypes;
+  dtype: DataType;
+}
+
+function reduceOnCPU(plan: ReductionPlan, backend: WebGPUBackend): TensorInfo {
+  const {input, axes, reduceShape, resOutShape, reduceType, dtype} = plan;
   let res: TensorInfo;
   const xVals = backend.tensorMap.get(input.dataId).values as TypedArray;
   switch (reduceType) {
     case 'max':
       const outValues = maxImplCPU(
-          xVals, util.sizeFromShape(reduceShape), resOutShape, x.dtype);
-      res = backend.makeTensorInfo(resOutShape, x.dtype, outValues);
+          xVals, util.sizeFromShape(reduceShape), resOutShape, dtype);
+      res = backend.makeTensorInfo(resOutShape, dtype, outValues);
       break;
     case 'prod':
       const {outVals, outShape, outDtype} =
@@ -105,15 +114,15 @@ function reduceOnCPU(x: TensorInfo, input: TensorInfo, axes: number[],
   return res;
 }
 
-function reduceOnGPU(x: TensorInfo, input: TensorInfo, reduceShape: number[],
-    resOutShape: number[], reduceType: ReduceTypes, backend: WebGPUBackend,
+function reduceOnGPU(plan: ReductionPlan, backend: WebGPUBackend,
     toDispose: TensorInfo[]): TensorInfo {
+  const {input, reduceShape, resOutShape, reduceType} = plan;
   const inSize = util.sizeFromShape(reduceShape);
   const xSize = util.sizeFromShape(input.shape);
   const batchSize = xSize / inSize;
 
   const reduceInfo = {windowSize: inSize, inSize, batchSize, outSize: 1};
-  const dtype = RETURN_TYPES[reduceType] || sumOutType(x.dtype);
+  const dtype = RETURN_TYPES[reduceType] || sumOutType(plan.dtype);
   const uniformData = [
     {type: 'int32', data: [inSize]},
   ];

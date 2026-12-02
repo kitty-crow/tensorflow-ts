@@ -50,22 +50,34 @@ export abstract class Initializer extends serialization.Serializable {
   }
 }
 
-export class Zeros extends Initializer {
-  /** @nocollapse */
-  static className = 'Zeros';
+/** A constant-fill initializer selects its tensor factory once per instance. */
+abstract class FillInitializer extends Initializer {
+  protected constructor(private readonly generate: (shape: Shape, dtype?: DataType) => Tensor) {
+    super();
+    if (this.apply === FillInitializer.prototype.apply) {
+      this.apply = generate;
+    }
+  }
 
   apply(shape: Shape, dtype?: DataType): Tensor {
-    return zeros(shape, dtype);
+    return this.generate(shape, dtype);
+  }
+}
+
+export class Zeros extends FillInitializer {
+  /** @nocollapse */
+  static className = 'Zeros';
+  constructor() {
+    super(zeros);
   }
 }
 serialization.registerClass(Zeros);
 
-export class Ones extends Initializer {
+export class Ones extends FillInitializer {
   /** @nocollapse */
   static className = 'Ones';
-
-  apply(shape: Shape, dtype?: DataType): Tensor {
-    return ones(shape, dtype);
+  constructor() {
+    super(ones);
   }
 }
 serialization.registerClass(Ones);

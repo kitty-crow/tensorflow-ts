@@ -48,6 +48,10 @@ export function transform(args: {
   const imageVals = backend.requireValues(image.dataId) as TypedArray;
   const transformVals =
       backend.requireValues(transforms.dataId) as TypedArray;
+  const source: ImageSampleSource = {
+    imageVals, imageHeight, imageWidth, batchStride: batchInStride,
+    rowStride: rowInStride, colStride: colInStride, fillValue
+  };
 
   // Ref TF implementation:
   // https://github.com/tensorflow/tensorflow/blob/master/tensorflow/core/kernels/image/image_ops.h
@@ -81,14 +85,10 @@ export function transform(args: {
 
           switch (interpolation) {
             case 'nearest':
-              val = nearestInterpolation(
-                  imageVals, imageHeight, imageWidth, batchInStride,
-                  rowInStride, colInStride, b, y, x, channel, fillValue);
+              val = nearestInterpolation(source, b, y, x, channel);
               break;
             case 'bilinear':
-              val = bilinearInterpolation(
-                  imageVals, imageHeight, imageWidth, batchInStride,
-                  rowInStride, colInStride, b, y, x, channel, fillValue);
+              val = bilinearInterpolation(source, b, y, x, channel);
               break;
             default:
               throw new Error(
@@ -185,10 +185,21 @@ function mapCoordNearest(outCoord: number, len: number): number {
   return util.clamp(0, outCoord, len - 1);
 }
 
+/** Geometry and storage shared by all reads from the same input image. */
+interface ImageSampleSource {
+  imageVals: TypedArray;
+  imageHeight: number;
+  imageWidth: number;
+  batchStride: number;
+  rowStride: number;
+  colStride: number;
+  fillValue: number;
+}
+
 function readWithFillValue(
-    imageVals: TypedArray, imageHeight: number, imageWidth: number,
-    batchStride: number, rowStride: number, colStride: number, batch: number,
-    y: number, x: number, channel: number, fillValue: number): number {
+    source: ImageSampleSource, batch: number, y: number, x: number,
+    channel: number): number {
+  const {imageVals, imageHeight, imageWidth, batchStride, rowStride, colStride, fillValue} = source;
   const ind = batch * batchStride + y * rowStride + x * colStride + channel;
   if (0 <= y && y < imageHeight && 0 <= x && x < imageWidth) {
     return util.requiredNumericEntry(imageVals, ind);
@@ -198,21 +209,17 @@ function readWithFillValue(
 }
 
 function nearestInterpolation(
-    imageVals: TypedArray, imageHeight: number, imageWidth: number,
-    batchStride: number, rowStride: number, colStride: number, batch: number,
-    y: number, x: number, channel: number, fillValue: number): number {
+    source: ImageSampleSource, batch: number, y: number, x: number,
+    channel: number): number {
   const $y = Math.round(y);
   const $x = Math.round(x);
 
-  return readWithFillValue(
-      imageVals, imageHeight, imageWidth, batchStride, rowStride, colStride,
-      batch, $y, $x, channel, fillValue);
+  return readWithFillValue(source, batch, $y, $x, channel);
 }
 
 function bilinearInterpolation(
-    imageVals: TypedArray, imageHeight: number, imageWidth: number,
-    batchStride: number, rowStride: number, colStride: number, batch: number,
-    y: number, x: number, channel: number, fillValue: number) {
+    source: ImageSampleSource, batch: number, y: number, x: number,
+    channel: number) {
   const yFloor = Math.floor(y);
   const xFloor = Math.floor(x);
   const yCeil = yFloor + 1;
@@ -221,24 +228,16 @@ function bilinearInterpolation(
   //               + (x - xFloor) / (xCeil - xFloor) * f(xCeil, yFloor)
   const valueYFloor =
       (xCeil - x) *
-          readWithFillValue(
-              imageVals, imageHeight, imageWidth, batchStride, rowStride,
-              colStride, batch, yFloor, xFloor, channel, fillValue) +
+          readWithFillValue(source, batch, yFloor, xFloor, channel) +
       (x - xFloor) *
-          readWithFillValue(
-              imageVals, imageHeight, imageWidth, batchStride, rowStride,
-              colStride, batch, yFloor, xCeil, channel, fillValue);
+          readWithFillValue(source, batch, yFloor, xCeil, channel);
   // f(x, yCeil) = (xCeil - x) / (xCeil - xFloor) * f(xFloor, yCeil)
   //             + (x - xFloor) / (xCeil - xFloor) * f(xCeil, yCeil)
   const valueYCeil =
       (xCeil - x) *
-          readWithFillValue(
-              imageVals, imageHeight, imageWidth, batchStride, rowStride,
-              colStride, batch, yCeil, xFloor, channel, fillValue) +
+          readWithFillValue(source, batch, yCeil, xFloor, channel) +
       (x - xFloor) *
-          readWithFillValue(
-              imageVals, imageHeight, imageWidth, batchStride, rowStride,
-              colStride, batch, yCeil, xCeil, channel, fillValue);
+          readWithFillValue(source, batch, yCeil, xCeil, channel);
   // f(x, y) = (yCeil - y) / (yCeil - yFloor) * f(x, yFloor)
   //         + (y - yFloor) / (yCeil - yFloor) * f(x, yCeil)
   return (yCeil - y) * valueYFloor + (y - yFloor) * valueYCeil;

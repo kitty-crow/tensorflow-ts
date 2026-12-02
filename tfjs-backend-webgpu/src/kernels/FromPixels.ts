@@ -68,8 +68,10 @@ export function fromPixels(args: {
       env().getBool('WEBGPU_IMPORT_EXTERNAL_TEXTURE') && isVideo;
   const isVideoOrImage = isVideo || isImage;
   if (isImageBitmap || isCanvas || isVideoOrImage) {
-    return fromTexture(backend, pixels, width, height, numChannels, outputShape,
-        importVideo, isVideoOrImage);
+    return fromTexture(backend, {
+      pixels, size: [width, height], numChannels, outputShape,
+      importVideo, isVideoOrImage
+    });
   }
 
   // TODO: Encoding should happen on GPU once we no longer have to download
@@ -85,10 +87,19 @@ export function fromPixels(args: {
   return output;
 }
 
+interface PixelTextureInput {
+  pixels: FromPixelsInputs['pixels'];
+  size: [number, number];
+  numChannels: number;
+  outputShape: number[];
+  importVideo: boolean;
+  isVideoOrImage: boolean;
+}
+
 /** Run the texture-backed pixel conversion without changing resource ownership. */
-function fromTexture(backend: WebGPUBackend, pixels: FromPixelsInputs['pixels'],
-    width: number, height: number, numChannels: number, outputShape: number[],
-    importVideo: boolean, isVideoOrImage: boolean): TensorInfo {
+function fromTexture(backend: WebGPUBackend, source: PixelTextureInput): TensorInfo {
+  const {pixels, size: [width, height], numChannels, outputShape,
+    importVideo, isVideoOrImage} = source;
   const resource = importVideo ? backend.device.importExternalTexture(
       {source: pixels as HTMLVideoElement}) :
       copyPixelsToTexture(backend, pixels, width, height, isVideoOrImage);

@@ -590,34 +590,32 @@ export abstract class GlobalPooling1D extends Layer {
   }
 }
 
-export class GlobalAveragePooling1D extends GlobalPooling1D {
-  /** @nocollapse */
-  static className = 'GlobalAveragePooling1D';
-  constructor(args?: LayerArgs) {
-    super(args || {});
+/** Global pooling reduces the sequence axis with a layer-specific operation. */
+abstract class ReducedGlobalPooling1D extends GlobalPooling1D {
+  protected constructor(args: LayerArgs,
+      private readonly reduce: (input: Tensor, axis: number) => Tensor) {
+    super(args);
   }
 
   override call(inputs: Tensor|Tensor[], kwargs: Kwargs): Tensor|Tensor[] {
-    return tidy(() => {
-      const input = getExactlyOneTensor(inputs);
-      return tfc.mean(input, 1);
-    });
+    return tidy(() => this.reduce(getExactlyOneTensor(inputs), 1));
+  }
+}
+
+export class GlobalAveragePooling1D extends ReducedGlobalPooling1D {
+  /** @nocollapse */
+  static className = 'GlobalAveragePooling1D';
+  constructor(args?: LayerArgs) {
+    super(args || {}, tfc.mean);
   }
 }
 serialization.registerClass(GlobalAveragePooling1D);
 
-export class GlobalMaxPooling1D extends GlobalPooling1D {
+export class GlobalMaxPooling1D extends ReducedGlobalPooling1D {
   /** @nocollapse */
   static className = 'GlobalMaxPooling1D';
   constructor(args: LayerArgs) {
-    super(args || {});
-  }
-
-  override call(inputs: Tensor|Tensor[], kwargs: Kwargs): Tensor|Tensor[] {
-    return tidy(() => {
-      const input = getExactlyOneTensor(inputs);
-      return tfc.max(input, 1);
-    });
+    super(args || {}, tfc.max);
   }
 }
 serialization.registerClass(GlobalMaxPooling1D);
