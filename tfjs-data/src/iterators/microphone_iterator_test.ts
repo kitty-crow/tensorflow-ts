@@ -134,9 +134,11 @@ describeWithFlags('MicrophoneIterator', MEDIA_ENVS, () => {
     const result2 = await microphoneIterator.next();
     expect(result2.done).toBeTruthy();
     expect(result2.value).toBeNull();
-    microphoneIterator.start();
-    expect(result1.done).toBeFalsy();
-    expect(requiredAudioTensor(result1.value, 'spectrogram').shape).toEqual([43, 16, 1]);
+    await microphoneIterator.start();
+    const restarted = await microphoneIterator.next();
+    expect(restarted.done).toBeFalsy();
+    expect(requiredAudioTensor(restarted.value, 'spectrogram').shape).toEqual([43, 16, 1]);
+    microphoneIterator.stop();
   });
 
   it('stops microphone multiple times', async () => {

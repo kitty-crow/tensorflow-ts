@@ -112,6 +112,10 @@ export class EarlyStopping extends Callback {
   private stoppedEpoch: number;
   private best: number;
 
+  /** Early stopping minimises loss and maximises accuracy by default. The
+   * selected comparison determines the sign of minDelta so that the same
+   * threshold denotes a required improvement in either direction.
+   */
   constructor(args?: EarlyStoppingCallbackArgs) {
     super();
     if (args == null) {

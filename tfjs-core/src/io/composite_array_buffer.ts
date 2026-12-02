@@ -117,6 +117,11 @@ export class CompositeArrayBuffer {
       throw new Error(`Could not find start shard for byte ${start}`);
     }
 
+    return this.copyShardRange(start, end, startShardIndex);
+  }
+
+  private copyShardRange(start: number, end: number,
+                         startShardIndex: number): ArrayBuffer {
     const size = end - start;
     const outputBuffer = new ArrayBuffer(size);
     const outputArray = new Uint8Array(outputBuffer);

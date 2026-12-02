@@ -17,6 +17,12 @@
 
 import {GPGPUProgram} from './gpgpu_math';
 
+/** Align endpoints only if the output has more than one coordinate. */
+function alignedAxisSizes(input: number, output: number, alignCorners: boolean):
+    [number, number] {
+  return alignCorners && output > 1 ? [input - 1, output - 1] : [input, output];
+}
+
 export class ResizeNearestNeigborBackpropProgram implements GPGPUProgram {
   variableNames = ['dy'];
   outputShape: number[] = [];
@@ -33,15 +39,12 @@ export class ResizeNearestNeigborBackpropProgram implements GPGPUProgram {
     // each pixel in the input image the forward pass and add the corresponding
     // coefficient from dy to the gradient (with some interpolation).
 
-    const effectiveXSize: [number, number] = [
-      (alignCorners && yHeight > 1) ? xHeight - 1 : xHeight,
-      (alignCorners && yWidth > 1) ? xWidth - 1 : xWidth
-    ];
-
-    const effectiveYSize: [number, number] = [
-      (alignCorners && yHeight > 1) ? yHeight - 1 : yHeight,
-      (alignCorners && yWidth > 1) ? yWidth - 1 : yWidth
-    ];
+    const [effectiveXHeight, effectiveYHeight] =
+        alignedAxisSizes(xHeight, yHeight, alignCorners);
+    const [effectiveXWidth, effectiveYWidth] =
+        alignedAxisSizes(xWidth, yWidth, alignCorners);
+    const effectiveXSize: [number, number] = [effectiveXHeight, effectiveXWidth];
+    const effectiveYSize: [number, number] = [effectiveYHeight, effectiveYWidth];
 
     const heightScale = effectiveXSize[0] / effectiveYSize[0];
     const widthScale = effectiveXSize[1] / effectiveYSize[1];

@@ -84,7 +84,7 @@ function liftFinalGuard(node: ts.IfStatement, source: ts.SourceFile): Edit | nul
   if ((ts.isForStatement(owner) || ts.isForOfStatement(owner) ||
       ts.isForInStatement(owner) || ts.isWhileStatement(owner) ||
       ts.isDoStatement(owner)) && (owner.statement === block)) exit = 'continue;';
-  if (ts.isFunctionLike(owner) && owner.body === block) {
+  if (ts.isFunctionLike(owner) && 'body' in owner && owner.body === block) {
     const returnType = owner.type === undefined ? '' : owner.type.getText(source);
     let returnsValue = false;
     const inspect = (entry: ts.Node): void => {

@@ -24,18 +24,18 @@ import {BAZEL_PACKAGES} from '../scripts/bazel_packages';
 
 const parser = new argparse.ArgumentParser();
 
-parser.add_argument('tfjs_package', {
+parser.addArgument('tfjs_package', {
   type: String,
   help: 'tfjs package to build dependencies for',
   nargs: '*',
 });
 
-parser.add_argument('--all', {
+parser.addArgument('--all', {
   action: 'store_true',
   help: 'Build all packages',
 });
 
-parser.add_argument('--bazel_options', {
+parser.addArgument('--bazel_options', {
   type: String,
   default: '',
   help: 'Options to pass to Bazel',
@@ -81,7 +81,7 @@ async function buildTargets(targets: string[], bazelOptions: string) {
 }
 
 async function main() {
-  const args = parser.parse_args();
+  const args = parser.parseArgs();
   const packageNames: string[] = args.tfjs_package;
 
   let targets: string[];
@@ -250,4 +250,7 @@ function chmodRecursive(rootPath: string) {
   mapFiles(rootPath, path => fs.chmodSync(path, 0o775));
 }
 
-main();
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

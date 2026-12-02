@@ -130,6 +130,9 @@ export function getCoordsDataType(rank: number): string {
   }
 }
 
+/** Map the six supported shader-coordinate components in storage order.
+ * Ranks above four use the custom vec5/vec6 fields u and v, not WGSL swizzles.
+ */
 export function getCoordsXYZ(index: number): string {
   switch (index) {
     case 0: {

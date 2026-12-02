@@ -168,52 +168,29 @@ export function binaryKernelFunc({
 
 export function mapActivationToShaderProgram(
     activation: backend_util.Activation, packed = false): string {
+  const shaders = activationShaderPair(activation);
+  return packed ? shaders[1] : shaders[0];
+}
+
+/** Each activation has an unpacked and a packed shader implementation. */
+function activationShaderPair(activation: backend_util.Activation): [string, string] {
   switch (activation) {
-    case 'linear': {
-      if (packed) {
-        return unary_packed_op.LINEAR;
-      }
-      return unary_op.LINEAR;
-    }
-    case 'relu': {
-      if (packed) {
-        return unary_packed_op.RELU;
-      }
-      return unary_op.RELU;
-    }
-    case 'elu': {
-      if (packed) {
-        return unary_packed_op.ELU;
-      }
-      return unary_op.ELU;
-    }
-    case 'relu6': {
-      if (packed) {
-        return unary_packed_op.RELU6;
-      }
-      return unary_op.RELU6;
-    }
-    case 'prelu': {
-      if (packed) {
-        return PRELU_PACKED;
-      }
-      return PRELU;
-    }
-    case 'leakyrelu': {
-      if (packed) {
-        return LEAKYRELU_PACKED;
-      }
-      return LEAKYRELU;
-    }
-    case 'sigmoid': {
-      if (packed) {
-        return unary_packed_op.SIGMOID;
-      }
-      return unary_op.SIGMOID;
-    }
-    default: {
+    case 'linear':
+      return [unary_op.LINEAR, unary_packed_op.LINEAR];
+    case 'relu':
+      return [unary_op.RELU, unary_packed_op.RELU];
+    case 'elu':
+      return [unary_op.ELU, unary_packed_op.ELU];
+    case 'relu6':
+      return [unary_op.RELU6, unary_packed_op.RELU6];
+    case 'prelu':
+      return [PRELU, PRELU_PACKED];
+    case 'leakyrelu':
+      return [LEAKYRELU, LEAKYRELU_PACKED];
+    case 'sigmoid':
+      return [unary_op.SIGMOID, unary_packed_op.SIGMOID];
+    default:
       throw new Error(`Activation ${
           activation} has not been implemented for the WebGL backend.`);
-    }
   }
 }

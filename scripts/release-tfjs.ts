@@ -81,7 +81,8 @@ async function getNewVersion(
       newVersion = incrementVersion(latestVersion);
     }
   } catch (e) {
-    // Suppress errors when guessing the version.
+    // Guessing is best effort; the version selection below remains authoritative.
+    console.warn(`Could not look up versions for ${packageName}:`, e);
   }
 
   if (newVersion != null) {
@@ -317,4 +318,7 @@ async function main() {
   process.exit(0);
 }
 
-main();
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

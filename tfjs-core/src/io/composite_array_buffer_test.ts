@@ -29,8 +29,9 @@ import {streamWeights, weightsLoaderFactory} from './weights_loader';
 describe('weight shard selection', () => {
   it('requests only selected groups in manifest order and retains path order', async () => {
     const failure = new Error('stop before decoding');
+    const requests: string[][] = [];
     const load = weightsLoaderFactory(async urls => {
-      expect(urls).toEqual(['./a', './b', './d']);
+      requests.push(urls.slice());
       throw failure;
     });
     await expectAsync(load([
@@ -38,6 +39,7 @@ describe('weight shard selection', () => {
       {paths: ['c'], weights: [{name: 'ignored', dtype: 'float32', shape: [1]}]},
       {paths: ['d'], weights: [{name: 'last', dtype: 'float32', shape: [1]}]}
     ], './', ['last', 'first', 'first'])).toBeRejectedWith(failure);
+    expect(requests).toEqual([['./a', './b', './d']]);
   });
 
   it('rejects missing names before requesting data and handles no selection', async () => {
@@ -91,11 +93,16 @@ describe('weight stream response boundary', () => {
   });
 
   it('rejects a response with no readable body', async () => {
+    const urls: string[] = [];
     const reader = streamWeights(['empty'], {
-      fetchFunc: async () => new Response(null)
+      fetchFunc: async url => {
+        urls.push(String(url));
+        return new Response(null);
+      }
     }).getReader();
     await expectAsync(reader.read()).toBeRejectedWithError(
         'Weight response has no readable body.');
+    expect(urls).toEqual(['empty']);
   });
 });
 

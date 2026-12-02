@@ -121,9 +121,11 @@ describe('SavedModel', () => {
   });
 
   it('read non-exist file', async () => {
-    await expectAsync(readSavedModelProto('/not-exist'))
-      .toBeRejectedWithError(
-        `There is no saved_model.pb file in the directory: /not-exist`);
+    const result = readSavedModelProto('/not-exist');
+    await expectAsync(result).toBeRejectedWithError(
+        'There is no saved_model.pb file in the directory: /not-exist');
+    const recovered = await result.catch((error: unknown) => error);
+    expect(recovered instanceof Error).toBeTrue();
   });
 
   it('inspect SavedModel metagraphs', async () => {

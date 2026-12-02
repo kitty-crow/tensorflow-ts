@@ -298,6 +298,23 @@ export type Conv3DInfo = {
  * Computes the information for a forward pass of a 3D convolution/pooling
  * operation.
  */
+/** Normalize the two supported layouts to batch, depth, height, width, channels. */
+function spatialShape3D(
+    shape: [number, number, number, number, number],
+    format: 'channelsFirst'|'channelsLast'):
+    [number, number, number, number, number] {
+  switch (format) {
+    case 'channelsLast':
+      return shape;
+    case 'channelsFirst': {
+      const [batch, channels, depth, height, width] = shape;
+      return [batch, depth, height, width, channels];
+    }
+    default:
+      throw new Error(`Unknown dataFormat ${format}`);
+  }
+}
+
 export function computeConv3DInfo(
     inShape: [number, number, number, number, number],
     filterShape: [number, number, number, number, number],
@@ -306,21 +323,8 @@ export function computeConv3DInfo(
     depthwise = false,
     dataFormat: 'channelsFirst'|'channelsLast' = 'channelsLast',
     roundingMode?: 'floor'|'round'|'ceil'): Conv3DInfo {
-  let [batchSize, inDepth, inHeight, inWidth, inChannels] =
-      [-1, -1, -1, -1, -1];
-  switch (dataFormat) {
-    case 'channelsLast': {
-      [batchSize, inDepth, inHeight, inWidth, inChannels] = inShape;
-      break;
-    }
-    case 'channelsFirst': {
-      [batchSize, inChannels, inDepth, inHeight, inWidth] = inShape;
-      break;
-    }
-    default: {
-      throw new Error(`Unknown dataFormat ${dataFormat}`);
-    }
-  }
+  const [batchSize, inDepth, inHeight, inWidth, inChannels] =
+      spatialShape3D(inShape, dataFormat);
 
   const [filterDepth, filterHeight, filterWidth, , filterChannels] =
       filterShape;

@@ -145,6 +145,7 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
     streamSource.connect(this.analyser);
     this.freqData = new Float32Array(this.fftSize);
     this.timeData = new Float32Array(this.fftSize);
+    this.isClosed = false;
     return;
   }
 
@@ -222,7 +223,10 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
     {
       this.isClosed = true;
       this.analyser.disconnect();
-      this.audioContext.close();
+      // stop() is synchronous; report failure of asynchronous audio teardown.
+      this.audioContext.close().catch((error: unknown) => {
+        console.error('Could not close microphone audio context:', error);
+      });
       if (this.stream != null && this.stream.getTracks().length > 0) {
         this.stream.getTracks()[0].stop();
       }

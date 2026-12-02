@@ -339,26 +339,31 @@ parser.addArgument('--project', {
 
 const args = parser.parseArgs();
 
+function reportNotesFailure(error: unknown): void {
+  console.error(error);
+  process.exitCode = 1;
+}
+
 switch (args.project) {
   case 'union':
-    generateTfjsPackageNotes();
+    generateTfjsPackageNotes().catch(reportNotesFailure);
     break;
   case 'vis':
-    generateVisNotes();
+    generateVisNotes().catch(reportNotesFailure);
     break;
   case 'rn':
-    generateReactNativeNotes();
+    generateReactNativeNotes().catch(reportNotesFailure);
     break;
   case 'tfdf':
-    generateTfdfNotes();
+    generateTfdfNotes().catch(reportNotesFailure);
     break;
   case 'tflite':
-    generateTfliteNotes();
+    generateTfliteNotes().catch(reportNotesFailure);
     break;
   case 'webgpu':
-    generateWebgpuNotes();
+    generateWebgpuNotes().catch(reportNotesFailure);
     break;
   case 'automl':
-    generateAutomlNotes();
+    generateAutomlNotes().catch(reportNotesFailure);
     break;
 }

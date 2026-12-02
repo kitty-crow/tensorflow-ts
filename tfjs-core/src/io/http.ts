@@ -46,6 +46,10 @@ export class HTTPRequest implements IOHandler {
   private readonly weightPathPrefix: string;
   private readonly loadOptions: LoadOptions;
 
+  /** The platform fetch is the default; an injected fetch retains caller
+   * control of transport. A pair of URLs identifies separate model resources.
+   * Reject an existing request body because save() constructs its own body.
+   */
   constructor(path: string, loadOptions?: LoadOptions) {
     if (loadOptions == null) {
       loadOptions = {};

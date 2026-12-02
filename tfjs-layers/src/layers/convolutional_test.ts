@@ -50,7 +50,8 @@ describeMathCPUAndGPU('conv1dWithBias', () => {
   const outChannelsArray = [1, 2];
   const dataFormats: DataFormat[] =
       [undefined, 'channelsFirst', 'channelsLast'];
-  const paddingModes: PaddingMode[] = [undefined, 'same', 'valid'];
+  const paddingModes: Array<Exclude<PaddingMode, 'causal'>> =
+      [undefined, 'same', 'valid'];
   const stride = 1;
 
   for (const outChannels of outChannelsArray) {

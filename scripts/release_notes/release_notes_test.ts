@@ -52,7 +52,7 @@ const fakeOctokit: OctokitGetCommit = {
 };
 
 describe('getReleaseNotesDraft', () => {
-  it('Basic draft written', done => {
+  it('Basic draft written', async () => {
     const repoCommits: RepoCommits[] = [{
       repo: {name: 'Core', identifier: 'tfjs', path: 'tfjs-core'},
       startVersion: '0.9.0',
@@ -69,17 +69,15 @@ describe('getReleaseNotesDraft', () => {
       }]
     }];
 
-    util.getReleaseNotesDraft(fakeOctokit, repoCommits).then(notes => {
+    const notes = await util.getReleaseNotesDraft(fakeOctokit, repoCommits);
       expect(notes).toEqual([
         '## Core (0.9.0 ==> 0.10.0)', '', '### Features',
         '- Add tf.toPixels. ([#900]' +
             '(https://github.com/tensorflow/tfjs/pull/900)).'
       ].join('\n'));
-      done();
-    });
   });
 
-  it('Basic draft external contributor thanks them', done => {
+  it('Basic draft external contributor thanks them', async () => {
     const repoCommits: RepoCommits[] = [{
       repo: {name: 'Core', identifier: 'tfjs', path: 'tfjs-core'},
       startVersion: '0.9.0',
@@ -96,18 +94,16 @@ describe('getReleaseNotesDraft', () => {
       }]
     }];
 
-    util.getReleaseNotesDraft(fakeOctokit, repoCommits).then(notes => {
+    const notes = await util.getReleaseNotesDraft(fakeOctokit, repoCommits);
       expect(notes).toEqual([
         '## Core (0.9.0 ==> 0.10.0)', '', '### Features',
         '- Add tf.toPixels. ([#900]' +
             '(https://github.com/tensorflow/tfjs/pull/900)).' +
             ' Thanks, @fakecontributor1.'
       ].join('\n'));
-      done();
-    });
   });
 
-  it('Complex draft', done => {
+  it('Complex draft', async () => {
     const repoCommits: RepoCommits[] = [
       {
         repo: {name: 'Core', identifier: 'tfjs', path: 'tfjs-core'},
@@ -154,7 +150,7 @@ describe('getReleaseNotesDraft', () => {
       }
     ];
 
-    util.getReleaseNotesDraft(fakeOctokit, repoCommits).then(notes => {
+    const notes = await util.getReleaseNotesDraft(fakeOctokit, repoCommits);
       expect(notes).toEqual([
         '## Core (0.9.0 ==> 0.10.0)',
         '',
@@ -187,11 +183,9 @@ describe('getReleaseNotesDraft', () => {
             '([#100](https://github.com/tensorflow/tfjs/pull/100)).' +
             ' Thanks, @fakecontributor1.',
       ].join('\n'));
-      done();
-    });
   });
 
-  it('Subject has no pull request number', done => {
+  it('Subject has no pull request number', async () => {
     const repoCommits: RepoCommits[] = [{
       repo: {name: 'Core', identifier: 'tfjs', path: 'tfjs-core'},
       startVersion: '0.9.0',
@@ -208,11 +202,9 @@ describe('getReleaseNotesDraft', () => {
       }]
     }];
 
-    util.getReleaseNotesDraft(fakeOctokit, repoCommits).then(notes => {
+    const notes = await util.getReleaseNotesDraft(fakeOctokit, repoCommits);
       expect(notes).toEqual([
         '## Core (0.9.0 ==> 0.10.0)', '', '### Features', '- Add tf.toPixels.'
       ].join('\n'));
-      done();
-    });
   });
 });

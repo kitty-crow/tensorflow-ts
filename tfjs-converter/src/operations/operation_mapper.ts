@@ -435,6 +435,11 @@ export function getNumberParam(
   return (typeof value === 'number') ? value : parseInt(value, 10);
 }
 
+/** Map TensorFlow dtypes to the supported TFJS storage types.
+ * Half/double precision share float32 storage; narrower and wider integers
+ * share int32 storage. An unsupported dtype is deferred until execution so an
+ * unused graph branch does not prevent loading the model.
+ */
 export function parseDtypeParam(value: string|tensorflow.DataType): DataType {
   const resolved = typeof value === 'string' ?
       tensorflow.DataType[value as keyof typeof tensorflow.DataType] : value;

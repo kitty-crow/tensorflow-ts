@@ -56,6 +56,13 @@ export function combineRaggedTensorToTensorShapes(
             valueShape.length}, but shape.rank = ${outputShape.length}`);
   }
 
+  mergeDenseValueDims(outputShape, valueShape, shape, raggedRank);
+  return outputShape;
+}
+
+/** Reconcile the dense value axes after rank compatibility is established. */
+function mergeDenseValueDims(outputShape: number[], valueShape: number[],
+    shape: number[], raggedRank: number): void {
   for (let i = 1; i < valueShape.length; ++i) {
     const valueDim = requiredDimension(valueShape, i);
     const outputShapeDimIndex = outputShape.length - valueShape.length + i;
@@ -73,7 +80,6 @@ export function combineRaggedTensorToTensorShapes(
       outputShape[outputShapeDimIndex] = valueDim;
     }
   }
-  return outputShape;
 }
 
 export function getRowPartitionTypesHelper(rowPartitionTypeStrings: string[]) {
@@ -108,6 +114,10 @@ export function getRaggedRank(rowPartitionTypes: RowPartitionType[]) {
   return rowPartitionTypes.length;
 }
 
+/** The leading flat-values axis indexes ragged entries, not a value axis.
+ * Default dimensions therefore compare against the following axes; size one
+ * can broadcast, and a negative dimension leaves the size unknown.
+ */
 export function validateDefaultValueShape(
     defaultValueShape: number[], valueShape: number[]) {
   if (defaultValueShape == null || valueShape == null) {

@@ -130,25 +130,27 @@ describe('deepMap', () => {
     const input = [b, c];
     expect(() => deepMap(input, transform)).toThrowError();
   });
-  it('handle prototype', () => {
+  it('retains inherited methods while mapping instance data', () => {
     class Test {
-      first() {
-        return true;
+      value: string|number = 1;
+      first(): string|number {
+        return this.value;
       }
     }
     class ChildTest extends Test {
-      second() {
+      second(): boolean {
         return false;
       }
     }
-    // tslint:disable-next-line:no-any
-    const b: ChildTest = new ChildTest();
+    const b = new ChildTest();
     const transformed = deepMap(b, transform);
     if (!(transformed instanceof ChildTest)) {
       throw new Error('Expected the mapped object to retain its prototype.');
     }
-    expect(transformed.first()).toBe(true);
+    expect(transformed.first()).toBe('one');
     expect(transformed.second()).toBe(false);
+    expect(b.first()).toBe(1);
+    expect(transformed).not.toBe(b);
   });
 });
 

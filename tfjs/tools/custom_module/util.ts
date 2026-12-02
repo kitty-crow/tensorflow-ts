@@ -17,7 +17,7 @@
  * =============================================================================
  */
 
-import * as chalk from 'chalk';
+import chalk from 'chalk';
 
 /**
  * Normalized kernels names to the variable name used in code for the kernel

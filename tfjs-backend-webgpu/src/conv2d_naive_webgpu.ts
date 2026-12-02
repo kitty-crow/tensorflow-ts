@@ -46,7 +46,20 @@ export class Conv2DNaiveProgram extends FusedActivationProgram implements WebGPU
     this.shaderKey = `conv2dnaive_${this.activation}_${this.isChannelsLast}`;
   }
 
+  private layoutCode(): {coords: string, channel: string, row: string,
+    col: string, channels: string, read: string} {
+    if (this.isChannelsLast) {
+      return {coords: 'vec4<i32>(batch, row, col, chan);', channel: 'coords[3];',
+        row: 'coords[1];', col: 'coords[2];', channels: 'uniforms.xShape[3];',
+        read: 'let v = readInp(batch, xRow, xCol, xChannel);'};
+    }
+    return {coords: 'vec4<i32>(batch, chan, row, col);', channel: 'coords[1];',
+      row: 'coords[2];', col: 'coords[3];', channels: 'uniforms.xShape[1];',
+      read: 'let v = readInp(batch, xChannel, xRow, xCol);'};
+  }
+
   getUserCode(): string {
+    const layout = this.layoutCode();
     const userCode = `
        ${
         activationFnSnippet(
@@ -68,9 +81,7 @@ export class Conv2DNaiveProgram extends FusedActivationProgram implements WebGPU
           }
        }
        fn writeResult(batch : i32, row : i32, col : i32, chan : i32, valueIn : f32) {
-         let coords = ${
-        this.isChannelsLast ? `vec4<i32>(batch, row, col, chan);` :
-                              `vec4<i32>(batch, chan, row, col);`}
+         let coords = ${layout.coords}
          if (coordsInBounds4D(coords, uniforms.outShape)) {
            var value = valueIn;
            ${biasActivationSnippet(this.addBias, this.activation)}
@@ -80,20 +91,16 @@ export class Conv2DNaiveProgram extends FusedActivationProgram implements WebGPU
        ${main('index')} {
          let coords = getOutputCoords();
          let batch = coords[0];
-         let outChannel = ${this.isChannelsLast ? `coords[3];` : `coords[1];`}
-         let outRow = ${this.isChannelsLast ? `coords[1];` : `coords[2];`}
-         let outCol = ${this.isChannelsLast ? `coords[2];` : `coords[3];`}
+         let outChannel = ${layout.channel}
+         let outRow = ${layout.row}
+         let outCol = ${layout.col}
          var acc : f32 = 0.0;
          for (var row = 0; row < uniforms.filterDims[0]; row = row + 1) {
            for (var col = 0; col < uniforms.filterDims[1]; col = col + 1) {
              let xRow = outRow * uniforms.strides[0] + uniforms.dilations[0] * row - uniforms.pads[0];
              let xCol = outCol * uniforms.strides[1] + uniforms.dilations[1] * col - uniforms.pads[1];
-             for (var xChannel = 0; xChannel < ${
-        this.isChannelsLast ? `uniforms.xShape[3];` :
-                              `uniforms.xShape[1];`} xChannel = xChannel + 1) {
-               ${
-        this.isChannelsLast ? `let v = readInp(batch, xRow, xCol, xChannel);` :
-                              `let v = readInp(batch, xChannel, xRow, xCol);`}
+             for (var xChannel = 0; xChannel < ${layout.channels} xChannel = xChannel + 1) {
+               ${layout.read}
                let f = readFilt(row, col, xChannel, outChannel);
                acc = acc + v * f;
              }

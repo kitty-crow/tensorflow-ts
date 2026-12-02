@@ -194,6 +194,8 @@ export class BrowserLocalStorage implements IOHandler {
    * @returns An instance of SaveResult.
    */
   async save(modelArtifacts: ModelArtifacts): Promise<SaveResult> {
+    // LocalStorage stores JSON topology and separately encoded weights. Any
+    // quota failure must remove all saved keys to avoid a partial model.
     if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
       throw new Error(
           'BrowserLocalStorage.save() does not support saving model topology ' +
@@ -217,24 +219,7 @@ export class BrowserLocalStorage implements IOHandler {
           this.keys.weightData,
           arrayBufferToBase64String(weightBuffer));
 
-      // Preserve explicit null converter metadata, while omitting absent
-      // signatures, initializers, training configuration and user metadata.
-      const metadata: ModelMetadata = {
-        format: modelArtifacts.format,
-        generatedBy: modelArtifacts.generatedBy,
-        convertedBy: modelArtifacts.convertedBy,
-        ...(modelArtifacts.signature != null ?
-            {signature: modelArtifacts.signature} : {}),
-        ...(modelArtifacts.userDefinedMetadata != null ?
-            {userDefinedMetadata: modelArtifacts.userDefinedMetadata} : {}),
-        ...(modelArtifacts.modelInitializer != null ?
-            {modelInitializer: modelArtifacts.modelInitializer} : {}),
-        ...(modelArtifacts.initializerSignature != null ?
-            {initializerSignature: modelArtifacts.initializerSignature} : {}),
-        ...(modelArtifacts.trainingConfig != null ?
-            {trainingConfig: modelArtifacts.trainingConfig} : {})
-      };
-      this.LS.setItem(this.keys.modelMetadata, JSON.stringify(metadata));
+      this.saveMetadata(modelArtifacts);
 
       return {modelArtifactsInfo};
     } catch (err) {
@@ -248,6 +233,27 @@ export class BrowserLocalStorage implements IOHandler {
           `weightSpecsBytes=${modelArtifactsInfo.weightSpecsBytes}, ` +
           `weightDataBytes=${modelArtifactsInfo.weightDataBytes}.`);
     }
+  }
+
+  private saveMetadata(modelArtifacts: ModelArtifacts): void {
+    // Preserve explicit null converter metadata, while omitting absent
+    // signatures, initializers, training configuration and user metadata.
+    const metadata: ModelMetadata = {
+      format: modelArtifacts.format,
+      generatedBy: modelArtifacts.generatedBy,
+      convertedBy: modelArtifacts.convertedBy,
+      ...(modelArtifacts.signature != null ?
+          {signature: modelArtifacts.signature} : {}),
+      ...(modelArtifacts.userDefinedMetadata != null ?
+          {userDefinedMetadata: modelArtifacts.userDefinedMetadata} : {}),
+      ...(modelArtifacts.modelInitializer != null ?
+          {modelInitializer: modelArtifacts.modelInitializer} : {}),
+      ...(modelArtifacts.initializerSignature != null ?
+          {initializerSignature: modelArtifacts.initializerSignature} : {}),
+      ...(modelArtifacts.trainingConfig != null ?
+          {trainingConfig: modelArtifacts.trainingConfig} : {})
+    };
+    this.LS.setItem(this.keys.modelMetadata, JSON.stringify(metadata));
   }
 
   /**

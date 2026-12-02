@@ -111,6 +111,8 @@ if (env().get('IS_BROWSER')) {
     ModelStoreManagerRegistry.registerManager(
         BrowserLocalStorage.URL_SCHEME, new BrowserLocalStorageManager());
   } catch (err) {
+    // Browser storage may be unavailable or restricted; other IO remains usable.
+    console.warn('Could not register LocalStorage model storage:', err);
   }
 
   // Register IndexedDB IOHandler
@@ -118,5 +120,7 @@ if (env().get('IS_BROWSER')) {
     ModelStoreManagerRegistry.registerManager(
         BrowserIndexedDB.URL_SCHEME, new BrowserIndexedDBManager());
   } catch (err) {
+    // Browser storage may be unavailable or restricted; other IO remains usable.
+    console.warn('Could not register IndexedDB model storage:', err);
   }
 }

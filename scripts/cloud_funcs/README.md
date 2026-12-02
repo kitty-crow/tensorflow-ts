@@ -1,5 +1,15 @@
 This directory contains the following Google Cloud Functions.
 
+To install the nightly trigger's JavaScript dependencies from the repository root:
+
+```sh
+cd scripts/cloud_funcs/trigger_nightly
+npm install
+```
+
+Deployment requires an authorised Cloud project and a supported runtime; the
+historical deployment commands below are not local tests.
+
 ### `trigger_nightly`
 
 Programmatically triggers a Cloud Build on master. This function is called by the Cloud Scheduler around 4am "America/New York" time every day (configurable via the Cloud Scheduler UI).
