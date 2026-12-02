@@ -25,9 +25,8 @@ export function raggedTensorToTensor(args: {
   backend: MathBackendWebGL,
   attrs: RaggedTensorToTensorAttrs
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {shape, values, defaultValue, rowPartitionTensors} = inputs;
-  const {rowPartitionTypes} = attrs;
+  const {inputs: {shape, values, defaultValue, rowPartitionTensors}, backend,
+    attrs: {rowPartitionTypes}} = args;
 
   const $shape = backend.readSync(shape.dataId) as TypedArray;
   const $values = backend.readSync(values.dataId) as TypedArray;

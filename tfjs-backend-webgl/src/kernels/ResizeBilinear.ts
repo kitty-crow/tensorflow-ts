@@ -26,9 +26,8 @@ export function resizeBilinear(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<ResizeBilinearAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {images} = inputs;
-  const {alignCorners, halfPixelCenters, size} = attrs;
+  const {inputs: {images}, backend,
+    attrs: {alignCorners, halfPixelCenters, size}} = args;
 
   const [newHeight, newWidth] = size;
 

@@ -25,9 +25,8 @@ export function nonMaxSuppressionV3(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<NonMaxSuppressionV3Attrs>
 }) {
-  const {inputs, backend, attrs} = args;
-  const {boxes, scores} = inputs;
-  const {maxOutputSize, iouThreshold, scoreThreshold} = attrs;
+  const {inputs: {boxes, scores}, backend,
+    attrs: {maxOutputSize, iouThreshold, scoreThreshold}} = args;
   const values = readNonMaxSuppressionInputs(boxes, scores, backend);
   return backend_util.runNmsV3Kernel(
       values, {maxOutputSize, iouThreshold, scoreThreshold}, backend);

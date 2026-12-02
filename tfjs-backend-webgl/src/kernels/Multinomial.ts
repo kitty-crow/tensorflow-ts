@@ -27,9 +27,8 @@ export function multinomial(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<MultinomialAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {logits} = inputs;
-  const {numSamples, seed, normalized} = attrs;
+  const {inputs: {logits}, backend,
+    attrs: {numSamples, seed, normalized}} = args;
 
   const probs = normalized ?
       logits :

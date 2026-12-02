@@ -25,9 +25,8 @@ export function resizeBilinearGrad(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<ResizeBilinearGradAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {images, dy} = inputs;
-  const {alignCorners} = attrs;
+  const {inputs: {images, dy}, backend,
+    attrs: {alignCorners}} = args;
 
   const program = new ResizeBilinearBackpropProgram(
       dy.shape as [number, number, number, number],

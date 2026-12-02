@@ -25,9 +25,8 @@ export function raggedGather(args: {
   backend: MathBackendWebGL,
   attrs: RaggedGatherAttrs
 }): TensorInfo[] {
-  const {inputs, backend, attrs} = args;
-  const {paramsNestedSplits, paramsDenseValues, indices} = inputs;
-  const {outputRaggedRank} = attrs;
+  const {inputs: {paramsNestedSplits, paramsDenseValues, indices}, backend,
+    attrs: {outputRaggedRank}} = args;
 
   const $paramsNestedSplits =
       paramsNestedSplits.map(t => backend.readSync(t.dataId) as TypedArray);

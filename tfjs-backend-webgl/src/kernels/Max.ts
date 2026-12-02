@@ -27,9 +27,8 @@ import {transposeReductionInput} from './Transpose_impl';
 export function max(
     args: {inputs: MaxInputs, backend: MathBackendWebGL, attrs: KernelAttributes<MaxAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {reductionIndices, keepDims} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {reductionIndices, keepDims}} = args;
 
   const xRank = x.shape.length;
 

@@ -28,9 +28,8 @@ export function gatherV2(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<GatherV2Attrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x, indices} = inputs;
-  const {axis, batchDims} = attrs;
+  const {inputs: {x, indices}, backend,
+    attrs: {axis, batchDims}} = args;
 
   const parsedAxis = util.requiredNumericEntry(util.parseAxisParam(axis, x.shape), 0);
   if (env().get('DEBUG')) {

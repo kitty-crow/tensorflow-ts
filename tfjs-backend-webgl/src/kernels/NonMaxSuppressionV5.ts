@@ -25,9 +25,8 @@ export function nonMaxSuppressionV5(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<NonMaxSuppressionV5Attrs>
 }): [TensorInfo, TensorInfo] {
-  const {inputs, backend, attrs} = args;
-  const {boxes, scores} = inputs;
-  const {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma} = attrs;
+  const {inputs: {boxes, scores}, backend,
+    attrs: {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma}} = args;
   const values = readNonMaxSuppressionInputs(boxes, scores, backend);
   return backend_util.runNmsV5Kernel(
       values, {maxOutputSize, iouThreshold, scoreThreshold, softNmsSigma}, backend);
