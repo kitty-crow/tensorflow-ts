@@ -22,11 +22,11 @@ import {getDisplayDecimalPlaces, getSuccinctNumberDisplay, progressBarHelper} fr
 describe('progbarLogger', () => {
   // Fake progbar class written for testing.
   class FakeProgbar {
-    readonly tickConfigs: Array<{placeholderForLossesAndMetrics: string}> = [];
+    readonly tickConfigs: Array<{metricsText: string}> = [];
 
     constructor(readonly specs: string, readonly config?: {}) {}
 
-    tick(tickConfig: {placeholderForLossesAndMetrics: string}) {
+    tick(tickConfig: {metricsText: string}) {
       this.tickConfigs.push(tickConfig);
     }
   }
@@ -78,12 +78,12 @@ describe('progbarLogger', () => {
       expect(tickConfigs.length).toEqual(3);
       for (let i = 0; i < 2; ++i) {
         expect(Object.keys(tickConfigs[i])).toEqual([
-          'placeholderForLossesAndMetrics'
+          'metricsText'
         ]);
-        expect(tickConfigs[i]['placeholderForLossesAndMetrics'])
+        expect(tickConfigs[i]['metricsText'])
             .toMatch(/^loss=.*/);
       }
-      expect(tf.test_util.requiredTestElement(tickConfigs, 2)).toEqual({placeholderForLossesAndMetrics: ''});
+      expect(tf.test_util.requiredTestElement(tickConfigs, 2)).toEqual({metricsText: ''});
     }
     expect(consoleMessages.length).toEqual(6);
     expect(tf.test_util.requiredTestElement(consoleMessages, 0)).toEqual('Epoch 1 / 3');
@@ -131,12 +131,12 @@ describe('progbarLogger', () => {
       expect(tickConfigs.length).toEqual(6);
       for (let i = 0; i < 5; ++i) {
         expect(Object.keys(tickConfigs[i])).toEqual([
-          'placeholderForLossesAndMetrics'
+          'metricsText'
         ]);
-        expect(tickConfigs[i]['placeholderForLossesAndMetrics'])
+        expect(tickConfigs[i]['metricsText'])
             .toMatch(/^acc=.* loss=.*/);
       }
-      expect(tf.test_util.requiredTestElement(tickConfigs, 5)).toEqual({placeholderForLossesAndMetrics: ''});
+      expect(tf.test_util.requiredTestElement(tickConfigs, 5)).toEqual({metricsText: ''});
     }
     expect(consoleMessages.length).toEqual(4);
     expect(tf.test_util.requiredTestElement(consoleMessages, 0)).toEqual('Epoch 1 / 2');

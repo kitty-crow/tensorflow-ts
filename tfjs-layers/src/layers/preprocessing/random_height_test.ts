@@ -13,7 +13,7 @@
  */
 
 import { Tensor, range, image, Rank, zeros, randomUniform, tensor } from '@tensorflow/tfjs-core';
-import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
+import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry, INVALID_INTERPOLATION} from '../../utils/test_utils';
 
 import { RandomHeight, RandomHeightArgs } from './random_height';
 
@@ -81,7 +81,7 @@ describeMathCPUAndGPU('RandomHeight Layer', () => {
 
   it('Check unimplemented interpolation method', () => {
     const factor = 0.5;
-    const interpolation = 'unimplemented';
+    const interpolation = INVALID_INTERPOLATION;
     const seed = 42;
     const incorrectArgs = {factor, interpolation, seed };
     const expectedError = `Invalid interpolation parameter: ${

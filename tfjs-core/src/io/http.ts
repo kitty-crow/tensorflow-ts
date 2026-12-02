@@ -30,8 +30,8 @@ import {IORouter, IORouterRegistry} from './router_registry';
 import {IOHandler, LoadingAndSavingIOHandler, LoadOptions, ModelArtifacts, ModelJSON, SaveResult, WeightData, WeightsManifestConfig, WeightsManifestEntry} from './types';
 import {loadWeightsAsArrayBuffer, streamWeights} from './weights_loader';
 
-const OCTET_STREAM_MIME_TYPE = 'application/octet-stream';
-const JSON_TYPE = 'application/json';
+export const OCTET_STREAM_MIME_TYPE = 'application/octet-stream';
+export const JSON_TYPE = 'application/json';
 export class HTTPRequest implements IOHandler {
   protected readonly path: string;
   protected readonly requestInit: RequestInit;

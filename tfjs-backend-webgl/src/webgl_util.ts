@@ -664,7 +664,7 @@ export function isCapableOfRenderingToFloatTexture(webGLVersion: number):
     return false;
   }
 
-  const isFrameBufferComplete = createFloatTextureAndBindToFramebuffer(gl);
+  const isFrameBufferComplete = probeFloatFramebuffer(gl);
   return isFrameBufferComplete;
 }
 
@@ -681,11 +681,11 @@ export function isCapableOfRenderingToFloatTexture(webGLVersion: number):
 function downloadFloatTextureWebGL2(gl: WebGLRenderingContext): boolean {
   const extension = selectColorBufferExtension(name => hasExtension(gl, name));
   if (extension === COLOR_BUFFER_FLOAT) {
-    return createFloatTextureAndBindToFramebuffer(gl);
+    return probeFloatFramebuffer(gl);
   }
   if (extension === COLOR_BUFFER_HALF_FLOAT) {
     const textureHalfFloatExtension = gl.getExtension(COLOR_BUFFER_HALF_FLOAT);
-    return createHalfFloatTextureAndBindToFramebuffer(
+    return probeHalfFloatFramebuffer(
         gl, textureHalfFloatExtension);
   }
   return false;
@@ -703,10 +703,10 @@ export function isDownloadFloatTextureEnabled(webGLVersion: number): boolean {
       !hasExtension(gl, 'WEBGL_color_buffer_float')) {
     return false;
   }
-  return createFloatTextureAndBindToFramebuffer(gl);
+  return probeFloatFramebuffer(gl);
 }
 
-function createFloatTextureAndBindToFramebuffer(gl: WebGLRenderingContext):
+function probeFloatFramebuffer(gl: WebGLRenderingContext):
     boolean {
   const texConfig = getTextureConfig(gl);
 
@@ -735,7 +735,7 @@ function createFloatTextureAndBindToFramebuffer(gl: WebGLRenderingContext):
   return isFrameBufferComplete;
 }
 
-function createHalfFloatTextureAndBindToFramebuffer(
+function probeHalfFloatFramebuffer(
     gl: WebGLRenderingContext, textureHalfFloatExtension: {}): boolean {
   const texConfig = getTextureConfig(gl, textureHalfFloatExtension);
   const texture = gl.createTexture();

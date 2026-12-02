@@ -1,26 +1,13 @@
-# tfjs-layers benchmarks
+# Layers demos and benchmarks
 
-To run the benchmark script, first set up your environment.
+The historical Keras benchmark demo and its build script are no longer present in this source tree. Do not attempt to run the old demo instructions.
 
-(You may wish to set up Python the requirements in a virtual environment using
-[pipenv](https://github.com/pypa/pipenv) or [virtualenv](https://virtualenv.pypa.io))
+To build and run the maintained Layers test suite, from the repository root with the Bazel prerequisites installed:
 
-```
-pip install tensorflowjs
-```
-
-Once the development environment is prepared, execute the build script from the root of tfjs-layers.
-
-```
-./scripts/build-benchmarks-demo.sh
+```sh
+cd tfjs-layers
+yarn build
+yarn test
 ```
 
-The script will construct a number of Keras models in Python and benchmark their training using the TensorFlow backend.  When it is complete, it will bring up a
-local HTTP server.  Navigate to the local URL specified in stdout to bring up
-the benchmarks page UI.  There will be a button to begin the JS side of the
-benchmarks.  Clicking the button will run through and time the same models, now
-running in the browser.
-
-Once complete, the models' `fit()` and `predict()` costs are listed in a table.
-
-Prese Ctl-C to end the http-server process.
+See the [Layers package README](../README.md) for the supported package workflow.

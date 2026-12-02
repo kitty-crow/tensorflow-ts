@@ -22,7 +22,7 @@ import {KernelFunc} from './index';
 import {ALL_ENVS, describeWithFlags, TestKernelBackend, TestBackendWithId} from './jasmine_util';
 import { TensorInfo } from './tensor_info';
 import {Tensor} from './tensor';
-import {expectArraysClose, requiredTestElement, requiredTestProperty} from './test_util';
+import {expectArraysClose, requiredTestElement, requiredTestProperty, TEST_BACKEND_NAME} from './test_util';
 import {BackendValues, DataType} from './types';
 
 describe('Backend registration', () => {
@@ -775,7 +775,7 @@ describeWithFlags('Detects memory leaks in kernels', ALL_ENVS, () => {
 // test tensor allocation where no scopes have been created.
 describe('Memory allocation outside a test scope', () => {
   it('constructing a tensor works', async () => {
-    const backendName = 'test-backend';
+    const backendName = TEST_BACKEND_NAME;
     tf.registerBackend(backendName, () => {
       let storedValues: BackendValues = null;
       return {

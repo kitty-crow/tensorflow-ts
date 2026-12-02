@@ -476,7 +476,7 @@ export function makeShaderKey(
       const isScalar = util.sizeFromShape(x.shape) === 1;
       const broadcastDims =
           backend_util.getBroadcastDims(x.shape, output.shape);
-      const isInOutTexShapeEqual = !packedInputs &&
+      const matchingTexShape = !packedInputs &&
           xRank === output.shape.length &&
           util.arraysEqual(xTexShape, requireTextureShape(output.texData));
       const isTexShapeGreaterThanOne =
@@ -487,7 +487,7 @@ export function makeShaderKey(
       // them in the shader.
       // |xRank| is used to determine the coords length. See
       // get[Packed]SamplerAtOutputCoords.
-      // |isInOutTexShapeEqual| is used to determine whether going to an
+      // |matchingTexShape| is used to determine whether going to an
       // optimization path in getSamplerAtOutputCoords.
       // |useSqueezeShape| is extracted from squeezeInputInfo of
       // getSampler[2|3|4]D/getPackedSampler3D.
@@ -501,7 +501,7 @@ export function makeShaderKey(
       // |rank34| is used in getSampler3D/getSampler4D.
       // |isTexShapeGreaterThanOne| are used in
       // getSampler[Scalar|1D|2D]/getOutput1DCoords.
-      keyInputs += `${xRank}_${isInOutTexShapeEqual}_${
+      keyInputs += `${xRank}_${matchingTexShape}_${
           useSqueezeShape ? keptDims : ''}_${uniformShape.length}_${isScalar}_${
           broadcastDims}_${isLogicalShapTexShapeEqual}_${rank1}_${rank2}_${
           rank34}_${isTexShapeGreaterThanOne}_${hasOffset}`;

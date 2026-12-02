@@ -20,8 +20,8 @@ import {convertPythonicToTs, convertTsToPythonic} from './utils/serialization_ut
 import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expectTensorsClose, historyMetric, historyMetricAt, checkedNumericAt, requiredTestElement, cloneTestJsonDict, parseTestJsonDict, requireTestJsonDict, parseTestModelTopology} from './utils/test_utils';
 import {version as layersVersion} from './version';
 
-const OCTET_STREAM_TYPE = 'application/octet-stream';
-const JSON_TYPE = 'application/json';
+// Use the same HTTP media types as the core transport.
+import {OCTET_STREAM_MIME_TYPE as OCTET_STREAM_TYPE, JSON_TYPE} from '@tensorflow/tfjs-core/dist/io/http';
 
 function renameSecondFixtureLayer(topology: PyJsonDict, name: string): void {
   const config = requireTestJsonDict(topology['config'], 'model config');

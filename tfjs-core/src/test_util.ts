@@ -20,6 +20,9 @@ import {inferShape} from './tensor_util_env';
 import {RecursiveArray, TensorLike, TypedArray} from './types';
 import {arraysEqual, encodeString, flatten, isString, isTypedArray} from './util';
 
+/** Name for the isolated backend used by engine and environment fixtures. */
+export const TEST_BACKEND_NAME = 'test-backend';
+
 /**
  * Read an element that a test requires to exist. Fail at the missing fixture
  * instead of passing an absent value into a later assertion or operation.

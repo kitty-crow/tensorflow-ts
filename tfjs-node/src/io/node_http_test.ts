@@ -24,8 +24,7 @@ import * as tfn from '../index';
 // tslint:disable-next-line:no-require-imports
 const fetch = require('node-fetch');
 
-const OCTET_STREAM_TYPE = 'application/octet-stream';
-const JSON_TYPE = 'application/json';
+import {OCTET_STREAM_MIME_TYPE as OCTET_STREAM_TYPE, JSON_TYPE} from '@tensorflow/tfjs-core/dist/io/http';
 
 // Test data;
 const modelTopology1: {} = {

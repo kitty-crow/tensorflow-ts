@@ -23,6 +23,9 @@ import {ValueError} from '../errors';
 import type {Logs} from '../logs';
 import {PyJsonDict, PyJsonValue} from '../keras_format/types';
 
+/** Deliberately invalid mode for image interpolation rejection tests. */
+export const INVALID_INTERPOLATION = 'unimplemented';
+
 export const requiredTestElement = test_util.requiredTestElement;
 export const requiredTestValue = test_util.requiredTestValue;
 export const requiredTestProperty = test_util.requiredTestProperty;

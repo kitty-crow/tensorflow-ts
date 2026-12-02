@@ -75,7 +75,7 @@ export class ProgbarLogger extends CustomCallback {
         this.batchesInLatestEpoch++;
         if (batch === 0) {
           this.progressBar = new progressBarHelper.ProgressBar(
-              'eta=:eta :bar :placeholderForLossesAndMetrics', {
+              'eta=:eta :bar :metricsText', {
                 width: Math.floor(0.5 * this.terminalWidth),
                 total: this.numTrainBatchesPerEpoch + 1,
                 head: `>`,
@@ -85,7 +85,7 @@ export class ProgbarLogger extends CustomCallback {
         const maxMetricsStringLength =
             Math.floor(this.terminalWidth * 0.5 - 12);
         const tickTokens = {
-          placeholderForLossesAndMetrics:
+          metricsText:
               this.formatLogsAsMetricsContent(logs, maxMetricsStringLength)
         };
         if (this.numTrainBatchesPerEpoch === 0) {
@@ -111,7 +111,7 @@ export class ProgbarLogger extends CustomCallback {
           this.usPerStep =
               this.epochDurationMillis / this.batchesInLatestEpoch * 1e3;
         }
-        this.progressBar.tick({placeholderForLossesAndMetrics: ''});
+        this.progressBar.tick({metricsText: ''});
         const lossesAndMetricsString = this.formatLogsAsMetricsContent(logs);
         progressBarHelper.log(
             `${this.epochDurationMillis.toFixed(0)}ms ` +

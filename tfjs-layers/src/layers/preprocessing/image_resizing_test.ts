@@ -15,7 +15,7 @@
 import {image, Rank, Tensor, tensor, zeros, range, reshape} from '@tensorflow/tfjs-core';
 
 // import {Shape} from '../../keras_format/common';
-import {describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry} from '../../utils/test_utils';
+import {describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry, INVALID_INTERPOLATION} from '../../utils/test_utils';
 
 import {Resizing, ResizingArgs} from './image_resizing';
 
@@ -106,7 +106,7 @@ describeMathCPUAndGPU('Resizing Layer', () => {
     // pass incorrect interpolation method string to layer init
     const height = 16;
     const width = 16;
-    const interpolation = 'unimplemented';
+    const interpolation = INVALID_INTERPOLATION;
     const incorrectArgs = {height, width, interpolation};
     const expectedError =
         `Invalid interpolation parameter: ${interpolation} is not implemented`;

@@ -15,11 +15,11 @@
  * =============================================================================
  */
 
-import {requiredTestProperty} from './test_util';
+import {requiredTestProperty, TEST_BACKEND_NAME} from './test_util';
 import {Environment} from './environment';
 import {envSatisfiesConstraints, matchesTestFilters, parseTestEnvFromKarmaFlags, selectKarmaTestEnvs, TestEnv} from './jasmine_util';
 
-const backendName = 'test-backend';
+const backendName = TEST_BACKEND_NAME;
 
 describe('jasmine_util.envSatisfiesConstraints', () => {
 
