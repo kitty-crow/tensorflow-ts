@@ -28,6 +28,9 @@ describe('CSV column dictionary contracts', () => {
     const dataset = new CSVDataset(source('__proto__,constructor,ordinary\n0,2,'));
     expect(await dataset.columnNames()).toEqual(['__proto__', 'constructor', 'ordinary']);
     const row = dataset.makeDataElement('0,2,');
+    if (typeof row !== 'object' || row === null) {
+      throw new Error('Expected a CSV row dictionary.');
+    }
     expect(Object.keys(row)).toEqual(['__proto__', 'constructor', 'ordinary']);
     expect(Reflect.getPrototypeOf(row)).toBe(Object.prototype);
     expect(row).toEqual({['__proto__']: 0, constructor: 2, ordinary: undefined});
