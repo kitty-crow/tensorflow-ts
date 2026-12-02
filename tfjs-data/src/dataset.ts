@@ -22,7 +22,7 @@ import * as seedrandom from 'seedrandom';
 
 import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, LazyIterator, ZipMismatchMode} from './iterators/lazy_iterator';
 import {Container, ContainerOrT} from './types';
-import {canTensorify, deepMapAndAwaitAll, DeepMapAsyncResult, DeepMapResult, isIterable} from './util/deep_map';
+import {canTensorify, mapAsyncTree, DeepMapAsyncResult, DeepMapResult, isIterable} from './util/deep_map';
 
 /**
  * A nested structure of Datasets, used as the input to zip().
@@ -616,7 +616,7 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
   }
   const size = zippedDatasetSize(datasets);
   return datasetFromIteratorFn<O>(async () => {
-    const streams = await deepMapAndAwaitAll(datasets, (d): DeepMapAsyncResult => {
+    const streams = await mapAsyncTree(datasets, (d): DeepMapAsyncResult => {
       if (d instanceof Dataset) {
         return {value: d.iterator(), recurse: false};
       }

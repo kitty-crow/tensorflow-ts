@@ -215,7 +215,7 @@ export interface TensorBoardCallbackArgs {
  * factory method instead.
  */
 export class TensorBoardCallback extends CustomCallback {
-  private model: LayersModel = null;
+  override model: LayersModel = null;
   private trainWriter: SummaryFileWriter;
   private valWriter: SummaryFileWriter;
   private batchesSeen: number;
@@ -265,12 +265,7 @@ export class TensorBoardCallback extends CustomCallback {
     this.batchesSeen = 0;
   }
 
-  setModel(model: LayersModel): void {
-    // This method is inherited from BaseCallback. To avoid cyclical imports,
-    // that class uses Container instead of LayersModel, and uses a run-time
-    // check to make sure the model is a LayersModel.
-    // Since this subclass isn't imported by tfjs-layers, we can safely use type
-    // the parameter as a LayersModel.
+  override setModel(model: LayersModel): void {
     this.model = model;
   }
 

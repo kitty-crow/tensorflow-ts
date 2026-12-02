@@ -39,9 +39,9 @@ export class DecodeMatrixProgram implements GPGPUProgram {
       ivec3 outCoordsFromFlatIndex(int index) {
         ${
         this.enableShapeUniforms ?
-            shader_util.getOutputLogicalCoordinatesFromFlatIndexByUniform(
+            shader_util.outputCoordsUniform(
                 ['r', 'c', 'd'], outputShape) :
-            shader_util.getLogicalCoordinatesFromFlatIndex(
+            shader_util.logicalCoords(
                 ['r', 'c', 'd'], outputShape)}
         return ivec3(r, c, d);
       }

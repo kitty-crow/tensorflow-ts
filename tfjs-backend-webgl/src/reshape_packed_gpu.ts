@@ -83,9 +83,9 @@ export class ReshapePackedProgram implements GPGPUProgram {
 function getReshapedInputCoords(
     shape: [number, number, number], enableShapeUniforms: boolean): string {
   const coordsFromIndexSnippet = enableShapeUniforms ?
-      shader_util.getLogicalCoordinatesFromFlatIndexByUniform(
+      shader_util.logicalCoordsUniform(
           ['r', 'c', 'd'], 'inputShape') :
-      shader_util.getLogicalCoordinatesFromFlatIndex(['r', 'c', 'd'], shape);
+      shader_util.logicalCoords(['r', 'c', 'd'], shape);
 
   return `
     ivec3 inputCoordsFromReshapedOutCoords(int index) {
