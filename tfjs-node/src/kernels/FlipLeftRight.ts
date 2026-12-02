@@ -19,22 +19,24 @@ import {FlipLeftRight, FlipLeftRightInputs, KernelConfig, tensor1d, util} from '
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
+const flipLeftRight: KernelConfig['kernelFunc'] = ({inputs, backend}) => {
+  const nodeBackend = backend as NodeJSKernelBackend;
+  const {image} = inputs as FlipLeftRightInputs;
+  const opAttrs = [
+    createTensorsTypeOpAttr('Tidx', 'int32'),
+    createTensorsTypeOpAttr('T', image.dtype),
+  ];
+  const axes = util.parseAxisParam([2], image.shape);
+  const axisTensor = tensor1d(axes, 'int32');
+  try {
+    return nodeBackend.executeSingleOutput('ReverseV2', opAttrs, [image, axisTensor]);
+  } finally {
+    axisTensor.dispose();
+  }
+};
+
 export const flipLeftRightConfig: KernelConfig = {
   kernelName: FlipLeftRight,
   backendName: 'tensorflow',
-  kernelFunc({inputs, backend}) {
-    const nodeBackend = backend as NodeJSKernelBackend;
-    const {image} = inputs as FlipLeftRightInputs;
-    const opAttrs = [
-      createTensorsTypeOpAttr('Tidx', 'int32'),
-      createTensorsTypeOpAttr('T', image.dtype),
-    ];
-    const axes = util.parseAxisParam([2], image.shape);
-    const axisTensor = tensor1d(axes, 'int32');
-    const res =
-        nodeBackend.executeSingleOutput(
-            'ReverseV2', opAttrs, [image, axisTensor]);
-    axisTensor.dispose();
-    return res;
-  }
+  kernelFunc: flipLeftRight
 };

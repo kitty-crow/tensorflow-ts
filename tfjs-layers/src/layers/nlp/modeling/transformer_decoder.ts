@@ -387,7 +387,7 @@ export class TransformerDecoder extends Layer {
         );
       }
 
-      const selfAttentionMask = this.computeSelfAttentionMask(
+      const selfAttentionMask = computeSelfAttentionMask(
         decoderSequence,
         kwargs.decoderPaddingMask as Tensor,
         kwargs.decoderAttentionMask,
@@ -442,29 +442,6 @@ export class TransformerDecoder extends Layer {
     });
   }
 
-  private computeSelfAttentionMask(
-    decoderSequence: Tensor,
-    decoderPaddingMask: Tensor,
-    decoderAttentionMask: Tensor,
-    useCasualMask: boolean,
-    selfAttentionCache: Tensor,
-    selfAttentionCacheUpdateIndex: number
-  ): Tensor {
-    const decoderMask = mergePaddingAndAttentionMask(
-      decoderSequence, decoderPaddingMask, decoderAttentionMask);
-    if (!useCasualMask) {
-      return decoderMask;
-    }
-    const batchSize = requiredElement(decoderSequence.shape, 0);
-    const outputLength = requiredElement(decoderSequence.shape, 1);
-    // Cached decoding uses a rectangular mask spanning the full cache.
-    const inputLength = selfAttentionCache != null ?
-        requiredElement(selfAttentionCache.shape, 2) : outputLength;
-    const causalMask = computeCausalMask(
-        batchSize, inputLength, outputLength,
-        selfAttentionCacheUpdateIndex ?? 0);
-    return decoderMask != null ? decoderMask.minimum(causalMask) : causalMask;
-  }
 
   override getConfig(): serialization.ConfigDict {
     const config = {
@@ -489,3 +466,27 @@ export class TransformerDecoder extends Layer {
   }
 }
 serialization.registerClass(TransformerDecoder);
+
+function computeSelfAttentionMask(
+  decoderSequence: Tensor,
+  decoderPaddingMask: Tensor,
+  decoderAttentionMask: Tensor,
+  useCasualMask: boolean,
+  selfAttentionCache: Tensor,
+  selfAttentionCacheUpdateIndex: number
+): Tensor {
+  const decoderMask = mergePaddingAndAttentionMask(
+    decoderSequence, decoderPaddingMask, decoderAttentionMask);
+  if (!useCasualMask) {
+    return decoderMask;
+  }
+  const batchSize = requiredElement(decoderSequence.shape, 0);
+  const outputLength = requiredElement(decoderSequence.shape, 1);
+  // Cached decoding uses a rectangular mask spanning the full cache.
+  const inputLength = selfAttentionCache != null ?
+      requiredElement(selfAttentionCache.shape, 2) : outputLength;
+  const causalMask = computeCausalMask(
+      batchSize, inputLength, outputLength,
+      selfAttentionCacheUpdateIndex ?? 0);
+  return decoderMask != null ? decoderMask.minimum(causalMask) : causalMask;
+}

@@ -307,7 +307,7 @@ export class GraphExecutor implements FunctionExecutor {
         if (this.keepIntermediateTensors) {
           setGraphEntry(this.clonedTensorsMap, node.name, this.cloneTensorList(tensors));
         }
-        this.checkLiveTensorDisposal(
+        checkLiveTensorDisposal(
             node, tensorsMap, context, tensorsToKeep, outputNodeNameSet,
             nodeLiveUntilMap.get(node.name));
       }
@@ -327,91 +327,7 @@ export class GraphExecutor implements FunctionExecutor {
         .map(tensors => tensors.map(tensor => tensor.id))));
   }
 
-  private checkTensorForDisposal(
-      nodeName: string, node: Node, tensorMap: NamedTensorsMap,
-      context: ExecutionContext, tensorsToKeep: Set<number>,
-      outputNodeNameSet: Set<string>,
-      intermediateTensorConsumerCount: {[key: string]: number}) {
-    // Skip output nodes and any control flow nodes, since its dependency is
-    // tricky to track correctly.
-    if (isControlFlow(node) || outputNodeNameSet.has(nodeName)) {
-      return;
-    }
 
-    const nodeTensors = util.requiredProperty(tensorMap, nodeName,
-        () => new Error(`Missing tensors for executed node '${nodeName}'`));
-    for (const tensor of nodeTensors) {
-      if (tensor == null) {
-        continue;
-      }
-      intermediateTensorConsumerCount[tensor.id] =
-          (intermediateTensorConsumerCount[tensor.id] || 0) +
-          node.children.length;
-    }
-
-    for (const input of node.inputs) {
-      // Skip any control flow nodes, since its dependency is tricky to track
-      // correctly.
-      if (isControlFlow(input)) {
-        continue;
-      }
-
-      const tensors =
-          getTensorsForCurrentContext(input.name, tensorMap, context);
-      if (tensors == null) {
-        continue;
-      }
-
-      for (const tensor of tensors) {
-        if (!tensor || tensor.kept || tensorsToKeep.has(tensor.id)) {
-          continue;
-        }
-
-        // Only intermediate nodes' tensors have counts set, not marked as
-        // kept, and not in `tensorsToKeep`.
-        // Input and weight nodes' tensors should exist in `tensorsToKeep`.
-        // Output and control flow nodes' tensors should never have count set.
-        const count = intermediateTensorConsumerCount[tensor.id];
-        if (count === 1) {
-          tensor.dispose();
-          delete intermediateTensorConsumerCount[tensor.id];
-          continue;
-        }
-        if (count != null) {
-          intermediateTensorConsumerCount[tensor.id] = count - 1;
-        }
-      }
-    }
-  }
-
-  private checkLiveTensorDisposal(
-      node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
-      tensorsToKeep: Set<number>, outputNodeNameSet: Set<string>,
-      liveUntilNodes?: Node[]) {
-    function isNonDisposableNode(node: Node) {
-      // Skip output nodes and any control flow nodes, since its dependency is
-      // tricky to track correctly.
-      return isControlFlow(node) || outputNodeNameSet.has(node.name);
-    }
-
-    if (isControlFlow(node) || liveUntilNodes == null) {
-      return;
-    }
-
-    for (const nodeToDispose of liveUntilNodes) {
-      if (isNonDisposableNode(nodeToDispose)) {
-        continue;
-      }
-      const tensors = getTensorsForCurrentContext(
-          nodeToDispose.name, tensorMap, context);
-      for (const tensor of tensors) {
-        if (!tensor || tensor.kept || tensorsToKeep.has(tensor.id)) {
-          continue;
-        }
-        tensor.dispose();
-      }
-    }
-  }
 
   /**
    * Executes the inference for given input tensors in Async fashion.
@@ -629,7 +545,7 @@ export class GraphExecutor implements FunctionExecutor {
       // only process nodes that are not in the tensorMap yet, this include
       // inputNodes and internal initNodes.
       if (ownGraphEntry(tensorMap, item.node.name) != null) {
-        this.processChildNodes(
+        processChildNodes(
             item.node, stack, context, tensorMap, added, usedNodes);
         continue;
       }
@@ -646,10 +562,10 @@ export class GraphExecutor implements FunctionExecutor {
             setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(t));
           }
           context.currentContext = currentContext;
-          this.checkTensorForDisposal(
+          checkTensorForDisposal(
               nodeName, item.node, tensorMap, context, tensorsToKeep,
               outputNodeNameSet, intermediateTensorConsumerCount);
-          this.processChildNodes(
+          processChildNodes(
               item.node, stack, context, tensorMap, added, usedNodes);
           return t;
         }));
@@ -659,35 +575,15 @@ export class GraphExecutor implements FunctionExecutor {
       if (this.keepIntermediateTensors) {
         setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(tensors));
       }
-      this.checkTensorForDisposal(
+      checkTensorForDisposal(
           nodeName, item.node, tensorMap, context, tensorsToKeep,
           outputNodeNameSet, intermediateTensorConsumerCount);
-      this.processChildNodes(
+      processChildNodes(
           item.node, stack, context, tensorMap, added, usedNodes);
     }
     return promises;
   }
 
-  private processChildNodes(
-      node: Node, stack: NodeWithContexts[], context: ExecutionContext,
-      tensorMap: NamedTensorsMap, added: {[key: string]: boolean},
-      usedNodes: Set<string>) {
-    node.children.forEach((childNode) => {
-      const [nodeName, ] = getNodeNameAndIndex(childNode.name, context);
-      if (ownGraphEntry(added, nodeName) || !usedNodes.has(childNode.name)) {
-        return;
-      }
-      // Merge may run as soon as any input is available; other ops need all.
-      const hasValue = (name: string) => !!getTensor(name, tensorMap, context);
-      const ready = childNode.op === 'Merge' ?
-          childNode.inputNames.some(hasValue) :
-          childNode.inputNames.every(hasValue);
-      if (ready) {
-        setGraphEntry(added, nodeName, true);
-        stack.push({contexts: context.currentContext, node: childNode});
-      }
-    });
-  }
 
   /**
    * Releases the memory used by the weight tensors.
@@ -790,4 +686,111 @@ export class GraphExecutor implements FunctionExecutor {
       }
     });
   }
+}
+
+function checkTensorForDisposal(
+    nodeName: string, node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, tensorsToKeep: Set<number>,
+    outputNodeNameSet: Set<string>,
+    intermediateTensorConsumerCount: {[key: string]: number}) {
+  // Skip output nodes and any control flow nodes, since its dependency is
+  // tricky to track correctly.
+  if (isControlFlow(node) || outputNodeNameSet.has(nodeName)) {
+    return;
+  }
+
+  const nodeTensors = util.requiredProperty(tensorMap, nodeName,
+      () => new Error(`Missing tensors for executed node '${nodeName}'`));
+  for (const tensor of nodeTensors) {
+    if (tensor == null) {
+      continue;
+    }
+    intermediateTensorConsumerCount[tensor.id] =
+        (intermediateTensorConsumerCount[tensor.id] || 0) +
+        node.children.length;
+  }
+
+  for (const input of node.inputs) {
+    // Skip any control flow nodes, since its dependency is tricky to track
+    // correctly.
+    if (isControlFlow(input)) {
+      continue;
+    }
+
+    const tensors =
+        getTensorsForCurrentContext(input.name, tensorMap, context);
+    if (tensors == null) {
+      continue;
+    }
+
+    for (const tensor of tensors) {
+      if (!tensor || tensor.kept || tensorsToKeep.has(tensor.id)) {
+        continue;
+      }
+
+      // Only intermediate nodes' tensors have counts set, not marked as
+      // kept, and not in `tensorsToKeep`.
+      // Input and weight nodes' tensors should exist in `tensorsToKeep`.
+      // Output and control flow nodes' tensors should never have count set.
+      const count = intermediateTensorConsumerCount[tensor.id];
+      if (count === 1) {
+        tensor.dispose();
+        delete intermediateTensorConsumerCount[tensor.id];
+        continue;
+      }
+      if (count != null) {
+        intermediateTensorConsumerCount[tensor.id] = count - 1;
+      }
+    }
+  }
+}
+
+function checkLiveTensorDisposal(
+    node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
+    tensorsToKeep: Set<number>, outputNodeNameSet: Set<string>,
+    liveUntilNodes?: Node[]) {
+  function isNonDisposableNode(node: Node) {
+    // Skip output nodes and any control flow nodes, since its dependency is
+    // tricky to track correctly.
+    return isControlFlow(node) || outputNodeNameSet.has(node.name);
+  }
+
+  if (isControlFlow(node) || liveUntilNodes == null) {
+    return;
+  }
+
+  for (const nodeToDispose of liveUntilNodes) {
+    if (isNonDisposableNode(nodeToDispose)) {
+      continue;
+    }
+    const tensors = getTensorsForCurrentContext(
+        nodeToDispose.name, tensorMap, context);
+    for (const tensor of tensors) {
+      if (!tensor || tensor.kept || tensorsToKeep.has(tensor.id)) {
+        continue;
+      }
+      tensor.dispose();
+    }
+  }
+}
+
+function processChildNodes(
+    node: Node, stack: NodeWithContexts[], context: ExecutionContext,
+    tensorMap: NamedTensorsMap, added: {[key: string]: boolean},
+    usedNodes: Set<string>) {
+  node.children.forEach((childNode) => {
+    const [nodeName, ] = getNodeNameAndIndex(childNode.name, context);
+    if (ownGraphEntry(added, nodeName) || !usedNodes.has(childNode.name)) {
+      return;
+    }
+    // Merge may run as soon as any input is available; other ops need all.
+    const hasValue = (name: string) => !!getTensor(name, tensorMap, context);
+    const ready = childNode.op === 'Merge' ?
+        childNode.inputNames.some(hasValue) :
+        childNode.inputNames.every(hasValue);
+    if (ready) {
+      setGraphEntry(added, nodeName, true);
+      stack.push({contexts: context.currentContext, node: childNode});
+    }
+  });
 }

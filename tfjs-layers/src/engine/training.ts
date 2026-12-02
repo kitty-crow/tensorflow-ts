@@ -957,34 +957,6 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     return evaluateDataset(this, dataset, args, this.testFunction);
   }
 
-  /**
-   * Get number of samples provided for training, evaluation or prediction.
-   *
-   * @param ins Input `tf.Tensor`.
-   * @param batchSize Integer batch size, optional.
-   * @param steps Total number of steps (batches of samples) before
-   * declaring loop finished. Optional.
-   * @param stepsName The public API's parameter name for `steps`.
-   * @returns Number of samples provided.
-   */
-  private checkNumSamples(
-      ins: Tensor|Tensor[], batchSize?: number, steps?: number,
-      stepsName = 'steps'): number {
-    if (steps != null && batchSize != null) {
-      throw new ValueError(
-          `If ${stepsName} is set, batchSize must be null or undefined.` +
-          `Got batchSize = ${batchSize}`);
-    }
-    if (steps != null) {
-      return null;
-    }
-    if (ins == null) {
-      throw new ValueError(
-          `Either the input data should have a defined shape, or ` +
-          `${stepsName} shoud be specified.`);
-    }
-    return Array.isArray(ins) ? requiredElement(ins, 0).shape[0] : ins.shape[0];
-  }
 
   /**
    * Execute internal tensors of the model with input data feed.
@@ -1095,7 +1067,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   private predictLoop(ins: Tensor|Tensor[], batchSize = 32, verbose = false):
       Tensor|Tensor[] {
     return tfc.tidy(() => {
-      const numSamples = this.checkNumSamples(ins);
+      const numSamples = checkNumSamples(ins);
       if (verbose) {
         throw new NotImplementedError(
             'Verbose predictLoop() is not implemented yet.');
@@ -1287,7 +1259,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       f: (data: Tensor[]) => Scalar[], ins: Tensor[], batchSize?: number,
       verbose = 0, steps?: number): Scalar[] {
     return tfc.tidy(() => {
-      const numSamples = this.checkNumSamples(ins, batchSize, steps, 'steps');
+      const numSamples = checkNumSamples(ins, batchSize, steps, 'steps');
       const outs: Scalar[] = [];
       if (verbose > 0) {
         throw new NotImplementedError('Verbose mode is not implemented yet.');
@@ -1724,7 +1696,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     }
 
     const numTrainSamples =
-        this.checkNumSamples(ins, batchSize, stepsPerEpoch, 'steps_per_epoch');
+        checkNumSamples(ins, batchSize, stepsPerEpoch, 'steps_per_epoch');
     let indexArray: number[];
     if (numTrainSamples != null) {
       indexArray = range(0, numTrainSamples);
@@ -2374,4 +2346,33 @@ function deserializeTrainingMetrics(
     util.setNamedEntry(result, key, toCamelCase(requiredEntry(metrics, key)) as MetricsIdentifier);
   }
   return result;
+}
+
+/**
+ * Get number of samples provided for training, evaluation or prediction.
+ *
+ * @param ins Input `tf.Tensor`.
+ * @param batchSize Integer batch size, optional.
+ * @param steps Total number of steps (batches of samples) before
+ * declaring loop finished. Optional.
+ * @param stepsName The public API's parameter name for `steps`.
+ * @returns Number of samples provided.
+ */
+function checkNumSamples(
+    ins: Tensor|Tensor[], batchSize?: number, steps?: number,
+    stepsName = 'steps'): number {
+  if (steps != null && batchSize != null) {
+    throw new ValueError(
+        `If ${stepsName} is set, batchSize must be null or undefined.` +
+        `Got batchSize = ${batchSize}`);
+  }
+  if (steps != null) {
+    return null;
+  }
+  if (ins == null) {
+    throw new ValueError(
+        `Either the input data should have a defined shape, or ` +
+        `${stepsName} shoud be specified.`);
+  }
+  return Array.isArray(ins) ? requiredElement(ins, 0).shape[0] : ins.shape[0];
 }

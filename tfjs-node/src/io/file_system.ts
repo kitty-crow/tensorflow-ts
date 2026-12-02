@@ -158,7 +158,7 @@ export class NodeFileSystem implements tf.io.IOHandler {
       modelTopology,
     };
     const [weightSpecs, weightData] =
-        await this.loadWeights(weightsManifest, weightManifestPath);
+        await loadWeights(weightsManifest, weightManifestPath);
 
     modelArtifacts.weightSpecs = weightSpecs;
     modelArtifacts.weightData = weightData;
@@ -176,7 +176,7 @@ export class NodeFileSystem implements tf.io.IOHandler {
       const modelJSON = JSON.parse(await readFile(path, 'utf8'));
       return tf.io.getModelArtifactsForJSON(
           modelJSON,
-          (weightsManifest) => this.loadWeights(weightsManifest, path));
+          (weightsManifest) => loadWeights(weightsManifest, path));
     } else {
       throw new Error(
           'The path to load from must be a file. Loading from a directory ' +
@@ -184,23 +184,6 @@ export class NodeFileSystem implements tf.io.IOHandler {
     }
   }
 
-  private async loadWeights(
-      weightsManifest: tf.io.WeightsManifestConfig,
-      path: string): Promise<[tf.io.WeightsManifestEntry[], ArrayBuffer]> {
-    const dirName = dirname(path);
-    const buffers: Buffer[] = [];
-    const weightSpecs: tf.io.WeightsManifestEntry[] = [];
-    for (const group of weightsManifest) {
-      for (const path of group.paths) {
-        const weightFilePath = join(dirName, path);
-        const buffer = await readFile(weightFilePath)
-                           .catch(doesNotExistHandler('Weight file'));
-        buffers.push(buffer);
-      }
-      weightSpecs.push(...group.weights);
-    }
-    return [weightSpecs, toArrayBuffer(buffers)];
-  }
 
   /**
    * For each item in `this.path`, creates a directory at the path or verify
@@ -282,4 +265,22 @@ export const nodeFileSystemRouter = (url: string|string[]) => {
  */
 export function fileSystem(path: string|string[]): NodeFileSystem {
   return new NodeFileSystem(path);
+}
+
+async function loadWeights(
+    weightsManifest: tf.io.WeightsManifestConfig,
+    path: string): Promise<[tf.io.WeightsManifestEntry[], ArrayBuffer]> {
+  const dirName = dirname(path);
+  const buffers: Buffer[] = [];
+  const weightSpecs: tf.io.WeightsManifestEntry[] = [];
+  for (const group of weightsManifest) {
+    for (const path of group.paths) {
+      const weightFilePath = join(dirName, path);
+      const buffer = await readFile(weightFilePath)
+                         .catch(doesNotExistHandler('Weight file'));
+      buffers.push(buffer);
+    }
+    weightSpecs.push(...group.weights);
+  }
+  return [weightSpecs, toArrayBuffer(buffers)];
 }

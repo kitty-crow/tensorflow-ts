@@ -214,7 +214,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     this.version = `${graph.versions.producer}.${graph.versions.minConsumer}`;
     this.executor = new GraphExecutor(
         OperationMapper.Instance.transformGraph(graph, this.signature));
-    this.executor.weightMap = this.convertTensorMapToTensorsMap(weightMap);
+    this.executor.weightMap = convertTensorMapToTensorsMap(weightMap);
     // Attach a model-level resourceManager to each executor to share resources,
     // such as `HashTable`.
     this.executor.resourceManager = this.resourceManager;
@@ -592,12 +592,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     this.executor.disposeIntermediateTensors();
   }
 
-  private convertTensorMapToTensorsMap(map: NamedTensorMap): NamedTensorsMap {
-    return Object.entries(map).reduce((newMap: NamedTensorsMap, [key, tensor]) => {
-      setGraphEntry(newMap, key, [tensor]);
-      return newMap;
-    }, {});
-  }
 
   /**
    * Releases the memory used by the weight tensors and resourceManager.
@@ -743,4 +737,11 @@ function getTFHubUrl(modelUrl: string): string {
     modelUrl = (modelUrl) + '/';
   }
   return `${modelUrl}${DEFAULT_MODEL_NAME}${TFHUB_SEARCH_PARAM}`;
+}
+
+function convertTensorMapToTensorsMap(map: NamedTensorMap): NamedTensorsMap {
+  return Object.entries(map).reduce((newMap: NamedTensorsMap, [key, tensor]) => {
+    setGraphEntry(newMap, key, [tensor]);
+    return newMap;
+  }, {});
 }

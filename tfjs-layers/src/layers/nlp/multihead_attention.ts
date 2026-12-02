@@ -820,7 +820,7 @@ export class MultiHeadAttention extends Layer {
       }
       if (useCausalMask) {
         // the shape of the causal mask is [1, T, S]
-        const mask = this.computeCausalMask(query, value);
+        const mask = computeCausalMask(query, value);
         autoMask = autoMask ? logicalAnd(autoMask, mask) : mask;
       }
       if (autoMask != null) {
@@ -833,32 +833,6 @@ export class MultiHeadAttention extends Layer {
     });
   }
 
-  /**
-   * Computes a causal mask (e.g., for masked self-attention layers).
-   *
-   * For example, if query and value both contain sequences of length 4,
-   * this function returns a boolean `Tensor` equal to:
-   *
-   * ```
-   * [[[true,  false, false, false],
-   *   [true,  true,  false, false],
-   *   [true,  true,  true,  false],
-   *   [true,  true,  true,  true]]]
-   * ```
-   *
-   * @param query query `Tensor` of shape `(B, T, ...)`.
-   * @param value value `Tensor` of shape `(B, S, ...)` (defaults to query).
-   * @returns mask: A boolean `Tensor` of shape [1, T, S] containing a lower
-   *    triangular matrix of shape [T, S].
-   */
-  private computeCausalMask(query: Tensor, value?: Tensor): Tensor {
-    return tidy(() => {
-      const qSeqLength = requiredElement(query.shape, 1);
-      const vSeqLength = value ? requiredElement(value.shape, 1) : qSeqLength;
-      // Create a lower triangular matrix.
-      return linalg.bandPart(ones([1, qSeqLength, vSeqLength], 'bool'), -1, 0);
-    });
-  }
 
   /**
    *
@@ -893,3 +867,30 @@ export class MultiHeadAttention extends Layer {
   }
 }
 serialization.registerClass(MultiHeadAttention);
+
+/**
+ * Computes a causal mask (e.g., for masked self-attention layers).
+ *
+ * For example, if query and value both contain sequences of length 4,
+ * this function returns a boolean `Tensor` equal to:
+ *
+ * ```
+ * [[[true,  false, false, false],
+ *   [true,  true,  false, false],
+ *   [true,  true,  true,  false],
+ *   [true,  true,  true,  true]]]
+ * ```
+ *
+ * @param query query `Tensor` of shape `(B, T, ...)`.
+ * @param value value `Tensor` of shape `(B, S, ...)` (defaults to query).
+ * @returns mask: A boolean `Tensor` of shape [1, T, S] containing a lower
+ *    triangular matrix of shape [T, S].
+ */
+function computeCausalMask(query: Tensor, value?: Tensor): Tensor {
+  return tidy(() => {
+    const qSeqLength = requiredElement(query.shape, 1);
+    const vSeqLength = value ? requiredElement(value.shape, 1) : qSeqLength;
+    // Create a lower triangular matrix.
+    return linalg.bandPart(ones([1, qSeqLength, vSeqLength], 'bool'), -1, 0);
+  });
+}

@@ -52,9 +52,9 @@ class RaggedTensorToTensorOp {
     const rowPartitionTensor = this.getRowPartitionTensor(dimension - 1);
     switch (this.getRowPartitionTypeByDimension(dimension - 1)) {
       case RowPartitionType.VALUE_ROWIDS:
-        return RaggedTensorToTensorOp.getMaxWidthValueRowID(rowPartitionTensor);
+        return getMaxWidthValueRowID(rowPartitionTensor);
       case RowPartitionType.ROW_SPLITS:
-        return RaggedTensorToTensorOp.getMaxWidthRowSplit(rowPartitionTensor);
+        return getMaxWidthRowSplit(rowPartitionTensor);
       default:
         throw new Error(`Cannot handle partition type ${
             RowPartitionType[this.getRowPartitionTypeByDimension(
@@ -62,39 +62,7 @@ class RaggedTensorToTensorOp {
     }
   }
 
-  static getMaxWidthRowSplit(rowSplit: TypedArray) {
-    const tensorLength = rowSplit.length;
-    if (tensorLength === 0 || tensorLength === 1) {
-      return 0;
-    }
-    let maxWidth = 0;
-    for (let i = 0; i < tensorLength - 1; ++i) {
-      const currentWidth = requiredCpuEntry(rowSplit, i + 1) - requiredCpuEntry(rowSplit, i);
-      if (currentWidth > maxWidth) {
-        maxWidth = currentWidth;
-      }
-    }
-    return maxWidth;
-  }
 
-  static getMaxWidthValueRowID(valueRowIds: TypedArray) {
-    const indexLength = valueRowIds.length;
-    if (indexLength === 0) {
-      return 0;
-    }
-    let firstEqualIndex = 0;
-    let firstEqualIndexValue = requiredCpuEntry(valueRowIds, 0);
-    let maxWidth = 0;
-    for (let i = 1; i < indexLength; ++i) {
-      const value = requiredCpuEntry(valueRowIds, i);
-      if (value !== firstEqualIndexValue) {
-        firstEqualIndexValue = value;
-        maxWidth = Math.max(i - firstEqualIndex, maxWidth);
-        firstEqualIndex = i;
-      }
-    }
-    return Math.max(indexLength - firstEqualIndex, maxWidth);
-  }
 
   private tensorShapeFromTensor(
       t: TypedArray, tShape: number[], isPartial = true) {
@@ -135,63 +103,7 @@ class RaggedTensorToTensorOp {
     return result;
   }
 
-  /**
-   * The outputIndex represents the index in the output tensor
-   * where the first element of a particular dimension would be written.
-   * If it is -1, it indicates that the index is out of scope.
-   * Example, given firstDimension = 10, firstDimensionOutput = 6,
-   * and outputIndexMultiplier = 100:
-   * result = [0 100 200 300 400 500 -1 -1 -1 -1]
-   * If firstDimensionOutput = 11 instead, then:
-   * result = [0 100 200 300 400 500 600 700 800 900]
-   */
-  private calculateFirstParentOutputIndex(
-      firstDimension: number, outputIndexMultiplier: number,
-      firstDimensionOutput: number) {
-    const minDimension = Math.min(firstDimension, firstDimensionOutput);
-    const result: number[] = [];
-    let currentOutputIndex = 0;
-    for (let i = 0; i < minDimension;
-         ++i, currentOutputIndex += outputIndexMultiplier) {
-      result.push(currentOutputIndex);
-    }
-    for (let i = minDimension; i < firstDimension; ++i) {
-      result.push(-1);
-    }
-    util.assert(
-        result.length === firstDimension,
-        () => 'Final length of result must be equal to firstDimension.');
 
-    return result;
-  }
-
-  private calculateOutputIndexRowSplit(
-      rowSplit: TypedArray, parentOutputIndex: number[],
-      outputIndexMultiplier: number, outputSize: number) {
-    const rowSplitSize = rowSplit.length;
-    const result: number[] = [];
-    for (let i = 0; i < rowSplitSize - 1; ++i) {
-      const rowLength = requiredCpuEntry(rowSplit, i + 1) - requiredCpuEntry(rowSplit, i);
-      let realLength = Math.min(outputSize, rowLength);
-      let parentOutputIndexCurrent = requiredCpuEntry(parentOutputIndex, i);
-
-      if (parentOutputIndexCurrent === -1) {
-        realLength = 0;
-      }
-      for (let j = 0; j < realLength; ++j) {
-        result.push(parentOutputIndexCurrent);
-        parentOutputIndexCurrent += outputIndexMultiplier;
-      }
-      for (let j = 0; j < rowLength - realLength; ++j) {
-        result.push(-1);
-      }
-    }
-    if (rowSplitSize > 0 && result.length !== requiredCpuEntry(rowSplit, rowSplitSize - 1)) {
-      throw new Error('Invalid row split size.');
-    }
-
-    return result;
-  }
 
   // Calculate the output index of the first element of a list.
   // The parentOutputIndex is the same computation for the previous list.
@@ -214,54 +126,6 @@ class RaggedTensorToTensorOp {
   // result[6] = -1 because parentOutputIndex[valueRowIds[6]] == -1
   // result[7] = -1 because parentOutputIndex[valueRowIds[6]] == -1
   // result[8] = parentOutputIndex[valueRowIds[7]]
-  private calculateOutputIndexValueRowID(
-      valueRowIds: TypedArray, parentOutputIndex: number[],
-      outputIndexMultiplier: number, outputSize: number) {
-    const indexSize = valueRowIds.length;
-    const result: number[] = [];
-    if (indexSize === 0) {
-      return [];
-    }
-
-    let currentOutputColumn = 0;
-    let currentValueRowId = requiredCpuEntry(valueRowIds, 0);
-
-    if (currentValueRowId >= parentOutputIndex.length) {
-      throw new Error(
-          `Got currentValueRowId=${currentValueRowId}, which is not less than ${
-              parentOutputIndex.length}`);
-    }
-
-    let currentOutputIndex = requiredCpuEntry(parentOutputIndex, currentValueRowId);
-    result.push(currentOutputIndex);
-    for (let i = 1; i < indexSize; ++i) {
-      const nextValueRowId = requiredCpuEntry(valueRowIds, i);
-      const sameRow = nextValueRowId === currentValueRowId;
-      if (sameRow && currentOutputIndex >= 0) {
-        ++currentOutputColumn;
-        currentOutputIndex = currentOutputColumn < outputSize ?
-            currentOutputIndex + outputIndexMultiplier : -1;
-      }
-      if (sameRow) {
-        result.push(currentOutputIndex);
-        continue;
-      }
-      currentOutputColumn = 0;
-      currentValueRowId = nextValueRowId;
-      if (nextValueRowId >= parentOutputIndex.length) {
-        throw new Error(
-            `Got nextValueRowId=${nextValueRowId} which is not less than ${parentOutputIndex.length}`);
-      }
-      currentOutputIndex = requiredCpuEntry(parentOutputIndex, nextValueRowId);
-      result.push(currentOutputIndex);
-    }
-
-    if (result.length !== valueRowIds.length) {
-      throw new Error('Invalid row ids.');
-    }
-
-    return result;
-  }
 
   private calculateOutputIndex(
       dimension: number, parentOutputIndex: number[],
@@ -270,7 +134,7 @@ class RaggedTensorToTensorOp {
     const partitionType = this.getRowPartitionTypeByDimension(dimension);
     switch (partitionType) {
       case RowPartitionType.VALUE_ROWIDS:
-        return this.calculateOutputIndexValueRowID(
+        return calculateOutputIndexValueRowID(
             rowPartitionTensor, parentOutputIndex, outputIndexMultiplier,
             outputSize);
       case RowPartitionType.ROW_SPLITS:
@@ -278,7 +142,7 @@ class RaggedTensorToTensorOp {
           throw new Error(`Row partition size is greater than output size: ${
               rowPartitionTensor.length - 1} > ${parentOutputIndex.length}`);
         }
-        return this.calculateOutputIndexRowSplit(
+        return calculateOutputIndexRowSplit(
             rowPartitionTensor, parentOutputIndex, outputIndexMultiplier,
             outputSize);
       default:
@@ -329,7 +193,7 @@ class RaggedTensorToTensorOp {
 
     const fullSize = requiredCpuEntry(multiplier, 0) * requiredCpuEntry(outputSize, 0);
     if (fullSize > 0) {
-      let outputIndex = this.calculateFirstParentOutputIndex(
+      let outputIndex = calculateFirstParentOutputIndex(
           firstDimension, requiredCpuEntry(multiplier, 0), requiredCpuEntry(outputSize, 0));
       for (let i = 1; i <= this.raggedRank; ++i) {
         const newOutputIndex = this.calculateOutputIndex(
@@ -463,4 +327,145 @@ export function raggedTensorToTensorImpl(
              defaultValueShape, rowPartitionValues, rowPartitionValuesShapes,
              rowPartitionTypes)
       .compute();
+}
+
+/**
+ * The outputIndex represents the index in the output tensor
+ * where the first element of a particular dimension would be written.
+ * If it is -1, it indicates that the index is out of scope.
+ * Example, given firstDimension = 10, firstDimensionOutput = 6,
+ * and outputIndexMultiplier = 100:
+ * result = [0 100 200 300 400 500 -1 -1 -1 -1]
+ * If firstDimensionOutput = 11 instead, then:
+ * result = [0 100 200 300 400 500 600 700 800 900]
+ */
+function calculateFirstParentOutputIndex(
+    firstDimension: number, outputIndexMultiplier: number,
+    firstDimensionOutput: number) {
+  const minDimension = Math.min(firstDimension, firstDimensionOutput);
+  const result: number[] = [];
+  let currentOutputIndex = 0;
+  for (let i = 0; i < minDimension;
+       ++i, currentOutputIndex += outputIndexMultiplier) {
+    result.push(currentOutputIndex);
+  }
+  for (let i = minDimension; i < firstDimension; ++i) {
+    result.push(-1);
+  }
+  util.assert(
+      result.length === firstDimension,
+      () => 'Final length of result must be equal to firstDimension.');
+
+  return result;
+}
+
+function calculateOutputIndexRowSplit(
+    rowSplit: TypedArray, parentOutputIndex: number[],
+    outputIndexMultiplier: number, outputSize: number) {
+  const rowSplitSize = rowSplit.length;
+  const result: number[] = [];
+  for (let i = 0; i < rowSplitSize - 1; ++i) {
+    const rowLength = requiredCpuEntry(rowSplit, i + 1) - requiredCpuEntry(rowSplit, i);
+    let realLength = Math.min(outputSize, rowLength);
+    let parentOutputIndexCurrent = requiredCpuEntry(parentOutputIndex, i);
+
+    if (parentOutputIndexCurrent === -1) {
+      realLength = 0;
+    }
+    for (let j = 0; j < realLength; ++j) {
+      result.push(parentOutputIndexCurrent);
+      parentOutputIndexCurrent += outputIndexMultiplier;
+    }
+    for (let j = 0; j < rowLength - realLength; ++j) {
+      result.push(-1);
+    }
+  }
+  if (rowSplitSize > 0 && result.length !== requiredCpuEntry(rowSplit, rowSplitSize - 1)) {
+    throw new Error('Invalid row split size.');
+  }
+
+  return result;
+}
+
+function calculateOutputIndexValueRowID(
+    valueRowIds: TypedArray, parentOutputIndex: number[],
+    outputIndexMultiplier: number, outputSize: number) {
+  const indexSize = valueRowIds.length;
+  const result: number[] = [];
+  if (indexSize === 0) {
+    return [];
+  }
+
+  let currentOutputColumn = 0;
+  let currentValueRowId = requiredCpuEntry(valueRowIds, 0);
+
+  if (currentValueRowId >= parentOutputIndex.length) {
+    throw new Error(
+        `Got currentValueRowId=${currentValueRowId}, which is not less than ${
+            parentOutputIndex.length}`);
+  }
+
+  let currentOutputIndex = requiredCpuEntry(parentOutputIndex, currentValueRowId);
+  result.push(currentOutputIndex);
+  for (let i = 1; i < indexSize; ++i) {
+    const nextValueRowId = requiredCpuEntry(valueRowIds, i);
+    const sameRow = nextValueRowId === currentValueRowId;
+    if (sameRow && currentOutputIndex >= 0) {
+      ++currentOutputColumn;
+      currentOutputIndex = currentOutputColumn < outputSize ?
+          currentOutputIndex + outputIndexMultiplier : -1;
+    }
+    if (sameRow) {
+      result.push(currentOutputIndex);
+      continue;
+    }
+    currentOutputColumn = 0;
+    currentValueRowId = nextValueRowId;
+    if (nextValueRowId >= parentOutputIndex.length) {
+      throw new Error(
+          `Got nextValueRowId=${nextValueRowId} which is not less than ${parentOutputIndex.length}`);
+    }
+    currentOutputIndex = requiredCpuEntry(parentOutputIndex, nextValueRowId);
+    result.push(currentOutputIndex);
+  }
+
+  if (result.length !== valueRowIds.length) {
+    throw new Error('Invalid row ids.');
+  }
+
+  return result;
+}
+
+function getMaxWidthValueRowID(valueRowIds: TypedArray) {
+  const indexLength = valueRowIds.length;
+  if (indexLength === 0) {
+    return 0;
+  }
+  let firstEqualIndex = 0;
+  let firstEqualIndexValue = requiredCpuEntry(valueRowIds, 0);
+  let maxWidth = 0;
+  for (let i = 1; i < indexLength; ++i) {
+    const value = requiredCpuEntry(valueRowIds, i);
+    if (value !== firstEqualIndexValue) {
+      firstEqualIndexValue = value;
+      maxWidth = Math.max(i - firstEqualIndex, maxWidth);
+      firstEqualIndex = i;
+    }
+  }
+  return Math.max(indexLength - firstEqualIndex, maxWidth);
+}
+
+function getMaxWidthRowSplit(rowSplit: TypedArray) {
+  const tensorLength = rowSplit.length;
+  if (tensorLength === 0 || tensorLength === 1) {
+    return 0;
+  }
+  let maxWidth = 0;
+  for (let i = 0; i < tensorLength - 1; ++i) {
+    const currentWidth = requiredCpuEntry(rowSplit, i + 1) - requiredCpuEntry(rowSplit, i);
+    if (currentWidth > maxWidth) {
+      maxWidth = currentWidth;
+    }
+  }
+  return maxWidth;
 }

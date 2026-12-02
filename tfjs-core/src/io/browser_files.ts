@@ -192,28 +192,12 @@ class BrowserFiles implements IOHandler {
         this.checkManifestAndWeightFiles(weightsManifest);
 
     const promises: Array<Promise<ArrayBuffer>> =
-        paths.map(path => this.loadWeightsFile(path, pathToFile[path]));
+        paths.map(path => loadWeightsFile(path, pathToFile[path]));
 
     return Promise.all(promises).then(
         buffers => [weightSpecs, buffers]);
   }
 
-  private loadWeightsFile(path: string, file: File): Promise<ArrayBuffer> {
-    return new Promise((resolve, reject) => {
-      const weightFileReader = new FileReader();
-      weightFileReader.onload = () => {
-        const weightData = weightFileReader.result;
-        if (!(weightData instanceof ArrayBuffer)) {
-          reject(new Error(`Expected binary weights for file '${path}'.`));
-          return;
-        }
-        resolve(weightData);
-      };
-      weightFileReader.onerror = error =>
-          reject(`Failed to weights data from file of path '${path}'.`);
-      weightFileReader.readAsArrayBuffer(file);
-    });
-  }
 
   /**
    * Check the compatibility between weights manifest and weight files.
@@ -350,4 +334,21 @@ export function browserDownloads(fileNamePrefix = 'model'): SavingIOHandler {
  */
 export function browserFiles(files: File[]): LoadingIOHandler {
   return new BrowserFiles(files);
+}
+
+function loadWeightsFile(path: string, file: File): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const weightFileReader = new FileReader();
+    weightFileReader.onload = () => {
+      const weightData = weightFileReader.result;
+      if (!(weightData instanceof ArrayBuffer)) {
+        reject(new Error(`Expected binary weights for file '${path}'.`));
+        return;
+      }
+      resolve(weightData);
+    };
+    weightFileReader.onerror = error =>
+        reject(`Failed to weights data from file of path '${path}'.`);
+    weightFileReader.readAsArrayBuffer(file);
+  });
 }
