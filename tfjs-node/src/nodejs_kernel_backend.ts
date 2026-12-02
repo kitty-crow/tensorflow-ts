@@ -379,12 +379,17 @@ export class NodeJSKernelBackend extends KernelBackend {
   }
 
   int<T extends Tensor>(x: T): T {
+    return this.castTensor(x, 'int32') as T;
+  }
+
+  /** Shared native cast contract for registered kernels and legacy conversion. */
+  castTensor(x: TensorInfo, dtype: DataType): Tensor {
     const opAttrs = [
       createTensorsTypeOpAttr('SrcT', x.dtype),
-      createTensorsTypeOpAttr('DstT', 'int32'),
+      createTensorsTypeOpAttr('DstT', dtype),
       {name: 'Truncate', type: this.binding.TF_ATTR_BOOL, value: false}
     ];
-    return this.executeSingleOutput('Cast', opAttrs, [x]) as T;
+    return this.executeSingleOutput('Cast', opAttrs, [x]);
   }
 
   decodeJpeg(

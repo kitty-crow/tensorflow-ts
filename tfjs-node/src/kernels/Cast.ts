@@ -17,7 +17,7 @@
 
 import {Cast, CastAttrs, CastInputs, KernelAttributes, KernelConfig} from '@tensorflow/tfjs';
 
-import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
+import {NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
 export const castConfig: KernelConfig = {
   kernelName: Cast,
@@ -30,11 +30,6 @@ export const castConfig: KernelConfig = {
     const backend = args.backend;
     const {dtype} = args.attrs;
 
-    const opAttrs = [
-      createTensorsTypeOpAttr('SrcT', x.dtype),
-      createTensorsTypeOpAttr('DstT', dtype),
-      {name: 'Truncate', type: backend.binding.TF_ATTR_BOOL, value: false}
-    ];
-    return backend.executeSingleOutput(Cast, opAttrs, [x]);
+    return backend.castTensor(x, dtype);
   }
 };

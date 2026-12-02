@@ -36,7 +36,6 @@ interface NodeWithContexts {
 
 /** Mutable worklist and tensor ownership for one control-flow execution. */
 interface GraphWorklist {
-  inputNodes: Node[];
   stack: NodeWithContexts[];
   context: ExecutionContext;
   tensorMap: NamedTensorsMap;
@@ -514,7 +513,7 @@ export class GraphExecutor implements FunctionExecutor {
     const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
     const added: {[key: string]: boolean} = {};
     const worklist: GraphWorklist = {
-      inputNodes, stack, context, tensorMap: tensorsMap, added, tensorsToKeep,
+      stack, context, tensorMap: tensorsMap, added, tensorsToKeep,
       outputNodeNameSet, intermediateTensorConsumerCount, usedNodes
     };
     while (stack.length > 0) {
@@ -545,7 +544,7 @@ export class GraphExecutor implements FunctionExecutor {
   }
 
   private processStack(worklist: GraphWorklist) {
-    const {inputNodes, stack, context, tensorMap, added, usedNodes} = worklist;
+    const {stack, context, tensorMap, added, usedNodes} = worklist;
     const promises: Array<Promise<Tensor[]>> = [];
     while (stack.length > 0) {
       const item = stack.pop() ?? null;

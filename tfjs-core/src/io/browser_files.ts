@@ -30,7 +30,7 @@ import {CompositeArrayBuffer} from './composite_array_buffer';
 
 const DEFAULT_FILE_NAME_PREFIX = 'model';
 const DEFAULT_JSON_EXTENSION_NAME = '.json';
-const DEFAULT_WEIGHT_DATA_EXTENSION_NAME = '.weights.bin';
+const DEFAULT_WEIGHTS_EXT = '.weights.bin';
 
 function defer<T>(f: () => T): Promise<T> {
   return new Promise<void>(resolve => setTimeout(resolve)).then(f);
@@ -62,7 +62,7 @@ export class BrowserDownloads implements IOHandler {
 
     this.modelJsonFileName = fileNamePrefix + DEFAULT_JSON_EXTENSION_NAME;
     this.weightDataFileName =
-        fileNamePrefix + DEFAULT_WEIGHT_DATA_EXTENSION_NAME;
+        fileNamePrefix + DEFAULT_WEIGHTS_EXT;
   }
 
   async save(modelArtifacts: ModelArtifacts): Promise<SaveResult> {

@@ -30,6 +30,12 @@ export function sumBroadcastGradient(
   return sum(gradient, axes);
 }
 
+/** Return a gradient with the exact input shape, even when no summation is needed. */
+export function reshapeBroadcastGradient(
+    gradient: Tensor, inputShape: number[], outputShape: number[]): Tensor {
+  return reshape(sumBroadcastGradient(gradient, inputShape, outputShape), inputShape);
+}
+
 /** Some gradient contracts reshape only after an actual reduction. */
 export function reduceBroadcastGradient(
     gradient: Tensor, inputShape: number[], outputShape: number[]): Tensor {

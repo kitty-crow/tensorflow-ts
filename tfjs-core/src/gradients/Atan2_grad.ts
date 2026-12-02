@@ -21,10 +21,9 @@ import {add} from '../ops/add';
 import {div} from '../ops/div';
 import {mul} from '../ops/mul';
 import {neg} from '../ops/neg';
-import {reshape} from '../ops/reshape';
 import {square} from '../ops/square';
 import {Tensor} from '../tensor';
-import {sumBroadcastGradient, savedBroadcastOperands} from './broadcast_grad_util';
+import {reshapeBroadcastGradient, savedBroadcastOperands} from './broadcast_grad_util';
 
 export const atan2GradConfig: GradConfig = {
   kernelName: Atan2,
@@ -35,14 +34,12 @@ export const atan2GradConfig: GradConfig = {
     const derA = () => {
       const d = add(square(a), square(b));
       const res = mul(dy, div(b, d));
-      const reduced = sumBroadcastGradient(res, a.shape, outShape);
-      return reshape(reduced, a.shape);
+      return reshapeBroadcastGradient(res, a.shape, outShape);
     };
     const derB = () => {
       const d = add(square(a), square(b));
       const res = neg(mul(dy, div(a, d)));
-      const reduced = sumBroadcastGradient(res, b.shape, outShape);
-      return reshape(reduced, b.shape);
+      return reshapeBroadcastGradient(res, b.shape, outShape);
     };
     return {a: derA, b: derB};
   }

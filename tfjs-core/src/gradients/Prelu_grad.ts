@@ -18,12 +18,11 @@ import {Prelu} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
 import {greater} from '../ops/greater';
 import {mul} from '../ops/mul';
-import {reshape} from '../ops/reshape';
 import {where} from '../ops/where';
 import {zerosLike} from '../ops/zeros_like';
 import {Tensor} from '../tensor';
 import {assertArrayLength} from '../util_base';
-import {sumBroadcastGradient} from './broadcast_grad_util';
+import {reshapeBroadcastGradient} from './broadcast_grad_util';
 
 export const preluGradConfig: GradConfig = {
   kernelName: Prelu,
@@ -37,7 +36,7 @@ export const preluGradConfig: GradConfig = {
       x: () => where(mask, dy, mul(dy, alpha)),
       alpha: () => {
         const res = where(mask, zerosLike(dy), mul(dy, x));
-        return reshape(sumBroadcastGradient(res, alpha.shape, dy.shape), alpha.shape);
+        return reshapeBroadcastGradient(res, alpha.shape, dy.shape);
       }
     };
   }
