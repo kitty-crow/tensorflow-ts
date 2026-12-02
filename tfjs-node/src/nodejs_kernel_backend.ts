@@ -160,10 +160,6 @@ export class NodeJSKernelBackend extends KernelBackend {
     return 32;
   }
 
-  epsilon(): number {
-    return super.epsilon();
-  }
-
   /**
    * Executes an op that has a single input and output.
    *
@@ -349,16 +345,46 @@ export class NodeJSKernelBackend extends KernelBackend {
     return this.executeSingleOutput('Where', [], [condition]) as Tensor2D;
   }
 
+  /** Execute the native two-output operation for both legacy and registered kernels. */
+  topK(x: TensorInfo, k: number, sorted: boolean): Tensor[] {
+    const opAttrs = [
+      {name: 'sorted', type: this.binding.TF_ATTR_BOOL, value: sorted},
+      createTensorsTypeOpAttr('T', x.dtype),
+    ];
+    const kTensor = scalar(k, 'int32');
+    try {
+      return this.executeMultipleOutputs('TopKV2', opAttrs, [x, kTensor], 2);
+    } finally {
+      kTensor.dispose();
+    }
+  }
+
   topKValues<T extends Tensor>(x: T, k: number): Tensor1D {
-    throw new Error('Method not implemented.');
+    return this.topKVector(x, k, 0);
   }
 
   topKIndices(x: Tensor, k: number): Tensor1D {
-    throw new Error('Method not implemented.');
+    return this.topKVector(x, k, 1);
+  }
+
+  private topKVector(x: Tensor, k: number, output: 0|1): Tensor1D {
+    if (x.rank !== 1 || !Number.isInteger(k) || k < 0 || k > x.size) {
+      throw new Error('Expected rank-one TopK input and a valid count.');
+    }
+    return tidy(() => {
+      const outputs = this.topK(x, k, true);
+      return util.requiredProperty(outputs, output,
+          () => new Error('Missing native TopK output.')) as Tensor1D;
+    });
   }
 
   int<T extends Tensor>(x: T): T {
-    throw new Error('Method not implemented.');
+    const opAttrs = [
+      createTensorsTypeOpAttr('SrcT', x.dtype),
+      createTensorsTypeOpAttr('DstT', 'int32'),
+      {name: 'Truncate', type: this.binding.TF_ATTR_BOOL, value: false}
+    ];
+    return this.executeSingleOutput('Cast', opAttrs, [x]) as T;
   }
 
   decodeJpeg(

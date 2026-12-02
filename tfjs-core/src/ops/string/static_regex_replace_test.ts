@@ -36,6 +36,21 @@ describeWithFlags('staticRegexReplace', ALL_ENVS, () => {
       .toEqual(['this', 'is', 'a', 'result result']);
   });
 
+  it('resets matching state between elements and calls', async () => {
+    const inputs = ['aaa', 'baab', '', 'aa'];
+    const first = tf.string.staticRegexReplace(inputs, 'a', 'x', false);
+    const all = tf.string.staticRegexReplace(inputs, 'a', 'x', true);
+    try {
+      expect(await first.data<DataTypeFor<string>>()).toEqual(
+          ['xaa', 'bxab', '', 'xa']);
+      expect(await all.data<DataTypeFor<string>>()).toEqual(
+          ['xxx', 'bxxb', '', 'xx']);
+    } finally {
+      first.dispose();
+      all.dispose();
+    }
+  });
+
   it('matches using regex', async () => {
     const result = tf.string.staticRegexReplace(
       ['This     will  have normal    whitespace'], ' +', ' ');

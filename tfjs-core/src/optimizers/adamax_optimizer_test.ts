@@ -113,6 +113,46 @@ describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
     expect(tf.memory().numTensors).toBe(initialTensors + 1);
   });
 
+  it('resumes training from saved moments and learning-rate decay', async () => {
+    const original = tf.train.adamax(0.1, 0.8, 0.9, 1e-7, 0.1);
+    const restored = tf.train.adamax(0.1, 0.8, 0.9, 1e-7, 0.1);
+    const x = tf.tidy(() => tf.tensor1d([2, 4]).variable());
+    const y = tf.tidy(() => tf.tensor1d([0, 0]).variable());
+    try {
+      original.minimize(() => x.square().sum(), false, [x]);
+      original.minimize(() => x.square().sum(), false, [x]);
+      const weights = await original.getWeights();
+      const step = tf.test_util.requiredTestElement(weights, 0);
+      try {
+        expect(weights.map(weight => weight.name)).toEqual(
+            ['iter', `${x.name}/m`, `${x.name}/v`]);
+        expect(step.tensor.dtype).toBe('int32');
+        y.assign(x);
+        await restored.setWeights(weights);
+        expect(restored.iterations).toBe(2);
+        const before = tf.memory().numTensors;
+        await restored.setWeights(weights);
+        expect(tf.memory().numTensors).toBe(before);
+        await expectAsync(restored.setWeights(weights.slice(0, 2)))
+            .toBeRejectedWithError('Invalid Adamax checkpoint layout.');
+        expect(restored.iterations).toBe(2);
+      } finally {
+        step.tensor.dispose();
+      }
+      for (let i = 0; i < 3; i++) {
+        original.minimize(() => x.square().sum(), false, [x]);
+        restored.minimize(() => y.square().sum(), false, [y]);
+        expectArraysClose(await y.data(), await x.data());
+        expect(restored.iterations).toBe(original.iterations);
+      }
+    } finally {
+      original.dispose();
+      restored.dispose();
+      x.dispose();
+      y.dispose();
+    }
+  });
+
   it('serialization round-trip', () => {
     const originalOpt = tf.train.adamax(0.1, 0.2, 0.3, 2e-8, 0.1);
     const reserialized = tf.AdamaxOptimizer.fromConfig(

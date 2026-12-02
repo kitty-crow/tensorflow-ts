@@ -16,7 +16,7 @@
  */
 
 import {requiredKernelEntry} from '../ops/shape_dimension';
-import {requiredNamedEntry} from '../util_base';
+import {requiredNamedEntry, requiredNumericEntry} from '../util_base';
 import {ENGINE} from '../engine';
 import {dispose, tidy} from '../globals';
 import {abs} from '../ops/abs';
@@ -124,11 +124,48 @@ export class AdamaxOptimizer extends Optimizer {
   }
 
   override async getWeights(): Promise<NamedTensor[]> {
-    throw new Error('getWeights() is not implemented for Adamax yet.');
+    // The iteration count precedes the first moments and weighted infinity norms.
+    const slots = [
+      ...this.accumulatedFirstMoment, ...this.accumulatedWeightedInfNorm
+    ];
+    return [await this.saveIterations(),
+      ...slots.map(slot => ({name: slot.originalName, tensor: slot.variable}))];
   }
 
   override async setWeights(weightValues: NamedTensor[]): Promise<void> {
-    throw new Error('setWeights() is not implemented for Adamax yet.');
+    const step = requiredKernelEntry(weightValues, 0);
+    if (step.name !== 'iter' || step.tensor.rank !== 0 ||
+        step.tensor.dtype !== 'int32' || (weightValues.length - 1) % 2 !== 0) {
+      throw new Error('Invalid Adamax checkpoint layout.');
+    }
+    const iterations = requiredNumericEntry(await step.tensor.data(), 0);
+    if (!Number.isSafeInteger(iterations) || iterations < 0) {
+      throw new Error('Invalid Adamax iteration count.');
+    }
+
+    const count = (weightValues.length - 1) / 2;
+    const first: OptimizerVariable[] = [];
+    const norm: OptimizerVariable[] = [];
+    try {
+      for (let i = 0; i < count; i++) {
+        const m = requiredKernelEntry(weightValues, 1 + i);
+        const v = requiredKernelEntry(weightValues, 1 + count + i);
+        first.push({originalName: m.name, variable: m.tensor.variable(false)});
+        norm.push({originalName: v.name, variable: v.tensor.variable(false)});
+      }
+      tidy(() => {
+        this.iteration.assign(scalar(iterations));
+        this.accBeta1.assign(scalar(Math.pow(this.beta1, iterations + 1)));
+      });
+    } catch (error) {
+      dispose([...first, ...norm].map(slot => slot.variable));
+      throw error;
+    }
+    dispose([...this.accumulatedFirstMoment, ...this.accumulatedWeightedInfNorm]
+        .map(slot => slot.variable));
+    this.accumulatedFirstMoment = first;
+    this.accumulatedWeightedInfNorm = norm;
+    this.iterations_ = iterations;
   }
 
   getConfig(): ConfigDict {

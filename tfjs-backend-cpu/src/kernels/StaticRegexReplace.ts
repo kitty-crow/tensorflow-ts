@@ -16,16 +16,26 @@
  */
 
 import {KernelAttributes, KernelConfig, StaticRegexReplace, StaticRegexReplaceAttrs} from '@tensorflow/tfjs-core';
-import {createSimpleUnaryImpl} from '../utils/unary_impl';
+import {requiredCpuEntry} from '../cpu_util';
+import {SimpleUnaryImpl} from '../utils/unary_types';
 import {unaryKernelFuncFromImpl} from '../utils/unary_utils';
 
-export const staticRegexReplaceImpl = createSimpleUnaryImpl<string,
-  string>((x: string, attrs) => {
-    const {pattern, replaceGlobal, rewrite} =
-      attrs as KernelAttributes<StaticRegexReplaceAttrs>;
-    // TODO(mattSoulanille): Don't create a regex each time.
-    return x.replace(new RegExp(pattern, replaceGlobal ? 'g' : ''), rewrite);
-});
+export const staticRegexReplaceImpl: SimpleUnaryImpl<string, string> =
+    (values, dtype, attrs) => {
+      // Empty input previously never constructed the expression.
+      if (values.length === 0) {
+        return [];
+      }
+      const {pattern, replaceGlobal, rewrite} =
+          attrs as KernelAttributes<StaticRegexReplaceAttrs>;
+      const regex = new RegExp(pattern, replaceGlobal ? 'g' : '');
+      const result: string[] = [];
+      for (let i = 0; i < values.length; i++) {
+        regex.lastIndex = 0;
+        result.push(requiredCpuEntry(values, i).replace(regex, rewrite));
+      }
+      return result;
+    };
 
 const staticRegexReplace =
   unaryKernelFuncFromImpl(StaticRegexReplace, staticRegexReplaceImpl);

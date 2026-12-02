@@ -228,7 +228,5 @@ export class MathBackendCPU extends KernelBackend {
   }
 
   /** Returns the smallest representable number.  */
-  override epsilon(): number {
-    return super.epsilon();
-  }
+
 }

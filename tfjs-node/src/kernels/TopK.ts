@@ -15,9 +15,9 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, scalar, TopK, TopKAttrs, TopKInputs} from '@tensorflow/tfjs';
+import {KernelAttributes, KernelConfig, TopK, TopKAttrs, TopKInputs} from '@tensorflow/tfjs';
 
-import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
+import {NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
 export const topKConfig: KernelConfig = {
   kernelName: TopK,
@@ -32,17 +32,6 @@ export const topKConfig: KernelConfig = {
 
     const kCount = k ?? 1;
     const isSorted = sorted ?? true;
-    const opAttrs = [
-      {name: 'sorted', type: backend.binding.TF_ATTR_BOOL, value: isSorted},
-      createTensorsTypeOpAttr('T', x.dtype),
-    ];
-    const kTensor = scalar(kCount, 'int32');
-
-    // 'TopKV2' has two-hard coded output attributes:
-    // TODO(yassogba) consider renamine constant in kernel names;
-    const res =
-        backend.executeMultipleOutputs('TopKV2', opAttrs, [x, kTensor], 2);
-    kTensor.dispose();
-    return res;
+    return backend.topK(x, kCount, isSorted);
   }
 };

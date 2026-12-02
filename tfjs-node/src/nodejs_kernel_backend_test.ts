@@ -558,3 +558,41 @@ describe('shared native pooling and cumulative dispatch', () => {
     }
   });
 });
+
+describe('native vector TopK and integer conversion', () => {
+  it('returns both native TopK outputs and releases the unused tensor', () => {
+    const backend = nodeBackend();
+    const x = tf.tensor1d([3, 1, 7, -2]);
+    try {
+      const before = tf.memory().numTensors;
+      const values = backend.topKValues(x, 2);
+      const indices = backend.topKIndices(x, 2);
+      try {
+        expect(Array.from(values.dataSync())).toEqual([7, 3]);
+        expect(Array.from(indices.dataSync())).toEqual([2, 0]);
+        expect(indices.dtype).toBe('int32');
+        expect(tf.memory().numTensors).toBe(before + 2);
+      } finally {
+        values.dispose();
+        indices.dispose();
+      }
+      expect(() => backend.topKValues(x, 5)).toThrowError();
+      expect(tf.memory().numTensors).toBe(before);
+    } finally {
+      x.dispose();
+    }
+  });
+
+  it('casts floats to int32 without changing shape', () => {
+    const x = tf.tensor1d([-2.8, 0, 3.9]);
+    const result = nodeBackend().int(x);
+    try {
+      expect(result.dtype).toBe('int32');
+      expect(result.shape).toEqual([3]);
+      expect(Array.from(result.dataSync())).toEqual([-2, 0, 3]);
+    } finally {
+      x.dispose();
+      result.dispose();
+    }
+  });
+});
