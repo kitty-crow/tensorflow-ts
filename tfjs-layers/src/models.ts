@@ -297,9 +297,16 @@ export async function loadLayersModelFromIOHandler(
     model.setUserDefinedMetadata(artifacts.userDefinedMetadata);
   }
 
+  await restoreModelWeights(model, artifacts, strict);
+  return model;
+}
+
+/** Restore serialized weights and optimizer state when supplied. */
+async function restoreModelWeights(
+    model: LayersModel, artifacts: io.ModelArtifacts, strict: boolean): Promise<void> {
   // If weightData is present, load the weights into the model.
   if (artifacts.weightData == null) {
-    return model;
+    return;
   }
   // Loading weights requires weightSpecs.
   if (artifacts.weightSpecs == null) {
@@ -319,7 +326,6 @@ export async function loadLayersModelFromIOHandler(
   // Dispose temporary weight values.
   dispose(modelWeights);
   dispose(optimizerWeights.map(w => w.tensor));
-  return model;
 }
 
 function decodeModelAndOptimizerWeights(

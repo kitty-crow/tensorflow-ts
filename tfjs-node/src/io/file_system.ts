@@ -114,21 +114,7 @@ export class NodeFileSystem implements tf.io.IOHandler {
     }
     const modelJSONPath = join(this.path, this.MODEL_JSON_FILENAME);
     await writeFile(modelJSONPath, JSON.stringify(modelJSON), 'utf8');
-    const weightData = modelArtifacts.weightData;
-    const shards = Array.isArray(weightData) ? weightData : [weightData];
-    // Write shards in order without allocating a second, contiguous copy
-    // of the entire model's weights.
-    const weightsFile = await fs.promises.open(weightsBinPath, 'w');
-    try {
-      for (const shard of shards) {
-        if (shard == null) {
-          throw new Error('Cannot save a model with missing weight data.');
-        }
-        await weightsFile.writeFile(Buffer.from(shard));
-      }
-    } finally {
-      await weightsFile.close();
-    }
+    await writeWeightShards(weightsBinPath, modelArtifacts.weightData);
 
     return {
       // TODO(cais): Use explicit tf.io.ModelArtifactsInfo type below once it
@@ -240,6 +226,26 @@ export class NodeFileSystem implements tf.io.IOHandler {
       }
     }
   }
+}
+
+/** Write the model weights in order without concatenating the shards. */
+async function writeWeightShards(path: string, weightData: tf.io.WeightData):
+    Promise<void> {
+  const shards = Array.isArray(weightData) ? weightData : [weightData];
+  // Write shards in order without allocating a second, contiguous copy
+  // of the entire model's weights.
+  const weightsFile = await fs.promises.open(path, 'w');
+  try {
+    for (const shard of shards) {
+      if (shard == null) {
+        throw new Error('Cannot save a model with missing weight data.');
+      }
+      await weightsFile.writeFile(Buffer.from(shard));
+    }
+  } finally {
+    await weightsFile.close();
+  }
+
 }
 
 export const nodeFileSystemRouter = (url: string|string[]) => {

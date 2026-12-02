@@ -92,16 +92,7 @@ export function getExecutionSubgraph(
       }
     usedNodes.add(node.name);
 
-    // Weights are dead end since we already have their values.
-    if (ownGraphEntry(weightMap, node.name) != null) {
-      continue;
-    }
-    // This node is a dead end since it's one of the user-provided inputs.
-    if (inputNodeNames.has(node.name)) {
-      continue;
-    }
-    // This node is a dead end since it doesn't have any inputs.
-    if (initNodeNames.has(node.name)) {
+    if (isGraphBoundary(node, weightMap, inputNodeNames, initNodeNames)) {
       continue;
     }
     if (node.inputs.length === 0) {
@@ -118,6 +109,14 @@ export function getExecutionSubgraph(
     });
   }
   return {inputs, outputs, usedNodes, missingInputs, dynamicNode, syncInputs};
+}
+
+/** We already have the values for weights, supplied inputs and init nodes. */
+function isGraphBoundary(
+    node: Node, weightMap: NamedTensorsMap, inputs: Set<string>,
+    initNodes: Set<string>): boolean {
+  return ownGraphEntry(weightMap, node.name) != null ||
+      inputs.has(node.name) || initNodes.has(node.name);
 }
 
 /**

@@ -83,6 +83,23 @@ function pool_<T extends Tensor3D|Tensor4D>(
       () => 'Error in pool: Either strides or dilations must be 1. ' +
           `Got strides ${strides} and dilations '${dilations}'`);
 
+  const res = pool4D(
+      x4D, windowShape, poolingType, pad, dilations, strides, dimRoundingMode);
+
+  if (reshapedTo4D) {
+    return reshape(res, [res.shape[1], res.shape[2], res.shape[3]]) as T;
+  }
+
+  return res as T;
+}
+
+/** Perform the spatial pooling, including dilation, on a batched input. */
+function pool4D(
+    x4D: Tensor4D, windowShape: [number, number]|number,
+    poolingType: 'avg'|'max',
+    pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
+    dilations: [number, number]|number, strides: [number, number]|number,
+    dimRoundingMode?: 'floor'|'round'|'ceil'): Tensor4D {
   const convInfo = conv_util.computePool2DInfo(
       x4D.shape, windowShape, strides, dilations, pad);
   const dilation: [number, number] =
@@ -115,13 +132,7 @@ function pool_<T extends Tensor3D|Tensor4D>(
                     dimRoundingMode);
   const y = forwardOp();
 
-  const res = isDilationOne ? y : batchToSpaceND(y, dilation, adjustedCrops);
-
-  if (reshapedTo4D) {
-    return reshape(res, [res.shape[1], res.shape[2], res.shape[3]]) as T;
-  }
-
-  return res as T;
+  return isDilationOne ? y : batchToSpaceND(y, dilation, adjustedCrops);
 }
 
 // Helper function to compute crops and paddings for pool with dilation > 1.

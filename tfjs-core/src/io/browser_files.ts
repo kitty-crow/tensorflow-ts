@@ -95,31 +95,24 @@ export class BrowserDownloads implements IOHandler {
       const modelJsonURL = window.URL.createObjectURL(
           new Blob([JSON.stringify(modelJSON)], {type: 'application/json'}));
 
-      // If anchor elements are not provided, create them without attaching them
-      // to parents, so that the downloaded file names can be controlled.
-      const jsonAnchor = this.modelJsonAnchor == null ?
-          document.createElement('a') :
-          this.modelJsonAnchor;
-      jsonAnchor.download = this.modelJsonFileName;
-      jsonAnchor.href = modelJsonURL;
-      // Trigger downloads by evoking a click event on the download anchors.
-      // When multiple downloads are started synchronously, Firefox will only
-      // save the last one.
-      await defer(() => jsonAnchor.dispatchEvent(new MouseEvent('click')));
-
+      // Defer each click separately so Firefox saves both downloads.
+      await downloadFile(this.modelJsonAnchor, this.modelJsonFileName, modelJsonURL);
       if (modelArtifacts.weightData != null) {
-        const weightDataAnchor = this.weightDataAnchor == null ?
-            document.createElement('a') :
-            this.weightDataAnchor;
-        weightDataAnchor.download = this.weightDataFileName;
-        weightDataAnchor.href = weightsURL;
-        await defer(
-            () => weightDataAnchor.dispatchEvent(new MouseEvent('click')));
+        await downloadFile(this.weightDataAnchor, this.weightDataFileName, weightsURL);
       }
 
       return {modelArtifactsInfo: getModelArtifactsInfoForJSON(modelArtifacts)};
     }
   }
+}
+
+/** Use a supplied anchor or a detached anchor to control the download name. */
+async function downloadFile(anchor: HTMLAnchorElement, filename: string, url: string):
+    Promise<void> {
+  const element = anchor == null ? document.createElement('a') : anchor;
+  element.download = filename;
+  element.href = url;
+  await defer(() => element.dispatchEvent(new MouseEvent('click')));
 }
 
 class BrowserFiles implements IOHandler {

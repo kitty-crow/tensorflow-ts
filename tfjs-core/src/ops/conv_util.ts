@@ -568,24 +568,29 @@ function get3DPadAndOutInfo(
     return {padInfo, outDepth, outHeight, outWidth};
   }
   if (pad === 'same') {
-    outDepth = Math.ceil(inDepth / strideDepth);
-    outHeight = Math.ceil(inHeight / strideHeight);
-    outWidth = Math.ceil(inWidth / strideWidth);
-    const padAlongDepth = (outDepth - 1) * strideDepth + filterDepth - inDepth;
-    const padAlongHeight =
-        (outHeight - 1) * strideHeight + filterHeight - inHeight;
-    const padAlongWidth = (outWidth - 1) * strideWidth + filterWidth - inWidth;
-    const front = Math.floor(padAlongDepth / 2);
-    const back = padAlongDepth - front;
-    const top = Math.floor(padAlongHeight / 2);
-    const bottom = padAlongHeight - top;
-    const left = Math.floor(padAlongWidth / 2);
-    const right = padAlongWidth - left;
+    const depth = samePadAxis(inDepth, strideDepth, filterDepth);
+    const height = samePadAxis(inHeight, strideHeight, filterHeight);
+    const width = samePadAxis(inWidth, strideWidth, filterWidth);
+    outDepth = depth.output;
+    outHeight = height.output;
+    outWidth = width.output;
+    const {before: front, after: back} = depth;
+    const {before: top, after: bottom} = height;
+    const {before: left, after: right} = width;
 
     padInfo = {top, bottom, left, right, front, back, type: 'SAME'};
     return {padInfo, outDepth, outHeight, outWidth};
   }
   throw Error(`Unknown padding parameter: ${pad}`);
+}
+
+/** Compute SAME padding and its output size for one spatial axis. */
+function samePadAxis(input: number, stride: number, filter: number):
+    {output: number, before: number, after: number} {
+  const output = Math.ceil(input / stride);
+  const total = (output - 1) * stride + filter - input;
+  const before = Math.floor(total / 2);
+  return {output, before, after: total - before};
 }
 
 /**
