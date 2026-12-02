@@ -16,14 +16,13 @@
  */
 
 import '@tensorflow/tfjs-backend-cpu';
-import {expectArraysEqual} from '../test_util';
 
 describe('fromPixels worker', () => {
-  it('fromPixels for ImageBitmap, worker', (done) => {
+  it('fromPixels for ImageBitmap, worker', async () => {
     // Necessary preconditions
     if (typeof (createImageBitmap) === 'undefined' ||
         typeof (Worker) === 'undefined') {
-      done();
+      pending('ImageBitmap or worker support is unavailable');
       return;
     }
 
@@ -31,7 +30,6 @@ describe('fromPixels worker', () => {
     if (typeof (ImageData) === 'undefined' || typeof (Blob) === 'undefined' ||
         typeof (URL) === 'undefined') {
       pending('Test-only js APIs are not supported in this context');
-      done();
       return;
     }
 
@@ -56,34 +54,35 @@ describe('fromPixels worker', () => {
     };
     `;
 
-    const worker = new Worker(str2workerURL(workerTest));
-
-    worker.onmessage = (msg) => {
-      const thinTensor = msg.data;
-      expect(thinTensor.shape).toEqual([1, 1, 4]);
-      expect(thinTensor.dtype).toBe('int32');
-      expectArraysEqual(thinTensor.data, [1, 2, 3, 255]);
-      done();
-      worker.terminate();
-    };
-
-    worker.onerror = (e) => {
-      if(typeof OffscreenCanvas === 'undefined' ||
-         typeof OffscreenCanvasRenderingContext2D === 'undefined') {
-        expect(e.message).toEqual(
-            'Cannot parse input in current context. ' +
-            'Reason: OffscreenCanvas Context2D rendering is not supported.'
-        );
-      } else {
-        throw e;
-      }
-      done();
-      worker.terminate();
-    };
-
+    type PixelResult =
+        {kind: 'tensor', shape: number[], dtype: string, data: Int32Array}|
+        {kind: 'error', message: string};
     const imData = new ImageData(new Uint8ClampedArray([1, 2, 3, 255]), 1, 1);
-    createImageBitmap(imData).then((bitmap) => {
-      worker.postMessage(bitmap, [bitmap]);
-    });
+    const bitmap = await createImageBitmap(imData);
+    const url = str2workerURL(workerTest);
+    const worker = new Worker(url);
+    try {
+      const result = await new Promise<PixelResult>(resolve => {
+        worker.onmessage = (msg: MessageEvent<{
+          shape: number[], dtype: string, data: Int32Array
+        }>) => resolve({kind: 'tensor', ...msg.data});
+        worker.onerror = event => resolve({kind: 'error', message: event.message});
+        worker.postMessage(bitmap, [bitmap]);
+      });
+      if (result.kind === 'error') {
+        expect(typeof OffscreenCanvas === 'undefined' ||
+            typeof OffscreenCanvasRenderingContext2D === 'undefined').toBeTrue();
+        expect(result.message).toEqual(
+            'Cannot parse input in current context. ' +
+            'Reason: OffscreenCanvas Context2D rendering is not supported.');
+        return;
+      }
+      expect(result.shape).toEqual([1, 1, 4]);
+      expect(result.dtype).toBe('int32');
+      expect(Array.from(result.data)).toEqual([1, 2, 3, 255]);
+    } finally {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    }
   });
 });

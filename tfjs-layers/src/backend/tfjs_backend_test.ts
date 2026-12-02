@@ -23,12 +23,12 @@ import {LayerVariable} from '../variables';
 import * as K from './tfjs_backend';
 
 describe('TensorMath', () => {
-  it('Setting and getting backend', () => {
+  it('Setting and getting backend', async () => {
     // Default deeplearn.js backend is WebGL (GPU).
     const originalBackend = K.getBackend();
     expect(originalBackend).toEqual('webgl');
 
-    K.setBackend('cpu');
+    await K.setBackend('cpu');
     expect(K.getBackend()).toEqual('cpu');
   });
 });

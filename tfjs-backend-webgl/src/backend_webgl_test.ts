@@ -1048,10 +1048,8 @@ describeWithFlags('custom canvas ', WEBGL_ENVS, () => {
   });
 });
 describeWithFlags('Parallel compilation', WEBGL_ENVS, () => {
-  // TODO(lina128): Also test async after parallel compilation flag is
-  // implemented in context object. We have to keep the test sync for now,
-  // because it's a global flag, the async test will affect other tests.
-  it('does not have memory leak.', () => {
+  // Wait for backend selection before entering the synchronous compilation section.
+  it('does not have memory leak.', async () => {
     const savedWebGLCPUForward = tf.env().get('WEBGL_CPU_FORWARD');
     tf.env().set('WEBGL_CPU_FORWARD', false);
 
@@ -1060,7 +1058,7 @@ describeWithFlags('Parallel compilation', WEBGL_ENVS, () => {
     tf.registerBackend(customWebGLBackendName, () => {
       return new MathBackendWebGL();
     });
-    tf.setBackend(customWebGLBackendName);
+    expect(await tf.setBackend(customWebGLBackendName)).toBeTrue();
 
     const a0 = tf.tensor1d([1, 1, 1]);
     const b0 = tf.tensor1d([1, 1, 1]);
@@ -1079,7 +1077,7 @@ describeWithFlags('Parallel compilation', WEBGL_ENVS, () => {
     tf.registerBackend(customWebGLBackendName1, () => {
       return new MathBackendWebGL();
     });
-    tf.setBackend(customWebGLBackendName1);
+    expect(await tf.setBackend(customWebGLBackendName1)).toBeTrue();
     const webGLBackend = tf.backend() as MathBackendWebGL;
 
     const startNumBytes = (tf.memory() as WebGLMemoryInfo).numBytesInGPU;

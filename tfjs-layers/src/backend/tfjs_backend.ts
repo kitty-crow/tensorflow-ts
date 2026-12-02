@@ -30,8 +30,10 @@ import {imageDataFormat} from './common';
 // Default deeplearn.js backend is WebGL (GPU).
 let backend: 'cpu'|'webgl' = 'webgl';
 
-export function setBackend(requestedBackend: 'cpu'|'webgl') {
-  tfc.setBackend(requestedBackend);
+export async function setBackend(requestedBackend: 'cpu'|'webgl'): Promise<void> {
+  if (!await tfc.setBackend(requestedBackend)) {
+    throw new Error(`Could not initialise backend ${requestedBackend}.`);
+  }
   backend = requestedBackend;
 }
 

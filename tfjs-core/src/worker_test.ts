@@ -16,7 +16,6 @@
  */
 
 import '@tensorflow/tfjs-backend-cpu';
-import {expectArraysClose} from './test_util';
 
 const str2workerURL = (str: string): string => {
   const blob =
@@ -37,12 +36,19 @@ self.postMessage({data: a.dataSync()});
 `;
 
 describe('computation in worker', () => {
-  it('tensor in worker', (done) => {
-    const worker = new Worker(str2workerURL(workerTest));
-    worker.onmessage = (msg) => {
-      const data = msg.data.data;
-      expectArraysClose(data, [4, 4, 4]);
-      done();
-    };
+  it('tensor in worker', async () => {
+    const url = str2workerURL(workerTest);
+    const worker = new Worker(url);
+    try {
+      const data = await new Promise<Float32Array>((resolve, reject) => {
+        worker.onmessage = (msg: MessageEvent<{data: Float32Array}>) =>
+            resolve(msg.data.data);
+        worker.onerror = event => reject(new Error(event.message));
+      });
+      expect(Array.from(data)).toEqual([4, 4, 4]);
+    } finally {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    }
   });
 });

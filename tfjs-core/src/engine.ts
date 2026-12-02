@@ -239,7 +239,8 @@ export class Engine implements TensorTracker, DataMover {
           `initialized. Make sure to await tf.ready() or ` +
           `await tf.setBackend() before calling other methods`);
     }
-    this.setBackend(name);
+    this.beginBackendSelection(name);
+    this.activateBackend(name);
     return this.backendInstance;
   }
 
@@ -286,11 +287,7 @@ export class Engine implements TensorTracker, DataMover {
     if (!util.hasOwnEntry(this.registryFactory, backendName)) {
       throw new Error(`Backend name '${backendName}' not found in registry`);
     }
-    // A synchronous or cached selection also supersedes pending initialization.
-    this.pendingBackendInitId++;
-    this.pendingBackendInit = null;
-    this.pendingBackendName = null;
-    this.backendName = backendName;
+    this.beginBackendSelection(backendName);
     let initialised = true;
     if (!util.hasOwnEntry(this.registry, backendName)) {
       this.backendInstance = null;
@@ -302,12 +299,23 @@ export class Engine implements TensorTracker, DataMover {
     if (!initialised) {
       return false;
     }
+    this.activateBackend(backendName);
+    return true;
+  }
+
+  /** A synchronous or cached selection supersedes any pending initialisation. */
+  private beginBackendSelection(backendName: string): void {
+    this.pendingBackendInitId++;
+    this.pendingBackendInit = null;
+    this.pendingBackendName = null;
+    this.backendName = backendName;
+  }
+
+  /** Activate an already initialised backend without an asynchronous boundary. */
+  private activateBackend(backendName: string): void {
     this.backendInstance = util.requiredNamedEntry(this.registry, backendName);
     this.setupRegisteredKernels();
-    // Reset the profiler.
     this.profiler = new Profiler(this.backendInstance);
-
-    return true;
   }
 
   private setupRegisteredKernels(): void {

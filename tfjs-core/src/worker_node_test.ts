@@ -16,7 +16,6 @@
  */
 
 import '@tensorflow/tfjs-backend-cpu';
-import {expectArraysClose} from './test_util';
 // tslint:disable:no-require-imports
 
 const workerTestNode = `
@@ -33,15 +32,17 @@ parentPort.postMessage({data: a.dataSync()});
 `;
 
 describe('computation in worker (node env)', () => {
-  // tslint:disable-next-line: ban
-  it('tensor in worker', (done) => {
-    const {Worker} = require('worker_threads');
+  it('tensor in worker', async () => {
+    const {Worker}: typeof import('worker_threads') = require('worker_threads');
     const worker = new Worker(workerTestNode, {eval: true});
-    // tslint:disable-next-line:no-any
-    worker.on('message', (msg: any) => {
-      const data = msg.data;
-      expectArraysClose(data, [4, 4, 4]);
-      done();
-    });
+    try {
+      const data = await new Promise<Float32Array>((resolve, reject) => {
+        worker.once('message', (msg: {data: Float32Array}) => resolve(msg.data));
+        worker.once('error', reject);
+      });
+      expect(Array.from(data)).toEqual([4, 4, 4]);
+    } finally {
+      await worker.terminate();
+    }
   });
 });
