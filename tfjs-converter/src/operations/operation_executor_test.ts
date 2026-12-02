@@ -48,6 +48,24 @@ describe('OperationExecutor', () => {
   let node: Node;
   const context = new ExecutionContext({}, {}, {});
 
+  it('preserves the unsupported operation error for synchronous dispatch', () => {
+    const invalidNode: Node = {
+      name: 'missing', op: 'MissingOperation', category: 'arithmetic',
+      inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: []
+    };
+    expect(() => arithmetic.executeOp(invalidNode, {}, context))
+        .toThrowError(TypeError, 'Node type MissingOperation is not implemented');
+  });
+
+  it('preserves the unsupported operation error for asynchronous dispatch', async () => {
+    const invalidNode: Node = {
+      name: 'missing', op: 'MissingOperation', category: 'dynamic',
+      inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: []
+    };
+    await expectAsync(dynamic.executeOp(invalidNode, {}, context))
+        .toBeRejectedWithError(TypeError, 'Node type MissingOperation is not implemented');
+  });
+
   beforeEach(() => {
     node = {
       name: 'test',

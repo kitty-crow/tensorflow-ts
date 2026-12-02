@@ -23,7 +23,7 @@ import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {InternalOpExecutor, Node} from '../types';
 
-import {getParamValue} from './utils';
+import {getParamValue, unsupportedOpError} from './utils';
 
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
@@ -115,7 +115,7 @@ export const executeOp: InternalOpExecutor =
               getParamValue('s1', node, tensorMap, context) as Tensor)];
         }
         default:
-          throw TypeError(`Node type ${node.op} is not implemented`);
+          throw unsupportedOpError(node.op);
       }
     };
 
