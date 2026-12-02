@@ -20,6 +20,7 @@
  * This script tags a release after lockfiles are updated
  */
 
+import {reportCliFailure} from './cli_failure';
 import * as argparse from 'argparse';
 import * as shell from 'shelljs';
 import {$, checkoutReleaseBranch, getReleaseBranch} from './release-util';
@@ -54,7 +55,4 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(reportCliFailure);

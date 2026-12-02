@@ -620,8 +620,11 @@ export class GPGPUContext {
   }
 
   pollFence(fenceContext: FenceContext) {
-    return new Promise<void>(resolve => {
-      this.addItemToPoll(() => fenceContext.isFencePassed(), () => resolve());
+    return new Promise<void>((resolve, reject) => {
+      this.addItemToPoll({
+        isDoneFn: () => fenceContext.isFencePassed(), resolveFn: resolve,
+        rejectFn: reject
+      });
     });
   }
 
@@ -638,8 +641,8 @@ export class GPGPUContext {
     this.itemsToPoll = this.itemsToPoll.slice(index + 1);
   }
 
-  private addItemToPoll(isDoneFn: () => boolean, resolveFn: () => void) {
-    this.itemsToPoll.push({isDoneFn, resolveFn});
+  private addItemToPoll(item: PollItem): void {
+    this.itemsToPoll.push(item);
     if (this.itemsToPoll.length > 1) {
       // We already have a running loop that polls.
       return;
@@ -653,7 +656,15 @@ export class GPGPUContext {
       this.pollItems();
       // End the loop if no more items to poll.
       return this.itemsToPoll.length === 0;
-    }, () => 0, null, scheduleFn);
+    }, () => 0, null, scheduleFn).catch(reason => {
+      const error = reason instanceof Error ? reason :
+          new Error(util.describeError(reason));
+      const failed = this.itemsToPoll;
+      this.itemsToPoll = [];
+      for (const pending of failed) {
+        pending.rejectFn(error);
+      }
+    });
   }
 
   private bindTextureToFrameBuffer(texture: WebGLTexture) {
@@ -724,7 +735,8 @@ export class GPGPUContext {
 
 type PollItem = {
   isDoneFn: () => boolean,
-  resolveFn: () => void
+  resolveFn: () => void;
+  rejectFn: (error: Error) => void;
 };
 
 /**

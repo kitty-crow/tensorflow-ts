@@ -22,6 +22,7 @@
  * This script requires hub to be installed: https://hub.github.com/
  */
 
+import {reportCliFailure} from './cli_failure';
 import chalk from 'chalk';
 import * as argparse from 'argparse';
 import * as shell from 'shelljs';
@@ -95,7 +96,4 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(reportCliFailure);

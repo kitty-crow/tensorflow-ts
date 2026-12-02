@@ -294,26 +294,30 @@ export function repeatedTry(
     let tryCount = 0;
 
     const tryFn = () => {
-      if (checkFn()) {
-        resolve();
-        return;
-      }
+      // Timer callbacks run outside the Promise constructor. Route exceptions
+      // from later attempts to the same rejection channel as the first attempt.
+      try {
+        if (checkFn()) {
+          resolve();
+          return;
+        }
 
-      tryCount++;
+        tryCount++;
+        const nextBackoff = delayFn(tryCount);
 
-      const nextBackoff = delayFn(tryCount);
+        if (maxCounter != null && tryCount >= maxCounter) {
+          reject();
+          return;
+        }
 
-      if (maxCounter != null && tryCount >= maxCounter) {
-        reject();
-        return;
-      }
-
-      if (scheduleFn != null) {
-        scheduleFn(tryFn, nextBackoff);
-      } else {
-        // google3 does not allow assigning another variable to setTimeout.
-        // Don't refactor this so scheduleFn has a default value of setTimeout.
-        setTimeout(tryFn, nextBackoff);
+        if (scheduleFn != null) {
+          scheduleFn(tryFn, nextBackoff);
+        } else {
+          // google3 does not allow assigning another variable to setTimeout.
+          setTimeout(tryFn, nextBackoff);
+        }
+      } catch (error) {
+        reject(error);
       }
     };
 

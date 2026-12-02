@@ -27,7 +27,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {isPromise, describeError, hasOwnEntry, setNamedEntry, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {repeatedTry, isPromise, describeError, hasOwnEntry, setNamedEntry, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -567,5 +567,34 @@ describe('error description for untrusted rejection reasons', () => {
     const reason = {};
     Object.setPrototypeOf(reason, null);
     expect(describeError(reason)).toBe('Unknown error');
+  });
+});
+
+
+describe('repeated polling failures', () => {
+  it('rejects when a later timer attempt throws', async () => {
+    let attempts = 0;
+    const failure = new Error('later polling attempt');
+    let rejected = false;
+    try {
+      await repeatedTry(() => {
+        attempts++;
+        if (attempts === 2) {
+          throw failure;
+        }
+        return false;
+      });
+    } catch (error) {
+      expect(error === failure).toBeTrue();
+      rejected = true;
+    }
+    expect(rejected).toBeTrue();
+    expect(attempts).toBe(2);
+  });
+
+  it('still resolves after unsuccessful initial checks', async () => {
+    let attempts = 0;
+    await repeatedTry(() => ++attempts === 3);
+    expect(attempts).toBe(3);
   });
 });

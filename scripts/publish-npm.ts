@@ -22,6 +22,7 @@
  * Then run this script as `yarn publish-npm`.
  */
 
+import {reportCliFailure} from './cli_failure';
 import * as argparse from 'argparse';
 import chalk from 'chalk';
 import * as shell from 'shelljs';
@@ -437,7 +438,4 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(reportCliFailure);

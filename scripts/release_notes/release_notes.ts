@@ -35,6 +35,7 @@
  *   yarn release-notes
  */
 
+import {reportCliFailure} from '../cli_failure';
 import * as argparse from 'argparse';
 import * as fs from 'fs';
 import * as util from './util';
@@ -339,31 +340,26 @@ parser.addArgument('--project', {
 
 const args = parser.parseArgs();
 
-function reportNotesFailure(error: unknown): void {
-  console.error(error);
-  process.exitCode = 1;
-}
-
 switch (args.project) {
   case 'union':
-    generateTfjsPackageNotes().catch(reportNotesFailure);
+    generateTfjsPackageNotes().catch(reportCliFailure);
     break;
   case 'vis':
-    generateVisNotes().catch(reportNotesFailure);
+    generateVisNotes().catch(reportCliFailure);
     break;
   case 'rn':
-    generateReactNativeNotes().catch(reportNotesFailure);
+    generateReactNativeNotes().catch(reportCliFailure);
     break;
   case 'tfdf':
-    generateTfdfNotes().catch(reportNotesFailure);
+    generateTfdfNotes().catch(reportCliFailure);
     break;
   case 'tflite':
-    generateTfliteNotes().catch(reportNotesFailure);
+    generateTfliteNotes().catch(reportCliFailure);
     break;
   case 'webgpu':
-    generateWebgpuNotes().catch(reportNotesFailure);
+    generateWebgpuNotes().catch(reportCliFailure);
     break;
   case 'automl':
-    generateAutomlNotes().catch(reportNotesFailure);
+    generateAutomlNotes().catch(reportCliFailure);
     break;
 }
