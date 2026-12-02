@@ -151,7 +151,7 @@ export function topologicalSort(graph: Graph) {
  */
 export function findSubgraph(
     node: string, graph: Graph, subnodes = new Set<string>()): Set<string> {
-  const directSubnodes = Object.prototype.hasOwnProperty.call(graph, node) ?
+  const directSubnodes = Boolean(Object.getOwnPropertyDescriptor(graph, node)) ?
       (graph[node] ?? []) : [];
   for (const directSubnode of directSubnodes) {
     if (subnodes.has(directSubnode)) {

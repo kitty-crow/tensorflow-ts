@@ -897,10 +897,15 @@ export function requiredNumericEntry(values: ArrayLike<number>, index: number): 
   return value;
 }
 
+/** Tests own-key membership without reading an accessor or inherited value. */
+export function hasOwnEntry(entries: object, key: PropertyKey): boolean {
+  return Boolean(Object.getOwnPropertyDescriptor(entries, key));
+}
+
 /** Store a data-map key without invoking an inherited property setter. */
 export function setNamedEntry<T>(
     entries: {[key: string]: T}, key: string, value: T): void {
-  if (Object.prototype.hasOwnProperty.call(entries, key)) {
+  if (hasOwnEntry(entries, key)) {
     entries[key] = value;
     return;
   }

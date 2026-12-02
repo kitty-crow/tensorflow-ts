@@ -27,7 +27,7 @@ import {getGradient, GradConfig, registerGradient, unregisterGradient} from './k
 import {basename, concatenateTypedArrays, decodeWeights} from './io/io_utils';
 import {IORouterRegistry} from './io/router_registry';
 import {MockCanvas, parseTestJsonObject, requiredTestElement, requiredTestEntry, requiredTestValue} from './test_util';
-import {isPromise, describeError, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
+import {isPromise, describeError, hasOwnEntry, setNamedEntry, checkConversionForErrors, requiredNamedEntry, requiredNumericEntry, requiredProperty, assertArrayLength, inferFromImplicitShape, indexToLoc, locToIndex, roundUpToPow2, sizeFromShape, squeezeShape, sum, toNestedArray} from './util_base';
 
 describe('shape utility regression coverage', () => {
   it('infers a missing dimension without mutating the input', () => {
@@ -180,6 +180,37 @@ describe('checked coordinate conversion', () => {
   });
 });
 
+
+describe('own dictionary entries', () => {
+  it('distinguishes own descriptors from inherited names without reading getters', () => {
+    let reads = 0;
+    const entries = {hasOwnProperty: false, zero: 0, empty: '',
+      get lazy() { reads++; return 1; }};
+    Object.defineProperty(entries, 'hidden', {value: null});
+    expect(hasOwnEntry(entries, 'hasOwnProperty')).toBeTrue();
+    expect(hasOwnEntry(entries, 'zero')).toBeTrue();
+    expect(hasOwnEntry(entries, 'empty')).toBeTrue();
+    expect(hasOwnEntry(entries, 'hidden')).toBeTrue();
+    expect(hasOwnEntry(entries, 'lazy')).toBeTrue();
+    expect(hasOwnEntry(entries, 'constructor')).toBeFalse();
+    expect(hasOwnEntry(entries, '__proto__')).toBeFalse();
+    expect(reads).toBe(0);
+    Object.setPrototypeOf(entries, null);
+    expect(hasOwnEntry(entries, 'hasOwnProperty')).toBeTrue();
+    expect(hasOwnEntry(entries, 'missing')).toBeFalse();
+  });
+
+  it('retains special data keys and existing own entries on assignment', () => {
+    const entries: {[key: string]: number} = {zero: 0};
+    setNamedEntry(entries, '__proto__', 7);
+    setNamedEntry(entries, 'constructor', 8);
+    setNamedEntry(entries, 'zero', 9);
+    expect(Object.keys(entries)).toEqual(['zero', '__proto__', 'constructor']);
+    expect(requiredNamedEntry(entries, '__proto__')).toBe(7);
+    expect(requiredNamedEntry(entries, 'constructor')).toBe(8);
+    expect(requiredNamedEntry(entries, 'zero')).toBe(9);
+  });
+});
 
 describe('required runtime named entry', () => {
   it('preserves zero, false and object identity', () => {

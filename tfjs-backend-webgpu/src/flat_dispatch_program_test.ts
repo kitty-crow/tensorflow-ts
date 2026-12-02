@@ -20,7 +20,7 @@ import {BatchNormProgram} from './batchnorm_webgpu';
 import {BincountProgram} from './bincount_webgpu';
 import {DepthToSpaceProgram} from './depth_to_space_webgpu';
 import {FromPixelsProgram} from './from_pixels_webgpu';
-import {WebGPUBackend} from './backend_webgpu';
+import {completePipelineCache, WebGPUBackend} from './backend_webgpu';
 import {all} from './kernels/All';
 import {any} from './kernels/Any';
 import {mean} from './kernels/Mean';
@@ -589,6 +589,13 @@ describe('shared fused shader bindings and required metadata', () => {
 
 
 describe('WebGPU compilation cache snapshots', () => {
+  it('handles empty and already resolved caches without replacing their entries', async () => {
+    await completePipelineCache({});
+    const pipeline = jasmine.createSpyObj<GPUComputePipeline>('pipeline', ['getBindGroupLayout']);
+    const cache = {pipeline};
+    await completePipelineCache(cache);
+    expect(cache.pipeline).toBe(pipeline);
+  });
   it('does not misassociate compiled pipelines with newer cache entries', async () => {
     const first = jasmine.createSpyObj<GPUComputePipeline>('first', ['getBindGroupLayout']);
     const second = jasmine.createSpyObj<GPUComputePipeline>('second', ['getBindGroupLayout']);
@@ -596,28 +603,32 @@ describe('WebGPU compilation cache snapshots', () => {
     const pending = new Promise<GPUComputePipeline>(resolve => {finish = resolve;});
     const cache: Record<string, GPUComputePipeline|Promise<GPUComputePipeline>> =
         {first: pending, removed: pending, replaced: pending};
-    const backend = {pipelineCache: cache};
-    const completion = WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend);
+    const completion = completePipelineCache(cache);
     const next = Promise.resolve(second);
     cache.added = next;
     cache.replaced = next;
     delete cache.removed;
     finish(first);
     await completion;
-    expect(cache.first).toBe(first);
+    expect(test_util.requiredTestEntry(cache, 'first')).toBe(first);
     expect(cache.added).toBe(next);
     expect(cache.replaced).toBe(next);
     expect(Object.keys(cache)).toEqual(['first', 'replaced', 'added']);
-    await WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend);
-    expect(backend.pipelineCache.added).toBe(second);
-    expect(backend.pipelineCache.replaced).toBe(second);
+    await completePipelineCache(cache);
+    expect(test_util.requiredTestEntry(cache, 'added')).toBe(second);
+    expect(test_util.requiredTestEntry(cache, 'replaced')).toBe(second);
   });
 
   it('preserves compilation errors and describes non-Error failures', async () => {
     for (const reason of [new Error('compile failed'), null]) {
-      const backend = {pipelineCache: {failed: Promise.reject(reason)}};
-      await expectAsync(WebGPUBackend.prototype.checkCompileCompletionAsync.call(backend))
+      const failed = Promise.reject(reason);
+      const cache = {failed, ready: Promise.resolve(
+        jasmine.createSpyObj<GPUComputePipeline>('ready', ['getBindGroupLayout']))};
+      const ready = cache.ready;
+      await expectAsync(completePipelineCache(cache))
           .toBeRejectedWithError(reason == null ? 'null' : 'compile failed');
+      expect(cache.failed).toBe(failed);
+      expect(cache.ready).toBe(ready);
     }
   });
 });

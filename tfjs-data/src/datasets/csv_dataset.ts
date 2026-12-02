@@ -101,7 +101,7 @@ export class CSVDataset extends Dataset<TensorContainer> {
     // Check if there are duplicate column names.
     const counts: {[key: string]: number} = this.fullColumnNames.reduce(
         (countAcc: {[key: string]: number}, name) => {
-          const count = Object.prototype.hasOwnProperty.call(countAcc, name) ?
+          const count = util.hasOwnEntry(countAcc, name) ?
               util.requiredNamedEntry(countAcc, name) : 0;
           util.setNamedEntry(countAcc, name, count + 1);
           return countAcc;
@@ -218,7 +218,7 @@ export class CSVDataset extends Dataset<TensorContainer> {
       const key = util.requiredProperty(this.fullColumnNames, i,
           () => new Error(`Missing CSV column name at index ${i}.`));
       const config: ColumnConfig = this.columnConfigs &&
-              Object.prototype.hasOwnProperty.call(this.columnConfigs, key) ?
+              util.hasOwnEntry(this.columnConfigs, key) ?
           this.columnConfigs[key] ?? null : null;
       if (this.configuredColumnsOnly && !config) {
         // This column is not selected.

@@ -26,7 +26,7 @@
  *   one medium to another, by using URL strings.
  */
 
-import {assert, requiredNamedEntry} from '../util';
+import {assert, hasOwnEntry, requiredNamedEntry} from '../util';
 import {requiredKernelEntry} from '../ops/shape_dimension';
 
 import {IORouterRegistry} from './router_registry';
@@ -59,7 +59,7 @@ export class ModelStoreManagerRegistry {
   }
 
   private managerForScheme(scheme: string): ModelStoreManager|null {
-    return Object.prototype.hasOwnProperty.call(this.managers, scheme) ?
+    return hasOwnEntry(this.managers, scheme) ?
         this.managers[scheme] ?? null : null;
   }
 

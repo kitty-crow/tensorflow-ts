@@ -257,7 +257,7 @@ describe('converter legacy attribute fallback', () => {
     expect(axis('absent')).toBeUndefined();
     const absentEntry = test_util.requiredTestEntry(
         test_util.requiredTestEntry(graph.nodes, 'absent').attrParams, 'axis');
-    expect(Object.prototype.hasOwnProperty.call(absentEntry, 'value')).toBeTrue();
+    expect(Boolean(Object.getOwnPropertyDescriptor(absentEntry, 'value'))).toBeTrue();
   });
 
   it('does not fall back from a malformed present modern attribute', () => {
@@ -483,7 +483,7 @@ describe('graph dictionaries treat names as data', () => {
     context.enterFrame('frame');
     const nested = copyGraphEntries(tensors);
     setGraphEntry(nested, 'constructor-/frame-0', []);
-    expect(Object.prototype.hasOwnProperty.call(nested, '__proto__')).toBe(true);
+    expect(Boolean(Object.getOwnPropertyDescriptor(nested, '__proto__'))).toBe(true);
     expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
     expect(getTensor('constructor', nested, context)).toBeUndefined();
     expect(getTensor('__proto__', nested, context)).toBe(value);

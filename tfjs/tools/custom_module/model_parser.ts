@@ -91,7 +91,7 @@ function getTopologyOps(topology: unknown, kernelToOp: KernelToOps): string[] {
       if (typeof kernel !== 'string') {
         throw new Error('Expected a string operation name for graph node');
       }
-      const ops = Object.prototype.hasOwnProperty.call(kernelToOp, kernel) ?
+      const ops = Boolean(Object.getOwnPropertyDescriptor(kernelToOp, kernel)) ?
           kernelToOp[kernel] : null;
       if (ops == null) {
         const message = `Kernel => Op warning: could not find op mapping for kernel ${kernel}`;

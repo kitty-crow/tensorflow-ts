@@ -263,7 +263,7 @@ export function get(identifierOrFn: string|LossOrMetricFn): LossOrMetricFn {
     return identifierOrFn;
   }
   {
-    if (Object.prototype.hasOwnProperty.call(lossesMap, identifierOrFn)) {
+    if (util.hasOwnEntry(lossesMap, identifierOrFn)) {
       return util.requiredNamedEntry(lossesMap, identifierOrFn);
     }
     let errMsg = `Unknown loss ${identifierOrFn}`;

@@ -91,6 +91,24 @@ const reshapeDispatch =
       }
     };
 
+/** Resolve a snapshot of compilation entries, retaining newer cache writes. */
+export async function completePipelineCache(
+    cache: {[key: string]: GPUComputePipeline|Promise<GPUComputePipeline>}): Promise<void> {
+  const entries = Object.entries(cache);
+  try {
+    const pipelines = await Promise.all(entries.map(async ([key, original]) =>
+      ({key, original, pipeline: await original})));
+    for (const {key, original, pipeline} of pipelines) {
+      // A later compilation may have replaced or removed this entry.
+      if (cache[key] === original) {
+        cache[key] = pipeline;
+      }
+    }
+  } catch (e) {
+    throw new Error(util.describeError(e));
+  }
+}
+
 export class WebGPUBackend extends KernelBackend {
   bufferManager: BufferManager;
   adapterInfo: AdapterInfo;
@@ -320,20 +338,8 @@ export class WebGPUBackend extends KernelBackend {
   }
 
   // Check if parallel compilation is done.
-  async checkCompileCompletionAsync() {
-    const entries = Object.entries(this.pipelineCache);
-    try {
-      const pipelines = await Promise.all(entries.map(async ([key, original]) =>
-        ({key, original, pipeline: await original})));
-      for (const {key, original, pipeline} of pipelines) {
-        // A later compilation may have replaced or removed this entry.
-        if (this.pipelineCache[key] === original) {
-          this.pipelineCache[key] = pipeline;
-        }
-      }
-    } catch (e) {
-      throw new Error(util.describeError(e));
-    }
+  checkCompileCompletionAsync(): Promise<void> {
+    return completePipelineCache(this.pipelineCache);
   }
 
   public async getBufferData(buffer: GPUBuffer): Promise<ArrayBuffer> {

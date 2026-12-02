@@ -99,7 +99,7 @@ function hasUnexpectedInputData(
     return true;
   }
   for (const key in data) {
-    if (Object.prototype.hasOwnProperty.call(data, key)) {
+    if (util.hasOwnEntry(data, key)) {
       return true;
     }
   }
@@ -424,7 +424,7 @@ export function collectMetrics(
   const nestedMetrics: Array<Array<string|LossOrMetricFn>> = [];
   for (const name of outputNames) {
     const outputMetrics: string|LossOrMetricFn|Array<string|LossOrMetricFn> =
-        Object.prototype.hasOwnProperty.call(metrics, name) ?
+        util.hasOwnEntry(metrics, name) ?
             requiredEntry(metrics, name) : [];
     nestedMetrics.push(Array.isArray(outputMetrics) ? outputMetrics : [outputMetrics]);
   }

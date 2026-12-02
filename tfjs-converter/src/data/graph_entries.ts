@@ -18,7 +18,7 @@ import {util} from '@tensorflow/tfjs-core';
 
 /** Graph names and signature aliases are data, not object prototype members. */
 export function ownGraphValue<T>(entries: {[key: string]: T}, name: string): T|undefined {
-  if (!Object.prototype.hasOwnProperty.call(entries, name)) {
+  if (!util.hasOwnEntry(entries, name)) {
     return undefined;
   }
   return entries[name];
