@@ -226,118 +226,14 @@ export * from './in_top_k';
 
 export {op, OP_SCOPE_SUFFIX} from './operation';
 
-import {rfft} from './spectral/rfft';
-import {fft} from './spectral/fft';
-import {ifft} from './spectral/ifft';
-import {irfft} from './spectral/irfft';
-const spectral = {
-  fft,
-  ifft,
-  rfft,
-  irfft
-};
-
+import {spectral} from './spectral_namespace';
 import * as fused from './fused_ops';
-
-import {hammingWindow} from './signal/hamming_window';
-import {hannWindow} from './signal/hann_window';
-import {frame} from './signal/frame';
-import {stft} from './signal/stft';
-const signal = {
-  hammingWindow,
-  hannWindow,
-  frame,
-  stft,
-};
-
-// Image Ops namespace
-import {cropAndResize} from './image/crop_and_resize';
-import {flipLeftRight} from './image/flip_left_right';
-import {grayscaleToRGB} from './image/grayscale_to_rgb';
-import {rgbToGrayscale} from './image/rgb_to_grayscale';
-import {rotateWithOffset} from './image/rotate_with_offset';
-import {nonMaxSuppression} from './image/non_max_suppression';
-import {nonMaxSuppressionAsync} from './image/non_max_suppression_async';
-import {nonMaxSuppressionWithScore} from './image/non_max_suppression_with_score';
-import {nonMaxSuppressionWithScoreAsync} from './image/non_max_suppression_with_score_async';
-import {nonMaxSuppressionPadded} from './image/non_max_suppression_padded';
-import {nonMaxSuppressionPaddedAsync} from './image/non_max_suppression_padded_async';
-import {resizeBilinear} from './image/resize_bilinear';
-import {resizeNearestNeighbor} from './image/resize_nearest_neighbor';
-import {threshold} from './image/threshold';
-import {transform} from './image/transform';
-const image = {
-  flipLeftRight,
-  grayscaleToRGB,
-  resizeNearestNeighbor,
-  resizeBilinear,
-  rgbToGrayscale,
-  rotateWithOffset,
-  cropAndResize,
-  nonMaxSuppression,
-  nonMaxSuppressionAsync,
-  nonMaxSuppressionWithScore,
-  nonMaxSuppressionWithScoreAsync,
-  nonMaxSuppressionPadded,
-  nonMaxSuppressionPaddedAsync,
-  threshold,
-  transform
-};
-
-// linalg namespace
-import {bandPart} from './linalg/band_part';
-import {gramSchmidt} from './linalg/gram_schmidt';
-import {qr} from './linalg/qr';
-const linalg = {
-  bandPart,
-  gramSchmidt,
-  qr
-};
-
-// losses namespace;
-import {absoluteDifference} from './losses/absolute_difference';
-import {computeWeightedLoss} from './losses/compute_weighted_loss';
-import {cosineDistance} from './losses/cosine_distance';
-import {hingeLoss} from './losses/hinge_loss';
-import {huberLoss} from './losses/huber_loss';
-import {logLoss} from './losses/log_loss';
-import {meanSquaredError} from './losses/mean_squared_error';
-import {sigmoidCrossEntropy} from './losses/sigmoid_cross_entropy';
-import {softmaxCrossEntropy} from './losses/softmax_cross_entropy';
-const losses = {
-  absoluteDifference,
-  computeWeightedLoss,
-  cosineDistance,
-  hingeLoss,
-  huberLoss,
-  logLoss,
-  meanSquaredError,
-  sigmoidCrossEntropy,
-  softmaxCrossEntropy
-};
-
-import {sparseFillEmptyRows} from './sparse/sparse_fill_empty_rows';
-import {sparseReshape} from './sparse/sparse_reshape';
-import {sparseSegmentMean} from './sparse/sparse_segment_mean';
-import {sparseSegmentSum} from './sparse/sparse_segment_sum';
-const sparse = {
-  sparseFillEmptyRows,
-  sparseReshape,
-  sparseSegmentMean,
-  sparseSegmentSum
-};
-
-import {stringNGrams} from './string/string_n_grams';
-import {stringSplit} from './string/string_split';
-import {stringToHashBucketFast} from './string/string_to_hash_bucket_fast';
-import {staticRegexReplace} from './string/static_regex_replace';
-// tslint:disable-next-line:variable-name
-const string = {
-  stringNGrams,
-  stringSplit,
-  stringToHashBucketFast,
-  staticRegexReplace,
-};
+import {signal} from './signal_namespace';
+import {image} from './image_namespace';
+import {linalg} from './linalg_namespace';
+import {losses} from './losses_namespace';
+import {sparse} from './sparse_namespace';
+import {string} from './string_namespace';
 
 // Second level exports.
 export {image, linalg, losses, spectral, fused, signal, sparse, string};
