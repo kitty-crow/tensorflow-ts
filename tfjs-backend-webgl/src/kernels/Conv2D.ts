@@ -26,9 +26,8 @@ import {reshape} from './Reshape';
 export function conv2d(
     args:
         {inputs: Conv2DInputs, attrs: KernelAttributes<Conv2DAttrs>, backend: MathBackendWebGL}) {
-  const {inputs, backend, attrs} = args;
-  const {x, filter} = inputs;
-  const {strides, pad, dataFormat, dilations, dimRoundingMode = null} = attrs;
+  const {inputs: {x, filter}, backend,
+    attrs: {strides, pad, dataFormat, dilations, dimRoundingMode = null}} = args;
 
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   const convInfo = backend_util.computeConv2DInfo(

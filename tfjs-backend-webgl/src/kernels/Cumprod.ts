@@ -26,9 +26,8 @@ export function cumprod(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<CumprodAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis, exclusive, reverse} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {axis, exclusive, reverse}} = args;
 
   return cumImpl(CumOpType.Prod, x, backend, axis, exclusive, reverse);
 }

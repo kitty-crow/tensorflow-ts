@@ -26,9 +26,8 @@ export function dilation2D(args: {
   attrs: KernelAttributes<Dilation2DAttrs>,
   backend: MathBackendWebGL
 }) {
-  const {inputs, backend, attrs} = args;
-  const {x, filter} = inputs;
-  const {strides, pad, dilations} = attrs;
+  const {inputs: {x, filter}, backend,
+    attrs: {strides, pad, dilations}} = args;
 
   const convInfo = backend_util.computeDilation2DInfo(
       x.shape as [number, number, number, number],

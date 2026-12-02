@@ -25,9 +25,8 @@ export function conv2DBackpropFilter(args: {
   attrs: KernelAttributes<Conv2DBackpropFilterAttrs>,
   backend: MathBackendWebGL
 }) {
-  const {inputs, backend, attrs} = args;
-  const {x, dy} = inputs;
-  const {strides, pad, dataFormat, dimRoundingMode = null, filterShape} = attrs;
+  const {inputs: {x, dy}, backend,
+    attrs: {strides, pad, dataFormat, dimRoundingMode = null, filterShape}} = args;
 
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   const convInfo = backend_util.computeConv2DInfo(

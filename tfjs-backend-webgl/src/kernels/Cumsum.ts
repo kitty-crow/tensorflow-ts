@@ -25,9 +25,8 @@ export function cumsum(
     args:
         {inputs: CumsumInputs, backend: MathBackendWebGL, attrs: KernelAttributes<CumsumAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis, exclusive, reverse} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {axis, exclusive, reverse}} = args;
   return cumImpl(CumOpType.Sum, x, backend, axis, exclusive, reverse);
 }
 

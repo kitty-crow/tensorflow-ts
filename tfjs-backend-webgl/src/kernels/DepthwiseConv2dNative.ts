@@ -26,9 +26,8 @@ export function depthwiseConv2dNative(args: {
   attrs: KernelAttributes<DepthwiseConv2dNativeAttrs>,
   backend: MathBackendWebGL
 }) {
-  const {inputs, backend, attrs} = args;
-  const {x, filter} = inputs;
-  const {strides, pad, dilations, dimRoundingMode = null} = attrs;
+  const {inputs: {x, filter}, backend,
+    attrs: {strides, pad, dilations, dimRoundingMode = null}} = args;
 
   let $dilations = dilations;
   if ($dilations == null) {

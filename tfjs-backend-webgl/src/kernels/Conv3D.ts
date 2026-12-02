@@ -23,9 +23,8 @@ import {Conv3DProgram} from '../conv_gpu';
 export function conv3D(
     args:
         {inputs: Conv3DInputs, attrs: KernelAttributes<Conv3DAttrs>, backend: MathBackendWebGL}) {
-  const {inputs, backend, attrs} = args;
-  const {x, filter} = inputs;
-  const {strides, pad, dilations} = attrs;
+  const {inputs: {x, filter}, backend,
+    attrs: {strides, pad, dilations}} = args;
 
   const convInfo = backend_util.computeConv3DInfo(
       x.shape as [number, number, number, number, number],

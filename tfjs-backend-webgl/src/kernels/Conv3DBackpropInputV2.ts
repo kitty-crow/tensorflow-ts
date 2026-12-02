@@ -25,9 +25,8 @@ export function conv3DBackpropInput(args: {
   attrs: KernelAttributes<Conv3DBackpropInputV2Attrs>,
   backend: MathBackendWebGL
 }) {
-  const {inputs, backend, attrs} = args;
-  const {dy, filter} = inputs;
-  const {pad, strides, inputShape} = attrs;
+  const {inputs: {dy, filter}, backend,
+    attrs: {pad, strides, inputShape}} = args;
 
   const convInfo = backend_util.computeConv3DInfo(
       inputShape, filter.shape as [number, number, number, number, number],

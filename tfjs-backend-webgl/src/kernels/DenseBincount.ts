@@ -25,9 +25,8 @@ export function denseBincount(args: {
   backend: MathBackendWebGL,
   attrs: KernelAttributes<DenseBincountAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x, weights} = inputs;
-  const {size, binaryOutput} = attrs;
+  const {inputs: {x, weights}, backend,
+    attrs: {size, binaryOutput}} = args;
 
   if (x.shape.length === 1) {
     const xVals = backend.readSync(x.dataId) as TypedArray;
