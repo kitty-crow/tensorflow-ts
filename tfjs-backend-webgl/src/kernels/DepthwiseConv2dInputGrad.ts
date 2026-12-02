@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2023 Google LLC.
+ * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,13 +17,13 @@
 
 import {backend_util, DepthwiseConv2dNativeBackpropInput, DepthwiseConv2dNativeBackpropInputAttrs, DepthwiseConv2dNativeBackpropInputInputs, KernelConfig, KernelAttributes} from '@tensorflow/tfjs-core';
 
-import {WebGPUBackend} from '../backend_webgpu';
-import {DepthwiseConv2DDerInputProgram} from '../conv_backprop_depthwise_webgpu';
+import {MathBackendWebGL} from '../backend_webgl';
+import {DepthwiseConv2DDerInputProgram} from '../conv_backprop_gpu_depthwise';
 
-export function depthwiseConv2dNativeBackpropInput(args: {
+export function dwConv2dInputGrad(args: {
   inputs: DepthwiseConv2dNativeBackpropInputInputs,
   attrs: KernelAttributes<DepthwiseConv2dNativeBackpropInputAttrs>,
-  backend: WebGPUBackend
+  backend: MathBackendWebGL
 }) {
   const {inputs, backend, attrs} = args;
   const {dy, filter} = inputs;
@@ -34,24 +34,11 @@ export function depthwiseConv2dNativeBackpropInput(args: {
       dilations, pad, dimRoundingMode, true /* depthwise */);
 
   const program = new DepthwiseConv2DDerInputProgram(convInfo);
-  const uniformData = [
-    {type: 'int32', data: [convInfo.strideHeight, convInfo.strideWidth]}, {
-      type: 'int32',
-      data: [
-        convInfo.filterHeight - 1 - convInfo.padInfo.top,
-        convInfo.filterWidth - 1 - convInfo.padInfo.left
-      ]
-    },
-    {type: 'int32', data: [convInfo.filterHeight, convInfo.filterWidth]},
-    {type: 'int32', data: [convInfo.outHeight]},
-    {type: 'int32', data: [convInfo.outWidth]},
-    {type: 'int32', data: [convInfo.outChannels / convInfo.inChannels]}
-  ];
-  return backend.runWebGPUProgram(program, [dy, filter], dy.dtype, uniformData);
+  return backend.runWebGLProgram(program, [dy, filter], 'float32');
 }
 
-export const depthwiseConv2dNativeBackpropInputConfig: KernelConfig = {
+export const dwConv2dInputGradConfig: KernelConfig = {
   kernelName: DepthwiseConv2dNativeBackpropInput,
-  backendName: 'webgpu',
-  kernelFunc: depthwiseConv2dNativeBackpropInput
+  backendName: 'webgl',
+  kernelFunc: dwConv2dInputGrad
 };

@@ -20,7 +20,7 @@ import {backend_util, DepthwiseConv2dNativeBackpropFilter, DepthwiseConv2dNative
 import {MathBackendWebGL} from '../backend_webgl';
 import {DepthwiseConv2DDerFilterProgram} from '../conv_backprop_gpu_depthwise';
 
-export function depthwiseConv2dNativeBackpropFilter(args: {
+export function dwConv2dFilterGrad(args: {
   inputs: DepthwiseConv2dNativeBackpropFilterInputs,
   attrs: KernelAttributes<DepthwiseConv2dNativeBackpropFilterAttrs>,
   backend: MathBackendWebGL
@@ -37,8 +37,8 @@ export function depthwiseConv2dNativeBackpropFilter(args: {
   return backend.runWebGLProgram(program, [x, dy], 'float32');
 }
 
-export const depthwiseConv2dNativeBackpropFilterConfig: KernelConfig = {
+export const dwConv2dFilterGradConfig: KernelConfig = {
   kernelName: DepthwiseConv2dNativeBackpropFilter,
   backendName: 'webgl',
-  kernelFunc: depthwiseConv2dNativeBackpropFilter
+  kernelFunc: dwConv2dFilterGrad
 };

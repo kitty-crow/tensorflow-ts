@@ -19,7 +19,7 @@ import {backend_util, DepthwiseConv2dNativeBackpropFilter, DepthwiseConv2dNative
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
-export const depthwiseConv2dNativeBackpropFilterConfig: KernelConfig = {
+export const dwConv2dFilterGradConfig: KernelConfig = {
   kernelName: DepthwiseConv2dNativeBackpropFilter,
   backendName: 'tensorflow',
   kernelFunc: (args: {
@@ -35,11 +35,11 @@ export const depthwiseConv2dNativeBackpropFilterConfig: KernelConfig = {
         x.shape as [number, number, number, number], filterShape, strides,
         dilations, pad, dimRoundingMode, true /* depthwise */);
 
-    return depthwiseConv2dNativeBackpropFilterImpl(x, dy, convInfo, backend);
+    return dwConv2dFilterGradImpl(x, dy, convInfo, backend);
   }
 };
 
-function depthwiseConv2dNativeBackpropFilterImpl(
+function dwConv2dFilterGradImpl(
     x: TensorInfo, dy: TensorInfo, convInfo: backend_util.Conv2DInfo,
     backend: NodeJSKernelBackend): Tensor4D {
   const strides = [1, convInfo.strideHeight, convInfo.strideWidth, 1];

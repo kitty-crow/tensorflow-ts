@@ -20,7 +20,7 @@ import {backend_util, DepthwiseConv2dNativeBackpropInput, DepthwiseConv2dNativeB
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex, rankFourStrides, requiredCpuEntry} from '../cpu_util';
 
-export function depthwiseConv2dNativeBackpropInput(args: {
+export function dwConv2dInputGrad(args: {
   inputs: DepthwiseConv2dNativeBackpropInputInputs,
   backend: MathBackendCPU,
   attrs: KernelAttributes<DepthwiseConv2dNativeBackpropInputAttrs>
@@ -103,8 +103,8 @@ export function depthwiseConv2dNativeBackpropInput(args: {
   return backend.makeTensorInfo(dx.shape, dx.dtype, dx.values);
 }
 
-export const depthwiseConv2dNativeBackpropInputConfig: KernelConfig = {
+export const dwConv2dInputGradConfig: KernelConfig = {
   kernelName: DepthwiseConv2dNativeBackpropInput,
   backendName: 'cpu',
-  kernelFunc: depthwiseConv2dNativeBackpropInput
+  kernelFunc: dwConv2dInputGrad
 };

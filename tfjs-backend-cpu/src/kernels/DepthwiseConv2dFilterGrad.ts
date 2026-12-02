@@ -20,7 +20,7 @@ import {backend_util, DepthwiseConv2dNativeBackpropFilter, DepthwiseConv2dNative
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex} from '../cpu_util';
 
-export function depthwiseConv2dNativeBackpropFilter(args: {
+export function dwConv2dFilterGrad(args: {
   inputs: DepthwiseConv2dNativeBackpropFilterInputs,
   backend: MathBackendCPU,
   attrs: KernelAttributes<DepthwiseConv2dNativeBackpropFilterAttrs>
@@ -80,8 +80,8 @@ export function depthwiseConv2dNativeBackpropFilter(args: {
   return backend.makeTensorInfo(dW.shape, dW.dtype, dW.values);
 }
 
-export const depthwiseConv2dNativeBackpropFilterConfig: KernelConfig = {
+export const dwConv2dFilterGradConfig: KernelConfig = {
   kernelName: DepthwiseConv2dNativeBackpropFilter,
   backendName: 'cpu',
-  kernelFunc: depthwiseConv2dNativeBackpropFilter
+  kernelFunc: dwConv2dFilterGrad
 };

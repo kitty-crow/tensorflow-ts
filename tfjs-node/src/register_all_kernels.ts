@@ -61,8 +61,8 @@ import {cumprodConfig} from './kernels/Cumprod';
 import {cumsumConfig} from './kernels/Cumsum';
 import {depthToSpaceConfig} from './kernels/DepthToSpace';
 import {depthwiseConv2dNativeConfig} from './kernels/DepthwiseConv2dNative';
-import {depthwiseConv2dNativeBackpropFilterConfig} from './kernels/DepthwiseConv2dNativeBackpropFilter';
-import {depthwiseConv2dNativeBackpropInputConfig} from './kernels/DepthwiseConv2dNativeBackpropInput';
+import {dwConv2dFilterGradConfig} from './kernels/DepthwiseConv2dFilterGrad';
+import {dwConv2dInputGradConfig} from './kernels/DepthwiseConv2dInputGrad';
 import {diagConfig} from './kernels/Diag';
 import {dilation2dConfig} from './kernels/Dilation2D';
 import {dilation2dBackpropFilterConfig} from './kernels/Dilation2DBackpropFilter';
@@ -222,8 +222,8 @@ const kernelConfigs: KernelConfig[] = [
   cumsumConfig,
   bincountConfig,
   depthToSpaceConfig,
-  depthwiseConv2dNativeBackpropFilterConfig,
-  depthwiseConv2dNativeBackpropInputConfig,
+  dwConv2dFilterGradConfig,
+  dwConv2dInputGradConfig,
   depthwiseConv2dNativeConfig,
   diagConfig,
   dilation2dBackpropFilterConfig,
