@@ -18,7 +18,7 @@ import {Logs, resolveScalarsInLogs} from './logs';
 
 export abstract class Callback extends BaseCallback {
   /** Instance of `keras.models.Model`. Reference of the model being trained. */
-  model: LayersModel = null;
+  override model: LayersModel = null;
 
   override setModel(model: Container): void {
     if (!(model instanceof LayersModel)) {

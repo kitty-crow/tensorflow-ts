@@ -86,59 +86,28 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
 
   // Async function to start video stream.
   async start(): Promise<void> {
-    if (this.webcamConfig.facingMode) {
-      util.assert(
-          (this.webcamConfig.facingMode === 'user') ||
-              (this.webcamConfig.facingMode === 'environment'),
-          () =>
-              `Invalid webcam facing mode: ${this.webcamConfig.facingMode}. ` +
-              `Please provide 'user' or 'environment'`);
-    }
-
+    this.stream = await requestWebcamStream(this.webcamConfig, this.webcamVideoElement);
+    // Stream attachment can fail before playback starts, so both operations
+    // must be covered by the same cleanup boundary.
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          deviceId: this.webcamConfig.deviceId,
-          facingMode: this.webcamConfig.facingMode ?
-              this.webcamConfig.facingMode :
-              'user',
-          width: this.webcamVideoElement.width,
-          height: this.webcamVideoElement.height
-        }
-      });
-    } catch (e) {
-      // Modify the error message but leave the stack trace intact
-      e.message = `Error thrown while initializing video stream: ${e.message}`;
-      throw e;
+      this.attachStream();
+      await this.webcamVideoElement.play();
+      await waitForWebcamMetadata(this.webcamVideoElement);
+      this.isClosed = false;
+    } catch (error) {
+      this.stop();
+      throw error;
     }
+  }
 
-    if (!this.stream) {
-      throw new Error('Could not obtain video from webcam.');
-    }
-
-    // Older browsers may not have srcObject
+  private attachStream(): void {
+    // Older browsers may not support assigning a MediaStream to srcObject.
     try {
       this.webcamVideoElement.srcObject = this.stream;
     } catch (error) {
       console.log(error);
       this.webcamVideoElement.src = window.URL.createObjectURL(
-        this.stream as unknown as MediaSource);
-    }
-    // Playback can fail (for example, due to autoplay policy). Do not expose
-    // an active iterator or keep camera tracks alive after a rejected start.
-    try {
-      await this.webcamVideoElement.play();
-      // Older browser implementations may resolve play before metadata is ready.
-      if (this.webcamVideoElement.readyState < 1) {
-        await new Promise<void>(resolve => {
-          this.webcamVideoElement.addEventListener(
-              'loadedmetadata', () => resolve(), {once: true});
-        });
-      }
-      this.isClosed = false;
-    } catch (error) {
-      this.stop();
-      throw error;
+          this.stream as unknown as MediaSource);
     }
   }
 
@@ -231,4 +200,38 @@ function createHiddenWebcamVideo(config: WebcamConfig): HTMLVideoElement {
   video.width = resizeWidth;
   video.height = resizeHeight;
   return video;
+}
+
+/** A missing facing mode defaults to the front camera, as in the webcam API. */
+async function requestWebcamStream(config: WebcamConfig, video: HTMLVideoElement):
+    Promise<MediaStream> {
+  const facingMode = config.facingMode || 'user';
+  util.assert(facingMode === 'user' || facingMode === 'environment',
+      () => `Invalid webcam facing mode: ${config.facingMode}. Please provide 'user' or 'environment'`);
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {deviceId: config.deviceId, facingMode, width: video.width, height: video.height}
+    });
+  } catch (error) {
+    // Preserve the original error and stack for permission or device failures.
+    if (error instanceof Error) {
+      error.message = `Error thrown while initializing video stream: ${error.message}`;
+    }
+    throw error;
+  }
+  if (!stream) {
+    throw new Error('Could not obtain video from webcam.');
+  }
+  return stream;
+}
+
+/** Some browsers resolve play() before metadata becomes available. */
+async function waitForWebcamMetadata(video: HTMLVideoElement): Promise<void> {
+  if (video.readyState >= 1) {
+    return;
+  }
+  await new Promise<void>(resolve => {
+    video.addEventListener('loadedmetadata', () => resolve(), {once: true});
+  });
 }

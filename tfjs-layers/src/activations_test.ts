@@ -465,8 +465,8 @@ describeMathCPUAndGPU('gelu_new activation', () => {
 
 describeMathCPUAndGPU('functional activation contracts', () => {
   it('preserves detached invocation and serialised class identities', () => {
-    tidy(() => {
-      const x = tensor2d([-2, 0, 1, 2, 3, 4], [2, 3]);
+    const x = tensor2d([-2, 0, 1, 2, 3, 4], [2, 3]);
+    try {
       const activations: Activation[] = [
         new Elu(), new Selu(), new Relu(), new Relu6(), new Sigmoid(),
         new HardSigmoid(), new Softplus(), new Softsign(), new Tanh(),
@@ -477,11 +477,13 @@ describeMathCPUAndGPU('functional activation contracts', () => {
         const apply = activation.apply;
         const restored = deserializeActivation({className: serializeActivation(activation), config: {}});
         expect(restored.getClassName()).toBe(activation.getClassName());
-        expectTensorsClose(apply(x), restored.apply(x));
+        tidy(() => expectTensorsClose(apply(x), restored.apply(x)));
       }
-      expectTensorsClose(new Softmax().apply(x, 1), getActivation('softmax').apply(x, 1));
+      tidy(() => expectTensorsClose(new Softmax().apply(x, 1), getActivation('softmax').apply(x, 1)));
       expect(() => new Elu().apply(x, 0.5)).toThrowError(/Support for alpha values other than 1/);
-    });
+    } finally {
+      x.dispose();
+    }
   });
 
   it('retains a subclass override of apply', () => {
@@ -490,9 +492,11 @@ describeMathCPUAndGPU('functional activation contracts', () => {
         return x;
       }
     }
-    tidy(() => {
-      const x = tensor1d([-1, 2]);
+    const x = tensor1d([-1, 2]);
+    try {
       expect(new CustomRelu().apply(x) === x).toBeTrue();
-    });
+    } finally {
+      x.dispose();
+    }
   });
 });

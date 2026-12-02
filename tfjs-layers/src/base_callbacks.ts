@@ -74,15 +74,13 @@ export abstract class BaseCallback {
 
   async onTrainEnd(logs?: UnresolvedLogs) {}
 
-  // LayersModel needs to call Callback.setModel(), but cannot actually depend
-  // on Callback because that creates a cyclic dependency.  Providing this no-op
-  // method on BaseCallback breaks the cycle: this way LayersModel can depend on
-  // BaseCallback but not on Callback.  The argument is typed as `Container`
-  // (the superclass of LayersModel) to avoid recapitulating the cycle. Callback
-  // overrides this method and enforces that the argument is really a
-  // LayersModel.
+  /** The training container is available to every callback, without a cyclic
+   * dependency on LayersModel. Specialised callbacks may validate its subtype.
+   */
+  model: Container = null;
+
   setModel(model: Container): void {
-    // Do nothing. Use Callback instead of BaseCallback to track the model.
+    this.model = model;
   }
 }
 

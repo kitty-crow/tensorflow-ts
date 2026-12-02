@@ -198,11 +198,13 @@ describe('CallbackList', () => {
   it('Constructor and setModel with array of callbacks', () => {
     const mockCallback1 = new MockCallback();
     const mockCallback2 = new MockCallback();
-    const callbackList = new CallbackList([mockCallback1, mockCallback2]);
+    const logger = new BaseLogger();
+    const callbackList = new CallbackList([mockCallback1, mockCallback2, logger]);
     const model = new MockLayersModel('MockModelA');
     callbackList.setModel(model);
     expect(mockCallback1.model).toEqual(model);
     expect(mockCallback2.model).toEqual(model);
+    expect(logger.model === model).toBeTrue();
   });
 });
 
