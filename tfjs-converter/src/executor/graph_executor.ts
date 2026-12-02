@@ -49,7 +49,7 @@ export class GraphExecutor implements FunctionExecutor {
   private compiledMap = new Map<string, ReturnType<typeof this.compile>>();
   private parseNodeNameCache = new Map<string, [string, number, string?]>();
   private _weightMap: NamedTensorsMap = {};
-  private _weightIds: number[];
+  private _weightIds: number[] = [];
   private _signature: ISignatureDef;
   private _inputs: Node[];
   private _outputs: Node[];
