@@ -15,12 +15,10 @@
  * =============================================================================
  */
 
-// tslint:disable-next-line: no-imports-from-dist
-import {describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_util';
-import {WEBGL_ENVS} from './backend_webgl_test_registry';
-import {dotify, logicalCoords} from './shader_compiler_util';
+import {dotify, logicalCoords, logicalCoordsUniform, outputCoordsUniform} from './shader_compiler_util';
 
-describeWithFlags('shader compiler', WEBGL_ENVS, () => {
+// These helpers generate GLSL strings without creating a WebGL context.
+describe('shader compiler', () => {
   it('dotify takes two arrays of coordinates and produces' +
          'the glsl that finds the dot product of those coordinates',
      () => {
@@ -51,4 +49,17 @@ describeWithFlags('shader compiler', WEBGL_ENVS, () => {
                'int r = index / 6; index -= r * 6;' +
                'int c = index / 3; int d = index - c * 3;');
      });
+  it('derives coordinates from output shape stride uniforms', () => {
+    expect(outputCoordsUniform(['r', 'c', 'd'], [1, 2, 3])).toBe(
+        'int r = index / outShapeStrides[0]; index -= r * outShapeStrides[0];' +
+        'int c = index / outShapeStrides[1]; int d = index - c * outShapeStrides[1];');
+  });
+
+  it('derives coordinates from input shape uniforms', () => {
+    expect(logicalCoordsUniform(['r', 'c', 'd'], 'inputShape')).toBe(
+        'int r = index / (inputShape[2] * inputShape[1]); ' +
+        'index -= r * (inputShape[2] * inputShape[1]);' +
+        'int c = index / inputShape[2]; int d = index - c * inputShape[2];');
+  });
+
 });
