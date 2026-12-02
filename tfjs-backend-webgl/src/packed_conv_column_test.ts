@@ -30,7 +30,7 @@ import {shaderEntry} from './packing_util';
 import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked} from './tex_util';
 import {getUniformLocations, GPGPUProgram, makeShaderKey, requiredCustomUniformLocation, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
 import {GPGPUContext, linearSearchLastTrue} from './gpgpu_context';
-import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFlatIndexByUniform, getOutputLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
+import {dotify, logicalCoords, logicalCoordsUniform, outputCoordsUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
@@ -261,8 +261,8 @@ describe('checked packed shader metadata', () => {
     expect(program.userCode).not.toContain('undefined');
   });
   it('retains symbolic strides and checks missing entries', () => {
-    expect(getLogicalCoordinatesFromFlatIndexByUniform(['x'], 'shape')).toBe('');
-    expect(getLogicalCoordinatesFromFlatIndexByUniform(['x', 'y'], 'shape'))
+    expect(logicalCoordsUniform(['x'], 'shape')).toBe('');
+    expect(logicalCoordsUniform(['x', 'y'], 'shape'))
         .toBe('int x = index / shape[1]; int y = index - x * shape[1];');
     expect(shaderEntry([0], 0)).toBe(0);
     expect(shaderEntry([''], 0)).toBe('');
@@ -427,12 +427,12 @@ describe('checked GPU texture metadata', () => {
 
 describe('shared WebGL coordinate and packed bounds source', () => {
   it('preserves the literal and uniform stride coordinate formulas', () => {
-    expect(getLogicalCoordinatesFromFlatIndex(['r', 'c'], [3, 4], 'offset'))
+    expect(logicalCoords(['r', 'c'], [3, 4], 'offset'))
         .toBe('int r = offset / 4; int c = offset - r * 4;');
-    expect(getOutputLogicalCoordinatesFromFlatIndexByUniform(
+    expect(outputCoordsUniform(
         ['r', 'c'], [3, 4], 'offset'))
         .toBe('int r = offset / outShapeStrides[0]; int c = offset - r * outShapeStrides[0];');
-    expect(getLogicalCoordinatesFromFlatIndex(['b', 'r', 'c'], [2, 3, 4]))
+    expect(logicalCoords(['b', 'r', 'c'], [2, 3, 4]))
         .toBe('int b = index / 12; index -= b * 12;int r = index / 4; int c = index - r * 4;');
   });
 

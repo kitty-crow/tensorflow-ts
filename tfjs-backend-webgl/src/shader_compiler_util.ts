@@ -36,12 +36,12 @@ function logicalCoordinatesFromStrides(
  * index. The code performs integer division with each stride and decrements
  * the index until the index equals the final dimension coordinate.
  */
-export function getLogicalCoordinatesFromFlatIndex(
+export function logicalCoords(
     coords: string[], shape: number[], index = 'index'): string {
   return logicalCoordinatesFromStrides(coords, util.computeStrides(shape), index);
 }
 
-export function getOutputLogicalCoordinatesFromFlatIndexByUniform(
+export function outputCoordsUniform(
     coords: string[], shape: number[], index = 'index'): string {
   const strides = util.computeStrides(shape).map((_, i) => `outShapeStrides[${i}]`);
   return logicalCoordinatesFromStrides(coords, strides, index);
@@ -64,7 +64,7 @@ function symbolicallyComputeStrides(
   return strides;
 }
 
-export function getLogicalCoordinatesFromFlatIndexByUniform(
+export function logicalCoordsUniform(
     coords: string[], variableName: string, index = 'index'): string {
   const indicesArray = coords.map((_, i) => i);
   const strides = symbolicallyComputeStrides(indicesArray, variableName);

@@ -18,8 +18,8 @@
 import {env, util} from '@tensorflow/tfjs-core';
 
 import {GPGPUContext} from './gpgpu_context';
-import {getInternalFormatForFloat16MatrixTexture, getInternalFormatForFloat16PackedMatrixTexture, getInternalFormatForFloat32MatrixTexture, getInternalFormatForPackedMatrixTexture, getInternalFormatForUnsignedBytesMatrixTexture} from './gpgpu_util';
-import {getPackedMatrixTextureShapeWidthHeight, getUnpackedMatrixTextureShapeWidthHeight, PhysicalTextureType, Texture, TextureConfig, TextureUsage} from './tex_util';
+import {float16TextureFormat, packedFloat16Format, float32TextureFormat, packedTextureFormat, byteTextureFormat} from './gpgpu_util';
+import {packedTextureShape, unpackedTextureShape, PhysicalTextureType, Texture, TextureConfig, TextureUsage} from './tex_util';
 
 export class TextureManager {
   private numUsedTextures = 0;
@@ -227,12 +227,12 @@ export function computeBytes(
   let numElements: number;
   if (isPacked) {
     const [packedWidth, packedHeight] =
-        getPackedMatrixTextureShapeWidthHeight(shape[0], shape[1]);
+        packedTextureShape(shape[0], shape[1]);
     numElements = packedWidth * packedHeight;
 
   } else {
     const [width, height] =
-        getUnpackedMatrixTextureShapeWidthHeight(shape[0], shape[1]);
+        unpackedTextureShape(shape[0], shape[1]);
     numElements = width * height;
   }
 
@@ -245,15 +245,15 @@ function internalFormatForPhysicalTexType(
     textureConfig: TextureConfig): number {
   switch (physicalTexType) {
     case PhysicalTextureType.PACKED_2X2_FLOAT32:
-      return getInternalFormatForPackedMatrixTexture(textureConfig);
+      return packedTextureFormat(textureConfig);
     case PhysicalTextureType.PACKED_2X2_FLOAT16:
-      return getInternalFormatForFloat16PackedMatrixTexture(textureConfig);
+      return packedFloat16Format(textureConfig);
     case PhysicalTextureType.UNPACKED_FLOAT32:
-      return getInternalFormatForFloat32MatrixTexture(textureConfig);
+      return float32TextureFormat(textureConfig);
     case PhysicalTextureType.UNPACKED_FLOAT16:
-      return getInternalFormatForFloat16MatrixTexture(textureConfig);
+      return float16TextureFormat(textureConfig);
     case PhysicalTextureType.PACKED_4X1_UNSIGNED_BYTE:
-      return getInternalFormatForUnsignedBytesMatrixTexture(textureConfig);
+      return byteTextureFormat(textureConfig);
     default:
       throw new Error(`Unknown physical texture type ${physicalTexType}`);
   }

@@ -17,7 +17,7 @@
 
 import {device_util, env} from '@tensorflow/tfjs-core';
 
-import {getMaxTexturesInShader, getWebGLDisjointQueryTimerVersion, getWebGLMaxTextureSize, isCapableOfRenderingToFloatTexture, isDownloadFloatTextureEnabled, isWebGLFenceEnabled, isWebGLVersionEnabled} from './webgl_util';
+import {getMaxTexturesInShader, getWebGLDisjointQueryTimerVersion, getWebGLMaxTextureSize, canRenderFloat, isDownloadFloatTextureEnabled, isWebGLFenceEnabled, isWebGLVersionEnabled} from './webgl_util';
 
 const ENV = env();
 
@@ -134,7 +134,7 @@ ENV.registerFlag(
  */
 ENV.registerFlag(
     'WEBGL_RENDER_FLOAT32_CAPABLE',
-    () => isCapableOfRenderingToFloatTexture(ENV.getNumber('WEBGL_VERSION')));
+    () => canRenderFloat(ENV.getNumber('WEBGL_VERSION')));
 
 /**
  * Whether rendering to float32 textures is enabled. If disabled, renders to

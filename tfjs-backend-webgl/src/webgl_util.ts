@@ -225,7 +225,7 @@ export function createFramebuffer(gl: WebGLRenderingContext): WebGLFramebuffer {
       gl, () => gl.createFramebuffer(), 'Unable to create WebGLFramebuffer.');
 }
 
-export function bindVertexBufferToProgramAttribute(
+export function bindVertexAttribute(
     gl: WebGLRenderingContext, program: WebGLProgram, attribute: string,
     buffer: WebGLBuffer, arrayEntriesPerItem: number, itemStrideInBytes: number,
     itemOffsetInBytes: number): boolean {
@@ -273,7 +273,7 @@ export function getProgramUniformLocation(
   return gl.getUniformLocation(program, uniformName);
 }
 
-export function bindTextureToProgramUniformSampler(
+export function bindSamplerTexture(
     gl: WebGLRenderingContext, texture: WebGLTexture,
     uniformSamplerLocation: WebGLUniformLocation, textureUnit: number) {
   callAndCheck(gl, () => bindTextureUnit(gl, texture, textureUnit));
@@ -650,7 +650,7 @@ export function isWebGLVersionEnabled(webGLVersion: 1|2) {
   return false;
 }
 
-export function isCapableOfRenderingToFloatTexture(webGLVersion: number):
+export function canRenderFloat(webGLVersion: number):
     boolean {
   if (webGLVersion === 0) {
     return false;
@@ -787,3 +787,10 @@ export function assertNotComplex(
     }
   });
 }
+
+// Compatibility exports for consumers of the public WebGL utility namespace.
+export {
+  bindVertexAttribute as bindVertexBufferToProgramAttribute,
+  bindSamplerTexture as bindTextureToProgramUniformSampler,
+  canRenderFloat as isCapableOfRenderingToFloatTexture
+};

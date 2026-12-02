@@ -107,7 +107,7 @@ describeWithFlags(
         texture = gpgpu.createPackedMatrixTexture(rows, columns);
         gpgpu.setOutputPackedMatrixTexture(texture.texture, rows, columns);
         const [width, height] =
-            tex_util.getPackedMatrixTextureShapeWidthHeight(rows, columns);
+            tex_util.packedTextureShape(rows, columns);
         const expected = new Int32Array([0, 0, width, height]);
         expect(getInt32Parameter(gpgpu.gl, gpgpu.gl.VIEWPORT)).toEqual(expected);
         expectArraysEqual(texture.texShape, [height, width]);

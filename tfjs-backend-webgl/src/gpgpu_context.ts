@@ -278,11 +278,11 @@ export class GPGPUContext {
     webgl_util.callAndCheck(this.gl, () => this.gl.deleteTexture(texture));
   }
 
-  public downloadByteEncodedFloatMatrixFromOutputTexture(
+  public readByteFloatMatrix(
       texture: WebGLTexture, rows: number, columns: number): Float32Array {
     return this.downloadMatrixDriver(
         texture,
-        () => gpgpu_util.downloadByteEncodedFloatMatrixFromOutputTexture(
+        () => gpgpu_util.readByteFloatMatrix(
             this.gl, rows, columns, this.textureConfig));
   }
 
@@ -308,7 +308,16 @@ export class GPGPUContext {
     return result;
   }
 
-  public createAndWaitForFence(): Promise<void> {
+  /** @deprecated Use waitFence. */
+  public createAndWaitForFence = this.waitFence;
+
+  /** @deprecated Use readQueryTime. */
+  public waitForQueryAndGetTime = this.readQueryTime;
+
+  /** @deprecated Use readByteFloatMatrix. */
+  public downloadByteEncodedFloatMatrixFromOutputTexture = this.readByteFloatMatrix;
+
+  public waitFence(): Promise<void> {
     const fenceContext = this.createFence(this.gl);
     return this.pollFence(fenceContext);
   }
@@ -356,7 +365,7 @@ export class GPGPUContext {
       physicalCols: number): Float32Array {
     return this.downloadMatrixDriver(
         texture,
-        () => gpgpu_util.downloadMatrixFromPackedOutputTexture(
+        () => gpgpu_util.readPackedMatrix(
             this.gl, physicalRows, physicalCols));
   }
 
@@ -443,7 +452,7 @@ export class GPGPUContext {
       textureUnit: number) {
     this.throwIfDisposed();
     this.throwIfNoProgram();
-    webgl_util.bindTextureToProgramUniformSampler(
+    webgl_util.bindSamplerTexture(
         this.gl, inputMatrixTexture, uniformLocation, textureUnit);
   }
 
@@ -456,7 +465,7 @@ export class GPGPUContext {
       outputPackedMatrixTexture: WebGLTexture, rows: number, columns: number) {
     this.throwIfDisposed();
     const [width, height] =
-        tex_util.getPackedMatrixTextureShapeWidthHeight(rows, columns);
+        tex_util.packedTextureShape(rows, columns);
     this.setOutputMatrixTextureDriver(outputPackedMatrixTexture, width, height);
   }
 
@@ -551,7 +560,7 @@ export class GPGPUContext {
     ext.endQueryEXT(ext.TIME_ELAPSED_EXT);
   }
 
-  public async waitForQueryAndGetTime(query: WebGLQuery): Promise<number> {
+  public async readQueryTime(query: WebGLQuery): Promise<number> {
     await util.repeatedTry(
         () => this.disposed ||  // while testing contexts are created / disposed
                                 // in rapid succession, so without this check we

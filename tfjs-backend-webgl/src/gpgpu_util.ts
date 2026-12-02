@@ -84,7 +84,7 @@ function createAndConfigureTexture(
   return {texture, texShape: [height, width]};
 }
 
-export function getInternalFormatForFloat32MatrixTexture(
+export function float32TextureFormat(
     textureConfig: TextureConfig) {
   return textureConfig.internalFormatFloat;
 }
@@ -93,14 +93,14 @@ export function createFloat32MatrixTexture(
     gl: WebGLRenderingContext, rows: number, columns: number,
     textureConfig: TextureConfig): Texture {
   const [width, height] =
-      tex_util.getUnpackedMatrixTextureShapeWidthHeight(rows, columns);
+      tex_util.unpackedTextureShape(rows, columns);
   return createAndConfigureTexture(
       gl, width, height,
-      getInternalFormatForFloat32MatrixTexture(textureConfig),
+      float32TextureFormat(textureConfig),
       textureConfig.textureFormatFloat, gl.FLOAT);
 }
 
-export function getInternalFormatForFloat16MatrixTexture(
+export function float16TextureFormat(
     textureConfig: TextureConfig) {
   return textureConfig.internalFormatHalfFloat;
 }
@@ -109,14 +109,14 @@ export function createFloat16MatrixTexture(
     gl: WebGLRenderingContext, rows: number, columns: number,
     textureConfig: TextureConfig): Texture {
   const [width, height] =
-      tex_util.getUnpackedMatrixTextureShapeWidthHeight(rows, columns);
+      tex_util.unpackedTextureShape(rows, columns);
   return createAndConfigureTexture(
       gl, width, height,
-      getInternalFormatForFloat16MatrixTexture(textureConfig),
+      float16TextureFormat(textureConfig),
       textureConfig.textureFormatFloat, textureConfig.textureTypeHalfFloat);
 }
 
-export function getInternalFormatForUnsignedBytesMatrixTexture(
+export function byteTextureFormat(
     textureConfig: TextureConfig) {
   return textureConfig.downloadTextureFormat;
 }
@@ -125,14 +125,14 @@ export function createUnsignedBytesMatrixTexture(
     gl: WebGLRenderingContext, rows: number, columns: number,
     textureConfig: TextureConfig): Texture {
   const [width, height] =
-      tex_util.getUnpackedMatrixTextureShapeWidthHeight(rows, columns);
+      tex_util.unpackedTextureShape(rows, columns);
   return createAndConfigureTexture(
       gl, width, height,
-      getInternalFormatForUnsignedBytesMatrixTexture(textureConfig), gl.RGBA,
+      byteTextureFormat(textureConfig), gl.RGBA,
       gl.UNSIGNED_BYTE);
 }
 
-export function getInternalFormatForPackedMatrixTexture(
+export function packedTextureFormat(
     textureConfig: TextureConfig) {
   return textureConfig.internalFormatPackedFloat;
 }
@@ -141,13 +141,13 @@ export function createPackedMatrixTexture(
     gl: WebGLRenderingContext, rows: number, columns: number,
     textureConfig: TextureConfig): Texture {
   const [width, height] =
-      tex_util.getPackedMatrixTextureShapeWidthHeight(rows, columns);
+      tex_util.packedTextureShape(rows, columns);
   return createAndConfigureTexture(
-      gl, width, height, getInternalFormatForPackedMatrixTexture(textureConfig),
+      gl, width, height, packedTextureFormat(textureConfig),
       gl.RGBA, gl.FLOAT);
 }
 
-export function getInternalFormatForFloat16PackedMatrixTexture(
+export function packedFloat16Format(
     textureConfig: TextureConfig) {
   return textureConfig.internalFormatPackedHalfFloat;
 }
@@ -156,10 +156,10 @@ export function createFloat16PackedMatrixTexture(
     gl: WebGLRenderingContext, rows: number, columns: number,
     textureConfig: TextureConfig): Texture {
   const [width, height] =
-      tex_util.getPackedMatrixTextureShapeWidthHeight(rows, columns);
+      tex_util.packedTextureShape(rows, columns);
   return createAndConfigureTexture(
       gl, width, height,
-      getInternalFormatForFloat16PackedMatrixTexture(textureConfig), gl.RGBA,
+      packedFloat16Format(textureConfig), gl.RGBA,
       textureConfig.textureTypeHalfFloat);
 }
 
@@ -171,10 +171,10 @@ export function bindVertexProgramAttributeStreams(
   const stride = (3 * 4) + (2 * 4);  // xyz + uv, each entry is 4-byte float.
   webgl_util.callAndCheck(
       gl, () => gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer));
-  const success = webgl_util.bindVertexBufferToProgramAttribute(
+  const success = webgl_util.bindVertexAttribute(
       gl, program, 'clipSpacePos', vertexBuffer, 3, stride, posOffset);
   return success &&
-      webgl_util.bindVertexBufferToProgramAttribute(
+      webgl_util.bindVertexAttribute(
           gl, program, 'uv', vertexBuffer, 2, stride, uvOffset);
 }
 
@@ -297,15 +297,15 @@ export function downloadFloat32MatrixFromBuffer(
   return downloadTarget;
 }
 
-export function downloadByteEncodedFloatMatrixFromOutputTexture(
+export function readByteFloatMatrix(
     gl: WebGLRenderingContext, rows: number, columns: number,
     textureConfig: TextureConfig) {
   const [w, h] =
-      tex_util.getUnpackedMatrixTextureShapeWidthHeight(rows, columns);
+      tex_util.unpackedTextureShape(rows, columns);
 
   const numChannels = 4;
   const downloadTarget = new Uint8Array(
-      tex_util.getUnpackedArraySizeFromMatrixSize(rows * columns, numChannels));
+      tex_util.unpackedArraySize(rows * columns, numChannels));
 
   webgl_util.callAndCheck(
       gl,
@@ -325,7 +325,7 @@ export function downloadPackedMatrixFromBuffer(
   const gl2 = gl as WebGL2RenderingContext;
 
   const downloadTarget =
-      new Float32Array(tex_util.getPackedRGBAArraySizeFromMatrixShape(
+      new Float32Array(tex_util.packedRgbaSize(
           physicalRows, physicalCols));
 
   gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, buffer);
@@ -335,7 +335,7 @@ export function downloadPackedMatrixFromBuffer(
   return downloadTarget;
 }
 
-export function downloadMatrixFromPackedOutputTexture(
+export function readPackedMatrix(
     gl: WebGLRenderingContext, physicalRows: number,
     physicalCols: number): Float32Array {
   const packedRGBA = new Float32Array(physicalRows * physicalCols * 4);
@@ -346,3 +346,14 @@ export function downloadMatrixFromPackedOutputTexture(
 
   return packedRGBA;
 }
+
+// Compatibility exports for consumers of the public WebGL utility namespace.
+export {
+  float32TextureFormat as getInternalFormatForFloat32MatrixTexture,
+  float16TextureFormat as getInternalFormatForFloat16MatrixTexture,
+  byteTextureFormat as getInternalFormatForUnsignedBytesMatrixTexture,
+  packedTextureFormat as getInternalFormatForPackedMatrixTexture,
+  packedFloat16Format as getInternalFormatForFloat16PackedMatrixTexture,
+  readByteFloatMatrix as downloadByteEncodedFloatMatrixFromOutputTexture,
+  readPackedMatrix as downloadMatrixFromPackedOutputTexture
+};

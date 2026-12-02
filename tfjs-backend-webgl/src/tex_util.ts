@@ -120,17 +120,17 @@ export function requireTextureShape(data: TextureData): [number, number] {
   return shape;
 }
 
-export function getUnpackedMatrixTextureShapeWidthHeight(
+export function unpackedTextureShape(
     rows: number, columns: number): [number, number] {
   return [columns, rows];
 }
 
-export function getUnpackedArraySizeFromMatrixSize(
+export function unpackedArraySize(
     matrixSize: number, channelsPerTexture: number): number {
   return matrixSize * channelsPerTexture;
 }
 
-export function getColorMatrixTextureShapeWidthHeight(
+export function colorTextureShape(
     rows: number, columns: number): [number, number] {
   return [columns * 4, rows];
 }
@@ -144,7 +144,7 @@ export function getDenseTexShape(shape: number[]): [number, number] {
   return util.sizeToSquarishShape(texelsNeeded);
 }
 
-export function getMatrixSizeFromUnpackedArraySize(
+export function unpackedMatrixSize(
     unpackedSize: number, channelsPerTexture: number): number {
   if (unpackedSize % channelsPerTexture !== 0) {
     throw new Error(
@@ -154,7 +154,7 @@ export function getMatrixSizeFromUnpackedArraySize(
   return unpackedSize / channelsPerTexture;
 }
 
-export function decodeMatrixFromUnpackedColorRGBAArray(
+export function decodeRgbaMatrix(
     unpackedArray: Float32Array, matrix: Float32Array, channels: number) {
   const requiredSize = unpackedArray.length * channels / 4;
   if (matrix.length < requiredSize) {
@@ -169,16 +169,16 @@ export function decodeMatrixFromUnpackedColorRGBAArray(
   }
 }
 
-export function getPackedMatrixTextureShapeWidthHeight(
+export function packedTextureShape(
     rows: number, columns: number): [number, number] {
   return [
     Math.max(1, Math.ceil(columns / 2)), Math.max(1, Math.ceil(rows / 2))
   ];
 }
 
-export function getPackedRGBAArraySizeFromMatrixShape(
+export function packedRgbaSize(
     rows: number, columns: number): number {
-  const [w, h] = getPackedMatrixTextureShapeWidthHeight(rows, columns);
+  const [w, h] = packedTextureShape(rows, columns);
   return w * h * 4;
 }
 

@@ -557,7 +557,7 @@ function getOutput3DCoords(
     enableShapeUniforms: boolean): string {
   if (enableShapeUniforms) {
     const coordsFromIndexSnippet =
-        shader_util.getOutputLogicalCoordinatesFromFlatIndexByUniform(
+        shader_util.outputCoordsUniform(
             ['r', 'c', 'd'], shape);
 
     return `
@@ -571,7 +571,7 @@ function getOutput3DCoords(
 `;
   }
   const coordsFromIndexSnippet =
-      shader_util.getLogicalCoordinatesFromFlatIndex(['r', 'c', 'd'], shape);
+      shader_util.logicalCoords(['r', 'c', 'd'], shape);
 
   return `
     ivec3 getOutputCoords() {
@@ -656,7 +656,7 @@ function getOutput4DCoords(
     enableShapeUniforms: boolean): string {
   if (enableShapeUniforms) {
     const coordsFromIndexSnippet =
-        shader_util.getOutputLogicalCoordinatesFromFlatIndexByUniform(
+        shader_util.outputCoordsUniform(
             ['r', 'c', 'd', 'd2'], shape);
 
     return `
@@ -669,7 +669,7 @@ function getOutput4DCoords(
     }
   `;
   }
-  const coordsFromIndexSnippet = shader_util.getLogicalCoordinatesFromFlatIndex(
+  const coordsFromIndexSnippet = shader_util.logicalCoords(
       ['r', 'c', 'd', 'd2'], shape);
 
   return `
@@ -686,7 +686,7 @@ function getOutput4DCoords(
 function getOutput5DCoords(
     shape: [number, number, number, number, number],
     texShape: [number, number]): string {
-  const coordsFromIndexSnippet = shader_util.getLogicalCoordinatesFromFlatIndex(
+  const coordsFromIndexSnippet = shader_util.logicalCoords(
       ['r', 'c', 'd', 'd2', 'd3'], shape);
 
   return `
@@ -707,7 +707,7 @@ function getOutput5DCoords(
 function getOutput6DCoords(
     shape: [number, number, number, number, number, number],
     texShape: [number, number]): string {
-  const coordsFromIndexSnippet = shader_util.getLogicalCoordinatesFromFlatIndex(
+  const coordsFromIndexSnippet = shader_util.logicalCoords(
       ['r', 'c', 'd', 'd2', 'd3', 'd4'], shape);
 
   return `

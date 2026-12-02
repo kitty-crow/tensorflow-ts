@@ -18,7 +18,7 @@
 // tslint:disable-next-line: no-imports-from-dist
 import {describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_util';
 import {WEBGL_ENVS} from './backend_webgl_test_registry';
-import {dotify, getLogicalCoordinatesFromFlatIndex} from './shader_compiler_util';
+import {dotify, logicalCoords} from './shader_compiler_util';
 
 describeWithFlags('shader compiler', WEBGL_ENVS, () => {
   it('dotify takes two arrays of coordinates and produces' +
@@ -40,13 +40,13 @@ describeWithFlags('shader compiler', WEBGL_ENVS, () => {
             'dot(vec4(a,b,c,d), vec4(h,i,j,k))+dot(vec3(e,f,g), vec3(l,m,n))');
   });
 
-  it('getLogicalCoordinatesFromFlatIndex produces glsl that takes' +
+  it('logicalCoords produces glsl that takes' +
          'a flat index and finds its coordinates within that shape',
      () => {
        const coords = ['r', 'c', 'd'];
        const shape = [1, 2, 3];
 
-       expect(getLogicalCoordinatesFromFlatIndex(coords, shape))
+       expect(logicalCoords(coords, shape))
            .toEqual(
                'int r = index / 6; index -= r * 6;' +
                'int c = index / 3; int d = index - c * 3;');

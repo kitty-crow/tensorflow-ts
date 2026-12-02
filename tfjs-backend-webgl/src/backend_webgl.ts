@@ -362,7 +362,7 @@ export class MathBackendWebGL extends KernelBackend {
 
     if (dtype !== 'complex64') {
       // Create a fence and wait for it to resolve.
-      await this.gpgpu.createAndWaitForFence();
+      await this.gpgpu.waitFence();
     }
 
     // Download the values from the GPU.
@@ -506,7 +506,7 @@ export class MathBackendWebGL extends KernelBackend {
         program, [{shape: outputShape, dtype, dataId}], 'float32');
     const tmpData = this.texData.get(output.dataId);
     const vals = this.gpgpu
-                     .downloadByteEncodedFloatMatrixFromOutputTexture(
+                     .readByteFloatMatrix(
                          tex_util.requireTexture(tmpData).texture,
                          ...tex_util.requireTextureShape(tmpData))
                      .subarray(0, size);
@@ -604,7 +604,7 @@ export class MathBackendWebGL extends KernelBackend {
 
   private async getQueryTime(query: WebGLQuery|CPUTimerQuery): Promise<number> {
     if (env().getNumber('WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE') > 0) {
-      return this.gpgpu.waitForQueryAndGetTime(query as WebGLQuery);
+      return this.gpgpu.readQueryTime(query as WebGLQuery);
     }
     const timerQuery = query as CPUTimerQuery;
     return util.requiredProperty(timerQuery, 'endMs',
@@ -1111,7 +1111,7 @@ export class MathBackendWebGL extends KernelBackend {
     // texture for float array is PhysicalTextureType.PACKED_2X2_FLOAT32, we
     // need to make sure the upload uses the same packed size
     if (isPacked || !isByteArray) {
-      [width, height] = tex_util.getPackedMatrixTextureShapeWidthHeight(
+      [width, height] = tex_util.packedTextureShape(
           texShape[0], texShape[1]);
     }
 
