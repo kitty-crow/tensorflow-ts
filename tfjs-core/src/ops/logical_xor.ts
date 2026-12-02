@@ -16,14 +16,12 @@
  */
 
 import {Tensor} from '../tensor';
-import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 
-import {assertAndGetBroadcastShape} from './broadcast_util';
 import {logicalAnd} from './logical_and';
 import {logicalNot} from './logical_not';
 import {logicalOr} from './logical_or';
-import {op} from './operation';
+import {logicalBinaryInputs, op} from './operation';
 
 /**
  * Returns the truth value of `a XOR b` element-wise. Supports broadcasting.
@@ -42,12 +40,11 @@ import {op} from './operation';
  */
 function logicalXor_<T extends Tensor>(
     a: Tensor|TensorLike, b: Tensor|TensorLike): T {
-  const $a = convertToTensor(a, 'a', 'logicalXor', 'bool');
-  const $b = convertToTensor(b, 'b', 'logicalXor', 'bool');
-  assertAndGetBroadcastShape($a.shape, $b.shape);
+  const inputs = logicalBinaryInputs(a, b, 'logicalXor');
 
-  // x ^ y = (x | y) & ~(x & y)
-  return logicalAnd(logicalOr(a, b), logicalNot(logicalAnd(a, b)));
+  // x ^ y = (x | y) & ~(x & y); reuse the validated tensors.
+  return logicalAnd(logicalOr(inputs.a, inputs.b),
+      logicalNot(logicalAnd(inputs.a, inputs.b)));
 }
 
 export const logicalXor = /* @__PURE__ */ op({logicalXor_});

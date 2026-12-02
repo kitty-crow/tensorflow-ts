@@ -16,9 +16,21 @@
  */
 
 import {Tensor} from '../tensor';
+import {convertToTensor} from '../tensor_util_env';
+import {TensorLike} from '../types';
 import * as util from '../util';
 
 type BincountOperand = Pick<Tensor, 'dtype'|'rank'|'size'|'shape'>;
+
+/** Convert both operands before validating the shared counting contract. */
+export function prepareBincountInputs(
+    opName: 'bincount'|'denseBincount', x: Tensor|TensorLike,
+    weights: Tensor|TensorLike, size: number): {x: Tensor, weights: Tensor} {
+  const input = convertToTensor(x, 'x', opName);
+  const inputWeights = convertToTensor(weights, 'weights', opName);
+  validateBincountInputs(opName, input, inputWeights, size);
+  return {x: input, weights: inputWeights};
+}
 
 /** Validate the common counting contract, preserving each operation's rank
  * policy, error text and validation order. */

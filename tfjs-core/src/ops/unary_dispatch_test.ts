@@ -15,7 +15,7 @@
  * =============================================================================
  */
 import {ENGINE} from '../engine';
-import {Add, All, Any, Asinh, Atan2, BatchMatMul, Ceil, Equal, FFT, FloorDiv, Greater, Identity, IFFT, Imag, LogicalNot, Maximum, Minimum, Mod, Multiply, Pow, Real, RealDiv, Relu, SquaredDifference, Sub} from '../kernel_names';
+import {Add, All, Any, Asinh, Atan2, BatchMatMul, Bincount, Ceil, DenseBincount, Equal, FFT, FloorDiv, Greater, Identity, IFFT, Imag, LogicalAnd, LogicalNot, LogicalOr, Maximum, Minimum, Mod, Multiply, Pow, Real, RealDiv, Relu, SquaredDifference, Sub} from '../kernel_names';
 import {Tensor} from '../tensor';
 import {Rank} from '../types';
 
@@ -35,7 +35,12 @@ import {clone} from './clone';
 import {equal} from './equal';
 import {greater} from './greater';
 import {imag} from './imag';
+import {logicalAnd} from './logical_and';
 import {logicalNot} from './logical_not';
+import {logicalOr} from './logical_or';
+import {logicalXor} from './logical_xor';
+import {bincount} from './bincount';
+import {denseBincount} from './dense_bincount';
 import {maximum} from './maximum';
 import {minimum} from './minimum';
 import {mul} from './mul';
@@ -50,10 +55,12 @@ describe('unary operation dispatch contracts', () => {
   const integer = new Tensor<Rank.R1>([1], 'int32', {}, 1);
   const string = new Tensor<Rank.R1>([1], 'string', {}, 2);
 
+  let runKernelSpy: jasmine.Spy<typeof ENGINE.runKernel>;
+
   beforeEach(() => {
     spyOn(ENGINE, 'startScope');
     spyOn(ENGINE, 'endScope');
-    spyOn(ENGINE, 'runKernel').and.returnValue(float);
+    runKernelSpy = spyOn(ENGINE, 'runKernel').and.returnValue(float);
   });
 
   it('retains operation identity, input name and scope for numeric kernels', () => {
@@ -155,6 +162,34 @@ describe('unary operation dispatch contracts', () => {
     expect(ENGINE.runKernel).toHaveBeenCalledWith(Any, {x: bool}, {axis: [0], keepDims: false});
     expect(logicalNot(bool)).toBe(float);
     expect(ENGINE.runKernel).toHaveBeenCalledWith(LogicalNot, {x: bool});
+  });
+
+  it('preserves logical operand validation, kernel identities and XOR composition', () => {
+    const left = new Tensor<Rank.R1>([2], 'bool', {}, 31);
+    const right = new Tensor<Rank.R1>([1], 'bool', {}, 32);
+    const result = new Tensor<Rank.R1>([2], 'bool', {}, 33);
+    runKernelSpy.and.returnValue(result);
+    expect(logicalAnd(left, right)).toBe(result);
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(LogicalAnd, {a: left, b: right});
+    expect(logicalOr(left, right)).toBe(result);
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(LogicalOr, {a: left, b: right});
+    expect(logicalXor(left, right)).toBe(result);
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(LogicalNot, {x: result});
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(LogicalAnd, {a: result, b: result});
+    expect(() => logicalXor(left, float)).toThrowError(/Argument 'b' passed to 'logicalXor'/);
+    const incompatible = new Tensor<Rank.R1>([3], 'bool', {}, 34);
+    expect(() => logicalOr(left, incompatible)).toThrowError();
+  });
+
+  it('preserves counting dispatch attributes and operand validation', () => {
+    const weights = new Tensor<Rank.R1>([0], 'float32', {}, 35);
+    expect(bincount(integer, weights, 0)).toBe(float);
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(Bincount, {x: integer, weights}, {size: 0});
+    expect(denseBincount(integer, weights, 2, true)).toBe(float);
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(DenseBincount, {x: integer, weights}, {size: 2, binaryOutput: true});
+    expect(denseBincount(integer, weights, 2)).toBe(float);
+    expect(ENGINE.runKernel).toHaveBeenCalledWith(DenseBincount, {x: integer, weights}, {size: 2, binaryOutput: false});
+    expect(() => bincount(float, weights, -1)).toThrowError(/input dtype must be int32/);
   });
 
   it('keeps extrema identities and rejects invalid broadcast shapes', () => {

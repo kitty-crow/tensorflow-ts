@@ -14,14 +14,11 @@
  * limitations under the License.
  * =============================================================================
  */
-import {ENGINE} from '../engine';
-import {LogicalAnd, LogicalAndInputs} from '../kernel_names';
+import {LogicalAnd} from '../kernel_names';
 import {Tensor} from '../tensor';
-import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 
-import {assertAndGetBroadcastShape} from './broadcast_util';
-import {op} from './operation';
+import {op, runLogicalBinaryKernel} from './operation';
 
 /**
  * Returns the truth value of `a AND b` element-wise. Supports broadcasting.
@@ -40,13 +37,7 @@ import {op} from './operation';
  */
 function logicalAnd_<T extends Tensor>(
     a: Tensor|TensorLike, b: Tensor|TensorLike): T {
-  const $a = convertToTensor(a, 'a', 'logicalAnd', 'bool');
-  const $b = convertToTensor(b, 'b', 'logicalAnd', 'bool');
-  assertAndGetBroadcastShape($a.shape, $b.shape);
-
-  const inputs = {a: $a, b: $b} satisfies LogicalAndInputs;
-
-  return ENGINE.runKernel(LogicalAnd, inputs);
+  return runLogicalBinaryKernel<T>(a, b, LogicalAnd);
 }
 
 export const logicalAnd = /* @__PURE__ */ op({logicalAnd_});

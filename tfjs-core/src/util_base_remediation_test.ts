@@ -514,6 +514,21 @@ describe('error description for untrusted rejection reasons', () => {
     expect(describeError({message: ''})).toBe('');
   });
 
+  it('reads only the requested error properties and handles throwing getters', () => {
+    const accesses: string[] = [];
+    const reason = {
+      get stack() { accesses.push('stack'); return 'trace'; },
+      get message() { accesses.push('message'); return 'details'; }
+    };
+    expect(describeError(reason)).toBe('details');
+    expect(accesses).toEqual(['message']);
+    accesses.length = 0;
+    expect(describeError(reason, true)).toBe('trace');
+    expect(accesses).toEqual(['stack']);
+    const broken = {get message(): string { throw new Error('getter failed'); }};
+    expect(describeError(broken)).toBe('Unknown error');
+  });
+
   it('reports primitive and unprintable rejection reasons without throwing', () => {
     expect(describeError(null)).toBe('null');
     expect(describeError('failure')).toBe('failure');

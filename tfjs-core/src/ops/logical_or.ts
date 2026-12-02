@@ -15,13 +15,10 @@
  * =============================================================================
  */
 
-import {ENGINE} from '../engine';
-import {LogicalOr, LogicalOrInputs} from '../kernel_names';
+import {LogicalOr} from '../kernel_names';
 import {Tensor} from '../tensor';
-import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
-import {assertAndGetBroadcastShape} from './broadcast_util';
-import {op} from './operation';
+import {op, runLogicalBinaryKernel} from './operation';
 
 /**
  * Returns the truth value of `a OR b` element-wise. Supports broadcasting.
@@ -39,11 +36,6 @@ import {op} from './operation';
  */
 function logicalOr_<T extends Tensor>(
     a: Tensor|TensorLike, b: Tensor|TensorLike): T {
-  const $a = convertToTensor(a, 'a', 'logicalOr', 'bool');
-  const $b = convertToTensor(b, 'b', 'logicalOr', 'bool');
-  assertAndGetBroadcastShape($a.shape, $b.shape);
-
-  const inputs = {a: $a, b: $b} satisfies LogicalOrInputs;
-  return ENGINE.runKernel(LogicalOr, inputs);
+  return runLogicalBinaryKernel<T>(a, b, LogicalOr);
 }
 export const logicalOr = /* @__PURE__ */ op({logicalOr_});

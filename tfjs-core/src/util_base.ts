@@ -864,21 +864,15 @@ export function roundUpToPow2(num: number): number {
 /** Describe an arbitrary thrown value without assuming it is an Error. */
 export function describeError(error: unknown, preferStack = false): string {
   try {
-    if (typeof error === 'object' && error !== null) {
-      if (preferStack && 'stack' in error) {
-        const stack = error.stack;
-        if (typeof stack === 'string' && stack.length > 0) {
-          return stack;
-        }
-      }
-      if ('message' in error) {
-        const message = error.message;
-        if (typeof message === 'string') {
-          return message;
-        }
-      }
+    if (typeof error !== 'object' || error === null) {
+      return String(error);
     }
-    return String(error);
+    const stack = preferStack && 'stack' in error ? error.stack : null;
+    if (typeof stack === 'string' && stack.length > 0) {
+      return stack;
+    }
+    const message = 'message' in error ? error.message : null;
+    return typeof message === 'string' ? message : String(error);
   } catch {
     return 'Unknown error';
   }

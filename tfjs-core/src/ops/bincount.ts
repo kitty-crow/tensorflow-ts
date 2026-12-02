@@ -18,9 +18,8 @@
 import {ENGINE} from '../engine';
 import {Bincount, BincountAttrs, BincountInputs} from '../kernel_names';
 import {Tensor1D} from '../tensor';
-import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
-import {validateBincountInputs} from './bincount_util';
+import {prepareBincountInputs} from './bincount_util';
 
 import {op} from './operation';
 
@@ -43,12 +42,7 @@ import {op} from './operation';
  */
 function bincount_<T extends Tensor1D>(
     x: T|TensorLike, weights: T|TensorLike, size: number): T {
-  const $x = convertToTensor(x, 'x', 'bincount');
-  const $weights = convertToTensor(weights, 'weights', 'bincount');
-
-  validateBincountInputs('bincount', $x, $weights, size);
-
-  const inputs = {x: $x, weights: $weights} satisfies BincountInputs;
+  const inputs = prepareBincountInputs('bincount', x, weights, size) satisfies BincountInputs;
   const attrs = {size} satisfies BincountAttrs;
 
   return ENGINE.runKernel(

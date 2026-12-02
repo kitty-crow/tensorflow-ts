@@ -15,7 +15,7 @@
  * =============================================================================
  */
 import {ENGINE} from '../engine';
-import {FFT, FFTInputs, IFFT, IFFTInputs} from '../kernel_names';
+import {FFT, FFTInputs, IFFT, IFFTInputs, LogicalAnd, LogicalOr} from '../kernel_names';
 import {Tensor} from '../tensor';
 import {NamedTensorMap} from '../tensor_types';
 import {makeTypesMatch} from '../tensor_util';
@@ -109,6 +109,24 @@ export function runComparisonKernel<T extends Tensor>(
   const inputs = matchedBinaryInputs(a, b, operationName, 'string_or_numeric');
   assertAndGetBroadcastShape(inputs.a.shape, inputs.b.shape);
   return ENGINE.runKernel<T>(kernelName, inputs);
+}
+
+/** Boolean operands require the same dtype and broadcast validation. */
+export function logicalBinaryInputs(
+    a: Tensor|TensorLike, b: Tensor|TensorLike,
+    operationName: 'logicalAnd'|'logicalOr'|'logicalXor'): {a: Tensor, b: Tensor} {
+  const left = convertToTensor(a, 'a', operationName, 'bool');
+  const right = convertToTensor(b, 'b', operationName, 'bool');
+  assertAndGetBroadcastShape(left.shape, right.shape);
+  return {a: left, b: right};
+}
+
+/** Dispatches either native logical binary kernel without changing its identity. */
+export function runLogicalBinaryKernel<T extends Tensor>(
+    a: Tensor|TensorLike, b: Tensor|TensorLike,
+    kernel: typeof LogicalAnd|typeof LogicalOr): T {
+  const operationName = kernel === LogicalAnd ? 'logicalAnd' : 'logicalOr';
+  return ENGINE.runKernel<T>(kernel, logicalBinaryInputs(a, b, operationName));
 }
 
 /** Boolean reductions share input validation and axis/keepDims forwarding. */
