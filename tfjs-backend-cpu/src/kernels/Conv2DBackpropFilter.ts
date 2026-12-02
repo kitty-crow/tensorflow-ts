@@ -15,10 +15,10 @@
  * =============================================================================
  */
 
-import {backend_util, Conv2DBackpropFilter, Conv2DBackpropFilterAttrs, Conv2DBackpropFilterInputs, KernelConfig, KernelAttributes, TensorBuffer, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {backend_util, Conv2DBackpropFilter, Conv2DBackpropFilterAttrs, Conv2DBackpropFilterInputs, KernelConfig, KernelAttributes, TensorBuffer, TensorInfo, TypedArray, Rank, DataType} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
-import {assertNotComplex} from '../cpu_util';
+import {assertNotComplex, filterOutputRange} from '../cpu_util';
 
 export function conv2DBackpropFilter(args: {
   inputs: Conv2DBackpropFilterInputs,
@@ -38,7 +38,6 @@ export function conv2DBackpropFilter(args: {
       $dataFormat);
 
   const {strideHeight, strideWidth, filterHeight, filterWidth} = convInfo;
-  const isChannelsLast = convInfo.dataFormat === 'channelsLast';
   const dW = new TensorBuffer(convInfo.filterShape, 'float32');
 
   const leftPad = convInfo.padInfo.left;
@@ -50,33 +49,17 @@ export function conv2DBackpropFilter(args: {
   const dyBuf = new TensorBuffer(dy.shape, dy.dtype, dyVals);
 
   for (let wR = 0; wR < filterHeight; ++wR) {
-    const yRMin = Math.max(0, Math.ceil((topPad - wR) / strideHeight));
-    const yRMax = Math.min(
-        convInfo.outHeight, (convInfo.inHeight + topPad - wR) / strideHeight);
+    const rows = filterOutputRange(convInfo.inHeight, convInfo.outHeight,
+        topPad, strideHeight, wR);
 
     for (let wC = 0; wC < filterWidth; ++wC) {
-      const yCMin = Math.max(0, Math.ceil((leftPad - wC) / strideWidth));
-      const yCMax = Math.min(
-          convInfo.outWidth, (convInfo.inWidth + leftPad - wC) / strideWidth);
+      const cols = filterOutputRange(convInfo.inWidth, convInfo.outWidth,
+          leftPad, strideWidth, wC);
 
       for (let d1 = 0; d1 < convInfo.inChannels; ++d1) {
         for (let d2 = 0; d2 < convInfo.outChannels; ++d2) {
-          let dotProd = 0;
-          for (let b = 0; b < convInfo.batchSize; ++b) {
-            for (let yR = yRMin; yR < yRMax; ++yR) {
-              const xR = wR + yR * strideHeight - topPad;
-              for (let yC = yCMin; yC < yCMax; ++yC) {
-                const xC = wC + yC * strideWidth - leftPad;
-                if (isChannelsLast) {
-                  dotProd += (xBuf.get(b, xR, xC, d1) as number) *
-                      (dyBuf.get(b, yR, yC, d2) as number);
-                } else {
-                  dotProd += (xBuf.get(b, d1, xR, xC) as number) *
-                      (dyBuf.get(b, d2, yR, yC) as number);
-                }
-              }
-            }
-          }
+          const dotProd = filterDot2D(xBuf, dyBuf, convInfo,
+              [wR, wC], [d1, d2], [rows, cols]);
           dW.set(dotProd, wR, wC, d1, d2);
         }
       }
@@ -91,3 +74,30 @@ export const conv2DBackpropFilterConfig: KernelConfig = {
   backendName: 'cpu',
   kernelFunc: conv2DBackpropFilter
 };
+
+function filterDot2D(x: TensorBuffer<Rank, DataType>,
+    dy: TensorBuffer<Rank, DataType>, info: backend_util.Conv2DInfo,
+    filter: [number, number], channels: [number, number],
+    ranges: [[number, number], [number, number]]): number {
+  const [wR, wC] = filter;
+  const [d1, d2] = channels;
+  const [[rowStart, rowEnd], [colStart, colEnd]] = ranges;
+  const {strideHeight, strideWidth, padInfo, batchSize, dataFormat} = info;
+  let dot = 0;
+  for (let b = 0; b < batchSize; ++b) {
+    for (let yR = rowStart; yR < rowEnd; ++yR) {
+      const xR = wR + yR * strideHeight - padInfo.top;
+      for (let yC = colStart; yC < colEnd; ++yC) {
+        const xC = wC + yC * strideWidth - padInfo.left;
+        if (dataFormat === 'channelsLast') {
+          dot += (x.get(b, xR, xC, d1) as number) *
+              (dy.get(b, yR, yC, d2) as number);
+        } else {
+          dot += (x.get(b, d1, xR, xC) as number) *
+              (dy.get(b, d2, yR, yC) as number);
+        }
+      }
+    }
+  }
+  return dot;
+}

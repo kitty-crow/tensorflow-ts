@@ -112,3 +112,12 @@ export function fillNumericProgression<T extends Float32Array|Int32Array|Uint8Ar
   }
   return values;
 }
+
+/** Output coordinates whose input overlaps a particular filter coordinate. */
+export function filterOutputRange(inputSize: number, outputSize: number,
+    padding: number, stride: number, filterIndex: number): [number, number] {
+  return [
+    Math.max(0, Math.ceil((padding - filterIndex) / stride)),
+    Math.min(outputSize, (inputSize + padding - filterIndex) / stride)
+  ];
+}
