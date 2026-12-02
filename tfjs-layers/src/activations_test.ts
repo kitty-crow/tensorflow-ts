@@ -11,9 +11,9 @@
 /**
  * Unit tests for activations.ts.
  */
-import {scalar, tensor1d, tensor2d, tensor3d} from '@tensorflow/tfjs-core';
+import {scalar, tensor1d, tensor2d, tensor3d, Tensor, tidy} from '@tensorflow/tfjs-core';
 
-import {Elu, HardSigmoid, Linear, LogSoftmax, Relu, Relu6, Selu, Sigmoid, Softmax, Softplus, Softsign, Tanh, Swish, Mish, Gelu, GeluNew} from './activations';
+import {Activation, getActivation, serializeActivation, Elu, HardSigmoid, Linear, LogSoftmax, Relu, Relu6, Selu, Sigmoid, Softmax, Softplus, Softsign, Tanh, Swish, Mish, Gelu, GeluNew} from './activations';
 import {describeMathCPUAndGPU, expectNoLeakedTensors, expectTensorsClose} from './utils/test_utils';
 
 describeMathCPUAndGPU('linear activation', () => {
@@ -460,5 +460,39 @@ describeMathCPUAndGPU('gelu_new activation', () => {
   it('Does not leak', () => {
     const initX = tensor1d([0, 1, 3, 9]);
     expectNoLeakedTensors(() => geluNew(initX), 1);
+  });
+});
+
+describeMathCPUAndGPU('functional activation contracts', () => {
+  it('preserves detached invocation and serialised class identities', () => {
+    tidy(() => {
+      const x = tensor2d([-2, 0, 1, 2, 3, 4], [2, 3]);
+      const activations: Activation[] = [
+        new Elu(), new Selu(), new Relu(), new Relu6(), new Sigmoid(),
+        new HardSigmoid(), new Softplus(), new Softsign(), new Tanh(),
+        new Softmax(), new LogSoftmax(), new Gelu(), new GeluNew(),
+        new Mish(), new Swish()
+      ];
+      for (const activation of activations) {
+        const apply = activation.apply;
+        const restored = getActivation(serializeActivation(activation));
+        expect(restored.getClassName()).toBe(activation.getClassName());
+        expectTensorsClose(apply(x), restored.apply(x));
+      }
+      expectTensorsClose(new Softmax().apply(x, 1), getActivation('softmax').apply(x, 1));
+      expectTensorsClose(new Elu().apply(x, 0.5), getActivation('elu').apply(x, 0.5));
+    });
+  });
+
+  it('retains a subclass override of apply', () => {
+    class CustomRelu extends Relu {
+      override apply(x: Tensor): Tensor {
+        return x;
+      }
+    }
+    tidy(() => {
+      const x = tensor1d([-1, 2]);
+      expect(new CustomRelu().apply(x)).toBe(x);
+    });
   });
 });

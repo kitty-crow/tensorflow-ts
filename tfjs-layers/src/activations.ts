@@ -29,11 +29,87 @@ export abstract class Activation extends serialization.Serializable {
   }
 }
 
+/** Bind stateless activation strategies once per instance, including detached calls. */
+abstract class UnaryActivation extends Activation {
+  protected constructor(private readonly transform: (x: Tensor) => Tensor) {
+    super();
+    // A detached invocation must retain the selected strategy. An overriding
+    // subclass can still supply its own prototype implementation.
+    if (this.apply === UnaryActivation.prototype.apply) {
+      this.apply = transform;
+    }
+  }
+
+  apply(x: Tensor): Tensor {
+    return this.transform(x);
+  }
+}
+
+/** Activations whose second argument has a class-specific default. */
+abstract class TunableActivation extends Activation {
+  protected constructor(
+      private readonly transform: (x: Tensor, parameter: number) => Tensor,
+      private readonly defaultValue: number) {
+    super();
+    if (this.apply === TunableActivation.prototype.apply) {
+      this.apply = (x: Tensor, parameter = defaultValue) => transform(x, parameter);
+    }
+  }
+
+  apply(x: Tensor, parameter = this.defaultValue): Tensor {
+    return this.transform(x, parameter);
+  }
+}
+
+function relu6Transform(x: Tensor): Tensor {
+  return tidy(() => tfc.minimum(6.0, tfc.relu(x)));
+}
+
+function geluTransform(x: Tensor): Tensor {
+  return tidy(() => {
+    return tfc.tidy(() => {
+      const sqrtTwo = Math.sqrt(2);
+      // Compute Φ(x) using the erf function
+      const cdf = tfc.mul(0.5, tfc.add(1, tfc.erf(tfc.div(x, sqrtTwo))));
+      // Compute GELU(x) = x * Φ(x)
+      return tfc.mul(x, cdf);
+    });
+  });
+}
+
+function geluNewTransform(x: Tensor): Tensor {
+  return tidy(() => {
+    return tfc.mul(
+      0.5,
+      tfc.mul(
+        x,
+        tfc.add(
+            1,
+            tfc.tanh(
+              tfc.mul(
+                tfc.sqrt(tfc.div(2, Math.PI)),
+                tfc.add(x, tfc.mul(0.044715, tfc.pow(x, 3)))
+                )
+            )
+        )
+      )
+    );
+  });
+}
+
+function mishTransform(x: Tensor): Tensor {
+  return tidy(() => tfc.mul(x, tfc.tanh(tfc.softplus(x))));
+}
+
+function swishTransform(x: Tensor, alpha: number): Tensor {
+  return tidy(() => tfc.mul(tfc.sigmoid(tfc.mul(x, alpha)), x));
+}
+
 /**
  * Exponential linear unit (ELU).
  * Reference: https://arxiv.org/abs/1511.07289
  */
-export class Elu extends Activation {
+export class Elu extends TunableActivation {
   /** @nocollapse */
   static readonly className = 'elu';
   /**
@@ -43,8 +119,8 @@ export class Elu extends Activation {
    * @param alpha: Scaling factor the negative section.
    * @return Output of the ELU activation.
    */
-  apply(x: Tensor, alpha = 1): Tensor {
-    return K.elu(x, alpha);
+  constructor() {
+    super(K.elu, 1);
   }
 }
 serialization.registerClass(Elu);
@@ -56,11 +132,11 @@ serialization.registerClass(Elu);
  *   - To be used together with the initialization "lecunNormal".
  *   - To be used together with the dropout variant "AlphaDropout".
  */
-export class Selu extends Activation {
+export class Selu extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'selu';
-  apply(x: Tensor): Tensor {
-    return tfc.selu(x);
+  constructor() {
+    super(tfc.selu);
   }
 }
 serialization.registerClass(Selu);
@@ -68,11 +144,11 @@ serialization.registerClass(Selu);
 /**
  *  Rectified linear unit
  */
-export class Relu extends Activation {
+export class Relu extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'relu';
-  apply(x: Tensor): Tensor {
-    return tfc.relu(x);
+  constructor() {
+    super(tfc.relu);
   }
 }
 serialization.registerClass(Relu);
@@ -80,11 +156,11 @@ serialization.registerClass(Relu);
 /**
  * Rectified linear unit activation maxing out at 6.0.
  */
-export class Relu6 extends Activation {
+export class Relu6 extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'relu6';
-  apply(x: Tensor): Tensor {
-    return tidy(() => tfc.minimum(6.0, tfc.relu(x)));
+  constructor() {
+    super(relu6Transform);
   }
 }
 serialization.registerClass(Relu6);
@@ -102,11 +178,11 @@ serialization.registerClass(Linear);
 /**
  * Sigmoid activation function.
  */
-export class Sigmoid extends Activation {
+export class Sigmoid extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'sigmoid';
-  apply(x: Tensor): Tensor {
-    return tfc.sigmoid(x);
+  constructor() {
+    super(tfc.sigmoid);
   }
 }
 serialization.registerClass(Sigmoid);
@@ -114,11 +190,11 @@ serialization.registerClass(Sigmoid);
 /**
  * Segment-wise linear approximation of sigmoid.
  */
-export class HardSigmoid extends Activation {
+export class HardSigmoid extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'hardSigmoid';
-  apply(x: Tensor): Tensor {
-    return K.hardSigmoid(x);
+  constructor() {
+    super(K.hardSigmoid);
   }
 }
 serialization.registerClass(HardSigmoid);
@@ -126,11 +202,11 @@ serialization.registerClass(HardSigmoid);
 /**
  * Softplus activation function.
  */
-export class Softplus extends Activation {
+export class Softplus extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'softplus';
-  apply(x: Tensor): Tensor {
-    return tfc.softplus(x);
+  constructor() {
+    super(tfc.softplus);
   }
 }
 serialization.registerClass(Softplus);
@@ -138,11 +214,11 @@ serialization.registerClass(Softplus);
 /**
  * Softsign activation function.
  */
-export class Softsign extends Activation {
+export class Softsign extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'softsign';
-  apply(x: Tensor): Tensor {
-    return K.softsign(x);
+  constructor() {
+    super(K.softsign);
   }
 }
 serialization.registerClass(Softsign);
@@ -150,11 +226,11 @@ serialization.registerClass(Softsign);
 /**
  * Hyperbolic tangent function.
  */
-export class Tanh extends Activation {
+export class Tanh extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'tanh';
-  apply(x: Tensor): Tensor {
-    return tfc.tanh(x);
+  constructor() {
+    super(tfc.tanh);
   }
 }
 serialization.registerClass(Tanh);
@@ -162,7 +238,7 @@ serialization.registerClass(Tanh);
 /**
  * Softmax activation function
  */
-export class Softmax extends Activation {
+export class Softmax extends TunableActivation {
   /** @nocollapse */
   static readonly className = 'softmax';
   /**
@@ -177,8 +253,8 @@ export class Softmax extends Activation {
    *
    * @throws ValueError: In case `dim(x) < 2`.
    */
-  apply(x: Tensor, axis: number = (-1)): Tensor {
-    return tfc.softmax(x, axis);
+  constructor() {
+    super(tfc.softmax, -1);
   }
 }
 serialization.registerClass(Softmax);
@@ -186,7 +262,7 @@ serialization.registerClass(Softmax);
 /**
  * Log softmax activation function
  */
-export class LogSoftmax extends Activation {
+export class LogSoftmax extends TunableActivation {
   /** @nocollapse */
   static readonly className = 'logSoftmax';
   /**
@@ -202,8 +278,8 @@ export class LogSoftmax extends Activation {
    *
    * @throws ValueError: In case `dim(x) < 2`.
    */
-  apply(x: Tensor, axis: number = (-1)): Tensor {
-    return tfc.logSoftmax(x, axis);
+  constructor() {
+    super(tfc.logSoftmax, -1);
   }
 }
 serialization.registerClass(LogSoftmax);
@@ -211,7 +287,7 @@ serialization.registerClass(LogSoftmax);
 /**
  * Gelu activation function
  */
-export class Gelu extends Activation {
+export class Gelu extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'gelu';
   /**
@@ -220,16 +296,8 @@ export class Gelu extends Activation {
    * @param x Tensor.
    * @returns a Tensor of the same shape as x
    */
-  apply(x: Tensor): Tensor {
-    return tidy(() => {
-      return tfc.tidy(() => {
-        const sqrtTwo = Math.sqrt(2);
-        // Compute Φ(x) using the erf function
-        const cdf = tfc.mul(0.5, tfc.add(1, tfc.erf(tfc.div(x, sqrtTwo))));
-        // Compute GELU(x) = x * Φ(x)
-        return tfc.mul(x, cdf);
-      });
-    });
+  constructor() {
+    super(geluTransform);
   }
 }
 serialization.registerClass(Gelu);
@@ -237,7 +305,7 @@ serialization.registerClass(Gelu);
 /**
  * GeluNew activation function
  */
-export class GeluNew extends Activation {
+export class GeluNew extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'gelu_new';
   /**
@@ -246,24 +314,8 @@ export class GeluNew extends Activation {
    * @param x Tensor.
    * @returns a Tensor of the same shape as x
    */
-  apply(x: Tensor): Tensor {
-    return tidy(() => {
-      return tfc.mul(
-        0.5,
-        tfc.mul(
-          x,
-          tfc.add(
-              1,
-              tfc.tanh(
-                tfc.mul(
-                  tfc.sqrt(tfc.div(2, Math.PI)),
-                  tfc.add(x, tfc.mul(0.044715, tfc.pow(x, 3)))
-                  )
-              )
-          )
-        )
-      );
-    });
+  constructor() {
+    super(geluNewTransform);
   }
 }
 serialization.registerClass(GeluNew);
@@ -271,7 +323,7 @@ serialization.registerClass(GeluNew);
 /**
  * Mish activation function
  */
-export class Mish extends Activation {
+export class Mish extends UnaryActivation {
   /** @nocollapse */
   static readonly className = 'mish';
   /**
@@ -280,8 +332,8 @@ export class Mish extends Activation {
    * @param x Tensor.
    * @returns a Tensor of the same shape as x
    */
-  apply(x: Tensor): Tensor {
-    return tidy(() => tfc.mul(x, tfc.tanh(tfc.softplus(x))));
+  constructor() {
+    super(mishTransform);
   }
 }
 serialization.registerClass(Mish);
@@ -289,7 +341,7 @@ serialization.registerClass(Mish);
 /**
  * Swish activation function
  */
-export class Swish extends Activation {
+export class Swish extends TunableActivation {
   /** @nocollapse */
   static readonly className = 'swish';
   /**
@@ -299,8 +351,8 @@ export class Swish extends Activation {
    * @param alpha Scaling factor for the sigmoid function.
    * @returns a Tensor of the same shape as x
    */
-  apply(x: Tensor, alpha = 1): Tensor {
-    return tidy(() => tfc.mul(tfc.sigmoid(tfc.mul(x, alpha)), x));
+  constructor() {
+    super(swishTransform, 1);
   }
 }
 serialization.registerClass(Swish);
