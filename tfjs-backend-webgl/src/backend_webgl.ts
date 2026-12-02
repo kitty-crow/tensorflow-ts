@@ -877,68 +877,8 @@ export class MathBackendWebGL extends KernelBackend {
     }
 
     const dataToDispose: TensorInfo[] = [];
-    const inputsData: TensorData[] = inputs.map(input => {
-      if (input.dtype === 'complex64') {
-        throw new Error(
-            `GPGPUProgram does not support complex64 input. For complex64 ` +
-            `dtypes, please separate the program into real and imaginary ` +
-            `parts.`);
-      }
-
-      let texData = this.texData.get(input.dataId);
-
-      const needsUpload = texData.texture == null;
-      if (needsUpload && !program.packedInputs &&
-          util.sizeFromShape(input.shape) <=
-              env().getNumber('WEBGL_SIZE_UPLOAD_UNIFORM')) {
-        // Upload small CPU tensors as uniforms rather than textures.
-        // TODO(https://github.com/tensorflow/tfjs/issues/821): Make it
-        // possible for packed shaders to sample from uniforms.
-        return {
-          shape: input.shape,
-          texData: null,
-          isUniform: true,
-          uniformValues: texData.values as TypedArray
-        };
-      }
-
-      // Upload packed inputs directly in packed form.
-      if (needsUpload && program.packedInputs) {
-        texData.isPacked = true;
-        texData.shape = input.shape;
-      }
-
-      this.uploadToGPU(input.dataId);
-      const isPacked = tex_util.textureIsPacked(texData);
-      if (isPacked !== !!program.packedInputs) {
-        input = isPacked ? this.unpackTensor(input) :
-                                   this.packTensor(input);
-        dataToDispose.push(input);
-        texData = this.texData.get(input.dataId);
-        return {shape: input.shape, texData, isUniform: false};
-      }
-      if (isPacked &&
-          !webgl_util.isReshapeFree(texData.shape, input.shape)) {
-        // This is a special case where a texture exists for a tensor
-        // but the shapes are incompatible (due to packing constraints) because
-        // the tensor did not have a chance to go through the packed reshape
-        // shader. This only happens when we reshape the *same* tensor to form
-        // *distinct* inputs to an op, e.g. dotting a vector with itself. This
-        // case will disappear once packed uploading is the default.
-
-        const savedInput = input;
-        const targetShape = input.shape;
-
-        input.shape = texData.shape;
-        input = this.packedReshape(input as Tensor, targetShape);
-        dataToDispose.push(input);
-        texData = this.texData.get(input.dataId);
-
-        savedInput.shape = targetShape;
-      }
-
-      return {shape: input.shape, texData, isUniform: false};
-    });
+    const inputsData = inputs.map(input =>
+        this.prepareProgramInput(program, input, dataToDispose));
 
     this.uploadToGPU(output.dataId);
     const outputData:
@@ -981,6 +921,71 @@ export class MathBackendWebGL extends KernelBackend {
       return unpacked;
     }
     return output;
+  }
+
+  /** Prepare input texture packing and record any temporary tensors for disposal. */
+  private prepareProgramInput(program: GPGPUProgram, input: TensorInfo,
+      dataToDispose: TensorInfo[]): TensorData {
+    if (input.dtype === 'complex64') {
+      throw new Error(
+          `GPGPUProgram does not support complex64 input. For complex64 ` +
+          `dtypes, please separate the program into real and imaginary ` +
+          `parts.`);
+    }
+
+    let texData = this.texData.get(input.dataId);
+
+    const needsUpload = texData.texture == null;
+    if (needsUpload && !program.packedInputs &&
+        util.sizeFromShape(input.shape) <=
+            env().getNumber('WEBGL_SIZE_UPLOAD_UNIFORM')) {
+      // Upload small CPU tensors as uniforms rather than textures.
+      // TODO(https://github.com/tensorflow/tfjs/issues/821): Make it
+      // possible for packed shaders to sample from uniforms.
+      return {
+        shape: input.shape,
+        texData: null,
+        isUniform: true,
+        uniformValues: texData.values as TypedArray
+      };
+    }
+
+    // Upload packed inputs directly in packed form.
+    if (needsUpload && program.packedInputs) {
+      texData.isPacked = true;
+      texData.shape = input.shape;
+    }
+
+    this.uploadToGPU(input.dataId);
+    const isPacked = tex_util.textureIsPacked(texData);
+    if (isPacked !== !!program.packedInputs) {
+      input = isPacked ? this.unpackTensor(input) :
+                                 this.packTensor(input);
+      dataToDispose.push(input);
+      texData = this.texData.get(input.dataId);
+      return {shape: input.shape, texData, isUniform: false};
+    }
+    if (isPacked &&
+        !webgl_util.isReshapeFree(texData.shape, input.shape)) {
+      // This is a special case where a texture exists for a tensor
+      // but the shapes are incompatible (due to packing constraints) because
+      // the tensor did not have a chance to go through the packed reshape
+      // shader. This only happens when we reshape the *same* tensor to form
+      // *distinct* inputs to an op, e.g. dotting a vector with itself. This
+      // case will disappear once packed uploading is the default.
+
+      const savedInput = input;
+      const targetShape = input.shape;
+
+      input.shape = texData.shape;
+      input = this.packedReshape(input as Tensor, targetShape);
+      dataToDispose.push(input);
+      texData = this.texData.get(input.dataId);
+
+      savedInput.shape = targetShape;
+    }
+
+    return {shape: input.shape, texData, isUniform: false};
   }
 
   compileAndRun(

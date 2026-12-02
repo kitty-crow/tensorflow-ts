@@ -68,27 +68,8 @@ export function fromPixels(args: {
       env().getBool('WEBGPU_IMPORT_EXTERNAL_TEXTURE') && isVideo;
   const isVideoOrImage = isVideo || isImage;
   if (isImageBitmap || isCanvas || isVideoOrImage) {
-    const resource = importVideo ? backend.device.importExternalTexture(
-        {source: pixels as HTMLVideoElement}) :
-        copyPixelsToTexture(backend, pixels, width, height, isVideoOrImage);
-
-    const size = util.sizeFromShape(outputShape);
-    const strides = util.computeStrides(outputShape);
-    const program =
-        new FromPixelsProgram(outputShape, numChannels, importVideo);
-
-    const uniformData = [
-      {type: 'uint32', data: [size]}, {type: 'uint32', data: [numChannels]},
-      {type: 'uint32', data: [...strides]}
-    ];
-    const input = backend.makeTensorInfo([height, width], 'int32');
-    const info = backend.tensorMap.get(input.dataId);
-    info.resource = resource;
-
-    const result =
-        backend.runWebGPUProgram(program, [input], 'int32', uniformData);
-    backend.disposeData(input.dataId);
-    return result;
+    return fromTexture(backend, pixels, width, height, numChannels, outputShape,
+        importVideo, isVideoOrImage);
   }
 
   // TODO: Encoding should happen on GPU once we no longer have to download
@@ -102,6 +83,33 @@ export function fromPixels(args: {
       backend.makeTensorInfo(outputShape, 'int32', new Int32Array(pixelArray));
   backend.uploadToGPU(output.dataId);
   return output;
+}
+
+/** Run the texture-backed pixel conversion without changing resource ownership. */
+function fromTexture(backend: WebGPUBackend, pixels: FromPixelsInputs['pixels'],
+    width: number, height: number, numChannels: number, outputShape: number[],
+    importVideo: boolean, isVideoOrImage: boolean): TensorInfo {
+  const resource = importVideo ? backend.device.importExternalTexture(
+      {source: pixels as HTMLVideoElement}) :
+      copyPixelsToTexture(backend, pixels, width, height, isVideoOrImage);
+
+  const size = util.sizeFromShape(outputShape);
+  const strides = util.computeStrides(outputShape);
+  const program =
+      new FromPixelsProgram(outputShape, numChannels, importVideo);
+
+  const uniformData = [
+    {type: 'uint32', data: [size]}, {type: 'uint32', data: [numChannels]},
+    {type: 'uint32', data: [...strides]}
+  ];
+  const input = backend.makeTensorInfo([height, width], 'int32');
+  const info = backend.tensorMap.get(input.dataId);
+  info.resource = resource;
+
+  const result =
+      backend.runWebGPUProgram(program, [input], 'int32', uniformData);
+  backend.disposeData(input.dataId);
+  return result;
 }
 
 function copyPixelsToTexture(

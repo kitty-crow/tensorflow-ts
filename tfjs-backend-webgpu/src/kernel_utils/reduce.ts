@@ -72,42 +72,56 @@ export function reduce(
   let res: TensorInfo;
   if ((reduceType === 'max' || reduceType === 'prod') &&
       backend.shouldExecuteOnCPU([input])) {
-    const xVals = backend.tensorMap.get(input.dataId).values as TypedArray;
-    switch (reduceType) {
-      case 'max':
-        const outValues = maxImplCPU(
-            xVals, util.sizeFromShape(reduceShape), resOutShape, x.dtype);
-        res = backend.makeTensorInfo(resOutShape, x.dtype, outValues);
-        break;
-      case 'prod':
-        const {outVals, outShape, outDtype} =
-            prodImplCPU(input.shape, input.dtype, xVals, axes);
-        res = backend.makeTensorInfo(outShape, outDtype, outVals);
-        break;
-      default:
-        throw new Error(
-            `${reduceType} CPU implementation is not yet supported.`);
-    }
+    res = reduceOnCPU(x, input, axes, reduceShape, resOutShape, reduceType, backend);
   } else {
-    const inSize = util.sizeFromShape(reduceShape);
-    const xSize = util.sizeFromShape(input.shape);
-    const batchSize = xSize / inSize;
-
-    const reduceInfo = {windowSize: inSize, inSize, batchSize, outSize: 1};
-    const dtype = RETURN_TYPES[reduceType] || sumOutType(x.dtype);
-    const uniformData = [
-      {type: 'int32', data: [inSize]},
-    ];
-    const program = new ReduceProgram(
-        reduceInfo, reduceType, backend.device.limits.maxComputeWorkgroupSizeX);
-    const reduced =
-        backend.runWebGPUProgram(program, [input], dtype, uniformData);
-    toDispose.push(reduced);
-
-    res = reshape({inputs: {x: reduced}, attrs: {shape: resOutShape}, backend});
+    res = reduceOnGPU(x, input, reduceShape, resOutShape, reduceType, backend, toDispose);
   }
 
   toDispose.forEach(t => backend.disposeData(t.dataId));
 
   return res;
+}
+
+function reduceOnCPU(x: TensorInfo, input: TensorInfo, axes: number[],
+    reduceShape: number[], resOutShape: number[], reduceType: ReduceTypes,
+    backend: WebGPUBackend): TensorInfo {
+  let res: TensorInfo;
+  const xVals = backend.tensorMap.get(input.dataId).values as TypedArray;
+  switch (reduceType) {
+    case 'max':
+      const outValues = maxImplCPU(
+          xVals, util.sizeFromShape(reduceShape), resOutShape, x.dtype);
+      res = backend.makeTensorInfo(resOutShape, x.dtype, outValues);
+      break;
+    case 'prod':
+      const {outVals, outShape, outDtype} =
+          prodImplCPU(input.shape, input.dtype, xVals, axes);
+      res = backend.makeTensorInfo(outShape, outDtype, outVals);
+      break;
+    default:
+      throw new Error(
+          `${reduceType} CPU implementation is not yet supported.`);
+  }
+  return res;
+}
+
+function reduceOnGPU(x: TensorInfo, input: TensorInfo, reduceShape: number[],
+    resOutShape: number[], reduceType: ReduceTypes, backend: WebGPUBackend,
+    toDispose: TensorInfo[]): TensorInfo {
+  const inSize = util.sizeFromShape(reduceShape);
+  const xSize = util.sizeFromShape(input.shape);
+  const batchSize = xSize / inSize;
+
+  const reduceInfo = {windowSize: inSize, inSize, batchSize, outSize: 1};
+  const dtype = RETURN_TYPES[reduceType] || sumOutType(x.dtype);
+  const uniformData = [
+    {type: 'int32', data: [inSize]},
+  ];
+  const program = new ReduceProgram(
+      reduceInfo, reduceType, backend.device.limits.maxComputeWorkgroupSizeX);
+  const reduced =
+      backend.runWebGPUProgram(program, [input], dtype, uniformData);
+  toDispose.push(reduced);
+
+  return reshape({inputs: {x: reduced}, attrs: {shape: resOutShape}, backend});
 }

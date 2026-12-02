@@ -216,92 +216,62 @@ const TANH = `
 `;
 const TO_INT = `return f32(i32((a)));`;
 
-export function getUnaryOpString(type: UnaryOpType, useVec4 = false): string {
-  switch (type) {
-    case UnaryOpType.ABS:
-      return ABS;
-    case UnaryOpType.ACOS:
-      return ACOS;
-    case UnaryOpType.ACOSH:
-      return ACOSH;
-    case UnaryOpType.ASIN:
-      return ASIN;
-    case UnaryOpType.ASINH:
-      return ASINH;
-    case UnaryOpType.ATAN:
-      return ATAN;
-    case UnaryOpType.ATANH:
-      return ATANH;
-    case UnaryOpType.COS:
-      return COS;
-    case UnaryOpType.COSH:
-      return COSH;
-    case UnaryOpType.CEIL:
-      return CEIL;
-    case UnaryOpType.ELU:
-      return useVec4 ? ELU_VEC4 : ELU;
-    case UnaryOpType.ERF:
-      return ERF;
-    case UnaryOpType.EXP:
-      return EXP;
-    case UnaryOpType.EXPM1:
-      return EXPM1;
-    case UnaryOpType.FLOOR:
-      return FLOOR;
-    case UnaryOpType.IS_FINITE:
-      return IS_FINITE;
-    case UnaryOpType.IS_INF:
-      return IS_INF;
-    case UnaryOpType.IS_NAN:
-      return IS_NAN;
-    case UnaryOpType.LINEAR:
-      return LINEAR;
-    case UnaryOpType.LOG:
-      return LOG;
-    case UnaryOpType.LOG1P:
-      return LOG1P;
-    case UnaryOpType.LOGICAL_NOT:
-      return LOGICAL_NOT;
-    case UnaryOpType.NEG:
-      return NEG;
-    case UnaryOpType.LEAKYRELU:
-      return useVec4 ? LEAKYRELU_VEC4 : LEAKYRELU;
-    case UnaryOpType.RECIPROCAL:
-      return RECIPROCAL;
-    case UnaryOpType.RELU:
-      return useVec4 ? RELU_VEC4 : RELU;
-    case UnaryOpType.RELU6:
-      return useVec4 ? RELU6_VEC4 : RELU6;
-    case UnaryOpType.ROUND:
-      return ROUND;
-    case UnaryOpType.RSQRT:
-      return RSQRT;
-    case UnaryOpType.SELU:
-      return SELU;
-    case UnaryOpType.SIGMOID:
-      return SIGMOID;
-    case UnaryOpType.SIGN:
-      return SIGN;
-    case UnaryOpType.SIN:
-      return SIN;
-    case UnaryOpType.SINH:
-      return SINH;
-    case UnaryOpType.SOFTPLUS:
-      return SOFTPLUS;
-    case UnaryOpType.SQRT:
-      return SQRT;
-    case UnaryOpType.SQUARE:
-      return SQUARE;
-    case UnaryOpType.STEP:
-      return STEP;
-    case UnaryOpType.TAN:
-      return TAN;
-    case UnaryOpType.TANH:
-      return TANH;
-    case UnaryOpType.TO_INT:
-      return TO_INT;
+const UNARY_SCALAR_SNIPPETS: Record<UnaryOpType, string> = {
+  [UnaryOpType.ABS]: ABS,
+  [UnaryOpType.ACOS]: ACOS,
+  [UnaryOpType.ACOSH]: ACOSH,
+  [UnaryOpType.ASIN]: ASIN,
+  [UnaryOpType.ASINH]: ASINH,
+  [UnaryOpType.ATAN]: ATAN,
+  [UnaryOpType.ATANH]: ATANH,
+  [UnaryOpType.COS]: COS,
+  [UnaryOpType.COSH]: COSH,
+  [UnaryOpType.CEIL]: CEIL,
+  [UnaryOpType.ELU]: ELU,
+  [UnaryOpType.ERF]: ERF,
+  [UnaryOpType.EXP]: EXP,
+  [UnaryOpType.EXPM1]: EXPM1,
+  [UnaryOpType.FLOOR]: FLOOR,
+  [UnaryOpType.IS_FINITE]: IS_FINITE,
+  [UnaryOpType.IS_INF]: IS_INF,
+  [UnaryOpType.IS_NAN]: IS_NAN,
+  [UnaryOpType.LINEAR]: LINEAR,
+  [UnaryOpType.LOG]: LOG,
+  [UnaryOpType.LOG1P]: LOG1P,
+  [UnaryOpType.LOGICAL_NOT]: LOGICAL_NOT,
+  [UnaryOpType.NEG]: NEG,
+  [UnaryOpType.LEAKYRELU]: LEAKYRELU,
+  [UnaryOpType.RECIPROCAL]: RECIPROCAL,
+  [UnaryOpType.RELU]: RELU,
+  [UnaryOpType.RELU6]: RELU6,
+  [UnaryOpType.ROUND]: ROUND,
+  [UnaryOpType.RSQRT]: RSQRT,
+  [UnaryOpType.SELU]: SELU,
+  [UnaryOpType.SIGMOID]: SIGMOID,
+  [UnaryOpType.SIGN]: SIGN,
+  [UnaryOpType.SIN]: SIN,
+  [UnaryOpType.SINH]: SINH,
+  [UnaryOpType.SOFTPLUS]: SOFTPLUS,
+  [UnaryOpType.SQRT]: SQRT,
+  [UnaryOpType.SQUARE]: SQUARE,
+  [UnaryOpType.STEP]: STEP,
+  [UnaryOpType.TAN]: TAN,
+  [UnaryOpType.TANH]: TANH,
+  [UnaryOpType.TO_INT]: TO_INT,
+};
 
-    default:
-      throw new Error(`BinaryType ${type} is not implemented!`);
+const UNARY_VECTOR_SNIPPETS: Partial<Record<UnaryOpType, string>> = {
+  [UnaryOpType.ELU]: ELU_VEC4,
+  [UnaryOpType.LEAKYRELU]: LEAKYRELU_VEC4,
+  [UnaryOpType.RELU]: RELU_VEC4,
+  [UnaryOpType.RELU6]: RELU6_VEC4,
+};
+
+/** Select a vector-specific snippet only for operations that provide one. */
+export function getUnaryOpString(type: UnaryOpType, useVec4 = false): string {
+  if (!Object.prototype.hasOwnProperty.call(UNARY_SCALAR_SNIPPETS, type)) {
+    throw new Error(`BinaryType ${type} is not implemented!`);
   }
+  return useVec4 && Object.prototype.hasOwnProperty.call(UNARY_VECTOR_SNIPPETS, type) ?
+      UNARY_VECTOR_SNIPPETS[type] : UNARY_SCALAR_SNIPPETS[type];
 }

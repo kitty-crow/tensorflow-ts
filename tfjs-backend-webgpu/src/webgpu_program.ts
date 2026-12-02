@@ -710,41 +710,35 @@ function getOutputCoordsSnippet(
   return snippet;
 }
 
-function getOutputIndexFromCoordsSnippet(outRank: number) {
-  let snippet = '';
-  switch (outRank) {
-    case 0:
-    case 1:
-      snippet += `
+// The generated shader text is kept verbatim for each supported output rank.
+const OUTPUT_INDEX_SNIPPETS: {[rank: number]: string} = {
+  0: `
         fn getOutputIndexFromCoords(coords : i32) -> i32 {
           return coords;
         }
-        `;
-      break;
-    case 2:
-      snippet += `
+        `,
+  1: `
+        fn getOutputIndexFromCoords(coords : i32) -> i32 {
+          return coords;
+        }
+        `,
+  2: `
         fn getOutputIndexFromCoords(coords : vec2<i32>) -> i32 {
           return dot(coords, vec2<i32>(uniforms.outShapeStrides, 1));
         }
-        `;
-      break;
-    case 3:
-      snippet += `
+        `,
+  3: `
         fn getOutputIndexFromCoords(coords : vec3<i32>) -> i32 {
           return dot(coords, vec3<i32>(uniforms.outShapeStrides.x, uniforms.outShapeStrides.y, 1));
         }
-        `;
-      break;
-    case 4:
-      snippet += `
+        `,
+  4: `
         fn getOutputIndexFromCoords(coords : vec4<i32>) -> i32 {
           return dot(coords, vec4<i32>(
             uniforms.outShapeStrides.x, uniforms.outShapeStrides.y, uniforms.outShapeStrides.z, 1));
         }
-        `;
-      break;
-    case 5:
-      snippet += `
+        `,
+  5: `
         fn getOutputIndexFromCoords(coords : vec5) -> i32 {
           return coords.x * uniforms.outShapeStrides.x +
               coords.y * uniforms.outShapeStrides.y +
@@ -752,10 +746,8 @@ function getOutputIndexFromCoordsSnippet(outRank: number) {
               coords.w * uniforms.outShapeStrides.w +
               coords.u;
         }
-        `;
-      break;
-    case 6:
-      snippet += `
+        `,
+  6: `
         fn getOutputIndexFromCoords(coords : vec6) -> i32 {
           return coords.x * uniforms.outShapeStrides.x +
               coords.y * uniforms.outShapeStrides.y +
@@ -764,14 +756,14 @@ function getOutputIndexFromCoordsSnippet(outRank: number) {
               coords.u * uniforms.outShapeStrides.u +
               coords.v;
         }
-        `;
-      break;
-    default:
-      util.assert(false, () => `Unsupported ${outRank}D shape`);
-      break;
-  }
-  return snippet;
+        `,
+};
+
+function getOutputIndexFromCoordsSnippet(outRank: number): string {
+  return util.requiredProperty(OUTPUT_INDEX_SNIPPETS, outRank,
+      () => new Error(`Unsupported ${outRank}D shape`));
 }
+
 
 function isFlatDispatch(program: WebGPUProgram): boolean {
   return program.dispatch[1] === 1 && program.dispatch[2] === 1;

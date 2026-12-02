@@ -115,8 +115,19 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
 
   // Load all the cloudbuild files for the packages
   // that need to be built or tested.
+  const packageCloudbuildSteps = loadPackageSteps(new Set([...toBuild, ...toTest]));
+  qualifyPackageSteps(packageCloudbuildSteps, toTest);
+  connectPackageSteps(packageCloudbuildSteps, waitedForByPackages);
+  appendOrderedSteps(steps, packageCloudbuildSteps);
+  pruneUnusedSecrets(baseCloudbuild, steps);
+
+  baseCloudbuild.steps = steps;
+  return baseCloudbuild;
+}
+
+function loadPackageSteps(packages: Iterable<string>): Map<string, Set<CloudbuildStep>> {
   const packageCloudbuildSteps = new Map<string, Set<CloudbuildStep>>();
-  for (const packageName of new Set([...toBuild, ...toTest])) {
+  for (const packageName of packages) {
     if (BAZEL_PACKAGES.has(packageName)) {
       // Do not build or test Bazel packages. The bazel-tests step does this.
       continue;
@@ -126,7 +137,11 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
                                 'cloudbuild.yml'), 'utf8')) as CloudbuildYaml;
     packageCloudbuildSteps.set(packageName, new Set(doc.steps));
   }
+  return packageCloudbuildSteps;
+}
 
+function qualifyPackageSteps(packageCloudbuildSteps: Map<string, Set<CloudbuildStep>>,
+    toTest: Set<string>): void {
   // Filter out excluded steps. Also remove test steps if the package is
   // not going to be tested. Change step ids to avoid name conflicts.
   for (const [packageName, steps] of packageCloudbuildSteps.entries()) {
@@ -160,7 +175,10 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
       }
     }
   }
+}
 
+function connectPackageSteps(packageCloudbuildSteps: Map<string, Set<CloudbuildStep>>,
+    waitedForByPackages: string[]): void {
   // Set 'waitFor' fields based on dependencies.
   for (const [packageName, steps] of packageCloudbuildSteps.entries()) {
     // Construct the set of step ids that rules in this package must wait for.
@@ -183,7 +201,10 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
       step.waitFor = [...new Set([...(step.waitFor || []), ...waitForSteps])]
     }
   }
+}
 
+function appendOrderedSteps(steps: CloudbuildStep[],
+    packageCloudbuildSteps: Map<string, Set<CloudbuildStep>>): void {
   // Arrange steps in dependency order
   for (const packageName of DEPENDENCY_ORDER) {
     const packageSteps = packageCloudbuildSteps.get(packageName) ?? null;
@@ -193,7 +214,10 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
       }
     }
   }
+}
 
+function pruneUnusedSecrets(baseCloudbuild: CloudbuildYaml,
+    steps: CloudbuildStep[]): void {
   // Remove unused secrets. Cloudbuild fails if extra secrets are included.
   const usedSecrets = new Set<string>();
   for (const step of steps) {
@@ -214,9 +238,6 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
   if (Object.keys(secretEnv).length === 0) {
     delete baseCloudbuild.secrets;
   }
-
-  baseCloudbuild.steps = steps;
-  return baseCloudbuild;
 }
 
 function isTestStep(id: string) {

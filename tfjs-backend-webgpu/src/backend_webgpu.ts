@@ -860,7 +860,29 @@ export class WebGPUBackend extends KernelBackend {
     this.uploadToGPU(output.dataId);
     program.dispatch = reshapeDispatch(this.device, program);
 
-    const inputsData = inputs.map((input: TensorInfo, i: number) => {
+    const inputsData = this.prepareProgramInputs(program, inputs);
+
+    program.shaderKey =
+        webgpu_program.makeShaderKey(program, inputsData, output);
+
+    const parallelCompilation = env().getBool('WEBGPU_ENGINE_COMPILE_ONLY');
+    if (!(program.shaderKey in this.pipelineCache)) {
+      this.pipelineCache[program.shaderKey] = webgpu_program.compileProgram(
+          this.device, program, inputsData, output, parallelCompilation);
+    }
+    program.pipeline = util.requiredProperty(this.pipelineCache, program.shaderKey,
+        () => new Error(`Missing WebGPU pipeline for ${program.shaderKey}.`));
+
+    if (!parallelCompilation) {
+      this.recordAndSubmit(program, output, inputs, programDefinedUniform);
+    }
+    return output;
+  }
+
+  /** Validate and upload the inputs before selecting a compiled shader. */
+  private prepareProgramInputs(program: webgpu_program.WebGPUProgram,
+      inputs: TensorInfo[]) {
+    return inputs.map((input: TensorInfo, i: number) => {
       if (input.dtype === 'complex64') {
         throw new Error(
             `GPGPUProgram does not support complex64 input. For complex64 ` +
@@ -879,22 +901,6 @@ export class WebGPUBackend extends KernelBackend {
         name
       };
     });
-
-    program.shaderKey =
-        webgpu_program.makeShaderKey(program, inputsData, output);
-
-    const parallelCompilation = env().getBool('WEBGPU_ENGINE_COMPILE_ONLY');
-    if (!(program.shaderKey in this.pipelineCache)) {
-      this.pipelineCache[program.shaderKey] = webgpu_program.compileProgram(
-          this.device, program, inputsData, output, parallelCompilation);
-    }
-    program.pipeline = util.requiredProperty(this.pipelineCache, program.shaderKey,
-        () => new Error(`Missing WebGPU pipeline for ${program.shaderKey}.`));
-
-    if (!parallelCompilation) {
-      this.recordAndSubmit(program, output, inputs, programDefinedUniform);
-    }
-    return output;
   }
 
   private recordAndSubmit(
