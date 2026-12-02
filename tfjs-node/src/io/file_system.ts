@@ -84,34 +84,8 @@ export class NodeFileSystem implements tf.io.IOHandler {
 
     await this.createOrVerifyDirectory();
 
-    if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
-      throw new Error(
-          'NodeFileSystem.save() does not support saving model topology ' +
-          'in binary format yet.');
-      // TODO(cais, nkreeger): Implement this. See
-      //   https://github.com/tensorflow/tfjs/issues/343
-    }
+    const modelJSON = jsonModelArtifacts(modelArtifacts, this.WEIGHTS_BINARY_FILENAME);
     const weightsBinPath = join(this.path, this.WEIGHTS_BINARY_FILENAME);
-    const weightsManifest = [{
-      paths: [this.WEIGHTS_BINARY_FILENAME],
-      weights: modelArtifacts.weightSpecs
-    }];
-    const modelJSON: tf.io.ModelJSON = {
-      modelTopology: modelArtifacts.modelTopology,
-      weightsManifest,
-      format: modelArtifacts.format,
-      generatedBy: modelArtifacts.generatedBy,
-      convertedBy: modelArtifacts.convertedBy
-    };
-    if (modelArtifacts.trainingConfig != null) {
-      modelJSON.trainingConfig = modelArtifacts.trainingConfig;
-    }
-    if (modelArtifacts.signature != null) {
-      modelJSON.signature = modelArtifacts.signature;
-    }
-    if (modelArtifacts.userDefinedMetadata != null) {
-      modelJSON.userDefinedMetadata = modelArtifacts.userDefinedMetadata;
-    }
     const modelJSONPath = join(this.path, this.MODEL_JSON_FILENAME);
     await writeFile(modelJSONPath, JSON.stringify(modelJSON), 'utf8');
     await writeWeightShards(weightsBinPath, modelArtifacts.weightData);
@@ -283,4 +257,37 @@ async function loadWeights(
     weightSpecs.push(...group.weights);
   }
   return [weightSpecs, toArrayBuffer(buffers)];
+}
+
+/** Construct the JSON representation and retain the optional metadata fields. */
+function jsonModelArtifacts(modelArtifacts: tf.io.ModelArtifacts,
+    weightsFilename: string): tf.io.ModelJSON {
+  if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
+    throw new Error(
+        'NodeFileSystem.save() does not support saving model topology ' +
+        'in binary format yet.');
+    // TODO(cais, nkreeger): Implement this. See
+    //   https://github.com/tensorflow/tfjs/issues/343
+  }
+  const weightsManifest = [{
+    paths: [weightsFilename],
+    weights: modelArtifacts.weightSpecs
+  }];
+  const modelJSON: tf.io.ModelJSON = {
+    modelTopology: modelArtifacts.modelTopology,
+    weightsManifest,
+    format: modelArtifacts.format,
+    generatedBy: modelArtifacts.generatedBy,
+    convertedBy: modelArtifacts.convertedBy
+  };
+  if (modelArtifacts.trainingConfig != null) {
+    modelJSON.trainingConfig = modelArtifacts.trainingConfig;
+  }
+  if (modelArtifacts.signature != null) {
+    modelJSON.signature = modelArtifacts.signature;
+  }
+  if (modelArtifacts.userDefinedMetadata != null) {
+    modelJSON.userDefinedMetadata = modelArtifacts.userDefinedMetadata;
+  }
+  return modelJSON;
 }

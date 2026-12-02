@@ -31,56 +31,33 @@ export const executeOp: InternalOpAsyncExecutor = async(
   switch (node.op) {
     case 'HashTable':
     case 'HashTableV2': {
-      const existingTableHandle =
-          resourceManager.getHashTableHandleByName(node.name) ?? null;
-      // Table is shared with initializer.
-      if (existingTableHandle != null) {
-        return [existingTableHandle];
-      } else {
-        const keyDType =
-            getParamValue('keyDType', node, tensorMap, context) as DataType;
-        const valueDType =
-            getParamValue('valueDType', node, tensorMap, context) as DataType;
-
-        const hashTable = new HashTable(keyDType, valueDType);
-        resourceManager.addHashTable(node.name, hashTable);
-        return [hashTable.handle];
-      }
+      return [getOrCreateTable(node, tensorMap, context, resourceManager)];
     }
     case 'InitializeTable':
     case 'InitializeTableV2':
     case 'LookupTableImport':
     case 'LookupTableImportV2': {
-      const handle = getParamValue(
-                         'tableHandle', node, tensorMap, context,
-                         resourceManager) as Tensor;
       const keys = getParamValue('keys', node, tensorMap, context) as Tensor;
       const values =
           getParamValue('values', node, tensorMap, context) as Tensor;
 
-      const hashTable = resourceManager.getHashTableById(handle.id);
+      const hashTable = resolveTable(node, tensorMap, context, resourceManager);
 
       return [await hashTable.import(keys, values)];
     }
     case 'LookupTableFind':
     case 'LookupTableFindV2': {
-      const handle = getParamValue(
-                         'tableHandle', node, tensorMap, context,
-                         resourceManager) as Tensor;
       const keys = getParamValue('keys', node, tensorMap, context) as Tensor;
       const defaultValue =
           getParamValue('defaultValue', node, tensorMap, context) as Tensor;
 
-      const hashTable = resourceManager.getHashTableById(handle.id);
+      const hashTable = resolveTable(node, tensorMap, context, resourceManager);
       return [await hashTable.find(keys, defaultValue)];
     }
     case 'LookupTableSize':
     case 'LookupTableSizeV2': {
-      const handle = getParamValue(
-                         'tableHandle', node, tensorMap, context,
-                         resourceManager) as Tensor;
 
-      const hashTable = resourceManager.getHashTableById(handle.id);
+      const hashTable = resolveTable(node, tensorMap, context, resourceManager);
       return [hashTable.tensorSize()];
     }
     default:
@@ -89,3 +66,24 @@ export const executeOp: InternalOpAsyncExecutor = async(
 };
 
 export const CATEGORY = 'hash_table';
+
+function getOrCreateTable(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, resourceManager: ResourceManager): Tensor {
+  const existing = resourceManager.getHashTableHandleByName(node.name) ?? null;
+  // The graph initializer and execution nodes share the same table resource.
+  if (existing != null) {
+    return existing;
+  }
+  const keyDType = getParamValue('keyDType', node, tensorMap, context) as DataType;
+  const valueDType = getParamValue('valueDType', node, tensorMap, context) as DataType;
+  const table = new HashTable(keyDType, valueDType);
+  resourceManager.addHashTable(node.name, table);
+  return table.handle;
+}
+
+function resolveTable(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, resourceManager: ResourceManager): HashTable {
+  const handle = getParamValue('tableHandle', node, tensorMap, context,
+      resourceManager) as Tensor;
+  return resourceManager.getHashTableById(handle.id);
+}

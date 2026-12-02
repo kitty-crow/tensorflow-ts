@@ -51,41 +51,7 @@ export const executeOp: InternalOpExecutor =
               getParamValue('perm', node, tensorMap, context) as number[])];
 
         case '_FusedMatMul':
-          const [extraOp, activationFunc] =
-              (getParamValue('fusedOps', node, tensorMap, context) as string[]);
-
-          const isBiasAdd = extraOp === 'biasadd';
-          const isPrelu = activationFunc === 'prelu';
-
-          const numArgs =
-              (getParamValue('numArgs', node, tensorMap, context) as number);
-          const leakyreluAlpha =
-              getParamValue('leakyreluAlpha', node, tensorMap, context) as
-              number;
-
-          if (isBiasAdd && isPrelu && numArgs !== 2) {
-            throw new Error(
-                'Fused MatMul with BiasAdd and Prelu must have two ' +
-                'extra arguments: bias and alpha.');
-          }
-          if (isBiasAdd && !isPrelu && numArgs !== 1) {
-            throw new Error(
-                'Fused MatMul with BiasAdd must have one extra argument: bias.');
-          }
-          const [biasArg, preluArg] =
-              getParamValue('args', node, tensorMap, context) as Tensor[];
-          return [ops.fused.matMul({
-            a: getParamValue('a', node, tensorMap, context) as Tensor2D,
-            b: getParamValue('b', node, tensorMap, context) as Tensor2D,
-            transposeA: getParamValue('transposeA', node, tensorMap, context) as
-                boolean,
-            transposeB: getParamValue('transposeB', node, tensorMap, context) as
-                boolean,
-            bias: biasArg,
-            activation: activationFunc as tfOps.fused.Activation,
-            preluActivationWeights: preluArg,
-            leakyreluAlpha
-          })];
+          return executeFusedMatMul(node, tensorMap, context, ops);
 
         case 'MatrixBandPart':
           return [ops.linalg.bandPart(
@@ -99,3 +65,42 @@ export const executeOp: InternalOpExecutor =
     };
 
 export const CATEGORY = 'matrices';
+
+function executeFusedMatMul(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, ops: typeof tfOps): Tensor[] {
+  const [extraOp, activationFunc] =
+      (getParamValue('fusedOps', node, tensorMap, context) as string[]);
+
+  const isBiasAdd = extraOp === 'biasadd';
+  const isPrelu = activationFunc === 'prelu';
+
+  const numArgs =
+      (getParamValue('numArgs', node, tensorMap, context) as number);
+  const leakyreluAlpha =
+      getParamValue('leakyreluAlpha', node, tensorMap, context) as
+      number;
+
+  if (isBiasAdd && isPrelu && numArgs !== 2) {
+    throw new Error(
+        'Fused MatMul with BiasAdd and Prelu must have two ' +
+        'extra arguments: bias and alpha.');
+  }
+  if (isBiasAdd && !isPrelu && numArgs !== 1) {
+    throw new Error(
+        'Fused MatMul with BiasAdd must have one extra argument: bias.');
+  }
+  const [biasArg, preluArg] =
+      getParamValue('args', node, tensorMap, context) as Tensor[];
+  return [ops.fused.matMul({
+    a: getParamValue('a', node, tensorMap, context) as Tensor2D,
+    b: getParamValue('b', node, tensorMap, context) as Tensor2D,
+    transposeA: getParamValue('transposeA', node, tensorMap, context) as
+        boolean,
+    transposeB: getParamValue('transposeB', node, tensorMap, context) as
+        boolean,
+    bias: biasArg,
+    activation: activationFunc as tfOps.fused.Activation,
+    preluActivationWeights: preluArg,
+    leakyreluAlpha
+  })];
+}

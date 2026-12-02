@@ -28,66 +28,42 @@ import {getParamValue, unsupportedOpError} from './utils';
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
      ops: typeof tfOps = tfOps): Tensor[] => {
+      const binary = binaryLogical(node.op);
+      if (binary != null) {
+        const a = getParamValue('a', node, tensorMap, context) as Tensor;
+        const b = getParamValue('b', node, tensorMap, context) as Tensor;
+        const execute: (a: Tensor, b: Tensor) => Tensor = ops[binary];
+        return [execute.call(ops, a, b)];
+      }
       switch (node.op) {
-        case 'Equal': {
-          return [ops.equal(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'NotEqual': {
-          return [ops.notEqual(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'Greater': {
-          return [ops.greater(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'GreaterEqual': {
-          return [ops.greaterEqual(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'Less': {
-          return [ops.less(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'LessEqual': {
-          return [ops.lessEqual(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'LogicalAnd': {
-          return [ops.logicalAnd(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'LogicalNot': {
-          return [ops.logicalNot(
-              getParamValue('a', node, tensorMap, context) as Tensor)];
-        }
-        case 'LogicalOr': {
-          return [ops.logicalOr(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
+        case 'LogicalNot':
+          return [ops.logicalNot(getParamValue('a', node, tensorMap, context) as Tensor)];
         case 'Select':
-        case 'SelectV2': {
+        case 'SelectV2':
           return [ops.where(
               getParamValue('condition', node, tensorMap, context) as Tensor,
               getParamValue('a', node, tensorMap, context) as Tensor,
               getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
-        case 'BitwiseAnd': {
-          return [ops.bitwiseAnd(
-              getParamValue('a', node, tensorMap, context) as Tensor,
-              getParamValue('b', node, tensorMap, context) as Tensor)];
-        }
         default:
           throw unsupportedOpError(node.op);
       }
     };
 
 export const CATEGORY = 'logical';
+
+type BinaryLogical = 'equal'|'notEqual'|'greater'|'greaterEqual'|'less'|'lessEqual'|'logicalAnd'|'logicalOr'|'bitwiseAnd';
+
+function binaryLogical(op: string): BinaryLogical|null {
+  switch (op) {
+    case 'Equal': return 'equal';
+    case 'NotEqual': return 'notEqual';
+    case 'Greater': return 'greater';
+    case 'GreaterEqual': return 'greaterEqual';
+    case 'Less': return 'less';
+    case 'LessEqual': return 'lessEqual';
+    case 'LogicalAnd': return 'logicalAnd';
+    case 'LogicalOr': return 'logicalOr';
+    case 'BitwiseAnd': return 'bitwiseAnd';
+    default: return null;
+  }
+}

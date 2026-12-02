@@ -748,35 +748,10 @@ export class Concatenate extends Merge {
           `Mismatch in the length of mask (${mask.length}) ` +
           `and the legnth of inputs (${inputs.length})`);
     }
-    return tfc.tidy(() => {
-      let allNullMasks = true;
-      mask.forEach(m => {
-        if (m != null) {
-          allNullMasks = false;
-          return;
-        }
-      });
-      if (allNullMasks) {
-        return null;
-      }
-      const outputMasks: Tensor[] = [];
-      for (let i = 0; i < inputs.length; ++i) {
-        const currentMask = mask[i] ?? null;
-        if (currentMask == null) {
-          // Input is unmasked. Append all 1's to masks.
-          outputMasks.push(tfc.cast(tfc.onesLike(generic_utils.requiredElement(inputs, i)), 'bool'));
-          continue;
-        }
-        if (currentMask.rank < generic_utils.requiredElement(inputs, i).rank) {
-          // Mask is smaller than the input, expand it.
-          outputMasks.push(tfc.expandDims(currentMask, -1));
-          continue;
-        }
-        outputMasks.push(currentMask);
-      }
-      const concatenatedMasks = tfc.concat(outputMasks, this.axis);
-      return tfc.all(concatenatedMasks, -1, false);
-    });
+    if (mask.every(m => m == null)) {
+      return null;
+    }
+    return tfc.tidy(() => tfc.all(tfc.concat(concatInputMasks(inputs, mask), this.axis), -1, false));
   }
 
   override getConfig(): serialization.ConfigDict {
@@ -1075,3 +1050,14 @@ export class Dot extends Merge {
 serialization.registerClass(Dot);
 
 // TODO(cais): Add functional interfaces for the merge layers.
+
+/** Lift missing or lower-rank masks into the corresponding input's shape. */
+function concatInputMasks(inputs: Tensor[], masks: Tensor[]): Tensor[] {
+  return inputs.map((input, i) => {
+    const mask = masks[i] ?? null;
+    if (mask == null) {
+      return tfc.cast(tfc.onesLike(input), 'bool');
+    }
+    return mask.rank < input.rank ? tfc.expandDims(mask, -1) : mask;
+  });
+}

@@ -62,17 +62,8 @@ export interface CloudbuildYaml {
  * 3. Builds and tests all the reverse dependnecies of `packages`
  */
 export function generateCloudbuild(packages: Iterable<string>, nightly = false, print = true) {
-  // Make sure all packages are declared in package_dependencies.json.
   const allPackages = new Set(Object.keys(DEPENDENCY_GRAPH));
-  for (const packageName of packages) {
-    if (!allPackages.has(packageName) &&
-        // TODO: remove this check once tfjs-react-native nightly test is fixed.
-        packageName !== 'tfjs-react-native') {
-      throw new Error(
-          `Package ${packageName} was not declared in ` +
-          'package_dependencies.json');
-    }
-  }
+  validateRequestedPackages(packages, allPackages);
 
   const deps = findDeps(packages);
   const reverseDeps = findReverseDeps(packages);
@@ -83,18 +74,7 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
   const toTest = new Set([...packages, ...reverseDeps]);
 
   if (print) {
-    // Log what will be built and tested
-    const buildTestTable: Array<Record<string, string>> = [];
-    for (const packageName of allPackages) {
-      const bazel = BAZEL_PACKAGES.has(packageName);
-      const bazelStr = 'bazel      '; // Spaces for left alignment
-      buildTestTable.push({
-        'Package': packageName,
-        'Will Build': bazel ? bazelStr : toBuild.has(packageName) ? '✔' : '',
-        'Will Test': bazel ? bazelStr : toTest.has(packageName) ? '✔' : '',
-      });
-    }
-    printTable(buildTestTable);
+    printBuildPlan(allPackages, toBuild, toTest);
   }
 
   // Load the general cloudbuild config
@@ -123,6 +103,34 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
 
   baseCloudbuild.steps = steps;
   return baseCloudbuild;
+}
+
+function validateRequestedPackages(packages: Iterable<string>, allPackages: Set<string>): void {
+  // Make sure all packages are declared in package_dependencies.json.
+  for (const packageName of packages) {
+    if (!allPackages.has(packageName) &&
+        // TODO: remove this check once tfjs-react-native nightly test is fixed.
+        packageName !== 'tfjs-react-native') {
+      throw new Error(
+          `Package ${packageName} was not declared in ` +
+          'package_dependencies.json');
+    }
+  }
+}
+
+function printBuildPlan(allPackages: Set<string>, toBuild: Set<string>, toTest: Set<string>): void {
+  // Log what will be built and tested
+  const buildTestTable: Array<Record<string, string>> = [];
+  for (const packageName of allPackages) {
+    const bazel = BAZEL_PACKAGES.has(packageName);
+    const bazelStr = 'bazel      '; // Spaces for left alignment
+    buildTestTable.push({
+      'Package': packageName,
+      'Will Build': bazel ? bazelStr : toBuild.has(packageName) ? '✔' : '',
+      'Will Test': bazel ? bazelStr : toTest.has(packageName) ? '✔' : '',
+    });
+  }
+  printTable(buildTestTable);
 }
 
 function loadPackageSteps(packages: Set<string>): Map<string, Set<CloudbuildStep>> {

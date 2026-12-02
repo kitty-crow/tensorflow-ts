@@ -502,8 +502,13 @@ export function datasetFromIteratorFn<T extends tf.TensorContainer>(
      * Provide a new stream of elements.  Note this will also start new streams
      * from any underlying `Dataset`s.
      */
-    // The supplied factory already implements the iterator contract.
-    override iterator = iteratorFn;
+    // Own the factory explicitly so invocation retains the original detached
+    // callback semantics and synchronous failures become Promise rejections.
+    private readonly createIterator = iteratorFn;
+    async iterator(): Promise<LazyIterator<T>> {
+      const factory = this.createIterator;
+      return factory();
+    }
   }
   ();
 }

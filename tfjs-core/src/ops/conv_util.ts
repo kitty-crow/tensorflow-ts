@@ -195,20 +195,8 @@ export function computeConv2DInfo(
     pad: 'same'|'valid'|number|ExplicitPadding,
     roundingMode?: 'floor'|'round'|'ceil', depthwise = false,
     dataFormat: 'channelsFirst'|'channelsLast' = 'channelsLast'): Conv2DInfo {
-  let [batchSize, inHeight, inWidth, inChannels] = [-1, -1, -1, -1];
-  switch (dataFormat) {
-    case 'channelsLast': {
-      [batchSize, inHeight, inWidth, inChannels] = inShape;
-      break;
-    }
-    case 'channelsFirst': {
-      [batchSize, inChannels, inHeight, inWidth] = inShape;
-      break;
-    }
-    default: {
-      throw new Error(`Unknown dataFormat ${dataFormat}`);
-    }
-  }
+  const [batchSize, inHeight, inWidth, inChannels] =
+      spatialInputShape(inShape, dataFormat);
 
   const [filterHeight, filterWidth, , filterChannels] = filterShape;
   const [strideHeight, strideWidth] = parseTupleParam(strides);
@@ -226,17 +214,10 @@ export function computeConv2DInfo(
 
   const outChannels = depthwise ? filterChannels * inChannels : filterChannels;
 
-  let outShape: [number, number, number, number];
-  switch (dataFormat) {
-    case 'channelsFirst': {
-      outShape = [batchSize, outChannels, outHeight, outWidth];
-      break;
-    }
-    case 'channelsLast': {
-      outShape = [batchSize, outHeight, outWidth, outChannels];
-      break;
-    }
-  }
+  const outShape: [number, number, number, number] =
+      dataFormat === 'channelsFirst' ?
+          [batchSize, outChannels, outHeight, outWidth] :
+          [batchSize, outHeight, outWidth, outChannels];
 
   return {
     batchSize,
@@ -771,4 +752,17 @@ export function validatePool3DRankAndFormat(
       dataFormat === 'NDHWC',
       () => `Error in ${opName}: Only NDHWC is currently supported, ` +
           `but got dataFormat of ${dataFormat}`);
+}
+
+/** Normalise NCHW and NHWC input dimensions without changing tensor layout. */
+function spatialInputShape(shape: [number, number, number, number],
+    dataFormat: 'channelsFirst'|'channelsLast'): [number, number, number, number] {
+  switch (dataFormat) {
+    case 'channelsLast':
+      return shape;
+    case 'channelsFirst':
+      return [shape[0], shape[2], shape[3], shape[1]];
+    default:
+      throw new Error(`Unknown dataFormat ${dataFormat}`);
+  }
 }
