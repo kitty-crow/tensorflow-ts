@@ -10,7 +10,7 @@
 
 import {serialization} from '@tensorflow/tfjs-core';
 
-import {Initializer, Ones, Zeros} from '../initializers';
+import {Ones, Zeros} from '../initializers';
 import {deserialize} from './serialization';
 
 describe('Deserialization', () => {
@@ -18,14 +18,14 @@ describe('Deserialization', () => {
     const config: serialization.ConfigDict = {};
     config['className'] = 'Zeros';
     config.config = {};
-    const initializer: Zeros = deserialize(config) as Initializer;
+    const initializer = deserialize(config);
     expect(initializer instanceof (Zeros)).toEqual(true);
   });
   it('Ones Initialzer', () => {
     const config: serialization.ConfigDict = {};
     config['className'] = 'Ones';
     config.config = {};
-    const initializer: Ones = deserialize(config) as Initializer;
+    const initializer = deserialize(config);
     expect(initializer instanceof (Ones)).toEqual(true);
   });
 });

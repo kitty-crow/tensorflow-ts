@@ -81,7 +81,7 @@ import {conv3D} from './kernels/Conv3D';
 import {conv3DBackpropFilterV2} from './kernels/Conv3DBackpropFilterV2';
 import {conv3DBackpropInputV2} from './kernels/Conv3DBackpropInputV2';
 import {depthwiseConv2dNative} from './kernels/DepthwiseConv2dNative';
-import {depthwiseConv2dNativeBackpropInput} from './kernels/DepthwiseConv2dNativeBackpropInput';
+import {dwConv2dInputGrad} from './kernels/DepthwiseConv2dInputGrad';
 import {argMin} from './kernels/ArgMin';
 import {argMax} from './kernels/ArgMax';
 import {complex} from './kernels/Complex';
@@ -519,7 +519,7 @@ describe('checked CPU volumetric and depthwise geometry', () => {
     const attrs = {strides: 1, dilations: 1, pad: 'valid' as const};
     const y = depthwiseConv2dNative({inputs: {x, filter}, backend,
       attrs: {...attrs, dataFormat: 'NHWC'}});
-    const dx = depthwiseConv2dNativeBackpropInput({inputs: {dy, filter},
+    const dx = dwConv2dInputGrad({inputs: {dy, filter},
       backend, attrs: {...attrs, inputShape}});
     expect(y.shape).toEqual(dy.shape);
     expect(backend.readSync(y.dataId)).toEqual(

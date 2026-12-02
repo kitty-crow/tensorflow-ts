@@ -21,7 +21,7 @@ import {copyGraphEntries, setGraphEntry} from '../../data/graph_entries';
 import {ExecutionContext} from '../../executor/execution_context';
 import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../executor/tensor_utils';
 import {Graph, Node} from '../types';
-import {getExecutionSubgraph, getNodesInTopologicalOrder, getNodeLiveUntilMap} from '../../executor/model_analysis';
+import {getExecutionSubgraph, topologicalNodes, getNodeLiveUntilMap} from '../../executor/model_analysis';
 import {GraphExecutor} from '../../executor/graph_executor';
 import {GraphModel} from '../../executor/graph_model';
 import {getBoolArrayParam, getDtypeArrayParam, getNumericArrayParam, getStringArrayParam, getTensorShapeArrayParam, OperationMapper, parseDtypeParam, parseStringParam} from '../operation_mapper';
@@ -120,7 +120,7 @@ describe('graph analysis traversal and lifetime contracts', () => {
       placeholders: [], inputs: [], outputs: [output], weights: [input]};
     const info = getExecutionSubgraph({}, [output], {}, [input]);
     expect(info.missingInputs).toEqual([]);
-    const ordered = getNodesInTopologicalOrder(graph, info);
+    const ordered = topologicalNodes(graph, info);
     expect(ordered.map(node => node.name)).toEqual(['first', 'second']);
     const release = getNodeLiveUntilMap(ordered);
     expect(test_util.requiredTestValue(release.get('second'), 'second')).toEqual([input, output]);
@@ -544,7 +544,7 @@ describe('graph dictionaries treat names as data', () => {
     const inputs = {constructor: value};
     const info = getExecutionSubgraph(inputs, graph.outputs, {});
     expect(info.missingInputs).toEqual([]);
-    expect(getNodesInTopologicalOrder(graph, info).map(node => node.name)).toEqual(['constructor', '__proto__']);
+    expect(topologicalNodes(graph, info).map(node => node.name)).toEqual(['constructor', '__proto__']);
     expect(() => OperationMapper.Instance.transformGraph({node: [
       {name: 'bad', op: 'Identity', input: ['constructor']}
     ]})).toThrowError(/Missing input node/);

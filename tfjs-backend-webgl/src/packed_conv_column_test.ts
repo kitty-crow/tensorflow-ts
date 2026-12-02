@@ -43,7 +43,7 @@ import {resizeAxisRatio} from './resize_geometry';
 import {ResizeBilinearProgram} from './resize_bilinear_gpu';
 import {ResizeBilinearPackedProgram} from './resize_bilinear_packed_gpu';
 import {ResizeNearestNeighborProgram} from './resize_nearest_neighbor_gpu';
-import {ResizeNearestNeighborPackedProgram} from './resize_nearest_neighbor_packed_gpu';
+import {PackedNearestProgram} from './resize_nearest_packed_gpu';
 import {avgPool, avgPoolConfig} from './kernels/AvgPool';
 import {maxPool, maxPoolConfig} from './kernels/MaxPool';
 import {batchNorm, batchNormConfig} from './kernels/BatchNorm';
@@ -183,7 +183,7 @@ describe('WebGL forward resize geometry', () => {
     const bilinear = new ResizeBilinearProgram(shape, 4, 1, true, false);
     const packedBilinear = new ResizeBilinearPackedProgram(shape, 4, 1, true, false);
     const nearest = new ResizeNearestNeighborProgram(shape, 4, 1, true, false);
-    const packedNearest = new ResizeNearestNeighborPackedProgram(shape, 4, 1, true, false);
+    const packedNearest = new PackedNearestProgram(shape, 4, 1, true, false);
     [bilinear, packedBilinear, nearest, packedNearest].forEach(program => {
       expect(program.outputShape).toEqual([1, 4, 1, 3]);
       expect(program.userCode).toMatch(
