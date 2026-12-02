@@ -16,22 +16,6 @@
  */
 
 import {Atanh} from '../kernel_names';
-import {GradConfig} from '../kernel_registry';
-import {cast} from '../ops/cast';
-import {div} from '../ops/div';
-import {square} from '../ops/square';
-import {sub} from '../ops/sub';
-import {scalar} from '../ops/scalar';
-import {Tensor} from '../tensor';
-import {assertArrayLength} from '../util_base';
+import {inverseGradConfig} from './inverse_grad_config';
 
-export const atanhGradConfig: GradConfig = {
-  kernelName: Atanh,
-  inputsToSave: ['x'],
-  gradFunc: (dy: Tensor, saved: Tensor[]) => {
-    assertArrayLength(saved, 1);
-    const [x] = saved;
-
-    return {x: () => div(dy, sub(scalar(1), square(cast(x, 'float32'))))};
-  }
-};
+export const atanhGradConfig = inverseGradConfig(Atanh, 'atanh');

@@ -16,31 +16,6 @@
  */
 
 import {Acos} from '../kernel_names';
-import {GradConfig} from '../kernel_registry';
-import {cast} from '../ops/cast';
-import {div} from '../ops/div';
-import {neg} from '../ops/neg';
-import {scalar} from '../ops/scalar';
-import {sqrt} from '../ops/sqrt';
-import {square} from '../ops/square';
-import {sub} from '../ops/sub';
-import {Tensor} from '../tensor';
-import {assertArrayLength} from '../util_base';
+import {inverseGradConfig} from './inverse_grad_config';
 
-export const acosGradConfig: GradConfig = {
-  kernelName: Acos,
-  inputsToSave: ['x'],
-  gradFunc: (dy: Tensor, saved: Tensor[]) => {
-    assertArrayLength(saved, 1);
-    const [x] = saved;
-
-    return {
-      x: () => {
-        const a = square(cast(x, 'float32'));
-        const b = sqrt(sub(scalar(1), a));
-        return neg(div(dy, b));
-      }
-
-    };
-  }
-};
+export const acosGradConfig = inverseGradConfig(Acos, 'acos');

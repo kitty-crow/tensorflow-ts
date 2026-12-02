@@ -16,22 +16,6 @@
  */
 
 import {Asin} from '../kernel_names';
-import {GradConfig} from '../kernel_registry';
-import {cast} from '../ops/cast';
-import {div} from '../ops/div';
-import {scalar} from '../ops/scalar';
-import {sqrt} from '../ops/sqrt';
-import {square} from '../ops/square';
-import {sub} from '../ops/sub';
-import {Tensor} from '../tensor';
-import {assertArrayLength} from '../util_base';
+import {inverseGradConfig} from './inverse_grad_config';
 
-export const asinGradConfig: GradConfig = {
-  kernelName: Asin,
-  inputsToSave: ['x'],
-  gradFunc: (dy: Tensor, saved: Tensor[]) => {
-    assertArrayLength(saved, 1);
-    const [x] = saved;
-    return {x: () => div(dy, sqrt(sub(scalar(1), square(cast(x, 'float32')))))};
-  }
-};
+export const asinGradConfig = inverseGradConfig(Asin, 'asin');

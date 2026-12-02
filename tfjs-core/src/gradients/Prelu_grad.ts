@@ -16,15 +16,14 @@
  */
 import {Prelu} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
-import {getReductionAxes} from '../ops/broadcast_util';
 import {greater} from '../ops/greater';
 import {mul} from '../ops/mul';
 import {reshape} from '../ops/reshape';
-import {sum} from '../ops/sum';
 import {where} from '../ops/where';
 import {zerosLike} from '../ops/zeros_like';
 import {Tensor} from '../tensor';
 import {assertArrayLength} from '../util_base';
+import {sumBroadcastGradient} from './broadcast_grad_util';
 
 export const preluGradConfig: GradConfig = {
   kernelName: Prelu,
@@ -37,12 +36,8 @@ export const preluGradConfig: GradConfig = {
     return {
       x: () => where(mask, dy, mul(dy, alpha)),
       alpha: () => {
-        let res = where(mask, zerosLike(dy), mul(dy, x));
-        const reduceAxes = getReductionAxes(alpha.shape, dy.shape);
-        if (reduceAxes.length > 0) {
-          res = sum(res, reduceAxes);
-        }
-        return reshape(res, alpha.shape);
+        const res = where(mask, zerosLike(dy), mul(dy, x));
+        return reshape(sumBroadcastGradient(res, alpha.shape, dy.shape), alpha.shape);
       }
     };
   }

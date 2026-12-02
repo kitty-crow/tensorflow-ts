@@ -17,16 +17,13 @@
 
 import {FloorDiv} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
-import {getReductionAxes} from '../ops/broadcast_util';
 import {cast} from '../ops/cast';
 import {div} from '../ops/div';
 import {mul} from '../ops/mul';
 import {neg} from '../ops/neg';
-import {reshape} from '../ops/reshape';
 import {square} from '../ops/square';
-import {sum} from '../ops/sum';
 import {Tensor} from '../tensor';
-import {savedBroadcastOperands} from './broadcast_grad_util';
+import {reduceBroadcastGradient, savedBroadcastOperands} from './broadcast_grad_util';
 
 export const floorDivGradConfig: GradConfig = {
   kernelName: FloorDiv,
@@ -36,18 +33,11 @@ export const floorDivGradConfig: GradConfig = {
 
     const derA = () => {
       const res = div(dy, cast(b, 'float32'));
-      const reduceAxes = getReductionAxes(a.shape, outShape);
-      if (reduceAxes.length > 0) {
-        return reshape(sum(res, reduceAxes), a.shape);
-      }
-      return res;
+      return reduceBroadcastGradient(res, a.shape, outShape);
     };
     const derB = () => {
-      let res = mul(dy, cast(a, 'float32'));
-      const reduceAxes = getReductionAxes(b.shape, outShape);
-      if (reduceAxes.length > 0) {
-        res = reshape(sum(res, reduceAxes), b.shape);
-      }
+      const res = reduceBroadcastGradient(
+          mul(dy, cast(a, 'float32')), b.shape, outShape);
       const tmp = square(b);
       return neg(div(res, cast(tmp, 'float32')));
     };
