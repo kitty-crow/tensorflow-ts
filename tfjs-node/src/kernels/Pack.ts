@@ -27,11 +27,7 @@ export function pack(
   if (!(backend instanceof NodeJSKernelBackend)) {
     throw new Error('Pack requires a NodeJSKernelBackend backend.');
   }
-  if (attrs == null || typeof attrs.axis !== 'number') {
-    throw new Error('Pack requires a number axis attribute.');
-  }
-  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const axis = attrs.axis;
+  const {inputs, axis} = backend_util.orderedKernelArgs(args.inputs, attrs, 'Pack');
 
   const opAttrs = [
     {name: 'N', type: backend.binding.TF_ATTR_INT, value: inputs.length},

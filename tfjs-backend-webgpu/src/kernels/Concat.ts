@@ -31,11 +31,7 @@ export function concat(
   if (!(backend instanceof WebGPUBackend)) {
     throw new Error('Concat requires a WebGPUBackend backend.');
   }
-  if (attrs == null || typeof attrs.axis !== 'number') {
-    throw new Error('Concat requires a number axis attribute.');
-  }
-  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const axis = attrs.axis;
+  const {inputs, axis} = backend_util.orderedKernelArgs(args.inputs, attrs, 'Concat');
   return backend_util.concatGpuTensorInfos(inputs, axis,
       (shape, dtype) => backend.makeTensorInfo(shape, dtype, []),
       x => identity({inputs: {x}, backend}),

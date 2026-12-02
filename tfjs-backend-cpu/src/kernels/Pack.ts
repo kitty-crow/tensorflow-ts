@@ -30,11 +30,7 @@ export function pack(
   if (!(backend instanceof MathBackendCPU)) {
     throw new Error('Pack requires a MathBackendCPU backend.');
   }
-  if (attrs == null || typeof attrs.axis !== 'number') {
-    throw new Error('Pack requires a number axis attribute.');
-  }
-  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const axis = attrs.axis;
+  const {inputs, axis} = backend_util.orderedKernelArgs(args.inputs, attrs, 'Pack');
 
   return backend_util.packTensorInfos(inputs, axis,
       (input, dim) => expandDims({inputs: {input}, backend, attrs: {dim}}),

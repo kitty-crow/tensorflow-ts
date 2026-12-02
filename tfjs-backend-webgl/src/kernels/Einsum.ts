@@ -33,11 +33,7 @@ export function einsum(
   if (!(backend instanceof MathBackendWebGL)) {
     throw new Error('Einsum requires a MathBackendWebGL backend.');
   }
-  if (attrs == null || typeof attrs.equation !== 'string') {
-    throw new Error('Einsum requires a string equation attribute.');
-  }
-  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const equation = attrs.equation;
+  const {inputs, equation} = backend_util.orderedKernelArgs(args.inputs, attrs, 'Einsum');
   return backend_util.einsumTensorInfos(equation, inputs, {
     transpose: (x, perm) => transpose({inputs: {x}, backend, attrs: {perm}}),
     reshape: (x, shape) => reshape({inputs: {x}, backend, attrs: {shape}}),

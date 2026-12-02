@@ -102,6 +102,29 @@ export function requireOrderedKernelInputs(
   return inputs;
 }
 
+/** Validate the attributes and ordered input collection shared by these kernels.
+ * Keep backend-specific type checks at the call site and preserve error ordering.
+ */
+export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
+    attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'):
+    {inputs: TensorInfo[], axis: number};
+export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
+    attrs: NamedAttrMap|undefined, op: 'Einsum'):
+    {inputs: TensorInfo[], equation: string};
+export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
+    attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'|'Einsum') {
+  if (op === 'Einsum') {
+    if (attrs == null || typeof attrs.equation !== 'string') {
+      throw new Error('Einsum requires a string equation attribute.');
+    }
+    return {inputs: requireOrderedKernelInputs(inputs), equation: attrs.equation};
+  }
+  if (attrs == null || typeof attrs.axis !== 'number') {
+    throw new Error(`${op} requires a number axis attribute.`);
+  }
+  return {inputs: requireOrderedKernelInputs(inputs), axis: attrs.axis};
+}
+
 export interface NamedAttrMap {
   [name: string]: Attribute;
 }

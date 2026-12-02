@@ -36,11 +36,7 @@ export function concat(
   if (!(backend instanceof MathBackendCPU)) {
     throw new Error('Concat requires a MathBackendCPU backend.');
   }
-  if (attrs == null || typeof attrs.axis !== 'number') {
-    throw new Error('Concat requires a number axis attribute.');
-  }
-  const inputs = backend_util.requireOrderedKernelInputs(args.inputs);
-  const axis = attrs.axis;
+  const {inputs, axis} = backend_util.orderedKernelArgs(args.inputs, attrs, 'Concat');
 
   const firstInput = requiredCpuEntry(inputs, 0);
   const $axis = requiredCpuEntry(util.parseAxisParam(axis, firstInput.shape), 0);

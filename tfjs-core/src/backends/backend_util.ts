@@ -23,7 +23,7 @@ import {BackendValues, DataType, Rank, ShapeMap, TypedArray} from '../types';
 import {TensorBuffer} from '../tensor';
 import {buffer} from '../ops/buffer';
 export {runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel} from './non_max_suppression_impl';
-export {requireOrderedKernelInputs} from '../kernel_registry';
+export {orderedKernelArgs, requireOrderedKernelInputs} from '../kernel_registry';
 
 // Utilities needed by backend consumers of tf-core.
 export * from '../ops/axis_util';

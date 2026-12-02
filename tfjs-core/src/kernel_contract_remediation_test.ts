@@ -29,7 +29,7 @@ import {stack} from './ops/stack';
 import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
-import {GradConfig, KernelAttributes, KernelConfig, KernelFunc, requireOrderedKernelInputs} from './kernel_registry';
+import {GradConfig, KernelAttributes, KernelConfig, KernelFunc, orderedKernelArgs, requireOrderedKernelInputs} from './kernel_registry';
 import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
 import {tileGradConfig} from './gradients/Tile_grad';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
@@ -65,6 +65,21 @@ import {gradientAt, gradientNames} from './optimizers/optimizer';
 import {requiredTestElement, requiredTestErrorMessage, testFailureDescription, requiredTestProperty} from './test_util';
 
 describe('kernel signature and saved-tensor contracts', () => {
+  it('validates ordered kernel attributes before input shape', () => {
+    const value: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const inputs = [value];
+    expect(orderedKernelArgs(inputs, {axis: -1}, 'Concat')).toEqual({inputs, axis: -1});
+    expect(orderedKernelArgs(inputs, {axis: 0}, 'Pack').inputs).toBe(inputs);
+    expect(orderedKernelArgs(inputs, {equation: 'ij->ji'}, 'Einsum')).toEqual(
+        {inputs, equation: 'ij->ji'});
+    expect(() => orderedKernelArgs({}, {axis: '0'}, 'Pack'))
+        .toThrowError('Pack requires a number axis attribute.');
+    expect(() => orderedKernelArgs({}, {equation: 3}, 'Einsum'))
+        .toThrowError('Einsum requires a string equation attribute.');
+    expect(() => orderedKernelArgs({}, {axis: 0}, 'Concat'))
+        .toThrowError('Ordered kernel inputs must be an array.');
+  });
+
   it('preserves ordered input identity and rejects a named map', () => {
     const a: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     const b: TensorInfo = {dataId: {}, shape: [0], dtype: 'int32'};
