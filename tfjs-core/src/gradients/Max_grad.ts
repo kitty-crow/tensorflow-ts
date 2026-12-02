@@ -20,7 +20,7 @@ import {GradConfig, KernelAttributes} from '../kernel_registry';
 import {Tensor} from '../tensor';
 import * as util from '../util';
 
-import {gradForMinAndMax} from './min_max_grad_util';
+import {extremaGradient} from './min_max_grad_util';
 import {assertArrayLength} from '../util_base';
 
 export const maxGradConfig: GradConfig = {
@@ -34,7 +34,7 @@ export const maxGradConfig: GradConfig = {
     const x = saved[0];
     const y = saved[1];
     const origAxes = util.parseAxisParam(reductionIndices, x.shape);
-    const maxGrad = gradForMinAndMax(dy, y, x, origAxes);
+    const maxGrad = extremaGradient(dy, y, x, origAxes);
     return {
       x: () => {
         return maxGrad['x']();

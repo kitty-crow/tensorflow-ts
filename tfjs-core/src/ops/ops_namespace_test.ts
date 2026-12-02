@@ -17,7 +17,7 @@
 
 import {image, linalg, losses, spectral, signal, sparse, string} from './ops';
 import {resizeBilinear} from './image/resize_bilinear';
-import {nonMaxSuppressionWithScoreAsync} from './image/non_max_suppression_with_score_async';
+import {nonMaxSuppressionWithScoreAsync} from './image/nms_score_async';
 import {qr} from './linalg/qr';
 import {huberLoss} from './losses/huber_loss';
 import {fft} from './spectral/fft';

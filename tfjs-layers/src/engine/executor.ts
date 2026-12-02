@@ -372,7 +372,7 @@ export type RecipientMap = {
 /**
  * Sort the `SymbolicTensor`s topologically, for an array of fetches.
  *
- * This function calls getTopologicalSortAndRecipientCountsForOneFetch and
+ * This function calls analyzeFetchGraph and
  * merges their results.
  *
  * @param fetch The array of fetches requested. Must be a non-empty array.
@@ -392,13 +392,13 @@ function sortAndCountRecipients(
   if (fetches.length === 1) {
     // Special-case a single fetch for efficiency.
     const out =
-        getTopologicalSortAndRecipientCountsForOneFetch(requiredElement(fetches, 0), feedDict);
+        analyzeFetchGraph(requiredElement(fetches, 0), feedDict);
     return {sorted: out.sorted, recipientCounts: recipientMap2Counts(out.recipientMap)};
   }
   const visited = new Set<string>();
   for (const fetch of fetches) {
     const {sorted, recipientMap} =
-        getTopologicalSortAndRecipientCountsForOneFetch(fetch, feedDict);
+        analyzeFetchGraph(fetch, feedDict);
 
     // Merge sorted SymbolicTensor Arrays.
     for (const symbolicTensor of sorted) {
@@ -442,7 +442,7 @@ function recipientMap2Counts(recipientMap: RecipientMap): RecipientCounts {
  * @returns sorted: Topologically-sorted array of SymbolicTensors.
  *   recipientMap: Recipient names for all SymbolicTensors in `sorted`.
  */
-export function getTopologicalSortAndRecipientCountsForOneFetch(
+export function analyzeFetchGraph(
     fetch: SymbolicTensor, feedDict: FeedDict):
     {sorted: SymbolicTensor[], recipientMap: RecipientMap} {
   const visited = new Set<string>();

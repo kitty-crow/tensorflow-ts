@@ -17,7 +17,7 @@ import {dispose, env, memory, ones, Tensor, tensor1d, tensor2d, tensor3d, zeros}
 import * as tfl from '../index';
 import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
 
-import {cachedRecipientCounts, execute, ExecutionProbe, FeedDict, getTopologicalSortAndRecipientCountsForOneFetch} from './executor';
+import {cachedRecipientCounts, execute, ExecutionProbe, FeedDict, analyzeFetchGraph} from './executor';
 
 // tslint:enable
 
@@ -88,7 +88,7 @@ describeMathCPU('FeedDict', () => {
   });
 });
 
-describeMathCPU('getTopologicalSortAndRecipientCountsForOneFetch', () => {
+describeMathCPU('analyzeFetchGraph', () => {
   it('Triangular topology', () => {
     const input = tfl.input({shape: [2, 6]});
     const f1 = tfl.layers.flatten().apply(input) as tfl.SymbolicTensor;
@@ -97,7 +97,7 @@ describeMathCPU('getTopologicalSortAndRecipientCountsForOneFetch', () => {
     const relu2 = tfl.layers.reLU().apply(c1) as tfl.SymbolicTensor;
 
     const {sorted, recipientMap} =
-        getTopologicalSortAndRecipientCountsForOneFetch(relu2, new FeedDict());
+        analyzeFetchGraph(relu2, new FeedDict());
     expect(sorted).toEqual([input, f1, r1, c1, relu2]);
     expect(requiredTestEntry(recipientMap, input.name).size).toEqual(1);
     expect(requiredTestEntry(recipientMap, f1.name).size).toEqual(2);
@@ -115,7 +115,7 @@ describeMathCPU('getTopologicalSortAndRecipientCountsForOneFetch', () => {
     const r3 = tfl.layers.reLU().apply(c2) as tfl.SymbolicTensor;
 
     const {sorted, recipientMap} =
-        getTopologicalSortAndRecipientCountsForOneFetch(r3, new FeedDict());
+        analyzeFetchGraph(r3, new FeedDict());
     expect(sorted).toEqual([input, f1, r1, c1, r2, c2, r3]);
     expect(requiredTestEntry(recipientMap, input.name).size).toEqual(1);
     expect(requiredTestEntry(recipientMap, f1.name).size).toEqual(3);

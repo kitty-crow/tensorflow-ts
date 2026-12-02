@@ -25,7 +25,7 @@ import {Tensor} from '../tensor';
 /**
  * Gradient helper function for the min and max operations.
  */
-export function gradForMinAndMax<T extends Tensor>(
+export function extremaGradient<T extends Tensor>(
     dy: T, y: T, xOrig: Tensor, origAxes: number[]) {
   if (y.rank < xOrig.rank) {
     y = reshape(y, axis_util.expandShapeToKeepDim(y.shape, origAxes)) as T;

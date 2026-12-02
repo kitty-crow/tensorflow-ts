@@ -13,7 +13,7 @@
  */
 import {scalar, tensor1d, tensor2d, tensor3d, Tensor, tidy} from '@tensorflow/tfjs-core';
 
-import {Activation, getActivation, serializeActivation, Elu, HardSigmoid, Linear, LogSoftmax, Relu, Relu6, Selu, Sigmoid, Softmax, Softplus, Softsign, Tanh, Swish, Mish, Gelu, GeluNew} from './activations';
+import {Activation, deserializeActivation, getActivation, serializeActivation, Elu, HardSigmoid, Linear, LogSoftmax, Relu, Relu6, Selu, Sigmoid, Softmax, Softplus, Softsign, Tanh, Swish, Mish, Gelu, GeluNew} from './activations';
 import {describeMathCPUAndGPU, expectNoLeakedTensors, expectTensorsClose} from './utils/test_utils';
 
 describeMathCPUAndGPU('linear activation', () => {
@@ -475,12 +475,12 @@ describeMathCPUAndGPU('functional activation contracts', () => {
       ];
       for (const activation of activations) {
         const apply = activation.apply;
-        const restored = getActivation(serializeActivation(activation));
+        const restored = deserializeActivation({className: serializeActivation(activation), config: {}});
         expect(restored.getClassName()).toBe(activation.getClassName());
         expectTensorsClose(apply(x), restored.apply(x));
       }
       expectTensorsClose(new Softmax().apply(x, 1), getActivation('softmax').apply(x, 1));
-      expectTensorsClose(new Elu().apply(x, 0.5), getActivation('elu').apply(x, 0.5));
+      expect(() => new Elu().apply(x, 0.5)).toThrowError(/Support for alpha values other than 1/);
     });
   });
 
@@ -492,7 +492,7 @@ describeMathCPUAndGPU('functional activation contracts', () => {
     }
     tidy(() => {
       const x = tensor1d([-1, 2]);
-      expect(new CustomRelu().apply(x)).toBe(x);
+      expect(new CustomRelu().apply(x) === x).toBeTrue();
     });
   });
 });

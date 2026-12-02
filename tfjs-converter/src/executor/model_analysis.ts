@@ -123,7 +123,7 @@ function isGraphBoundary(
  * Given the execution info, return a list of nodes in topological order that
  * need to be executed to compute the output.
  */
-export function getNodesInTopologicalOrder(
+export function topologicalNodes(
     graph: Graph, executionInfo: ExecutionInfo): Node[] {
   const {usedNodes, inputs} = executionInfo;
   const inputNodes = Object.keys(inputs)
@@ -192,7 +192,7 @@ export function getNodesInTopologicalOrder(
 }
 
 /**
- * This is a helper function of `getNodesInTopologicalOrder`.
+ * This is a helper function of `topologicalNodes`.
  * Returns ordered nodes reachable by at least one predefined node.
  * This can help us filter out redundant nodes from the returned node list.
  * For example:
@@ -242,7 +242,7 @@ class NodesExecutionOrderError extends Error {
 }
 
 /**
- * This is a helper function of `getNodesInTopologicalOrder`.
+ * This is a helper function of `topologicalNodes`.
  * Validates property: given nodes `a` and `b`, Order(a) > Order(b) if `a`
  * is a child of `b`. This function throws an error if validation fails.
  *
