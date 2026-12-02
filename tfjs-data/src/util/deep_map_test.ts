@@ -150,7 +150,7 @@ describe('deepMap', () => {
     expect(transformed.first()).toBe('one');
     expect(transformed.second()).toBe(false);
     expect(b.first()).toBe(1);
-    expect(transformed).not.toBe(b);
+    expect(transformed === b).toBe(false);
   });
 });
 
