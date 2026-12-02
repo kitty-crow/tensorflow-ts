@@ -124,17 +124,22 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
       this.webcamVideoElement.src = window.URL.createObjectURL(
         this.stream as unknown as MediaSource);
     }
-    // Start the webcam video stream
-    this.webcamVideoElement.play();
-
-    this.isClosed = false;
-
-    return new Promise<void>(resolve => {
-      // Add event listener to make sure the webcam has been fully initialized.
-      this.webcamVideoElement.onloadedmetadata = () => {
-        resolve();
-      };
-    });
+    // Playback can fail (for example, due to autoplay policy). Do not expose
+    // an active iterator or keep camera tracks alive after a rejected start.
+    try {
+      await this.webcamVideoElement.play();
+      // Older browser implementations may resolve play before metadata is ready.
+      if (this.webcamVideoElement.readyState < 1) {
+        await new Promise<void>(resolve => {
+          this.webcamVideoElement.addEventListener(
+              'loadedmetadata', () => resolve(), {once: true});
+        });
+      }
+      this.isClosed = false;
+    } catch (error) {
+      this.stop();
+      throw error;
+    }
   }
 
   async next(): Promise<{value: Tensor3D, done: false}|{value: null, done: true}> {

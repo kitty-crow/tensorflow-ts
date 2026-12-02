@@ -125,7 +125,7 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
   return baseCloudbuild;
 }
 
-function loadPackageSteps(packages: Iterable<string>): Map<string, Set<CloudbuildStep>> {
+function loadPackageSteps(packages: Set<string>): Map<string, Set<CloudbuildStep>> {
   const packageCloudbuildSteps = new Map<string, Set<CloudbuildStep>>();
   for (const packageName of packages) {
     if (BAZEL_PACKAGES.has(packageName)) {

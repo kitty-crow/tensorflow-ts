@@ -17,7 +17,7 @@ import {any, cast, mul, notEqual, reshape, serialization, Tensor, tidy, transpos
 import {Activation as ActivationFn, getActivation, serializeActivation} from '../activations';
 import * as K from '../backend/tfjs_backend';
 import {Constraint, ConstraintIdentifier, getConstraint, serializeConstraint} from '../constraints';
-import {DisposeResult, ImageDataFormatLayerArgs, InputSpec, Layer, LayerArgs} from '../engine/topology';
+import {ImageDataFormatLayerArgs, InputSpec, Layer, LayerArgs} from '../engine/topology';
 import {ValueError} from '../errors';
 import {getInitializer, Initializer, InitializerIdentifier, serializeInitializer} from '../initializers';
 import {ActivationIdentifier} from '../keras_format/activation_config';
@@ -110,9 +110,6 @@ export class Dropout extends Layer {
     return config;
   }
 
-  override dispose(): DisposeResult {
-    return super.dispose();
-  }
 }
 serialization.registerClass(Dropout);
 

@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import type {Conv2DAttrs} from '../kernel_names';
 import {Tensor3D, Tensor4D} from '../tensor';
 
 import {requiredDimension} from './shape_dimension';
@@ -94,14 +95,11 @@ function pool_<T extends Tensor3D|Tensor4D>(
   return res as T;
 }
 
-interface PoolGeometry {
+/** Pooling shares the spatial sampling and rounding contract with convolution. */
+type PoolGeometry = Pick<Conv2DAttrs, 'pad'|'dilations'|'strides'|'dimRoundingMode'> & {
   windowShape: [number, number]|number;
   poolingType: 'avg'|'max';
-  pad: 'valid'|'same'|number|conv_util.ExplicitPadding;
-  dilations: [number, number]|number;
-  strides: [number, number]|number;
-  dimRoundingMode: 'floor'|'round'|'ceil';
-}
+};
 
 /** Perform the spatial pooling, including dilation, on a batched input. */
 function pool4D(x4D: Tensor4D, geometry: PoolGeometry): Tensor4D {

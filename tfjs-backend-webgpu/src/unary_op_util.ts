@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util} from '@tensorflow/tfjs-core';
+import {backend_util, util} from '@tensorflow/tfjs-core';
 
 export enum UnaryOpType {
   ABS,
@@ -260,7 +260,8 @@ const UNARY_SCALAR_SNIPPETS: Record<UnaryOpType, string> = {
   [UnaryOpType.TO_INT]: TO_INT,
 };
 
-const UNARY_VECTOR_SNIPPETS: Partial<Record<UnaryOpType, string>> = {
+const UNARY_VECTOR_SNIPPETS: Record<UnaryOpType, string> = {
+  ...UNARY_SCALAR_SNIPPETS,
   [UnaryOpType.ELU]: ELU_VEC4,
   [UnaryOpType.LEAKYRELU]: LEAKYRELU_VEC4,
   [UnaryOpType.RELU]: RELU_VEC4,
@@ -269,9 +270,10 @@ const UNARY_VECTOR_SNIPPETS: Partial<Record<UnaryOpType, string>> = {
 
 /** Select a vector-specific snippet only for operations that provide one. */
 export function getUnaryOpString(type: UnaryOpType, useVec4 = false): string {
-  if (!Object.prototype.hasOwnProperty.call(UNARY_SCALAR_SNIPPETS, type)) {
+  const snippets = useVec4 ? UNARY_VECTOR_SNIPPETS : UNARY_SCALAR_SNIPPETS;
+  if (!util.hasOwnEntry(snippets, type)) {
     throw new Error(`BinaryType ${type} is not implemented!`);
   }
-  return useVec4 && Object.prototype.hasOwnProperty.call(UNARY_VECTOR_SNIPPETS, type) ?
-      UNARY_VECTOR_SNIPPETS[type] : UNARY_SCALAR_SNIPPETS[type];
+  return util.requiredProperty(snippets, type,
+      () => new Error(`Missing unary shader for operation ${type}`));
 }

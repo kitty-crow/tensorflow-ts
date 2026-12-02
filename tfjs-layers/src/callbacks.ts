@@ -121,6 +121,8 @@ export class EarlyStopping extends Callback {
     if (args == null) {
       args = {};
     }
+    // Restoring a checkpoint requires owning a separate set of model weights;
+    // the current callback only tracks the scalar optimum, not those weights.
     if (args.restoreBestWeights) {
       throw new NotImplementedError(
           'restoreBestWeights = True is not implemented in EarlyStopping yet.');
@@ -148,11 +150,14 @@ export class EarlyStopping extends Callback {
         this.monitorFunc = greater;
         break;
       default:
-        // For mode === 'auto'.
+        // Accuracy metrics are maximised; losses and other monitored quantities
+        // are minimised unless the caller explicitly selects the opposite mode.
         this.monitorFunc = this.monitor.indexOf('acc') !== -1 ? greater : less;
         break;
     }
 
+    // The comparison is against current - minDelta, so minimisation needs
+    // the opposite sign to enforce the same absolute improvement threshold.
     if (this.monitorFunc === less) {
       this.minDelta *= -1;
     }

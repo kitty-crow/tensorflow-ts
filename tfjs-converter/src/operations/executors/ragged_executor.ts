@@ -43,6 +43,8 @@ export const executeOp: InternalOpExecutor =
                   getParamValue('indices', node, tensorMap, context) as Tensor,
                   getParamValue('outputRaggedRank', node, tensorMap, context) as
                       number);
+          // A ragged gather has one output per nesting level followed by the
+          // dense values. Preserve that order for consumers of numbered ports.
           return outputNestedSplits.concat(outputDenseValues);
         }
         case 'RaggedRange': {
@@ -50,9 +52,11 @@ export const executeOp: InternalOpExecutor =
               getParamValue('starts', node, tensorMap, context) as Tensor,
               getParamValue('limits', node, tensorMap, context) as Tensor,
               getParamValue('splits', node, tensorMap, context) as Tensor);
+          // Range produces one split tensor, unlike the variable-rank gather.
           return [rtNestedSplits, rtDenseValues];
         }
         case 'RaggedTensorToTensor': {
+          // Densification consumes all row partitions and exposes just one output.
           return [ops.raggedTensorToTensor(
               getParamValue('shape', node, tensorMap, context) as Tensor,
               getParamValue('values', node, tensorMap, context) as Tensor1D,

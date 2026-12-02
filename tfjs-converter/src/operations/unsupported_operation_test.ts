@@ -37,7 +37,9 @@ describe('unsupported converter operations', () => {
       name: 'missing', op: 'MissingOperation', category: 'dynamic',
       inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: []
     };
-    await expectAsync(dynamic.executeOp(invalidNode, {}, context))
+    const result = dynamic.executeOp(invalidNode, {}, context);
+    expect(result instanceof Promise).toBeTrue();
+    await expectAsync(result)
         .toBeRejectedWithError(TypeError, 'Node type MissingOperation is not implemented');
   });
 });
