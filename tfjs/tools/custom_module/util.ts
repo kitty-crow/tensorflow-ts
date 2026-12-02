@@ -35,6 +35,15 @@ export function kernelNameToVariableName(kernelName: string) {
  * Given an op name returns the name of the file that would export that op.
  */
 export function opNameToFileName(opName: string) {
+  // Internal filenames need not match the stable exported operation names.
+  switch (opName) {
+    case 'depthwiseConv2dNativeBackpropFilter':
+      return 'dw_conv2d_filter_grad';
+    case 'depthwiseConv2dNativeBackpropInput':
+      return 'dw_conv2d_input_grad';
+    case 'nonMaxSuppressionWithScoreAsync':
+      return 'nms_score_async';
+  }
   // add exceptions here.
   if (opName === 'isNaN') {
     return 'is_nan';

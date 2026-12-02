@@ -42,7 +42,7 @@ const mockImportProvider: ImportProvider = {
   importOpForConverterStr: (opSymbol: string) => {
     return `export * from ${opSymbol}`;
   },
-  importNamespacedOpsForConverterStr: (
+  renderConverterImports: (
       namespace: string, opSymbols: string[]) => {
     return `export ${opSymbols.join(',')} as ${namespace} from ${namespace}/`;
   },

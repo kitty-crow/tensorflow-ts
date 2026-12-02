@@ -102,7 +102,7 @@ export function getCustomConverterOpsModule(
 
   // Group the namespaced symbols by namespace
   for (const [namespace, opSymbols] of Object.entries(namespacedOps)) {
-    result.push(moduleProvider.importNamespacedOpsForConverterStr(
+    result.push(moduleProvider.renderConverterImports(
         namespace, opSymbols));
   }
 

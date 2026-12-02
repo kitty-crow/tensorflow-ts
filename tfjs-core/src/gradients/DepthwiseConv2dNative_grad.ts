@@ -17,8 +17,8 @@
 import {DepthwiseConv2dNative, DepthwiseConv2dNativeAttrs} from '../kernel_names';
 import {GradConfig, KernelAttributes} from '../kernel_registry';
 import * as conv_util from '../ops/conv_util';
-import {depthwiseConv2dNativeBackpropFilter} from '../ops/depthwise_conv2d_native_backprop_filter';
-import {depthwiseConv2dNativeBackpropInput} from '../ops/depthwise_conv2d_native_backprop_input';
+import {depthwiseConv2dNativeBackpropFilter} from '../ops/dw_conv2d_filter_grad';
+import {depthwiseConv2dNativeBackpropInput} from '../ops/dw_conv2d_input_grad';
 import {Tensor, Tensor4D} from '../tensor';
 import * as util from '../util';
 

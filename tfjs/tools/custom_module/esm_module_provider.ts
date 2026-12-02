@@ -75,6 +75,20 @@ class ESMModuleProvider implements ModuleProvider {
   }
 }
 
+/** Module paths may differ from the stable kernel registration name. */
+function kernelImport(kernelName: string, backend: SupportedBackend):
+    {file: string, config: string} {
+  if (backend === 'cpu' || backend === 'webgl') {
+    switch (kernelName) {
+      case 'DepthwiseConv2dNativeBackpropFilter':
+        return {file: 'DepthwiseConv2dFilterGrad', config: 'dwConv2dFilterGradConfig'};
+      case 'DepthwiseConv2dNativeBackpropInput':
+        return {file: 'DepthwiseConv2dInputGrad', config: 'dwConv2dInputGradConfig'};
+    }
+  }
+  return {file: kernelName, config: kernelNameToVariableName(kernelName) + 'Config'};
+}
+
 /**
  * An import provider to generate custom esm modules.
  */
@@ -106,10 +120,10 @@ export const esmImportProvider: ImportProvider = {
   importKernelStr(kernelName: string, backend: SupportedBackend) {
     const backendPkg = getBackendPath(backend);
     const kernelConfigId = `${kernelName}_${backend}`;
-    const importPath = `${backendPkg}/dist/kernels/${kernelName}`;
+    const {file, config} = kernelImport(kernelName, backend);
+    const importPath = `${backendPkg}/dist/kernels/${file}`;
     const importStatement =
-        `import {${kernelNameToVariableName(kernelName)}Config as ${
-            kernelConfigId}} from '${importPath}';`;
+        `import {${config} as ${kernelConfigId}} from '${importPath}';`;
     return {importPath, importStatement, kernelConfigId};
   },
 
@@ -127,7 +141,7 @@ export const esmImportProvider: ImportProvider = {
         opFileName}';`;
   },
 
-  importNamespacedOpsForConverterStr(namespace, opSymbols) {
+  renderConverterImports(namespace, opSymbols) {
     const result: string[] = [];
 
     for (const opSymbol of opSymbols) {

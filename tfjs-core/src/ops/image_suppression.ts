@@ -18,7 +18,7 @@
 import {nonMaxSuppression} from './image/non_max_suppression';
 import {nonMaxSuppressionAsync} from './image/non_max_suppression_async';
 import {nonMaxSuppressionWithScore} from './image/non_max_suppression_with_score';
-import {nonMaxSuppressionWithScoreAsync} from './image/non_max_suppression_with_score_async';
+import {nonMaxSuppressionWithScoreAsync} from './image/nms_score_async';
 import {nonMaxSuppressionPadded} from './image/non_max_suppression_padded';
 import {nonMaxSuppressionPaddedAsync} from './image/non_max_suppression_padded_async';
 

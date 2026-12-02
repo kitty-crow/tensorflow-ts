@@ -67,6 +67,27 @@ describe('ESM Module Provider', () => {
     expect(res.kernelConfigId).toBe('Max_cpu');
   });
 
+  it('keeps native depthwise gradient keys while importing shorter modules', () => {
+    for (const backend of ['cpu', 'webgl']) {
+      const filter = esmImportProvider.importKernelStr(
+          'DepthwiseConv2dNativeBackpropFilter', backend);
+      expect(filter.importPath).toContain('/kernels/DepthwiseConv2dFilterGrad');
+      expect(filter.importStatement).toContain('dwConv2dFilterGradConfig as');
+      expect(filter.kernelConfigId).toBe('DepthwiseConv2dNativeBackpropFilter_' + backend);
+      const input = esmImportProvider.importKernelStr(
+          'DepthwiseConv2dNativeBackpropInput', backend);
+      expect(input.importPath).toContain('/kernels/DepthwiseConv2dInputGrad');
+      expect(input.importStatement).toContain('dwConv2dInputGradConfig as');
+    }
+  });
+
+  it('retains the public score-returning async suppression export', () => {
+    const result = esmImportProvider.renderConverterImports(
+        'image', ['nonMaxSuppressionWithScoreAsync']);
+    expect(result).toContain('/ops/image/nms_score_async');
+    expect(result).toContain('nonMaxSuppressionWithScoreAsync:');
+  });
+
   it('importGradientConfigStr Max', () => {
     const res = esmImportProvider.importGradientConfigStr('Max');
     expect(res.importStatement).toContain('import {maxGradConfig}');
@@ -123,8 +144,8 @@ describe('ESM Module Provider', () => {
         `export {stridedSlice} from '@tensorflow/tfjs-core/dist/ops/strided_slice';`);
   });
 
-  it('importNamespacedOpsForConverterStr image.resizeBilinear', () => {
-    const res = esmImportProvider.importNamespacedOpsForConverterStr(
+  it('renderConverterImports image.resizeBilinear', () => {
+    const res = esmImportProvider.renderConverterImports(
         'image', ['resizeBilinear']);
     expect(res).toBe(
         // tslint:disable-next-line: max-line-length
@@ -134,8 +155,8 @@ export const image = {
 };`);
   });
 
-  it('importNamespacedOpsForConverterStr two ops in namespace', () => {
-    const res = esmImportProvider.importNamespacedOpsForConverterStr(
+  it('renderConverterImports two ops in namespace', () => {
+    const res = esmImportProvider.renderConverterImports(
         'image', ['resizeBilinear', 'resizeNearestNeighbor']);
     expect(res).toBe(
         // tslint:disable-next-line: max-line-length

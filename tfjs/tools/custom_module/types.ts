@@ -39,7 +39,7 @@ export interface CustomTFJSBundleConfig {
 export interface ImportProvider {
   importCoreStr: (forwardModeOnly: boolean) => string;
   importOpForConverterStr: (opSymbol: string) => string;
-  importNamespacedOpsForConverterStr:
+  renderConverterImports:
       (namespace: string, opSymbols: string[]) => string;
   importConverterStr: () => string;
   importBackendStr: (backendPkg: string) => string;
