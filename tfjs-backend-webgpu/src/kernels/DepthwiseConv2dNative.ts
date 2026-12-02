@@ -18,7 +18,7 @@
 import {backend_util, DepthwiseConv2dNative, DepthwiseConv2dNativeAttrs, DepthwiseConv2dNativeInputs, KernelConfig, KernelAttributes} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {DepthwiseConv2DNCHWSharedProgram} from '../depthwise_conv2d_nchw_shared_webgpu';
+import {DepthwiseConv2DNCHWSharedProgram} from '../dw_conv_nchw_webgpu';
 import {DepthwiseConv2DVec4Program} from '../depthwise_conv2d_vec4_webgpu';
 import {DepthwiseConv2DProgram} from '../depthwise_conv2d_webgpu';
 

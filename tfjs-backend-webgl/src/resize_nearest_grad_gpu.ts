@@ -23,7 +23,7 @@ function alignedAxisSizes(input: number, output: number, alignCorners: boolean):
   return alignCorners && output > 1 ? [input - 1, output - 1] : [input, output];
 }
 
-export class ResizeNearestNeigborBackpropProgram implements GPGPUProgram {
+export class ResizeNearestGradProgram implements GPGPUProgram {
   variableNames = ['dy'];
   outputShape: number[] = [];
   userCode: string;

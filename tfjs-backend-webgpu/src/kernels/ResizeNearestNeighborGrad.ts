@@ -18,7 +18,7 @@
 import {KernelConfig, KernelAttributes, ResizeNearestNeighborGrad, ResizeNearestNeighborGradAttrs, ResizeNearestNeighborGradInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {ResizeNearestNeigborBackpropProgram} from '../resize_nearest_neighbor_backprop_webgpu';
+import {ResizeNearestGradProgram} from '../resize_nearest_grad_webgpu';
 
 import {resizeBackpropGeometry} from './resize_backprop_geometry';
 
@@ -36,7 +36,7 @@ export function resizeNearestNeighborGrad(args: {
       images.shape as [number, number, number, number],
       dy.shape as [number, number, number, number], alignCorners);
 
-  const program = new ResizeNearestNeigborBackpropProgram(
+  const program = new ResizeNearestGradProgram(
       images.shape as [number, number, number, number], alignCorners);
   const uniformData = [
     {type: 'int32', data: effectiveXSize},

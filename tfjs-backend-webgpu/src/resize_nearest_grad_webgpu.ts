@@ -18,7 +18,7 @@
 import {getMainHeaderString as main, WebGPUProgram} from './webgpu_program';
 import {FlatDispatchProgram} from './flat_dispatch_program';
 
-export class ResizeNearestNeigborBackpropProgram extends FlatDispatchProgram implements WebGPUProgram {
+export class ResizeNearestGradProgram extends FlatDispatchProgram implements WebGPUProgram {
   shaderKey: string;
   uniforms =
       `effectiveXSize : vec2<i32>, effectiveYSize : vec2<i32>, invHeightScale : f32, invWidthScale : f32,

@@ -18,7 +18,7 @@
 import {GPGPUProgram} from './gpgpu_math';
 import {resizeAxisRatio} from './resize_geometry';
 
-export class ResizeNearestNeighborPackedProgram implements GPGPUProgram {
+export class PackedNearestProgram implements GPGPUProgram {
   variableNames = ['A'];
   packedInputs = true;
   packedOutput = true;
