@@ -25,9 +25,8 @@ export function depthToSpace(args: {
   backend: WebGPUBackend,
   attrs: KernelAttributes<DepthToSpaceAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {blockSize, dataFormat} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {blockSize, dataFormat}} = args;
 
   const outputShape =
       backend_util.depthToSpaceOutputShape(x.shape, blockSize, dataFormat);

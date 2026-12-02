@@ -25,9 +25,8 @@ export function dwConv2dFilterGrad(args: {
   attrs: KernelAttributes<DepthwiseConv2dNativeBackpropFilterAttrs>,
   backend: WebGPUBackend
 }) {
-  const {inputs, backend, attrs} = args;
-  const {x, dy} = inputs;
-  const {strides, dilations, pad, dimRoundingMode = null, filterShape} = attrs;
+  const {inputs: {x, dy}, backend,
+    attrs: {strides, dilations, pad, dimRoundingMode = null, filterShape}} = args;
 
   const convInfo = backend_util.computeConv2DInfo(
       x.shape as [number, number, number, number], filterShape, strides,

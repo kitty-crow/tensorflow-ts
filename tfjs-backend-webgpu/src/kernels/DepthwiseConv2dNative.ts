@@ -27,9 +27,8 @@ export function depthwiseConv2dNative(args: {
   attrs: KernelAttributes<DepthwiseConv2dNativeAttrs>,
   backend: WebGPUBackend
 }) {
-  const {inputs, backend, attrs} = args;
-  const {x, filter} = inputs;
-  const {strides, pad, dataFormat, dilations, dimRoundingMode = null} = attrs;
+  const {inputs: {x, filter}, backend,
+    attrs: {strides, pad, dataFormat, dilations, dimRoundingMode = null}} = args;
   const $dataFormat = backend_util.convertConv2DDataFormat(dataFormat);
   let $dilations = dilations;
   if ($dilations == null) {

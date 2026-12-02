@@ -24,9 +24,8 @@ import {cumImpl} from './Cum_impl';
 export function cumprod(
     args: {inputs: CumprodInputs, backend: WebGPUBackend, attrs: KernelAttributes<CumprodAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis, exclusive, reverse} = attrs;
+  const {inputs: {x}, backend,
+    attrs: {axis, exclusive, reverse}} = args;
   return cumImpl(CumOpType.Prod, x, backend, axis, exclusive, reverse);
 }
 

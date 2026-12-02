@@ -25,9 +25,8 @@ export function conv3DBackpropFilterV2(args: {
   attrs: KernelAttributes<Conv3DBackpropFilterV2Attrs>,
   backend: WebGPUBackend,
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x, dy} = inputs;
-  const {strides, pad, filterShape} = attrs;
+  const {inputs: {x, dy}, backend,
+    attrs: {strides, pad, filterShape}} = args;
 
   const convInfo = backend_util.computeConv3DInfo(
       x.shape as [number, number, number, number, number], filterShape, strides,
