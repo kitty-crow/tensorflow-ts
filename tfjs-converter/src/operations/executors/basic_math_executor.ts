@@ -24,7 +24,7 @@ import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {InternalOpExecutor, Node} from '../types';
 
-import {getParamValue, getTensor} from './utils';
+import {getParamValue, getTensor, unsupportedOpError} from './utils';
 
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
@@ -176,7 +176,7 @@ export const executeOp: InternalOpExecutor =
           return [ops.isFinite(
               getTensor(requiredKernelEntry(node.inputNames, 0), tensorMap, context))];
         default:
-          throw TypeError(`Node type ${node.op} is not implemented`);
+          throw unsupportedOpError(node.op);
       }
     };
 

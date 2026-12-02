@@ -23,7 +23,7 @@ import {HashTable} from '../../executor/hash_table';
 import {ResourceManager} from '../../executor/resource_manager';
 import {InternalOpAsyncExecutor, Node} from '../types';
 
-import {getParamValue} from './utils';
+import {getParamValue, unsupportedOpError} from './utils';
 
 export const executeOp: InternalOpAsyncExecutor = async(
     node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
@@ -84,7 +84,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
       return [hashTable.tensorSize()];
     }
     default:
-      throw TypeError(`Node type ${node.op} is not implemented`);
+      throw unsupportedOpError(node.op);
   }
 };
 

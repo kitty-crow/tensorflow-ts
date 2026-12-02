@@ -23,7 +23,7 @@ import {TensorArray} from '../../executor/tensor_array';
 import {fromTensor, reserve, scatter, split} from '../../executor/tensor_list';
 import {InternalOpAsyncExecutor, Node} from '../types';
 
-import {cloneTensor, getParamValue, getTensor} from './utils';
+import {cloneTensor, getParamValue, getTensor, unsupportedOpError} from './utils';
 
 /** A condition function must produce at least one tensor. */
 function firstConditionTensor(tensors: Tensor[]): Tensor {
@@ -387,7 +387,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
       return [destTensorList.idTensor];
     }
     default:
-      throw TypeError(`Node type ${node.op} is not implemented`);
+      throw unsupportedOpError(node.op);
   }
 };
 

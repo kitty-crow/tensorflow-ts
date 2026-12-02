@@ -216,3 +216,8 @@ export function getPadding(
 export function cloneTensor(tensor: Tensor): Tensor {
   return tensor.kept ? tensor : clone(tensor);
 }
+
+/** Keep the unsupported graph-operation failure consistent across dispatchers. */
+export function unsupportedOpError(op: string): TypeError {
+  return new TypeError(`Node type ${op} is not implemented`);
+}

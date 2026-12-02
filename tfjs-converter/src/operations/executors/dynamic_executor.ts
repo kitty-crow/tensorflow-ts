@@ -24,7 +24,7 @@ import {ExecutionContext} from '../../executor/execution_context';
 import { ResourceManager } from '../../executor/resource_manager';
 import {InternalOpAsyncExecutor, Node} from '../types';
 
-import {getParamValue} from './utils';
+import {getParamValue, unsupportedOpError} from './utils';
 
 function nmsParams(
     node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext) {
@@ -107,7 +107,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
           getParamValue('y', node, tensorMap, context) as Tensor);
     }
     default:
-      throw TypeError(`Node type ${node.op} is not implemented`);
+      throw unsupportedOpError(node.op);
   }
 };
 

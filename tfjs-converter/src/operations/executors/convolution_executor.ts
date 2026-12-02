@@ -23,7 +23,7 @@ import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {InternalOpExecutor, Node, ValueType} from '../types';
 
-import {getPadding, getParamValue} from './utils';
+import {getPadding, getParamValue, unsupportedOpError} from './utils';
 
 /** Read a graph's fixed-rank numeric vector without asserting its type. */
 function readSpatialVector(value: ValueType, rank: 4): [number, number, number, number];
@@ -322,7 +322,7 @@ export const executeOp: InternalOpExecutor =
         }
 
         default:
-          throw TypeError(`Node type ${node.op} is not implemented`);
+          throw unsupportedOpError(node.op);
       }
     };
 
