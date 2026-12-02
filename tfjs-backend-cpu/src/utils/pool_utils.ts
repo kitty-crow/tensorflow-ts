@@ -90,257 +90,200 @@ export function pool(
   return output;
 }
 
+/** A window keeps its un-clipped origin for filter-relative indexing. */
+type PoolWindow = [corner: number, start: number, end: number];
+
+function clippedWindow(index: number, stride: number, pad: number,
+    inputSize: number, filterSize: number, dilation: number): PoolWindow {
+  const corner = index * stride - pad;
+  let start = corner;
+  while (start < 0) {
+    start += dilation;
+  }
+  return [corner, start, Math.min(inputSize, filterSize + corner)];
+}
+
+type PositionMode = 'window'|'tensor'|'batch';
+
 export function maxPoolPositions(
     xValues: TypedArray, xShape: number[], dtype: DataType,
     convInfo: backend_util.Conv2DInfo, flattenPositions = false,
     includeBatchInIndex = false): TensorBuffer<Rank, 'int32'> {
-  const maxPositions = buffer(convInfo.outShape, 'int32');
-  const strideHeight = convInfo.strideHeight;
-  const strideWidth = convInfo.strideWidth;
-  const dilationHeight = convInfo.dilationHeight;
-  const dilationWidth = convInfo.dilationWidth;
-  const effectiveFilterHeight = convInfo.effectiveFilterHeight;
-  const effectiveFilterWidth = convInfo.effectiveFilterWidth;
-  const padTop = convInfo.padInfo.top;
-  const padLeft = convInfo.padInfo.left;
-
+  const positions = buffer(convInfo.outShape, 'int32');
   const xBuf = buffer(xShape, dtype, xValues);
+  const {strideHeight, strideWidth, dilationHeight, dilationWidth,
+    effectiveFilterHeight, effectiveFilterWidth, padInfo} = convInfo;
+  const mode: PositionMode = !flattenPositions ? 'window' :
+      includeBatchInIndex ? 'batch' : 'tensor';
+
   for (let b = 0; b < convInfo.batchSize; ++b) {
     for (let d = 0; d < convInfo.inChannels; ++d) {
       for (let yR = 0; yR < convInfo.outHeight; ++yR) {
-        const xRCorner = yR * strideHeight - padTop;
-        let xRMin = xRCorner;
-        while (xRMin < 0) {
-          xRMin += dilationHeight;
-        }
-        // const xRMin = Math.max(0, xRCorner);
-        const xRMax =
-            Math.min(convInfo.inHeight, effectiveFilterHeight + xRCorner);
+        const row = clippedWindow(yR, strideHeight, padInfo.top,
+            convInfo.inHeight, effectiveFilterHeight, dilationHeight);
         for (let yC = 0; yC < convInfo.outWidth; ++yC) {
-          const xCCorner = yC * strideWidth - padLeft;
-          let xCMin = xCCorner;
-          while (xCMin < 0) {
-            xCMin += dilationWidth;
-          }
-          const xCMax =
-              Math.min(convInfo.inWidth, effectiveFilterWidth + xCCorner);
-          let maxValue = Number.NEGATIVE_INFINITY;
-          let maxPosition = -1;
-
-          for (let xR = xRMin; xR < xRMax; xR += dilationHeight) {
-            const wR = xR - xRCorner;
-            for (let xC = xCMin; xC < xCMax; xC += dilationWidth) {
-              const wC = xC - xCCorner;
-              // For some reason, disable-next-line is not working
-              // TODO(mattsoulanille): Remove this when switching to TS5.
-              /* tslint:disable: no-unnecessary-type-assertion */
-              const pixel = xBuf.get(b, xR, xC, d) as number;
-              if (!(pixel > maxValue)) continue;
-              {
-                maxValue = pixel as number;
-                if (flattenPositions) {
-                  maxPosition = includeBatchInIndex ?
-                      ((b * convInfo.inHeight + xR) * convInfo.inWidth + xC) *
-                              convInfo.inChannels +
-                          d :
-                      (xR * convInfo.inWidth + xC) * convInfo.inChannels + d;
-                } else {
-                  maxPosition = wR * effectiveFilterWidth + wC;
-                }
-              }
-            }
-          }
-          maxPositions.set(maxPosition, b, yR, yC, d);
+          const col = clippedWindow(yC, strideWidth, padInfo.left,
+              convInfo.inWidth, effectiveFilterWidth, dilationWidth);
+          positions.set(maxPosition2D(xBuf, convInfo, [b, d], [row, col], mode),
+              b, yR, yC, d);
         }
       }
     }
   }
-  return maxPositions;
+  return positions;
 }
+
+function maxPosition2D(xBuf: TensorBuffer<Rank, DataType>,
+    info: backend_util.Conv2DInfo, location: [number, number],
+    windows: [PoolWindow, PoolWindow], mode: PositionMode): number {
+  const [b, d] = location;
+  const [[rowCorner, rowStart, rowEnd], [colCorner, colStart, colEnd]] = windows;
+  let maxValue = Number.NEGATIVE_INFINITY;
+  let position = -1;
+  for (let row = rowStart; row < rowEnd; row += info.dilationHeight) {
+    for (let col = colStart; col < colEnd; col += info.dilationWidth) {
+      const pixel = xBuf.get(b, row, col, d) as number;
+      // Strict comparison retains the first maximum in two dimensions.
+      if (pixel > maxValue) {
+        maxValue = pixel;
+        if (mode === 'window') {
+          position = (row - rowCorner) * info.effectiveFilterWidth + col - colCorner;
+        } else {
+          const batchRow = mode === 'batch' ? b * info.inHeight + row : row;
+          position = (batchRow * info.inWidth + col) * info.inChannels + d;
+        }
+      }
+    }
+  }
+  return position;
+}
+
+type VolumeWindows = [PoolWindow, PoolWindow, PoolWindow];
 
 export function pool3d(
     xValues: TypedArray, xShape: number[], dtype: DataType, strides: number[],
     convInfo: backend_util.Conv3DInfo,
     poolType: 'max'|'avg'): TensorBuffer<Rank, DataType> {
-  const strideDepth = convInfo.strideDepth;
-  const strideHeight = convInfo.strideHeight;
-  const strideWidth = convInfo.strideWidth;
-  const dilationDepth = convInfo.dilationDepth;
-  const dilationHeight = convInfo.dilationHeight;
-  const dilationWidth = convInfo.dilationWidth;
-  const effectiveFilterDepth = convInfo.effectiveFilterDepth;
-  const effectiveFilterHeight = convInfo.effectiveFilterHeight;
-  const effectiveFilterWidth = convInfo.effectiveFilterWidth;
-  const padFront = convInfo.padInfo.front;
-  const padTop = convInfo.padInfo.top;
-  const padLeft = convInfo.padInfo.left;
-
-  const initialValue =
-      (poolType === 'max' ? Number.NEGATIVE_INFINITY :
-                            Number.POSITIVE_INFINITY);
-
-  const [batchStride, depthStride, rowStride, colStride] = rankFiveStrides(strides);
+  const inputStrides = rankFiveStrides(strides);
   const output = buffer(convInfo.outShape, dtype);
+  const {outDepth, outHeight, outWidth, inChannels, batchSize,
+    strideDepth, strideHeight, strideWidth, padInfo,
+    inDepth, inHeight, inWidth, effectiveFilterDepth,
+    effectiveFilterHeight, effectiveFilterWidth, dilationDepth,
+    dilationHeight, dilationWidth} = convInfo;
   const outputVals = output.values;
-
-  const outputBatchStrides = convInfo.outShape[1] * convInfo.outShape[2] *
-      convInfo.outShape[3] * convInfo.outShape[4];
-  const outputDepthStrides =
-      convInfo.outShape[2] * convInfo.outShape[3] * convInfo.outShape[4];
-  const outputRowStrides = convInfo.outShape[3] * convInfo.outShape[4];
-  const outputColStrides = convInfo.outShape[4];
-
-  for (let batch = 0; batch < convInfo.batchSize; ++batch) {
-    const outputBatchOffset = batch * outputBatchStrides;
-    const inputBatchOffset = batch * batchStride;
-    for (let channel = 0; channel < convInfo.inChannels; ++channel) {
-      for (let yDepth = 0; yDepth < convInfo.outDepth; ++yDepth) {
-        const xDepthCorner = yDepth * strideDepth - padFront;
-        let xDepthMin = xDepthCorner;
-        while (xDepthMin < 0) {
-          xDepthMin += dilationDepth;
-        }
-        const xDepthMax =
-            Math.min(convInfo.inDepth, effectiveFilterDepth + xDepthCorner);
-        const outputDepthOffset =
-            outputBatchOffset + yDepth * outputDepthStrides;
-        for (let yRow = 0; yRow < convInfo.outHeight; ++yRow) {
-          const xRowCorner = yRow * strideHeight - padTop;
-          let xRowMin = xRowCorner;
-          while (xRowMin < 0) {
-            xRowMin += dilationHeight;
-          }
-          const xRowMax =
-              Math.min(convInfo.inHeight, effectiveFilterHeight + xRowCorner);
-          const outputRowOffset = outputDepthOffset + yRow * outputRowStrides;
-          for (let yCol = 0; yCol < convInfo.outWidth; ++yCol) {
-            const xColCorner = yCol * strideWidth - padLeft;
-            let xColMin = xColCorner;
-            while (xColMin < 0) {
-              xColMin += dilationWidth;
-            }
-            const xColMax =
-                Math.min(convInfo.inWidth, effectiveFilterWidth + xColCorner);
-            // Shader code begins
-            const outputColOffset = outputRowOffset + yCol * outputColStrides;
-            let minMaxValue = initialValue;
-            let avgValue = 0;
-            let count = 0;
-            for (let xDepth = xDepthMin; xDepth < xDepthMax;
-                 xDepth += dilationDepth) {
-              const xDepthOffset = inputBatchOffset + xDepth * depthStride;
-              for (let xRow = xRowMin; xRow < xRowMax; xRow += dilationHeight) {
-                const xRowOffset = xDepthOffset + xRow * rowStride;
-                for (let xCol = xColMin; xCol < xColMax;
-                     xCol += dilationWidth) {
-                  const xColOffset = xRowOffset + xCol * colStride;
-                  const pixel = util.requiredNumericEntry(xValues, xColOffset + channel);
-                  if ((poolType === 'max' && pixel > minMaxValue)) {
-                    minMaxValue = pixel;
-                  }
-                  if (poolType === 'avg') {
-                    avgValue += pixel;
-                    count++;
-                  }
-                  if (isNaN(minMaxValue)) {
-                    break;
-                  }
-                }
-                if (isNaN(minMaxValue)) {
-                  break;
-                }
-              }
-              if (isNaN(minMaxValue)) {
-                break;
-              }
-            }
-            const outputOffset = outputColOffset + channel;
-            outputVals[outputOffset] = poolType === 'avg' ?
-                avgValue / Math.max(count, 1) :
-                minMaxValue;
+  const [, depthSize, rowSize, colSize, channelSize] = convInfo.outShape;
+  const outputBatchStride = depthSize * rowSize * colSize * channelSize;
+  const outputDepthStride = rowSize * colSize * channelSize;
+  const outputRowStride = colSize * channelSize;
+  for (let batch = 0; batch < batchSize; ++batch) {
+    for (let channel = 0; channel < inChannels; ++channel) {
+      for (let depth = 0; depth < outDepth; ++depth) {
+        const depthWindow = clippedWindow(depth, strideDepth, padInfo.front,
+            inDepth, effectiveFilterDepth, dilationDepth);
+        for (let row = 0; row < outHeight; ++row) {
+          const rowWindow = clippedWindow(row, strideHeight, padInfo.top,
+              inHeight, effectiveFilterHeight, dilationHeight);
+          for (let col = 0; col < outWidth; ++col) {
+            const colWindow = clippedWindow(col, strideWidth, padInfo.left,
+                inWidth, effectiveFilterWidth, dilationWidth);
+            const offset = batch * outputBatchStride + depth * outputDepthStride +
+                row * outputRowStride + col * channelSize + channel;
+            outputVals[offset] = poolVolumeValue(xValues, inputStrides,
+                [batch, channel], [depthWindow, rowWindow, colWindow],
+                convInfo, poolType);
           }
         }
       }
     }
   }
-
   return output;
+}
+
+function poolVolumeValue(values: TypedArray, strides: [number, number, number, number],
+    location: [number, number], windows: VolumeWindows,
+    info: backend_util.Conv3DInfo, poolType: 'max'|'avg'): number {
+  const [batch, channel] = location;
+  const [batchStride, depthStride, rowStride, colStride] = strides;
+  const [[, depthStart, depthEnd], [, rowStart, rowEnd], [, colStart, colEnd]] = windows;
+  let maximum = poolType === 'max' ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  let total = 0;
+  let count = 0;
+  for (let depth = depthStart; depth < depthEnd; depth += info.dilationDepth) {
+    const depthOffset = batch * batchStride + depth * depthStride;
+    for (let row = rowStart; row < rowEnd; row += info.dilationHeight) {
+      const rowOffset = depthOffset + row * rowStride;
+      for (let col = colStart; col < colEnd; col += info.dilationWidth) {
+        const pixel = util.requiredNumericEntry(values, rowOffset + col * colStride + channel);
+        if (poolType === 'max' && pixel > maximum) {
+          maximum = pixel;
+        }
+        if (poolType === 'avg') {
+          total += pixel;
+          count++;
+        }
+        if (isNaN(maximum)) break;
+      }
+      if (isNaN(maximum)) break;
+    }
+    if (isNaN(maximum)) break;
+  }
+  return poolType === 'avg' ? total / Math.max(count, 1) : maximum;
 }
 
 export function maxPool3dPositions(
     xBuf: TensorBuffer<Rank, DataType>,
     convInfo: backend_util.Conv3DInfo): TensorBuffer<Rank, DataType> {
-  const maxPositions = buffer(convInfo.outShape, 'int32');
-  const strideDepth = convInfo.strideDepth;
-  const strideHeight = convInfo.strideHeight;
-  const strideWidth = convInfo.strideWidth;
-  const dilationDepth = convInfo.dilationDepth;
-  const dilationHeight = convInfo.dilationHeight;
-  const dilationWidth = convInfo.dilationWidth;
-  const effectiveFilterDepth = convInfo.effectiveFilterDepth;
-  const effectiveFilterHeight = convInfo.effectiveFilterHeight;
-  const effectiveFilterWidth = convInfo.effectiveFilterWidth;
-  const padFront = convInfo.padInfo.front;
-  const padTop = convInfo.padInfo.top;
-  const padLeft = convInfo.padInfo.left;
+  const positions = buffer(convInfo.outShape, 'int32');
+  const {outDepth, outHeight, outWidth, inChannels, batchSize,
+    strideDepth, strideHeight, strideWidth, padInfo,
+    inDepth, inHeight, inWidth, effectiveFilterDepth,
+    effectiveFilterHeight, effectiveFilterWidth, dilationDepth,
+    dilationHeight, dilationWidth} = convInfo;
 
-  for (let batch = 0; batch < convInfo.batchSize; ++batch) {
-    for (let channel = 0; channel < convInfo.inChannels; ++channel) {
-      for (let yDepth = 0; yDepth < convInfo.outDepth; ++yDepth) {
-        const xDepthCorner = yDepth * strideDepth - padFront;
-        let xDepthMin = xDepthCorner;
-        while (xDepthMin < 0) {
-          xDepthMin += dilationDepth;
-        }
-        const xDepthMax =
-            Math.min(convInfo.inDepth, effectiveFilterDepth + xDepthCorner);
-        for (let yRow = 0; yRow < convInfo.outHeight; ++yRow) {
-          const xRowCorner = yRow * strideHeight - padTop;
-          let xRowMin = xRowCorner;
-          while (xRowMin < 0) {
-            xRowMin += dilationHeight;
-          }
-          const xRowMax =
-              Math.min(convInfo.inHeight, effectiveFilterHeight + xRowCorner);
-          for (let yCol = 0; yCol < convInfo.outWidth; ++yCol) {
-            const xColCorner = yCol * strideWidth - padLeft;
-            let xColMin = xColCorner;
-            while (xColMin < 0) {
-              xColMin += dilationWidth;
-            }
-            const xColMax =
-                Math.min(convInfo.inWidth, effectiveFilterWidth + xColCorner);
-
-            // Shader code begins
-            let maxValue = Number.NEGATIVE_INFINITY;
-            let maxPosition = -1;
-
-            for (let xDepth = xDepthMin; xDepth < xDepthMax;
-                 xDepth += dilationDepth) {
-              const wDepth = xDepth - xDepthCorner;
-              for (let xRow = xRowMin; xRow < xRowMax; xRow += dilationHeight) {
-                const wRow = xRow - xRowCorner;
-                for (let xCol = xColMin; xCol < xColMax;
-                     xCol += dilationWidth) {
-                  const wCol = xCol - xColCorner;
-                  const pixel = xBuf.get(batch, xDepth, xRow, xCol,
-                                         channel) as number;
-                  if (pixel >= maxValue) {
-                    maxValue = pixel as number;
-                    maxPosition =
-                        wDepth * effectiveFilterHeight * effectiveFilterWidth +
-                        wRow * effectiveFilterHeight + wCol;
-                  }
-                }
-              }
-            }
-
-            maxPositions.set(maxPosition, batch, yDepth, yRow, yCol, channel);
+  for (let batch = 0; batch < batchSize; ++batch) {
+    for (let channel = 0; channel < inChannels; ++channel) {
+      for (let depth = 0; depth < outDepth; ++depth) {
+        const depthWindow = clippedWindow(depth, strideDepth, padInfo.front,
+            inDepth, effectiveFilterDepth, dilationDepth);
+        for (let row = 0; row < outHeight; ++row) {
+          const rowWindow = clippedWindow(row, strideHeight, padInfo.top,
+              inHeight, effectiveFilterHeight, dilationHeight);
+          for (let col = 0; col < outWidth; ++col) {
+            const colWindow = clippedWindow(col, strideWidth, padInfo.left,
+                inWidth, effectiveFilterWidth, dilationWidth);
+            const pos = maxVolumePosition(xBuf, convInfo, [batch, channel],
+                [depthWindow, rowWindow, colWindow]);
+            positions.set(pos, batch, depth, row, col, channel);
           }
         }
       }
     }
   }
+  return positions;
+}
 
-  return maxPositions;
+function maxVolumePosition(xBuf: TensorBuffer<Rank, DataType>,
+    info: backend_util.Conv3DInfo, location: [number, number],
+    windows: VolumeWindows): number {
+  const [batch, channel] = location;
+  const [[depthCorner, depthStart, depthEnd], [rowCorner, rowStart, rowEnd],
+    [colCorner, colStart, colEnd]] = windows;
+  let maxValue = Number.NEGATIVE_INFINITY;
+  let position = -1;
+  for (let depth = depthStart; depth < depthEnd; depth += info.dilationDepth) {
+    for (let row = rowStart; row < rowEnd; row += info.dilationHeight) {
+      for (let col = colStart; col < colEnd; col += info.dilationWidth) {
+        const pixel = xBuf.get(batch, depth, row, col, channel) as number;
+        // Three-dimensional gradients historically retain the last equal maximum.
+        if (pixel >= maxValue) {
+          maxValue = pixel;
+          position = (depth - depthCorner) * info.effectiveFilterHeight *
+              info.effectiveFilterWidth +
+              (row - rowCorner) * info.effectiveFilterHeight + col - colCorner;
+        }
+      }
+    }
+  }
+  return position;
 }
