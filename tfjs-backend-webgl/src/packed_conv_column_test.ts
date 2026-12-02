@@ -29,12 +29,12 @@ import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
 import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked} from './tex_util';
 import {getUniformLocations, GPGPUProgram, makeShaderKey, requiredCustomUniformLocation, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
-import {GPGPUContext} from './gpgpu_context';
+import {GPGPUContext, linearSearchLastTrue} from './gpgpu_context';
 import {dotify, getLogicalCoordinatesFromFlatIndex, getLogicalCoordinatesFromFlatIndexByUniform, getOutputLogicalCoordinatesFromFlatIndexByUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
-import {getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
+import {logShaderSourceAndInfoLog, getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
 import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
@@ -611,5 +611,49 @@ describe('linked WebGL uniform locations', () => {
     expect(getUniformLocations(gpgpu, {
       variableNames: [], outputShape: [], userCode: ''
     }, {}).customUniformLocations).toEqual([]);
+  });
+});
+
+
+describe('WebGL diagnostic and fence contracts', () => {
+  it('reports repeated shader errors without retaining regex state', () => {
+    const log = spyOn(console, 'log');
+    const source = 'first\nsecond\nthird';
+    const message = 'ERROR: 0:2: compile failure';
+    logShaderSourceAndInfoLog(source, message);
+    expect(log.calls.count()).toBe(4);
+    expect(log).toHaveBeenCalledWith(message);
+    expect(log).toHaveBeenCalledWith('%c 2  second',
+        'border:1px solid red; background-color:#e3d2d2; color:#a61717');
+    log.calls.reset();
+    logShaderSourceAndInfoLog(source, message);
+    expect(log.calls.count()).toBe(4);
+    expect(log).toHaveBeenCalledWith(message);
+  });
+
+  it('prints the original log and source for unavailable line numbers', () => {
+    const log = spyOn(console, 'log');
+    const source = 'first\nsecond';
+    for (const message of ['unrecognised', 'ERROR: 0:0: failure',
+                           'ERROR: 0:9: failure']) {
+      log.calls.reset();
+      logShaderSourceAndInfoLog(source, message);
+      expect(log.calls.count()).toBe(2);
+      expect(log).toHaveBeenCalledWith(`Couldn't parse line number in error: ${message}`);
+      expect(log).toHaveBeenCalledWith(source);
+    }
+  });
+
+  it('tests fences in order until the first unfinished fence', () => {
+    const visited: number[] = [];
+    const predicates = [true, true, false, true].map((done, index) => () => {
+      visited.push(index);
+      return done;
+    });
+    expect(linearSearchLastTrue(predicates)).toBe(1);
+    expect(visited).toEqual([0, 1, 2]);
+    expect(linearSearchLastTrue([])).toBe(-1);
+    expect(() => linearSearchLastTrue(new Array<() => boolean>(1)))
+        .toThrowError(/Missing fence predicate/);
   });
 });

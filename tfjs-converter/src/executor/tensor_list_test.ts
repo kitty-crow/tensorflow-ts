@@ -19,6 +19,9 @@ import '@tensorflow/tfjs-backend-cpu';
 import {memory, Tensor, tensor2d, tensor3d, test_util} from '@tensorflow/tfjs-core';
 
 import {reserve, scatter, split, TensorList} from './tensor_list';
+import {ExecutionContext} from './execution_context';
+import {executeOp} from '../operations/executors/control_executor';
+import {Node} from '../operations/types';
 
 let tensorList: TensorList;
 let tensor: Tensor;
@@ -362,5 +365,39 @@ describe('TensorList', () => {
       const list = split(input, [1, 1, 1], [-1, 2]);
       expect(list.size()).toEqual(3);
     });
+  });
+});
+
+
+describe('tensor-list control executor capacity mapping', () => {
+  it('selects the capacity parameter for each operation', async () => {
+    const context = new ExecutionContext();
+    const node: Node = {
+      name: 'list', op: 'TensorListReserve', category: 'control',
+      inputNames: [], inputs: [], children: [], inputParams: {},
+      attrParams: {
+        elementShape: {type: 'number[]', value: [1, 2]},
+        elementDType: {type: 'dtype', value: 'int32'},
+        numElements: {type: 'number', value: 3},
+        maxNumElements: {type: 'number', value: 5}
+      }
+    };
+    try {
+      const reservedId = test_util.requiredTestElement(
+          await executeOp(node, {}, context), 0);
+      const reserved = context.getTensorList(reservedId.id);
+      expect(reserved.elementShape).toEqual([1, 2]);
+      expect(reserved.elementDtype).toBe('int32');
+      expect(reserved.maxNumElements).toBe(-1);
+      node.op = 'EmptyTensorList';
+      const emptyId = test_util.requiredTestElement(
+          await executeOp(node, {}, context), 0);
+      const empty = context.getTensorList(emptyId.id);
+      expect(empty.elementShape).toEqual([1, 2]);
+      expect(empty.elementDtype).toBe('int32');
+      expect(empty.maxNumElements).toBe(5);
+    } finally {
+      context.dispose(new Set<number>());
+    }
   });
 });

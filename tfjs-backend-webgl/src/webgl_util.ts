@@ -108,36 +108,38 @@ export function createFragmentShader(
   return fragmentShader;
 }
 
-const lineNumberRegex = /ERROR: [0-9]+:([0-9]+):/g;
+const lineNumberRegex = /ERROR: [0-9]+:([0-9]+):/;
 export function logShaderSourceAndInfoLog(
     shaderSource: string, shaderInfoLog: string) {
   const lineNumberRegexResult = lineNumberRegex.exec(shaderInfoLog);
-  if (lineNumberRegexResult == null) {
+  const lineNumber = lineNumberRegexResult == null ? 0 : Number(
+      util.requiredProperty(lineNumberRegexResult, 1,
+          () => new Error('Missing shader error line number.')));
+  const shaderLines = shaderSource.split('\n');
+  if (lineNumber < 1 || lineNumber > shaderLines.length) {
     console.log(`Couldn't parse line number in error: ${shaderInfoLog}`);
     console.log(shaderSource);
     return;
   }
-
-  const lineNumber = +lineNumberRegexResult[1];
-
-  const shaderLines = shaderSource.split('\n');
   const pad = shaderLines.length.toString().length + 2;
   const linesWithLineNumbers = shaderLines.map(
       (line, lineNumber) =>
           util.rightPad((lineNumber + 1).toString(), pad) + line);
   let maxLineLength = 0;
-  for (let i = 0; i < linesWithLineNumbers.length; i++) {
-    maxLineLength = Math.max(linesWithLineNumbers[i].length, maxLineLength);
+  for (const line of linesWithLineNumbers) {
+    maxLineLength = Math.max(line.length, maxLineLength);
   }
 
   const beforeErrorLines = linesWithLineNumbers.slice(0, lineNumber - 1);
-  const errorLine = linesWithLineNumbers.slice(lineNumber - 1, lineNumber);
+  const errorLine = util.requiredProperty(linesWithLineNumbers, lineNumber - 1,
+      () => new Error('Missing numbered shader source line.'));
   const afterErrorLines = linesWithLineNumbers.slice(lineNumber);
 
   console.log(beforeErrorLines.join('\n'));
-  console.log(shaderInfoLog.split('\n')[0]);
+  console.log(util.requiredProperty(shaderInfoLog.split('\n'), 0,
+      () => new Error('Missing shader information log.')));
   console.log(
-      `%c ${util.rightPad(errorLine[0], maxLineLength)}`,
+      `%c ${util.rightPad(errorLine, maxLineLength)}`,
       'border:1px solid red; background-color:#e3d2d2; color:#a61717');
   console.log(afterErrorLines.join('\n'));
 }

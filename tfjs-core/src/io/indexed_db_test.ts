@@ -249,6 +249,16 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
        expect(models).toEqual({});
      }));
 
+  it('Manager: Retains prototype-named model paths', runWithLock(async () => {
+       const handler = browserIndexedDB('__proto__');
+       const saved = await handler.save(artifacts1);
+       const models = await new BrowserIndexedDBManager().listModels();
+       expect(Object.keys(models)).toEqual(['__proto__']);
+       expect(Reflect.getPrototypeOf(models)).toBe(Object.prototype);
+       expect(tf.test_util.requiredTestEntry(models, '__proto__'))
+           .toEqual(saved.modelArtifactsInfo);
+     }));
+
   it('Manager: List models: 1 result', runWithLock(async () => {
        const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('indexeddb://baz/QuxModel'), 0);
        const saveResult = await handler.save(artifacts1);

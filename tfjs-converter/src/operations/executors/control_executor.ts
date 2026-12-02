@@ -282,13 +282,8 @@ export const executeOp: InternalOpAsyncExecutor = async(
           getParamValue('elementShape', node, tensorMap, context) as number[];
       const elementDtype =
           getParamValue('elementDType', node, tensorMap, context) as DataType;
-      let numElementsParam;
-
-      if (node.op === 'TensorListReserve') {
-        numElementsParam = 'numElements';
-      } else {
-        numElementsParam = 'maxNumElements';
-      }
+      const numElementsParam = node.op === 'TensorListReserve' ?
+          'numElements' : 'maxNumElements';
 
       const numElements =
           getParamValue(numElementsParam, node, tensorMap, context) as number;

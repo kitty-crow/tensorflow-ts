@@ -18,7 +18,7 @@
 import '../flags';
 import {env} from '../environment';
 
-import {assert} from '../util';
+import {assert, setNamedEntry} from '../util';
 import {arrayBufferToBase64String, base64StringToArrayBuffer, getModelArtifactsInfoForJSON} from './io_utils';
 import {CompositeArrayBuffer} from './composite_array_buffer';
 import {IORouter, IORouterRegistry} from './router_registry';
@@ -44,21 +44,26 @@ export function purgeLocalStorageArtifacts(): string[] {
         'purgeLocalStorageModels() cannot proceed because local storage is ' +
         'unavailable in the current environment.');
   }
-  const LS = window.localStorage;
-  const purgedModelPaths: string[] = [];
-  for (let i = 0; i < LS.length; ++i) {
-    const key = LS.key(i);
-    const prefix = PATH_PREFIX + PATH_SEPARATOR;
-    if (!(key.startsWith(prefix) && key.length > prefix.length)) continue;
-    {
-      LS.removeItem(key);
-      const modelName = getModelPathFromKey(key);
-      if (purgedModelPaths.indexOf(modelName) === -1) {
-        purgedModelPaths.push(modelName);
-      }
+  return purgeStoredModelArtifacts(window.localStorage);
+}
+
+/** Snapshot matching keys before removing them from the live storage index. */
+export function purgeStoredModelArtifacts(
+    storage: Pick<Storage, 'length'|'key'|'removeItem'>): string[] {
+  const keys: string[] = [];
+  const prefix = PATH_PREFIX + PATH_SEPARATOR;
+  for (let i = 0; i < storage.length; ++i) {
+    const key = storage.key(i);
+    if (key != null && key.startsWith(prefix) && key.length > prefix.length) {
+      keys.push(key);
     }
   }
-  return purgedModelPaths;
+  const purgedModelPaths = new Set<string>();
+  for (const key of keys) {
+    storage.removeItem(key);
+    purgedModelPaths.add(getModelPathFromKey(key));
+  }
+  return Array.from(purgedModelPaths);
 }
 
 type LocalStorageKeys = {
@@ -361,17 +366,7 @@ export class BrowserLocalStorageManager implements ModelStoreManager {
   }
 
   async listModels(): Promise<{[path: string]: ModelArtifactsInfo}> {
-    const out: {[path: string]: ModelArtifactsInfo} = {};
-    const prefix = PATH_PREFIX + PATH_SEPARATOR;
-    const suffix = PATH_SEPARATOR + INFO_SUFFIX;
-    for (let i = 0; i < this.LS.length; ++i) {
-      const key = this.LS.key(i);
-      if (key.startsWith(prefix) && key.endsWith(suffix)) {
-        const modelPath = getModelPathFromKey(key);
-        out[modelPath] = JSON.parse(this.LS.getItem(key)) as ModelArtifactsInfo;
-      }
-    }
-    return out;
+    return listStoredModels(this.LS);
   }
 
   async removeModel(path: string): Promise<ModelArtifactsInfo> {
@@ -384,4 +379,22 @@ export class BrowserLocalStorageManager implements ModelStoreManager {
     removeItems(keys);
     return info;
   }
+}
+
+
+/** Read stored model metadata without treating model paths as prototypes. */
+export function listStoredModels(
+    storage: Pick<Storage, 'length'|'key'|'getItem'>):
+    {[path: string]: ModelArtifactsInfo} {
+  const out: {[path: string]: ModelArtifactsInfo} = {};
+  const prefix = PATH_PREFIX + PATH_SEPARATOR;
+  const suffix = PATH_SEPARATOR + INFO_SUFFIX;
+  for (let i = 0; i < storage.length; ++i) {
+    const key = storage.key(i);
+    if (key != null && key.startsWith(prefix) && key.endsWith(suffix)) {
+      const modelPath = getModelPathFromKey(key);
+      setNamedEntry(out, modelPath, JSON.parse(storage.getItem(key)) as ModelArtifactsInfo);
+    }
+  }
+  return out;
 }

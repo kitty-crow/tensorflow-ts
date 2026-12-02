@@ -18,6 +18,7 @@
 import '../flags';
 
 import {env} from '../environment';
+import {setNamedEntry} from '../util';
 
 import {getModelArtifactsInfoForJSON} from './io_utils';
 import {IORouter, IORouterRegistry} from './router_registry';
@@ -308,7 +309,7 @@ export class BrowserIndexedDBManager implements ModelStoreManager {
             getAllInfoRequest.onsuccess = () => {
               const out: {[path: string]: ModelArtifactsInfo} = {};
               for (const item of getAllInfoRequest.result) {
-                out[item.modelPath] = item.modelArtifactsInfo;
+                setNamedEntry(out, item.modelPath, item.modelArtifactsInfo);
               }
               resolve(out);
             };

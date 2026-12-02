@@ -631,7 +631,8 @@ export class GPGPUContext {
     // Find the last query that has finished.
     const index = linearSearchLastTrue(this.itemsToPoll.map(x => x.isDoneFn));
     for (let i = 0; i <= index; ++i) {
-      const {resolveFn} = this.itemsToPoll[i];
+      const {resolveFn} = util.requiredProperty(this.itemsToPoll, i,
+          () => new Error(`Missing pending GPU fence at index ${i}.`));
       resolveFn();
     }
     this.itemsToPoll = this.itemsToPoll.slice(index + 1);
@@ -735,7 +736,9 @@ type PollItem = {
 export function linearSearchLastTrue(arr: Array<() => boolean>): number {
   let i = 0;
   for (; i < arr.length; ++i) {
-    const isDone = arr[i]();
+    const predicate = util.requiredProperty(arr, i,
+        () => new Error(`Missing fence predicate at index ${i}.`));
+    const isDone = predicate();
     if (!isDone) {
       break;
     }

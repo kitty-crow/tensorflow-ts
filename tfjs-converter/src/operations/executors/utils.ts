@@ -32,10 +32,15 @@ export function getParamValue(
     return attrParam && attrParam.value;
   }
   const start = inputParam.inputIndexStart;
-  const end = inputParam.inputIndexEnd === 0 ?
-      undefined :
-      (inputParam.inputIndexEnd === undefined ? start + 1 :
-                                                inputParam.inputIndexEnd);
+  const mappedEnd = inputParam.inputIndexEnd;
+  let end = mappedEnd;
+  // An omitted end selects one element, including the last element at -1.
+  if (mappedEnd === undefined && start !== -1) {
+    end = start + 1;
+  }
+  if (mappedEnd === 0) {
+    end = undefined;
+  }
   const shiftedStart = start < 0 ? node.inputNames.length + start : start;
   if (inputParam.type === 'tensor') {
     return getTensor(

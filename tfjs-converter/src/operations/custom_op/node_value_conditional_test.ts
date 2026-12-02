@@ -492,7 +492,9 @@ describe('graph dictionaries treat names as data', () => {
   it('preserves own weight names in both execution paths', async () => {
     // These are pre-existing weights, so neither path needs a backend kernel.
     const environment = env();
-    const getBool: (name: string) => boolean = environment.getBool.bind(environment);
+    const originalGetBool = environment.getBool;
+    const getBool = (name: string): boolean =>
+        Reflect.apply(originalGetBool, environment, [name]);
     spyOn(environment, 'getBool').and.callFake(name =>
         name === 'KEEP_INTERMEDIATE_TENSORS' ? false : getBool(name));
     const graph = OperationMapper.Instance.transformGraph({node: [
@@ -553,7 +555,9 @@ describe('graph dictionaries treat names as data', () => {
 describe('graph feed and model names', () => {
   beforeEach(() => {
     const environment = env();
-    const getBool: (name: string) => boolean = environment.getBool.bind(environment);
+    const originalGetBool = environment.getBool;
+    const getBool = (name: string): boolean =>
+        Reflect.apply(originalGetBool, environment, [name]);
     spyOn(environment, 'getBool').and.callFake(name =>
         name === 'KEEP_INTERMEDIATE_TENSORS' ? false : getBool(name));
   });
@@ -641,7 +645,9 @@ describe('graph feed and model names', () => {
 describe('graph debug flag failure recovery', () => {
   it('executes both paths when flag lookup throws a non-Error value', async () => {
     const environment = env();
-    const getBool: (name: string) => boolean = environment.getBool.bind(environment);
+    const originalGetBool = environment.getBool;
+    const getBool = (name: string): boolean =>
+        Reflect.apply(originalGetBool, environment, [name]);
     spyOn(environment, 'getBool').and.callFake(name => {
       if (name === 'KEEP_INTERMEDIATE_TENSORS') {
         throw null;
@@ -663,5 +669,51 @@ describe('graph debug flag failure recovery', () => {
       ['This model execution did not contain any nodes with control ' +
        'flow or dynamic output shapes. You can use model.execute() instead.']
     ]);
+  });
+});
+
+
+describe('mapped tensor range contracts', () => {
+  it('selects a single tensor for an omitted end even at the last index', () => {
+    const first = new Tensor<Rank.R0>([], 'float32', {}, 910);
+    const second = new Tensor<Rank.R0>([], 'float32', {}, 911);
+    const third = new Tensor<Rank.R0>([], 'float32', {}, 912);
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: 'first', op: 'Placeholder'},
+      {name: 'second', op: 'Placeholder'},
+      {name: 'third', op: 'Placeholder'},
+      {name: 'skip', op: 'NoOp'},
+      {name: 'target', op: 'Identity', input: ['first', 'second', 'third']}
+    ]});
+    const node = test_util.requiredTestEntry(graph.nodes, 'target');
+    const tensors = {first: [first], second: [second], third: [third]};
+    const context = new ExecutionContext();
+    const check = (start: number, expected: Tensor[], end?: number) => {
+      node.inputParams.x = end === undefined ?
+          {type: 'tensors', inputIndexStart: start} :
+          {type: 'tensors', inputIndexStart: start, inputIndexEnd: end};
+      const result = getParamValue('x', node, tensors, context);
+      if (!Array.isArray(result)) {
+        throw new Error('Expected mapped tensor list');
+      }
+      expect(result.length).toBe(expected.length);
+      for (const [index, tensor] of expected.entries()) {
+        expect(test_util.requiredTestElement(result, index) === tensor).toBeTrue();
+      }
+    };
+    check(-1, [third]);
+    check(-2, [second]);
+    check(1, [second]);
+    check(-2, [second, third], 0);
+    check(-2, [second], -1);
+    check(3, []);
+    check(-4, []);
+    node.inputs[1] = test_util.requiredTestEntry(graph.nodes, 'skip');
+    node.inputNames[1] = 'skip';
+    check(0, [first, third], 0);
+    check(1, []);
+    node.inputs = [];
+    node.inputNames = [];
+    check(-1, []);
   });
 });

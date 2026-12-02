@@ -16,6 +16,7 @@
  */
 
 import {ModelStoreManagerRegistry, moveModel} from './model_management';
+import {listStoredModels, purgeStoredModelArtifacts} from './local_storage';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo} from './types';
 
@@ -94,5 +95,35 @@ describe('model move storage boundary', () => {
     } : null);
     await moveModel(source, sameDestination);
     expect(events).toEqual(['load', 'remove:model', 'save']);
+  });
+});
+
+
+describe('local storage enumeration contracts', () => {
+  it('lists own model paths and removes every matching key in original order', () => {
+    const info = JSON.stringify({dateSaved: new Date(0), modelTopologyType: 'JSON'});
+    const entries = new Map<string, string>([
+      ['tensorflowjs_models/__proto__/info', info],
+      ['tensorflowjs_models/__proto__/weight_data', 'a'],
+      ['unrelated', 'keep'],
+      ['tensorflowjs_models/constructor/info', info],
+      ['tensorflowjs_models/constructor/model_topology', '{}'],
+      ['tensorflowjs_models/normal/info', info],
+      ['tensorflowjs_models/normal/weight_specs', '[]'],
+      ['tensorflowjs_models/', 'keep']
+    ]);
+    const storage = {
+      get length() { return entries.size; },
+      key(index: number) { return Array.from(entries.keys())[index] ?? null; },
+      getItem(key: string) { return entries.get(key) ?? null; },
+      removeItem(key: string) { entries.delete(key); }
+    };
+    const models = listStoredModels(storage);
+    expect(Object.keys(models)).toEqual(['__proto__', 'constructor', 'normal']);
+    expect(Reflect.getPrototypeOf(models)).toBe(Object.prototype);
+    expect(JSON.stringify(models['__proto__'])).toBe(info);
+    expect(purgeStoredModelArtifacts(storage)).toEqual(['__proto__', 'constructor', 'normal']);
+    expect(Array.from(entries.keys())).toEqual(['unrelated', 'tensorflowjs_models/']);
+    expect(purgeStoredModelArtifacts(storage)).toEqual([]);
   });
 });
