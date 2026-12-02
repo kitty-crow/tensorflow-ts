@@ -21,20 +21,26 @@ import {requiredCpuEntry} from '../cpu_util';
 import RowPartitionType = backend_util.RowPartitionType;
 // Based on
 // https://github.com/tensorflow/tensorflow/blob/master/tensorflow/core/kernels/ragged_tensor_to_tensor_op.cc
+interface RaggedInput {
+  shape: TypedArray;
+  shapeShape: number[];
+  values: TypedArray;
+  valuesShape: number[];
+  valuesDType: DataType;
+  defaultValue: TypedArray;
+  defaultValueShape: number[];
+  rowPartitionValues: TypedArray[];
+  rowPartitionValuesShapes: number[][];
+  rowPartitionTypeStrings: string[];
+}
+
 class RaggedTensorToTensorOp {
   private readonly rowPartitionTypes: RowPartitionType[];
   private readonly raggedRank: number;
   private readonly partitionOffset: number;
-  constructor(
-      private shape: TypedArray, private shapeShape: number[],
-      private values: TypedArray, private valuesShape: number[],
-      private valuesDType: DataType, private defaultValue: TypedArray,
-      private defaultValueShape: number[],
-      private readonly rowPartitionValues: TypedArray[],
-      private readonly rowPartitionValuesShapes: number[][],
-      rowPartitionTypeStrings: string[]) {
+  constructor(private readonly input: RaggedInput) {
     this.rowPartitionTypes =
-        backend_util.getRowPartitionTypesHelper(rowPartitionTypeStrings);
+        backend_util.getRowPartitionTypesHelper(input.rowPartitionTypeStrings);
     this.raggedRank = backend_util.getRaggedRank(this.rowPartitionTypes);
     this.partitionOffset = this.rowPartitionTypes.length - this.raggedRank;
   }
@@ -45,7 +51,7 @@ class RaggedTensorToTensorOp {
 
   // Returns the relationship between dimension and dimension + 1.
   private getRowPartitionTensor(dimension: number) {
-    return requiredCpuEntry(this.rowPartitionValues, dimension + this.partitionOffset);
+    return requiredCpuEntry(this.input.rowPartitionValues, dimension + this.partitionOffset);
   }
 
   private getMaxWidth(dimension: number) {
@@ -72,7 +78,7 @@ class RaggedTensorToTensorOp {
     }
     if (requiredCpuEntry(t, 0) === -1) {
       // A scalar -1 means every output dimension is unknown, not rank zero.
-      return new Array<number>(this.raggedRank + this.valuesShape.length)
+      return new Array<number>(this.raggedRank + this.input.valuesShape.length)
           .fill(-1);
     }
     throw new Error(
@@ -80,12 +86,12 @@ class RaggedTensorToTensorOp {
   }
 
   private calculateOutputSize(firstDim: number) {
-    const valueShape = this.valuesShape;
-    const defaultValueShape = this.defaultValueShape;
+    const valueShape = this.input.valuesShape;
+    const defaultValueShape = this.input.defaultValueShape;
 
     backend_util.validateDefaultValueShape(defaultValueShape, valueShape);
 
-    const shape = this.tensorShapeFromTensor(this.shape, this.shapeShape);
+    const shape = this.tensorShapeFromTensor(this.input.shape, this.input.shapeShape);
     const outputShape = backend_util.combineRaggedTensorToTensorShapes(
         this.raggedRank, shape, valueShape);
 
@@ -152,7 +158,7 @@ class RaggedTensorToTensorOp {
   }
 
   private getFirstDimensionSize() {
-    const firstPartitionTensor = requiredCpuEntry(this.rowPartitionValues, 0);
+    const firstPartitionTensor = requiredCpuEntry(this.input.rowPartitionValues, 0);
     if (this.rowPartitionTypes.length === 0) {
       throw new Error('No row_partition_types given.');
     }
@@ -163,7 +169,7 @@ class RaggedTensorToTensorOp {
       case RowPartitionType.VALUE_ROWIDS:
         throw new Error('Cannot handle VALUE_ROWIDS in first dimension.');
       case RowPartitionType.ROW_SPLITS:
-        return requiredCpuEntry(requiredCpuEntry(this.rowPartitionValuesShapes, 0), 0) - 1;
+        return requiredCpuEntry(requiredCpuEntry(this.input.rowPartitionValuesShapes, 0), 0) - 1;
       default:
         throw new Error(
             `Cannot handle type ${RowPartitionType[firstPartitionType]}`);
@@ -171,7 +177,7 @@ class RaggedTensorToTensorOp {
   }
 
   compute(): [number[], TypedArray] {
-    const firstPartitionTensor = requiredCpuEntry(this.rowPartitionValues, 0);
+    const firstPartitionTensor = requiredCpuEntry(this.input.rowPartitionValues, 0);
     if (firstPartitionTensor.length <= 0) {
       throw new Error(
           'Invalid first partition input. ' +
@@ -189,7 +195,7 @@ class RaggedTensorToTensorOp {
     const outputShape: number[] = makeShape(outputSize, false);
     const outputTensor =
         util.getArrayFromDType(
-            this.valuesDType, util.sizeFromShape(outputShape)) as TypedArray;
+            this.input.valuesDType, util.sizeFromShape(outputShape)) as TypedArray;
 
     const fullSize = requiredCpuEntry(multiplier, 0) * requiredCpuEntry(outputSize, 0);
     if (fullSize > 0) {
@@ -213,7 +219,7 @@ class RaggedTensorToTensorOp {
       return;
     }
 
-    const valuesBase = this.values;
+    const valuesBase = this.input.values;
     const outputBase = outputTensor;
 
     let elementShape = outputShape.slice();
@@ -223,9 +229,9 @@ class RaggedTensorToTensorOp {
 
     // Broadcast the default value to value_element_size.  (We can skip this
     // if defaultValueTensor.size == 1, since we use fill when that's true.)
-    let defaultValue = this.defaultValue;
+    let defaultValue = this.input.defaultValue;
     if (defaultValue.length !== valueElementSize && defaultValue.length !== 1) {
-      const srcShape = this.defaultValueShape;
+      const srcShape = this.input.defaultValueShape;
       tidy(() => {
         const defaultValueTensor = reshape(defaultValue, srcShape);
         const bCastDefault = broadcastTo(defaultValueTensor, elementShape);
@@ -268,10 +274,10 @@ class RaggedTensorToTensorOp {
         const outputSize = outputTensor.length;
         dstI = Math.floor(outputSize / valueElementSize);
       }
-      if (dstI > dstEnd && this.defaultValue.length === 1) {
+      if (dstI > dstEnd && this.input.defaultValue.length === 1) {
         outputBase
             .subarray(dstEnd * valueElementSize, dstI * valueElementSize)
-            .fill(requiredCpuEntry(this.defaultValue, 0));
+            .fill(requiredCpuEntry(this.input.defaultValue, 0));
         dstEnd = dstI;
       }
       while (dstI > dstEnd) {
@@ -322,11 +328,11 @@ export function raggedTensorToTensorImpl(
     defaultValueShape: number[], rowPartitionValues: TypedArray[],
     rowPartitionValuesShapes: number[][],
     rowPartitionTypes: string[]): [number[], TypedArray] {
-  return new RaggedTensorToTensorOp(
-             shape, shapesShape, values, valuesShape, valuesDType, defaultValue,
-             defaultValueShape, rowPartitionValues, rowPartitionValuesShapes,
-             rowPartitionTypes)
-      .compute();
+  return new RaggedTensorToTensorOp({
+    shape, shapeShape: shapesShape, values, valuesShape, valuesDType, defaultValue,
+    defaultValueShape, rowPartitionValues, rowPartitionValuesShapes,
+    rowPartitionTypeStrings: rowPartitionTypes
+  }).compute();
 }
 
 /**

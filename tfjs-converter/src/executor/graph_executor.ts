@@ -34,6 +34,26 @@ interface NodeWithContexts {
   node: Node;
 }
 
+/** Mutable worklist and tensor ownership for one control-flow execution. */
+interface GraphWorklist {
+  inputNodes: Node[];
+  stack: NodeWithContexts[];
+  context: ExecutionContext;
+  tensorMap: NamedTensorsMap;
+  added: {[key: string]: boolean};
+  tensorsToKeep: Set<number>;
+  outputNodeNameSet: Set<string>;
+  intermediateTensorConsumerCount: {[key: number]: number};
+  usedNodes: Set<string>;
+}
+
+interface AsyncExecution {
+  outputs: string[];
+  isFunctionExecution: boolean;
+  tensorArrayMap: TensorArrayMap;
+  tensorListMap: TensorListMap;
+}
+
 /** Preserve the public metadata shape, including absent attributes. */
 function nodeTensorInfo(node: Node): TensorInfo {
   const shape = ownGraphEntry(node.attrParams, 'shape');
@@ -340,7 +360,9 @@ export class GraphExecutor implements FunctionExecutor {
    */
   async executeAsync(inputs: NamedTensorMap, outputs?: string[]):
       Promise<Tensor[]> {
-    return this._executeAsync(inputs, outputs);
+    return this._executeAsync(inputs, {
+      outputs, isFunctionExecution: false, tensorArrayMap: {}, tensorListMap: {}
+    });
   }
 
   disposeIntermediateTensors() {
@@ -377,9 +399,9 @@ export class GraphExecutor implements FunctionExecutor {
    * function execution.
    */
   private async _executeAsync(
-      inputs: NamedTensorMap, outputs?: string[], isFunctionExecution = false,
-      tensorArrayMap: TensorArrayMap = {},
-      tensorListMap: TensorListMap = {}): Promise<Tensor[]> {
+      inputs: NamedTensorMap, execution: AsyncExecution): Promise<Tensor[]> {
+    let {outputs} = execution;
+    const {isFunctionExecution, tensorArrayMap, tensorListMap} = execution;
     // Dispose any tensors from a prior run to avoid leaking them.
     this.disposeIntermediateTensors();
     if (!isFunctionExecution) {
@@ -445,8 +467,10 @@ export class GraphExecutor implements FunctionExecutor {
       return map;
     }, {} as NamedTensorMap);
 
-    return this._executeAsync(
-        mappedInputs, this.outputNodes, true, tensorArrayMap, tensorListMap);
+    return this._executeAsync(mappedInputs, {
+      outputs: this.outputNodes, isFunctionExecution: true,
+      tensorArrayMap, tensorListMap
+    });
   }
 
   /**
@@ -489,10 +513,12 @@ export class GraphExecutor implements FunctionExecutor {
     const intermediateTensorConsumerCount: {[key: number]: number} = {};
     const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
     const added: {[key: string]: boolean} = {};
+    const worklist: GraphWorklist = {
+      inputNodes, stack, context, tensorMap: tensorsMap, added, tensorsToKeep,
+      outputNodeNameSet, intermediateTensorConsumerCount, usedNodes
+    };
     while (stack.length > 0) {
-      const promises = this.processStack(
-          inputNodes, stack, context, tensorsMap, added, tensorsToKeep,
-          outputNodeNameSet, intermediateTensorConsumerCount, usedNodes);
+      const promises = this.processStack(worklist);
       await Promise.all(promises);
     }
     if (dynamicNode == null && !isFunctionExecution) {
@@ -518,12 +544,8 @@ export class GraphExecutor implements FunctionExecutor {
     return tensorsMap;
   }
 
-  private processStack(
-      inputNodes: Node[], stack: NodeWithContexts[], context: ExecutionContext,
-      tensorMap: NamedTensorsMap, added: {[key: string]: boolean},
-      tensorsToKeep: Set<number>, outputNodeNameSet: Set<string>,
-      intermediateTensorConsumerCount: {[key: number]: number},
-      usedNodes: Set<string>) {
+  private processStack(worklist: GraphWorklist) {
+    const {inputNodes, stack, context, tensorMap, added, usedNodes} = worklist;
     const promises: Array<Promise<Tensor[]>> = [];
     while (stack.length > 0) {
       const item = stack.pop() ?? null;
@@ -562,9 +584,7 @@ export class GraphExecutor implements FunctionExecutor {
             setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(t));
           }
           context.currentContext = currentContext;
-          checkTensorForDisposal(
-              nodeName, item.node, tensorMap, context, tensorsToKeep,
-              outputNodeNameSet, intermediateTensorConsumerCount);
+          checkTensorForDisposal(nodeName, item.node, worklist);
           processChildNodes(
               item.node, stack, context, tensorMap, added, usedNodes);
           return t;
@@ -575,9 +595,7 @@ export class GraphExecutor implements FunctionExecutor {
       if (this.keepIntermediateTensors) {
         setGraphEntry(this.clonedTensorsMap, nodeName, this.cloneTensorList(tensors));
       }
-      checkTensorForDisposal(
-          nodeName, item.node, tensorMap, context, tensorsToKeep,
-          outputNodeNameSet, intermediateTensorConsumerCount);
+      checkTensorForDisposal(nodeName, item.node, worklist);
       processChildNodes(
           item.node, stack, context, tensorMap, added, usedNodes);
     }
@@ -689,10 +707,9 @@ export class GraphExecutor implements FunctionExecutor {
 }
 
 function checkTensorForDisposal(
-    nodeName: string, node: Node, tensorMap: NamedTensorsMap,
-    context: ExecutionContext, tensorsToKeep: Set<number>,
-    outputNodeNameSet: Set<string>,
-    intermediateTensorConsumerCount: {[key: string]: number}) {
+    nodeName: string, node: Node, worklist: GraphWorklist) {
+  const {tensorMap, context, tensorsToKeep, outputNodeNameSet,
+    intermediateTensorConsumerCount} = worklist;
   // Skip output nodes and any control flow nodes, since its dependency is
   // tricky to track correctly.
   if (isControlFlow(node) || outputNodeNameSet.has(nodeName)) {

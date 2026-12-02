@@ -83,8 +83,9 @@ function pool_<T extends Tensor3D|Tensor4D>(
       () => 'Error in pool: Either strides or dilations must be 1. ' +
           `Got strides ${strides} and dilations '${dilations}'`);
 
-  const res = pool4D(
-      x4D, windowShape, poolingType, pad, dilations, strides, dimRoundingMode);
+  const res = pool4D(x4D, {
+    windowShape, poolingType, pad, dilations, strides, dimRoundingMode
+  });
 
   if (reshapedTo4D) {
     return reshape(res, [res.shape[1], res.shape[2], res.shape[3]]) as T;
@@ -93,13 +94,18 @@ function pool_<T extends Tensor3D|Tensor4D>(
   return res as T;
 }
 
+interface PoolGeometry {
+  windowShape: [number, number]|number;
+  poolingType: 'avg'|'max';
+  pad: 'valid'|'same'|number|conv_util.ExplicitPadding;
+  dilations: [number, number]|number;
+  strides: [number, number]|number;
+  dimRoundingMode: 'floor'|'round'|'ceil';
+}
+
 /** Perform the spatial pooling, including dilation, on a batched input. */
-function pool4D(
-    x4D: Tensor4D, windowShape: [number, number]|number,
-    poolingType: 'avg'|'max',
-    pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
-    dilations: [number, number]|number, strides: [number, number]|number,
-    dimRoundingMode?: 'floor'|'round'|'ceil'): Tensor4D {
+function pool4D(x4D: Tensor4D, geometry: PoolGeometry): Tensor4D {
+  const {windowShape, poolingType, pad, dilations, strides, dimRoundingMode} = geometry;
   const convInfo = conv_util.computePool2DInfo(
       x4D.shape, windowShape, strides, dilations, pad);
   const dilation: [number, number] =

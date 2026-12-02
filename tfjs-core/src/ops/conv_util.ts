@@ -218,9 +218,11 @@ export function computeConv2DInfo(
       getEffectiveFilterSize(filterHeight, dilationHeight);
   const effectiveFilterWidth =
       getEffectiveFilterSize(filterWidth, dilationWidth);
-  const {padInfo, outHeight, outWidth} = getPadAndOutInfo(
-      pad, inHeight, inWidth, strideHeight, strideWidth, effectiveFilterHeight,
-      effectiveFilterWidth, roundingMode, dataFormat);
+  const {padInfo, outHeight, outWidth} = getPadAndOutInfo({
+      pad, input: [inHeight, inWidth], stride: [strideHeight, strideWidth],
+      filter: [effectiveFilterHeight, effectiveFilterWidth], roundingMode,
+      dataFormat
+    });
 
   const outChannels = depthwise ? filterChannels * inChannels : filterChannels;
 
@@ -338,10 +340,12 @@ export function computeConv3DInfo(
       getEffectiveFilterSize(filterHeight, dilationHeight);
   const effectiveFilterWidth =
       getEffectiveFilterSize(filterWidth, dilationWidth);
-  const {padInfo, outDepth, outHeight, outWidth} = get3DPadAndOutInfo(
-      pad, inDepth, inHeight, inWidth, strideDepth, strideHeight, strideWidth,
-      effectiveFilterDepth, effectiveFilterHeight, effectiveFilterWidth,
-      roundingMode);
+  const {padInfo, outDepth, outHeight, outWidth} = get3DPadAndOutInfo({
+      pad, input: [inDepth, inHeight, inWidth],
+      stride: [strideDepth, strideHeight, strideWidth],
+      filter: [effectiveFilterDepth, effectiveFilterHeight, effectiveFilterWidth],
+      roundingMode
+    });
 
   const outChannels = depthwise ? filterChannels * inChannels : filterChannels;
 
@@ -469,13 +473,19 @@ function getEffectiveFilterSize(filterSize: number, dilation: number) {
   return filterSize + (filterSize - 1) * (dilation - 1);
 }
 
-function getPadAndOutInfo(
-    pad: 'same'|'valid'|number|ExplicitPadding, inHeight: number,
-    inWidth: number, strideHeight: number, strideWidth: number,
-    filterHeight: number, filterWidth: number,
-    roundingMode: 'floor'|'round'|'ceil',
-    dataFormat: 'channelsFirst'|
-    'channelsLast'): {padInfo: PadInfo, outHeight: number, outWidth: number} {
+interface Padding2DGeometry {
+  pad: 'same'|'valid'|number|ExplicitPadding;
+  input: [number, number];
+  stride: [number, number];
+  filter: [number, number];
+  roundingMode: 'floor'|'round'|'ceil';
+  dataFormat: 'channelsFirst'|'channelsLast';
+}
+
+function getPadAndOutInfo(geometry: Padding2DGeometry):
+    {padInfo: PadInfo, outHeight: number, outWidth: number} {
+  const {pad, input: [inHeight, inWidth], stride: [strideHeight, strideWidth],
+    filter: [filterHeight, filterWidth], roundingMode, dataFormat} = geometry;
   let padInfo: PadInfo;
   let outHeight: number;
   let outWidth: number;
@@ -528,16 +538,24 @@ function getPadAndOutInfo(
   throw Error(`Unknown padding parameter: ${pad}`);
 }
 
-function get3DPadAndOutInfo(
-    pad: 'same'|'valid'|number, inDepth: number, inHeight: number,
-    inWidth: number, strideDepth: number, strideHeight: number,
-    strideWidth: number, filterDepth: number, filterHeight: number,
-    filterWidth: number, roundingMode?: 'floor'|'round'|'ceil'): {
+interface Padding3DGeometry {
+  pad: 'same'|'valid'|number;
+  input: [number, number, number];
+  stride: [number, number, number];
+  filter: [number, number, number];
+  roundingMode: 'floor'|'round'|'ceil';
+}
+
+function get3DPadAndOutInfo(geometry: Padding3DGeometry): {
   padInfo: PadInfo3D,
   outDepth: number,
   outHeight: number,
   outWidth: number
 } {
+  const {input: [inDepth, inHeight, inWidth],
+    stride: [strideDepth, strideHeight, strideWidth],
+    filter: [filterDepth, filterHeight, filterWidth], roundingMode} = geometry;
+  let {pad} = geometry;
   let padInfo: PadInfo3D;
   let outDepth: number;
   let outHeight: number;
