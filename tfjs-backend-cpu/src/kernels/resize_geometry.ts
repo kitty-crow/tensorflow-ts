@@ -15,7 +15,10 @@
  * =============================================================================
  */
 
-import {backend_util} from '@tensorflow/tfjs-core';
+import {backend_util, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+
+import type {MathBackendCPU} from '../backend_cpu';
+import {assertNotComplex, imageDimensions, rankFourStrides} from '../cpu_util';
 
 export const resizeAxisScale = backend_util.resizeAxisScale;
 
@@ -24,4 +27,16 @@ export function nearestSourceIndex(
     sourceFraction: number, inputSize: number, alignCorners: boolean): number {
   return Math.min(inputSize - 1, alignCorners ? Math.round(sourceFraction) :
                                                Math.floor(sourceFraction));
+}
+
+/** Read the common NHWC input and storage before allocating output. */
+export function resizeInput(
+    images: TensorInfo, size: [number, number],
+    backend: Pick<MathBackendCPU, 'requireValues'>, operation: string) {
+  assertNotComplex(images, operation);
+  const strides = rankFourStrides(util.computeStrides(images.shape));
+  const [newHeight, newWidth] = size;
+  const dimensions = imageDimensions(images.shape);
+  const values = backend.requireValues(images.dataId) as TypedArray;
+  return {strides, dimensions, values, newHeight, newWidth};
 }

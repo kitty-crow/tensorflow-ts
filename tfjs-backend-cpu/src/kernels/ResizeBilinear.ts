@@ -15,11 +15,10 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelAttributes, ResizeBilinear, ResizeBilinearAttrs, ResizeBilinearInputs, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, ResizeBilinear, ResizeBilinearAttrs, ResizeBilinearInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
-import {assertNotComplex, imageDimensions, rankFourStrides} from '../cpu_util';
-import {resizeAxisScale} from './resize_geometry';
+import {resizeAxisScale, resizeInput} from './resize_geometry';
 
 export function resizeBilinear(args: {
   inputs: ResizeBilinearInputs,
@@ -30,14 +29,11 @@ export function resizeBilinear(args: {
   const {images} = inputs;
   const {alignCorners, halfPixelCenters, size} = attrs;
 
-  assertNotComplex(images, 'resizeBilinear');
-
-  const [imageBatchStride, imageRowStride, imageColStride] =
-      rankFourStrides(util.computeStrides(images.shape));
-  const [newHeight, newWidth] = size;
-
-  const [batch, oldHeight, oldWidth, numChannels] = imageDimensions(images.shape);
-  const xValues = backend.requireValues(images.dataId) as TypedArray;
+  const {
+    strides: [imageBatchStride, imageRowStride, imageColStride],
+    dimensions: [batch, oldHeight, oldWidth, numChannels],
+    values: xValues, newHeight, newWidth
+  } = resizeInput(images, size, backend, 'resizeBilinear');
   const result = new Float32Array(
       util.sizeFromShape([batch, newHeight, newWidth, numChannels]));
 

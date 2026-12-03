@@ -15,11 +15,10 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelAttributes, ResizeNearestNeighbor, ResizeNearestNeighborAttrs, ResizeNearestNeighborInputs, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, ResizeNearestNeighbor, ResizeNearestNeighborAttrs, ResizeNearestNeighborInputs, TensorInfo, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
-import {assertNotComplex, imageDimensions, rankFourStrides} from '../cpu_util';
-import {nearestSourceIndex, resizeAxisScale} from './resize_geometry';
+import {nearestSourceIndex, resizeAxisScale, resizeInput} from './resize_geometry';
 
 export function resizeNearestNeighbor(args: {
   inputs: ResizeNearestNeighborInputs,
@@ -30,14 +29,11 @@ export function resizeNearestNeighbor(args: {
   const {images} = inputs;
   const {alignCorners, halfPixelCenters, size} = attrs;
 
-  assertNotComplex(images, 'resizeNearestNeighbor');
-
-  const [imageBatchStride, imageRowStride, imageColStride] =
-      rankFourStrides(util.computeStrides(images.shape));
-  const [newHeight, newWidth] = size;
-
-  const [batch, oldHeight, oldWidth, numChannels] = imageDimensions(images.shape);
-  const xValues = backend.requireValues(images.dataId) as TypedArray;
+  const {
+    strides: [imageBatchStride, imageRowStride, imageColStride],
+    dimensions: [batch, oldHeight, oldWidth, numChannels],
+    values: xValues, newHeight, newWidth
+  } = resizeInput(images, size, backend, 'resizeNearestNeighbor');
   const output = new Float32Array(batch * newHeight * newWidth * numChannels);
 
   // Preserve the original NaN result for a non-empty resize of an empty image.

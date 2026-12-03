@@ -60,6 +60,8 @@ import {range as gpuRange, rangeConfig} from './kernels/Range';
 import {OneHotProgram} from './onehot_webgpu';
 import {ReduceProgram} from './reduce_webgpu';
 import {ResizeBilinearProgram} from './resize_bilinear_webgpu';
+import {ResizeNearestNeighborProgram} from './resize_nearest_neighbor_webgpu';
+import {dispatchResize} from './kernels/resize_dispatch';
 import {MergeProgram, SwapProgram} from './top_k_webgpu';
 import {SparseSegmentIdCountProgram, SparseSegmentSumProgram} from './sparse_segment_reduce_webgpu';
 import {UnsortedSegmentSumProgram} from './unsorted_segment_sum_webgpu';
@@ -630,5 +632,26 @@ describe('WebGPU compilation cache snapshots', () => {
       expect(cache.failed).toBe(failed);
       expect(cache.ready).toBe(ready);
     }
+  });
+});
+
+describe('WebGPU forward resize dispatch', () => {
+  it('keeps alignment offsets, half-pixel sampling and output dtype distinct', () => {
+    const images: TensorInfo = {dataId: {}, dtype: 'int32', shape: [1, 2, 3, 1]};
+    const size: [number, number] = [4, 1];
+    const runWebGPUProgram = jasmine.createSpy('runWebGPUProgram').and.returnValue(images);
+    const backend = {runWebGPUProgram};
+    const aligned = {size, alignCorners: true, halfPixelCenters: false};
+    expect(dispatchResize({inputs: {images}, backend, attrs: aligned}, 'nearest')).toBe(images);
+    const nearest = runWebGPUProgram.calls.mostRecent().args;
+    expect(nearest[0] instanceof ResizeNearestNeighborProgram).toBe(true);
+    expect(nearest.slice(1)).toEqual([[images], 'int32', [
+      {type: 'float32', data: [1, 0]}, {type: 'float32', data: [0.5]}]]);
+    const centred = {size, alignCorners: false, halfPixelCenters: true};
+    expect(dispatchResize({inputs: {images}, backend, attrs: centred}, 'bilinear')).toBe(images);
+    const bilinear = runWebGPUProgram.calls.mostRecent().args;
+    expect(bilinear[0] instanceof ResizeBilinearProgram).toBe(true);
+    expect(bilinear.slice(1)).toEqual([[images], 'float32', [
+      {type: 'float32', data: [0, 0]}, {type: 'float32', data: [0.5]}]]);
   });
 });

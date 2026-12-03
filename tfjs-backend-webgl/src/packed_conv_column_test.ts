@@ -41,6 +41,7 @@ import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_ma
 import {selectActivationSource} from './activation_source';
 import {packedConvColumnSource} from './packed_conv_column';
 import {resizeAxisRatio} from './resize_geometry';
+import {dispatchResize} from './kernels/resize_dispatch';
 import {ResizeBilinearProgram} from './resize_bilinear_gpu';
 import {ResizeBilinearPackedProgram} from './resize_bilinear_packed_gpu';
 import {ResizeNearestNeighborProgram} from './resize_nearest_neighbor_gpu';
@@ -714,5 +715,27 @@ describe('WebGL input packing dispatch', () => {
     expect(result).toEqual({shape: input.shape, texData: output, isUniform: false});
     expect(input.shape).toEqual([2, 3]);
     expect(storage.shape).toEqual([6]);
+  });
+});
+
+describe('WebGL forward resize dispatch', () => {
+  it('preserves packing, input identity and interpolation-specific dtype', () => {
+    const images: TensorInfo = {dataId: {}, dtype: 'int32', shape: [1, 2, 3, 1]};
+    const size: [number, number] = [4, 1];
+    const attrs = {size, alignCorners: true, halfPixelCenters: false};
+    const flag = spyOn(env(), 'getBool');
+    const runWebGLProgram = jasmine.createSpy('runWebGLProgram').and.returnValue(images);
+    const args = {inputs: {images}, attrs, backend: {runWebGLProgram}};
+    for (const packed of [false, true]) {
+      flag.and.callFake(name => name === 'WEBGL_PACK_IMAGE_OPERATIONS' && packed);
+      expect(dispatchResize(args, 'bilinear')).toBe(images);
+      const bilinear = runWebGLProgram.calls.mostRecent().args;
+      expect(bilinear[0] instanceof (packed ? ResizeBilinearPackedProgram : ResizeBilinearProgram)).toBe(true);
+      expect(bilinear.slice(1)).toEqual([[images], 'float32']);
+      expect(dispatchResize(args, 'nearest')).toBe(images);
+      const nearest = runWebGLProgram.calls.mostRecent().args;
+      expect(nearest[0] instanceof (packed ? PackedNearestProgram : ResizeNearestNeighborProgram)).toBe(true);
+      expect(nearest.slice(1)).toEqual([[images], 'int32']);
+    }
   });
 });
