@@ -968,9 +968,6 @@ function getLinearSampler(inputInfo: InputInfo, enableShapeUniforms: boolean): s
         return sampleTexture(${texName}, uv);
       }
     `;
-  }
-
-  return '';
 }
 
 function getSampler1D(
