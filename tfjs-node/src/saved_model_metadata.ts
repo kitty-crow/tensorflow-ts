@@ -32,20 +32,26 @@ function requireRecord(value: unknown, label: string): Record<string, unknown> {
   return value;
 }
 
-function readMethod(message: unknown, name: string, ...args: unknown[]): unknown {
+/** Invoke the generated API with its original receiver, then decode the result. */
+function readMethod<T>(message: unknown, name: string,
+    decode: (value: unknown) => T, ...args: string[]): T {
   const record = requireRecord(message, name);
   const method = record[name];
   if (typeof method !== 'function') {
     throw new Error(`Missing protobuf method ${name}`);
   }
-  return Reflect.apply(method, message, args);
+  return decode(Reflect.apply(method, message, args));
 }
 
-function readArray(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) {
-    throw new Error(`Expected a protobuf list for ${label}`);
-  }
-  return value;
+function readList<T>(message: unknown, method: string, label: string,
+    decode: (value: unknown) => T): T[] {
+  return readMethod(message, method, value => {
+    if (!Array.isArray(value)) {
+      throw new Error(`Expected a protobuf list for ${label}`);
+    }
+    const elements: unknown[] = value;
+    return elements.map(decode);
+  });
 }
 
 function readString(value: unknown, label: string): string {
@@ -64,11 +70,11 @@ function readNumber(value: unknown, label: string): number {
 
 function readMap<T>(message: unknown, readValue: (value: unknown) => T,
                     skip: string|null = null): Record<string, T> {
-  const iterator = readMethod(message, 'keys');
+  const iterator = readMethod(message, 'keys', value => requireRecord(value, 'next'));
   const entries: Array<[string, T]> = [];
   // jspb's map keys() has a next() method, but is not necessarily an iterable.
   for (;;) {
-    const next = requireRecord(readMethod(iterator, 'next'), 'map iterator');
+    const next = readMethod(iterator, 'next', value => requireRecord(value, 'map iterator'));
     if (next.done === true) {
       break;
     }
@@ -77,7 +83,7 @@ function readMap<T>(message: unknown, readValue: (value: unknown) => T,
     }
     const key = readString(next.value, 'map key');
     if (key !== skip) {
-      entries.push([key, readValue(readMethod(message, 'get', key))]);
+      entries.push([key, readMethod(message, 'get', readValue, key)]);
     }
   }
   return Object.fromEntries(entries);
@@ -106,34 +112,34 @@ function mapTFDtypeToJSDtype(tfDtype: string): DataType {
 }
 
 function readTensorInfo(message: unknown, dataTypes: object): ModelTensorInfo {
-  const dtypeCode = readNumber(readMethod(message, 'getDtype'), 'tensor dtype');
+  const dtypeCode = readMethod(message, 'getDtype', value => readNumber(value, 'tensor dtype'));
   const tfDtype = getEnumKeyFromValue(dataTypes, dtypeCode) ?? null;
   if (tfDtype == null) {
     throw new Error('Unsupported tensor DataType: undefined, try to modify the model in python to convert the datatype');
   }
   const dtype = mapTFDtypeToJSDtype(tfDtype);
-  const name = readString(readMethod(message, 'getName'), 'tensor name');
-  const shapeMessage = readMethod(message, 'getTensorShape');
-  const dimensions = readArray(readMethod(shapeMessage, 'getDimList'), 'tensor dimensions');
+  const name = readMethod(message, 'getName', value => readString(value, 'tensor name'));
   // getDimList() returns protobuf Dim objects, not numeric dimension sizes.
-  const shape = dimensions.map(dim => readNumber(readMethod(dim, 'getSize'), 'dimension size'));
+  const shape = readMethod(message, 'getTensorShape', shapeMessage =>
+      readList(shapeMessage, 'getDimList', 'tensor dimensions', dim =>
+          readMethod(dim, 'getSize', value => readNumber(value, 'dimension size'))));
   return {dtype, tfDtype, name, shape};
 }
 
 /** Inspect the generated message without depending on the native TF binding. */
 export function inspectSavedModelMetadata(message: unknown, rawDataTypes: unknown): MetaGraph[] {
   const dataTypes = requireRecord(rawDataTypes, 'DataType enum');
-  const graphs = readArray(readMethod(message, 'getMetaGraphsList'), 'metagraphs');
+  const readTensor = (value: unknown) => readTensorInfo(value, dataTypes);
   const readSignature = (value: unknown): SignatureDefEntry => ({
-    inputs: readMap(readMethod(value, 'getInputsMap'), tensor => readTensorInfo(tensor, dataTypes)),
-    outputs: readMap(readMethod(value, 'getOutputsMap'), tensor => readTensorInfo(tensor, dataTypes))
+    inputs: readMethod(value, 'getInputsMap', map => readMap(map, readTensor)),
+    outputs: readMethod(value, 'getOutputsMap', map => readMap(map, readTensor))
   });
-  return graphs.map(graph => {
-    const metaInfo = readMethod(graph, 'getMetaInfoDef');
-    const tags = readArray(readMethod(metaInfo, 'getTagsList'), 'metagraph tags')
-        .map(tag => readString(tag, 'metagraph tag'));
-    const signatureDefs = readMap(readMethod(graph, 'getSignatureDefMap'),
-        readSignature, SAVED_MODEL_INIT_OP_KEY);
+  return readList(message, 'getMetaGraphsList', 'metagraphs', graph => {
+    const tags = readMethod(graph, 'getMetaInfoDef', metaInfo =>
+        readList(metaInfo, 'getTagsList', 'metagraph tags',
+            tag => readString(tag, 'metagraph tag')));
+    const signatureDefs = readMethod(graph, 'getSignatureDefMap', map =>
+        readMap(map, readSignature, SAVED_MODEL_INIT_OP_KEY));
     return {tags, signatureDefs};
   });
 }

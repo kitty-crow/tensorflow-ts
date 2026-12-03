@@ -36,6 +36,24 @@ describe('CSV column dictionary contracts', () => {
     expect(row).toEqual({['__proto__']: 0, constructor: 2, ordinary: undefined});
   });
 
+  it('retains default header, delimiter and missing-field behaviour', async () => {
+    for (const config of [null, {}, {delimiter: ''}]) {
+      const dataset = new CSVDataset(source('a,b\n1,'), config);
+      expect(await dataset.columnNames()).toEqual(['a', 'b']);
+      expect(dataset.makeDataElement('1,')).toEqual({a: 1, b: undefined});
+    }
+  });
+
+  it('keeps explicit boolean, integer and default column conversions', async () => {
+    const dataset = new CSVDataset(source('a,b,c\ntrue,2.9,'), {
+      columnConfigs: {
+        a: {dtype: 'bool'}, b: {dtype: 'int32'}, c: {default: 0}
+      }
+    });
+    await dataset.columnNames();
+    expect(dataset.makeDataElement('true,2.9,')).toEqual({a: 1, b: 2, c: 0});
+  });
+
   it('reports repeated special column names in enumeration order', async () => {
     const dataset = new CSVDataset(source('__proto__,constructor,__proto__,constructor\n1,2,3,4'));
     await expectAsync(dataset.columnNames()).toBeRejectedWithError(

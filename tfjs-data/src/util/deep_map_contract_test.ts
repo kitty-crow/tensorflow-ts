@@ -69,19 +69,22 @@ describe('recursive mapping contracts without a tensor backend', () => {
   });
 
   it('rebuilds repeated primitive leaves after out-of-order resolution', async () => {
-    let finishFirst: (value: string) => void;
-    const first = new Promise<string>(resolve => { finishFirst = resolve; });
-    const output = mapAsyncTree([1, 2, 1], value => {
+    const completion: string[] = [];
+    const first = Promise.resolve().then(() => Promise.resolve('first')).then(value => {
+      completion.push(value);
+      return value;
+    });
+    const second = Promise.resolve('second').then(value => {
+      completion.push(value);
+      return value;
+    });
+    const result = await mapAsyncTree([1, 2, 1], value => {
       if (Array.isArray(value)) {
         return {value: null, recurse: true};
       }
-      return {value: value === 1 ? first : Promise.resolve('second'),
-        recurse: false};
+      return {value: value === 1 ? first : second, recurse: false};
     });
-    await Promise.resolve();
-    finishFirst('first');
-    expect(output).toBeDefined();
-    const result = await output;
+    expect(completion).toEqual(['second', 'first']);
     expect(result).toEqual(['first', 'second', 'first']);
   });
 

@@ -61,6 +61,44 @@ describe('SavedModel metadata', () => {
         .toThrowError('Missing protobuf method getMetaGraphsList');
   });
 
+  it('validates each nested list and dimension at the generated API boundary', () => {
+    const invalid = graph(new Map([['input', tensor('x:0', [2])]]),
+        new Map<string, ReturnType<typeof tensor>>());
+    const metagraph = invalid.getMetaGraphsList()[0];
+    expect(() => inspectSavedModelMetadata({
+      getMetaGraphsList: () => [{...metagraph, getMetaInfoDef: () => ({
+        getTagsList: () => 'serve'
+      })}]
+    }, types)).toThrowError('Expected a protobuf list for metagraph tags');
+    const malformed = {
+      ...tensor('bad:0', []),
+      getTensorShape: () => ({getDimList: () => [{getSize: () => '2'}]})
+    };
+    const model = {
+      getMetaGraphsList: () => [{
+        getMetaInfoDef: () => ({getTagsList: () => ['serve']}),
+        getSignatureDefMap: () => new Map([['serving_default', {
+          getInputsMap: () => new Map([['input', malformed]]),
+          getOutputsMap: () => new Map()
+        }]])
+      }]
+    };
+    expect(() => inspectSavedModelMetadata(model, types))
+        .toThrowError('Expected a number for dimension size');
+  });
+
+  it('preserves the receiver while invoking generated methods', () => {
+    const model = graph(new Map([['input', tensor('x:0', [2])]]),
+        new Map<string, ReturnType<typeof tensor>>());
+    const messages = model.getMetaGraphsList();
+    const wrapper = {
+      messages,
+      getMetaGraphsList() { return this.messages; }
+    };
+    expect(inspectSavedModelMetadata(wrapper, types))
+        .toEqual(inspectSavedModelMetadata(model, types));
+  });
+
   it('preserves enum lookup for known and unknown numeric values', () => {
     expect(getEnumKeyFromValue(types, 3)).toBe('DT_INT32');
     expect(getEnumKeyFromValue(types, 42)).toBeUndefined();

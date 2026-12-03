@@ -174,25 +174,25 @@ export class CSVDataset extends Dataset<TensorContainer> {
    *     delimiter (Optional) The string used to parse each line of the input
    *     file. Defaults to `,`.
    */
-  constructor(protected readonly input: DataSource, csvConfig?: CSVConfig) {
+  constructor(protected readonly input: DataSource, csvConfig: CSVConfig = {}) {
     super();
     this.base = new TextLineDataset(input);
-    if (!csvConfig) {
-      csvConfig = {};
-    }
-    this.hasHeader = csvConfig.hasHeader === false ? false : true;
-    this.fullColumnNames = csvConfig.columnNames;
-    this.columnConfigs = csvConfig.columnConfigs;
-    this.configuredColumnsOnly = csvConfig.configuredColumnsOnly;
-    if (csvConfig.delimWhitespace) {
+    const {hasHeader = true, columnNames = null, columnConfigs = null,
+      configuredColumnsOnly = false, delimWhitespace = false,
+      delimiter = null} = csvConfig || {};
+    this.hasHeader = hasHeader !== false;
+    this.fullColumnNames = columnNames;
+    this.columnConfigs = columnConfigs;
+    this.configuredColumnsOnly = configuredColumnsOnly;
+    if (delimWhitespace) {
       util.assert(
-          csvConfig.delimiter == null,
+          delimiter == null,
           () =>
               'Delimiter should not be provided when delimWhitespace is true.');
       this.delimWhitespace = true;
       this.delimiter = ' ';
     } else {
-      this.delimiter = csvConfig.delimiter ? csvConfig.delimiter : ',';
+      this.delimiter = delimiter || ',';
     }
   }
 
@@ -247,14 +247,12 @@ export class CSVDataset extends Dataset<TensorContainer> {
     if (value === '') {
       return missingColumnValue(config, key, line);
     }
+    const {dtype = null} = config || {};
     const numeric = Number(value);
     if (isNaN(numeric)) {
-      return config && config.dtype === 'bool' ? this.getBoolean(value) : value;
+      return dtype === 'bool' ? this.getBoolean(value) : value;
     }
-    if (!config || !config.dtype) {
-      return numeric;
-    }
-    switch (config.dtype) {
+    switch (dtype) {
       case 'int32':
         return Math.floor(numeric);
       case 'bool':
