@@ -21,6 +21,7 @@ import {ArgMinMaxProgram} from '../argminmax_gpu';
 import {ArgMinMaxPackedProgram} from '../argminmax_packed_gpu';
 import {MathBackendWebGL} from '../backend_webgl';
 import {reshape} from '../kernels/Reshape';
+import {transpose} from '../kernels/Transpose';
 import {shaderEntry} from '../packing_util';
 
 function argReduce(
@@ -102,4 +103,16 @@ export function argMinMaxReduce(
   intermediateTensorInfos.forEach(
       t => backend.disposeIntermediateTensorInfo(t));
   return reshaped;
+}
+
+/** Dispatch argument reductions through the shared axis and ownership policy. */
+export function runArgKernel(
+    args: {inputs: {x: TensorInfo}, backend: MathBackendWebGL,
+      attrs: {axis: number}}, mode: 'max'|'min'): TensorInfo {
+  const {inputs: {x}, backend, attrs: {axis}} = args;
+  return backend_util.runArgReduction(x, axis, mode, {
+    transpose: (input, perm) => transpose({inputs: {x: input}, backend, attrs: {perm}}),
+    reduce: (input, innerAxis, kind) => argMinMaxReduce(backend, input, innerAxis, kind),
+    dispose: input => backend.disposeIntermediateTensorInfo(input)
+  });
 }

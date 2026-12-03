@@ -481,3 +481,55 @@ describe('shared range and expanded-shape contracts', () => {
     expect(arrayOps.effectiveRangeStep(3, 0, -2)).toBe(-2);
   });
 });
+
+describe('shared argument reduction ownership', () => {
+  it('moves an outer axis innermost, keeps the original shape and releases the transpose', () => {
+    const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 3]};
+    const transposed: TensorInfo = {dataId: {}, dtype: 'float32', shape: [3, 2]};
+    const out: TensorInfo = {dataId: {}, dtype: 'int32', shape: [3]};
+    const disposed: TensorInfo[] = [];
+    expect(axis.runArgReduction(x, 0, 'max', {
+      transpose(input, perm) {
+        expect(input).toBe(x);
+        expect(perm).toEqual([1, 0]);
+        return transposed;
+      },
+      reduce(input, innerAxis, mode) {
+        expect(input).toBe(transposed);
+        expect(innerAxis).toBe(1);
+        expect(mode).toBe('max');
+        return out;
+      },
+      dispose(input) { disposed.push(input); }
+    })).toBe(out);
+    expect(disposed).toEqual([transposed]);
+    expect(x.shape).toEqual([2, 3]);
+  });
+
+  it('does not allocate or release a transpose for an innermost axis', () => {
+    const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 3]};
+    const out: TensorInfo = {dataId: {}, dtype: 'int32', shape: [2]};
+    expect(axis.runArgReduction(x, -1, 'min', {
+      transpose() { throw new Error('Unexpected transpose'); },
+      reduce(input, innerAxis, mode) {
+        expect(input).toBe(x);
+        expect(innerAxis).toBe(1);
+        expect(mode).toBe('min');
+        return out;
+      },
+      dispose() { throw new Error('Unexpected disposal'); }
+    })).toBe(out);
+  });
+
+  it('releases the owned transpose if dispatch fails', () => {
+    const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 3]};
+    const transposed: TensorInfo = {dataId: {}, dtype: 'float32', shape: [3, 2]};
+    const disposed: TensorInfo[] = [];
+    expect(() => axis.runArgReduction(x, 0, 'max', {
+      transpose: () => transposed,
+      reduce: () => { throw new Error('dispatch failure'); },
+      dispose: input => { disposed.push(input); }
+    })).toThrowError('dispatch failure');
+    expect(disposed).toEqual([transposed]);
+  });
+});

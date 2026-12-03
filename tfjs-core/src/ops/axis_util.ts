@@ -16,6 +16,7 @@
  */
 
 import * as util from '../util';
+import type {TensorInfo} from '../tensor_info';
 
 import {requiredDimension} from './shape_dimension';
 
@@ -108,4 +109,34 @@ export function getInnerMostAxes(numAxes: number, rank: number): number[] {
     res.push(i);
   }
   return res;
+}
+
+/** Backend-specific execution for a shared single-axis argument reduction. */
+export interface ArgReductionDispatch {
+  transpose: (input: TensorInfo, permutation: number[]) => TensorInfo;
+  reduce: (input: TensorInfo, axis: number, mode: 'max'|'min') => TensorInfo;
+  dispose: (input: TensorInfo) => void;
+}
+
+/** Move a reduction axis innermost, and release any owned transpose on exit. */
+export function runArgReduction(
+    x: TensorInfo, axis: number, mode: 'max'|'min',
+    dispatch: ArgReductionDispatch): TensorInfo {
+  const axes = util.parseAxisParam(axis, x.shape);
+  const permutation = getAxesPermutation(axes, x.shape.length);
+  const label = mode === 'max' ? 'argMax' : 'argMin';
+  if (permutation == null) {
+    const reductionAxis = util.requiredNumericEntry(axes, 0);
+    assertAxesAreInnerMostDims(label, [reductionAxis], x.shape.length);
+    return dispatch.reduce(x, reductionAxis, mode);
+  }
+  const transposed = dispatch.transpose(x, permutation);
+  try {
+    const innerAxes = getInnerMostAxes(axes.length, transposed.shape.length);
+    const reductionAxis = util.requiredNumericEntry(innerAxes, 0);
+    assertAxesAreInnerMostDims(label, [reductionAxis], transposed.shape.length);
+    return dispatch.reduce(transposed, reductionAxis, mode);
+  } finally {
+    dispatch.dispose(transposed);
+  }
 }

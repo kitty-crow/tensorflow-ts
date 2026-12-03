@@ -15,37 +15,16 @@
  * =============================================================================
  */
 
-import {ArgMax, ArgMaxAttrs, ArgMaxInputs, backend_util, KernelConfig, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {ArgMax, ArgMaxAttrs, ArgMaxInputs, KernelConfig, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
-import {ArgMinMaxProgram} from '../argminmax_webgpu';
 import {WebGPUBackend} from '../backend_webgpu';
 
-import {transpose} from './Transpose';
+import {runArgKernel} from '../kernel_utils/arg_min_max';
 
 export function argMax(
     args: {inputs: ArgMaxInputs, backend: WebGPUBackend, attrs: KernelAttributes<ArgMaxAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis} = attrs;
-
-  let axes = util.parseAxisParam(axis, x.shape);
-  const permutedAxes = backend_util.getAxesPermutation(axes, x.shape.length);
-  let $x = x;
-  const intermediateTensorInfos: TensorInfo[] = [];
-  if (permutedAxes != null) {
-    $x = transpose({inputs: {x}, backend, attrs: {perm: permutedAxes}});
-    intermediateTensorInfos.push($x);
-    axes = backend_util.getInnerMostAxes(axes.length, $x.shape.length);
-  }
-
-  const reductionAxis = util.requiredNumericEntry(axes, 0);
-  backend_util.assertAxesAreInnerMostDims('argMax', [reductionAxis], $x.shape.length);
-  const program = new ArgMinMaxProgram($x.shape, reductionAxis, 'max');
-  const uniformData = [{type: 'float32', data: [Number.NEGATIVE_INFINITY]}];
-  const out = backend.runWebGPUProgram(program, [$x], 'int32', uniformData);
-  intermediateTensorInfos.forEach(t => backend.disposeData(t.dataId));
-  return out;
+  return runArgKernel(args, 'max');
 }
 
 export const argMaxConfig: KernelConfig = {

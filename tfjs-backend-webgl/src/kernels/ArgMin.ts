@@ -15,38 +15,16 @@
  * =============================================================================
  */
 
-import {ArgMin, ArgMinAttrs, ArgMinInputs, backend_util, KernelConfig, KernelAttributes, TensorInfo, util} from '@tensorflow/tfjs-core';
+import {ArgMin, ArgMinAttrs, ArgMinInputs, KernelConfig, KernelAttributes, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
-import {argMinMaxReduce} from '../kernel_utils/arg_min_max';
-import {transpose} from './Transpose';
+import {runArgKernel} from '../kernel_utils/arg_min_max';
 
 export function argMin(
     args:
         {inputs: ArgMinInputs, backend: MathBackendWebGL, attrs: KernelAttributes<ArgMinAttrs>}):
     TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {x} = inputs;
-  const {axis} = attrs;
-
-  let axes = util.parseAxisParam(axis, x.shape);
-  const permutedAxes = backend_util.getAxesPermutation(axes, x.shape.length);
-  let $x = x;
-  const intermediateTensorInfos: TensorInfo[] = [];
-  if (permutedAxes != null) {
-    $x = transpose({inputs: {x}, backend, attrs: {perm: permutedAxes}});
-    intermediateTensorInfos.push($x);
-    axes = backend_util.getInnerMostAxes(axes.length, $x.shape.length);
-  }
-
-  const reductionAxis = util.requiredNumericEntry(axes, 0);
-  backend_util.assertAxesAreInnerMostDims('argMin', [reductionAxis], $x.shape.length);
-
-  const out = argMinMaxReduce(backend, $x, reductionAxis, 'min');
-
-  intermediateTensorInfos.forEach(
-      t => backend.disposeIntermediateTensorInfo(t));
-  return out;
+  return runArgKernel(args, 'min');
 }
 
 export const argMinConfig: KernelConfig = {
