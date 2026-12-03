@@ -76,10 +76,11 @@ function linkNodes(nodes: {[key: string]: Node}): void {
 function mapSignatureEntries(entries: {[k: string]: tensorflow.ITensorInfo}) {
   return Object.entries(entries || {})
       .reduce<{[key: string]: string}>((prev, [key, entry]) => {
-        if (entry.name == null) {
+        const {name = null} = entry;
+        if (name == null) {
           throw new Error(`Signature entry "${key}" is missing its tensor name.`);
         }
-        setGraphEntry(prev, entry.name, key);
+        setGraphEntry(prev, name, key);
         return prev;
       }, {});
 }
@@ -183,13 +184,15 @@ export class OperationMapper {
     }
 
     const functions: {[key: string]: Graph} = {};
-    const definitions = graph.library == null ? [] : graph.library.function ?? [];
+    const {library = null} = graph;
+    const definitions = library == null ? [] : library.function ?? [];
     for (const func of definitions) {
       const signature = func.signature ?? null;
-      if (signature == null || signature.name == null) {
+      const name = signature == null ? null : (signature.name ?? null);
+      if (name == null) {
         throw new Error('Graph function is missing its signature name.');
       }
-      setGraphEntry(functions, signature.name, this.mapFunction(func, signature, signature.name));
+      setGraphEntry(functions, name, this.mapFunction(func, signature, name));
     }
 
     const result: Graph =
@@ -429,9 +432,8 @@ export function getBoolParam(
 export function getNumberParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: number): number {
-  const param = ownGraphEntry(attrs, name) || {};
-  const value =
-      param['i'] != null ? param['i'] : (param['f'] != null ? param['f'] : def);
+  const {i = null, f = null} = ownGraphEntry(attrs, name) || {};
+  const value = i ?? f ?? def;
   return (typeof value === 'number') ? value : parseInt(value, 10);
 }
 
@@ -484,11 +486,8 @@ export function getFuncParam(
 export function getDtypeParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: DataType): DataType {
-  const param = ownGraphEntry(attrs, name);
-  if (param && param.type) {
-    return parseDtypeParam(param.type);
-  }
-  return def;
+  const {type = null} = ownGraphEntry(attrs, name) ?? {};
+  return type ? parseDtypeParam(type) : def;
 }
 
 /** Missing list attributes use the caller's default; a present empty list stays empty. */
@@ -511,25 +510,19 @@ export function getDtypeArrayParam(
 
 export function parseTensorShapeParam(shape: tensorflow.ITensorShape): number[]|
     undefined {
-  if (shape.unknownRank) {
+  const {unknownRank = false, dim = []} = shape;
+  if (unknownRank) {
     return undefined;
   }
-  if (shape.dim != null) {
-    return shape.dim.map(
-        dim =>
-            (typeof dim.size === 'number') ? dim.size : parseInt(dim.size, 10));
-  }
-  return [];
+  return (dim ?? []).map(({size = null}) =>
+      typeof size === 'number' ? size : parseInt(size, 10));
 }
 
 export function getTensorShapeParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def?: number[]): number[]|undefined {
-  const param = ownGraphEntry(attrs, name);
-  if (param && param.shape) {
-    return parseTensorShapeParam(param.shape);
-  }
-  return def;
+  const {shape = null} = ownGraphEntry(attrs, name) ?? {};
+  return shape == null ? def : parseTensorShapeParam(shape);
 }
 
 export function getNumericArrayParam(

@@ -320,6 +320,23 @@ async function main() {
     packages = await selectUnspecifiedPackages();
   }
 
+  async function formatPackageVersion(pkg: string): Promise<string> {
+    // Add the local and remote versions to the printed name.
+    try {
+      const {localVersion, npmVersion, localIsNewer} = await getVersions(pkg);
+      const pkgWithVersion =
+        `${pkg.padEnd(20)} (${npmVersion ?? 'unpublished'} → ${localVersion})`;
+      if (localIsNewer) {
+        return chalk.bold(pkgWithVersion);
+      } else {
+        return pkgWithVersion;
+      }
+    } catch (e) {
+      console.warn(e);
+      return pkg;
+    }
+  }
+
   async function selectUnspecifiedPackages(): Promise<string[]> {
     if (args.auto_publish_local_newer) {
     // Automatically select packages based on npm versions
@@ -332,22 +349,7 @@ async function main() {
       message: 'Select packages to publish',
       releaseUnits,
       selected: packageSelected,
-      async modifyName(pkg) {
-        // Add the local and remote versions to the printed name.
-        try {
-          const {localVersion, npmVersion, localIsNewer} = await getVersions(pkg);
-          const pkgWithVersion =
-            `${pkg.padEnd(20)} (${npmVersion ?? 'unpublished'} → ${localVersion})`;
-          if (localIsNewer) {
-            return chalk.bold(pkgWithVersion);
-          } else {
-            return pkgWithVersion;
-          }
-        } catch (e) {
-          console.warn(e);
-          return pkg;
-        }
-      }
+      modifyName: formatPackageVersion
     });
   }
 

@@ -42,7 +42,7 @@ import {ZeroPadding2D} from '../layers/padding';
 import {Dot} from '../layers/merge';
 import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
-import {LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
+import {GRUCell, LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
 import {debounce, deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair, requiredTestProperty, splitRecurrentDropoutConfig} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
@@ -1053,6 +1053,18 @@ describe('Keras registry lookup precedence', () => {
 });
 
 describe('layer first application and symbolic graph output', () => {
+  it('visits a shared graph prefix once while preserving output order', () => {
+    const input = Input({shape: [2]});
+    const shared = new ReLU({name: 'shared_prefix'});
+    const prefix = shared.apply(input) as SymbolicTensor;
+    const left = new ReLU({name: 'left_branch'}).apply(prefix) as SymbolicTensor;
+    const right = new ReLU({name: 'right_branch'}).apply(prefix) as SymbolicTensor;
+    const model = new LayersModel({inputs: input, outputs: [right, left]});
+    expect(model.layers.filter(layer => layer === shared)).toEqual([shared]);
+    expect(model.outputs).toEqual([right, left]);
+    expect(shared.inboundNodes.length).toBe(1);
+  });
+
   it('builds once and retains all symbolic inbound nodes', () => {
     class TrackingLayer extends LayerForTest {
       buildCalls = 0;
@@ -1183,6 +1195,19 @@ describe('layer naming and variance scaling defaults', () => {
 });
 
 describe('shared recurrent layer and cell options', () => {
+  it('keeps omitted activations distinct from explicitly null activations', () => {
+    for (const Cell of [GRUCell, LSTMCell]) {
+      const defaults = new Cell({units: 2}).getConfig();
+      expect(requiredEntry(defaults, 'activation')).toBe('tanh');
+      expect(requiredEntry(defaults, 'recurrentActivation')).toBe('hardSigmoid');
+      const explicit = new Cell({
+        units: 2, activation: null, recurrentActivation: null
+      }).getConfig();
+      expect(requiredEntry(explicit, 'activation')).toBe('linear');
+      expect(requiredEntry(explicit, 'recurrentActivation')).toBe('linear');
+    }
+  });
+
   it('retains cell options alongside the layer sequence configuration', () => {
     const args: SimpleRNNLayerArgs = {units: 2, useBias: false, dropout: 0, returnSequences: true};
     const cell = new SimpleRNNCell(args);

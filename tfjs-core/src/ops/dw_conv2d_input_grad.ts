@@ -21,9 +21,9 @@ import {Tensor3D, Tensor4D} from '../tensor';
 import {ExplicitPadding} from './conv_util';
 import {op} from './operation';
 import {reshape} from './reshape';
-import {unbatchedShape} from './shape_dimension';
+import {batchedImageShape, unbatchedShape} from './shape_dimension';
 
-function depthwiseConv2dNativeBackpropInput_<T extends Tensor3D|Tensor4D>(
+function dwConvInputGrad<T extends Tensor3D|Tensor4D>(
     xShape: [number, number, number, number], dy: T, filter: Tensor4D,
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|ExplicitPadding,
@@ -33,7 +33,7 @@ function depthwiseConv2dNativeBackpropInput_<T extends Tensor3D|Tensor4D>(
   let reshapedTo4D = false;
   if (dy.rank === 3) {
     reshapedTo4D = true;
-    dy4D = reshape(dy, [1, dy.shape[0], dy.shape[1], dy.shape[2]]);
+    dy4D = reshape(dy, batchedImageShape(dy.shape, 4));
   }
 
   const inputs = {dy: dy4D, filter} satisfies DepthwiseConv2dNativeBackpropInputInputs;
@@ -53,4 +53,4 @@ function depthwiseConv2dNativeBackpropInput_<T extends Tensor3D|Tensor4D>(
 }
 
 export const depthwiseConv2dNativeBackpropInput =
-    op({depthwiseConv2dNativeBackpropInput_});
+    op({depthwiseConv2dNativeBackpropInput: dwConvInputGrad});

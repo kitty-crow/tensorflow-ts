@@ -21,8 +21,9 @@ import {Tensor3D, Tensor4D} from '../tensor';
 import {ExplicitPadding} from './conv_util';
 import {op} from './operation';
 import {reshape} from './reshape';
+import {batchedImageShape} from './shape_dimension';
 
-function depthwiseConv2dNativeBackpropFilter_<T extends Tensor3D|Tensor4D>(
+function dwConvFilterGrad<T extends Tensor3D|Tensor4D>(
     x: T, dy: T, filterShape: [number, number, number, number],
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|ExplicitPadding,
@@ -30,11 +31,11 @@ function depthwiseConv2dNativeBackpropFilter_<T extends Tensor3D|Tensor4D>(
     dimRoundingMode?: 'floor'|'round'|'ceil'): Tensor4D {
   let x4D = x as Tensor4D;
   if (x.rank === 3) {
-    x4D = reshape(x, [1, x.shape[0], x.shape[1], x.shape[2]]);
+    x4D = reshape(x, batchedImageShape(x.shape, 4));
   }
   let dy4D = dy as Tensor4D;
   if (dy4D.rank === 3) {
-    dy4D = reshape(dy, [1, dy.shape[0], dy.shape[1], dy.shape[2]]);
+    dy4D = reshape(dy, batchedImageShape(dy.shape, 4));
   }
 
   const inputs = {x: x4D, dy: dy4D} satisfies DepthwiseConv2dNativeBackpropFilterInputs;
@@ -48,4 +49,4 @@ function depthwiseConv2dNativeBackpropFilter_<T extends Tensor3D|Tensor4D>(
 }
 
 export const depthwiseConv2dNativeBackpropFilter =
-    op({depthwiseConv2dNativeBackpropFilter_});
+    op({depthwiseConv2dNativeBackpropFilter: dwConvFilterGrad});
