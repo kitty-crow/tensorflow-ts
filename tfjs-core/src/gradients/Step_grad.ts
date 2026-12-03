@@ -17,14 +17,9 @@
 
 import {Step} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
-import {zerosLike} from '../ops/zeros_like';
-import {Tensor} from '../tensor';
+import {zeroInputGradient} from './zero_grad';
 
 export const stepGradConfig: GradConfig = {
   kernelName: Step,
-  gradFunc: (dy: Tensor) => {
-    // TODO(manrajgrover): Return null for gradients when backprop supports
-    // it.
-    return {x: () => zerosLike(dy)};
-  }
+  gradFunc: zeroInputGradient
 };

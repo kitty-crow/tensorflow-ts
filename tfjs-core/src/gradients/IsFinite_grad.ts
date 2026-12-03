@@ -17,14 +17,9 @@
 
 import {IsFinite} from '../kernel_names';
 import {GradConfig} from '../kernel_registry';
-import {zerosLike} from '../ops/zeros_like';
-import {Tensor} from '../tensor';
+import {zeroInputGradient} from './zero_grad';
 
 export const isFiniteGradConfig: GradConfig = {
   kernelName: IsFinite,
-  gradFunc: (dy: Tensor) => {
-    // TODO(nsthorat): Let gradients be null for cases where we want to stop
-    // backpropgation.
-    return {x: () => zerosLike(dy)};
-  }
+  gradFunc: zeroInputGradient
 };

@@ -18,7 +18,7 @@ import {backend_util, buffer, KernelConfig, KernelAttributes, MaxPoolGrad, MaxPo
 
 import {MathBackendCPU} from '../backend_cpu';
 import {assertNotComplex} from '../cpu_util';
-import {maxPoolPositions} from '../utils/pool_utils';
+import {maxPoolPositions, poolGrad2D} from '../utils/pool_utils';
 
 export function maxPoolGrad(args: {
   inputs: MaxPoolGradInputs,
@@ -38,10 +38,6 @@ export function maxPoolGrad(args: {
   const maxPosBuf = buffer(
       convInfo.outShape, x.dtype,
       maxPoolPositions(xValues, x.shape, x.dtype, convInfo).values);
-  const {strideHeight, strideWidth, dilationHeight, dilationWidth,
-    effectiveFilterHeight, effectiveFilterWidth} = convInfo;
-  const padLeft = effectiveFilterWidth - 1 - convInfo.padInfo.left;
-  const padTop = effectiveFilterHeight - 1 - convInfo.padInfo.top;
   const dx =
       buffer<Rank.R4>(x.shape as [number, number, number, number], 'float32');
 
@@ -49,44 +45,7 @@ export function maxPoolGrad(args: {
   const dyBuf = buffer<Rank.R4>(
       dy.shape as [number, number, number, number], 'float32', dyData);
 
-  for (let b = 0; b < convInfo.batchSize; ++b) {
-    for (let d = 0; d < convInfo.inChannels; ++d) {
-      for (let dxR = 0; dxR < convInfo.inHeight; ++dxR) {
-        for (let dxC = 0; dxC < convInfo.inWidth; ++dxC) {
-          // Shader code begins.
-          const dyRCorner = dxR - padTop;
-          const dyCCorner = dxC - padLeft;
-          let dotProd = 0;
-          for (let wR = 0; wR < effectiveFilterHeight; wR += dilationHeight) {
-            const dyR = (dyRCorner + wR) / strideHeight;
-            if (dyR < 0 || dyR >= convInfo.outHeight ||
-                Math.floor(dyR) !== dyR) {
-              continue;
-            }
-            for (let wC = 0; wC < effectiveFilterWidth; wC += dilationWidth) {
-              const dyC = (dyCCorner + wC) / strideWidth;
-              if (dyC < 0 || dyC >= convInfo.outWidth ||
-                  Math.floor(dyC) !== dyC) {
-                continue;
-              }
-              const maxPos = effectiveFilterHeight * effectiveFilterWidth - 1 -
-                  (maxPosBuf.get(b, dyR, dyC, d) as number);
-              const curPos = wR * effectiveFilterWidth + wC;
-
-              const mask = maxPos === curPos ? 1 : 0;
-              if (mask === 0) {
-                continue;
-              }
-
-              const pixel = dyBuf.get(b, dyR, dyC, d);
-              dotProd += pixel * mask;
-            }
-          }
-          dx.set(dotProd, b, dxR, dxC, d);
-        }
-      }
-    }
-  }
+  poolGrad2D(dx, dyBuf, convInfo, {kind: 'max', positions: maxPosBuf});
   return backend.makeTensorInfo(dx.shape, dx.dtype, dx.values);
 }
 

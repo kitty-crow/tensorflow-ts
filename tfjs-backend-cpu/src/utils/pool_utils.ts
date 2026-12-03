@@ -288,3 +288,57 @@ function maxVolumePosition(xBuf: TensorBuffer<Rank, DataType>,
   }
   return position;
 }
+
+/** Select the contribution rule for a two-dimensional pooling gradient. */
+type PoolGradMode =
+    {kind: 'avg', multiplier: number}|
+    {kind: 'max', positions: TensorBuffer<Rank, DataType>};
+
+/**
+ * Accumulate gradients for input positions in the same traversal order for
+ * average and maximum pooling. The maximum case only reads selected pixels;
+ * multiplying an unselected NaN gradient by zero would not be equivalent.
+ */
+export function poolGrad2D(
+    dx: TensorBuffer<Rank.R4, 'float32'>,
+    dy: TensorBuffer<Rank.R4, 'float32'>,
+    info: backend_util.Conv2DInfo, mode: PoolGradMode): void {
+  const {strideHeight, strideWidth, dilationHeight, dilationWidth,
+    effectiveFilterHeight, effectiveFilterWidth, padInfo} = info;
+  const padLeft = effectiveFilterWidth - 1 - padInfo.left;
+  const padTop = effectiveFilterHeight - 1 - padInfo.top;
+  const windowSize = effectiveFilterHeight * effectiveFilterWidth;
+  for (let b = 0; b < info.batchSize; ++b) {
+    for (let d = 0; d < info.inChannels; ++d) {
+      for (let row = 0; row < info.inHeight; ++row) {
+        for (let col = 0; col < info.inWidth; ++col) {
+          const rowCorner = row - padTop;
+          const colCorner = col - padLeft;
+          let sum = 0;
+          for (let wR = 0; wR < effectiveFilterHeight; wR += dilationHeight) {
+            const dyR = (rowCorner + wR) / strideHeight;
+            if (dyR < 0 || dyR >= info.outHeight ||
+                Math.floor(dyR) !== dyR) {
+              continue;
+            }
+            for (let wC = 0; wC < effectiveFilterWidth; wC += dilationWidth) {
+              const dyC = (colCorner + wC) / strideWidth;
+              if (dyC < 0 || dyC >= info.outWidth ||
+                  Math.floor(dyC) !== dyC) {
+                continue;
+              }
+              if (mode.kind === 'max' &&
+                  windowSize - 1 - (mode.positions.get(b, dyR, dyC, d) as number) !==
+                      wR * effectiveFilterWidth + wC) {
+                continue;
+              }
+              sum += dy.get(b, dyR, dyC, d);
+            }
+          }
+          dx.set(mode.kind === 'avg' ? sum * mode.multiplier : sum,
+              b, row, col, d);
+        }
+      }
+    }
+  }
+}
