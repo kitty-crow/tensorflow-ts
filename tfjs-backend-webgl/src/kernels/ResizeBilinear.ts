@@ -15,30 +15,18 @@
  * =============================================================================
  */
 
-import {env, KernelConfig, KernelAttributes, ResizeBilinear, ResizeBilinearAttrs, ResizeBilinearInputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, ResizeBilinear, ResizeBilinearAttrs, ResizeBilinearInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
-import {ResizeBilinearProgram} from '../resize_bilinear_gpu';
-import {ResizeBilinearPackedProgram} from '../resize_bilinear_packed_gpu';
+
+import {dispatchResize} from './resize_dispatch';
 
 export function resizeBilinear(args: {
   inputs: ResizeBilinearInputs,
   backend: MathBackendWebGL,
   attrs: KernelAttributes<ResizeBilinearAttrs>
 }): TensorInfo {
-  const {inputs: {images}, backend,
-    attrs: {alignCorners, halfPixelCenters, size}} = args;
-
-  const [newHeight, newWidth] = size;
-
-  const program = env().getBool('WEBGL_PACK_IMAGE_OPERATIONS') ?
-      new ResizeBilinearPackedProgram(
-          images.shape as [number, number, number, number], newHeight, newWidth,
-          alignCorners, halfPixelCenters) :
-      new ResizeBilinearProgram(
-          images.shape as [number, number, number, number], newHeight, newWidth,
-          alignCorners, halfPixelCenters);
-  return backend.runWebGLProgram(program, [images], 'float32');
+  return dispatchResize(args, 'bilinear');
 }
 
 export const resizeBilinearConfig: KernelConfig = {

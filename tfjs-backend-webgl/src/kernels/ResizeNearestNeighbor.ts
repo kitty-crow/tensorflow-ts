@@ -15,31 +15,18 @@
  * =============================================================================
  */
 
-import {env, KernelConfig, KernelAttributes, ResizeNearestNeighbor, ResizeNearestNeighborAttrs, ResizeNearestNeighborInputs, TensorInfo} from '@tensorflow/tfjs-core';
+import {KernelConfig, KernelAttributes, ResizeNearestNeighbor, ResizeNearestNeighborAttrs, ResizeNearestNeighborInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
-import {ResizeNearestNeighborProgram} from '../resize_nearest_neighbor_gpu';
-import {PackedNearestProgram} from '../resize_nearest_packed_gpu';
+
+import {dispatchResize} from './resize_dispatch';
 
 export function resizeNearestNeighbor(args: {
   inputs: ResizeNearestNeighborInputs,
   backend: MathBackendWebGL,
   attrs: KernelAttributes<ResizeNearestNeighborAttrs>
 }): TensorInfo {
-  const {inputs, backend, attrs} = args;
-  const {images} = inputs;
-  const {alignCorners, halfPixelCenters, size} = attrs;
-
-  const [newHeight, newWidth] = size;
-
-  const program = env().getBool('WEBGL_PACK_IMAGE_OPERATIONS') ?
-      new PackedNearestProgram(
-          images.shape as [number, number, number, number], newHeight, newWidth,
-          alignCorners, halfPixelCenters) :
-      new ResizeNearestNeighborProgram(
-          images.shape as [number, number, number, number], newHeight, newWidth,
-          alignCorners, halfPixelCenters);
-  return backend.runWebGLProgram(program, [images], images.dtype);
+  return dispatchResize(args, 'nearest');
 }
 
 export const resizeNearestNeighborConfig: KernelConfig = {

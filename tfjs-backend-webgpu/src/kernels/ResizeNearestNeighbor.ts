@@ -18,30 +18,15 @@
 import {KernelConfig, KernelAttributes, ResizeNearestNeighbor, ResizeNearestNeighborAttrs, ResizeNearestNeighborInputs, TensorInfo} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
-import {ResizeNearestNeighborProgram} from '../resize_nearest_neighbor_webgpu';
+
+import {dispatchResize} from './resize_dispatch';
 
 export function resizeNearestNeighbor(args: {
   inputs: ResizeNearestNeighborInputs,
   backend: WebGPUBackend,
   attrs: KernelAttributes<ResizeNearestNeighborAttrs>
 }): TensorInfo {
-  const {inputs: {images}, backend,
-    attrs: {alignCorners, halfPixelCenters, size}} = args;
-
-  const [newHeight, newWidth] = size;
-  const adjustHeight = alignCorners && newHeight > 1 ? 1.0 : 0.0;
-  const adjustWidth = alignCorners && newWidth > 1 ? 1.0 : 0.0;
-  // When align corners is false, we rounds the value with floor.
-  const roundBase = alignCorners ? 0.5 : 0.0;
-  const uniformData = [
-    {type: 'float32', data: [adjustHeight, adjustWidth]},
-    {type: 'float32', data: [roundBase]}
-  ];
-
-  const program = new ResizeNearestNeighborProgram(
-      images.shape as [number, number, number, number], newHeight, newWidth,
-      halfPixelCenters);
-  return backend.runWebGPUProgram(program, [images], images.dtype, uniformData);
+  return dispatchResize(args, 'nearest');
 }
 
 export const resizeNearestNeighborConfig: KernelConfig = {
