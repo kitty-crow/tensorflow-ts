@@ -28,6 +28,7 @@ export interface ProtoMap<T> {
 export interface ProtoTensorInfo {
   getName(): string;
   getDtype(): number;
+  getTensorShape(): {getDimList(): Array<{getSize(): number}>}|undefined;
 }
 
 export interface ProtoSignatureDef {

@@ -99,6 +99,49 @@ describe('SavedModel metadata', () => {
         .toEqual(inspectSavedModelMetadata(model, types));
   });
 
+  it('supports non-iterable jspb map cursors and own special-name entries', () => {
+    const input = tensor('x:0', [0, -1]);
+    const values = new Map([['__proto__', input], ['constructor', input]]);
+    const inputMap = {
+      values,
+      keys() {
+        const keys = Array.from(this.values.keys());
+        let index = 0;
+        return {next: () => index === keys.length ? {done: true} :
+            {done: false, value: keys[index++]}};
+      },
+      get(key: string) { return this.values.get(key); }
+    };
+    const model = {
+      getMetaGraphsList: () => [{
+        getMetaInfoDef: () => ({getTagsList: () => ['serve']}),
+        getSignatureDefMap: () => new Map([['serving_default', {
+          getInputsMap: () => inputMap, getOutputsMap: () => new Map()
+        }]])
+      }]
+    };
+    const result = inspectSavedModelMetadata(model, types);
+    const inputs = result[0].signatureDefs['serving_default'].inputs;
+    expect(Object.keys(inputs)).toEqual(['__proto__', 'constructor']);
+    expect(inputs['__proto__'].shape).toEqual([0, -1]);
+    expect(inputs['constructor'].name).toBe('x:0');
+    expect(Object.getPrototypeOf(inputs)).toBe(Object.prototype);
+  });
+
+  it('rejects malformed map cursors before reading entries', () => {
+    const model = {
+      getMetaGraphsList: () => [{
+        getMetaInfoDef: () => ({getTagsList: () => []}),
+        getSignatureDefMap: () => ({
+          keys: () => ({next: () => ({done: 'false', value: 'key'})}),
+          get: () => { throw new Error('unexpected entry read'); }
+        })
+      }]
+    };
+    expect(() => inspectSavedModelMetadata(model, types))
+        .toThrowError('Invalid protobuf map iterator state');
+  });
+
   it('preserves enum lookup for known and unknown numeric values', () => {
     expect(getEnumKeyFromValue(types, 3)).toBe('DT_INT32');
     expect(getEnumKeyFromValue(types, 42)).toBeUndefined();
