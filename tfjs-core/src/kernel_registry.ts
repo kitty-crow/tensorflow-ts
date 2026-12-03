@@ -113,20 +113,17 @@ export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
     {inputs: TensorInfo[], equation: string};
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
     attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'|'Einsum') {
-  if (op !== 'Einsum') {
-    requireAxis(attrs, op);
-    return {inputs: requireOrderedKernelInputs(inputs), axis: attrs.axis};
-  }
-  if (attrs == null || typeof attrs.equation !== 'string') {
-    throw new Error('Einsum requires a string equation attribute.');
-  }
-  return {inputs: requireOrderedKernelInputs(inputs), equation: attrs.equation};
-}
-
-function requireAxis(attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'):
-    asserts attrs is NamedAttrMap & {axis: number} {
-  if (attrs == null || typeof attrs.axis !== 'number') {
-    throw new Error(`${op} requires a number axis attribute.`);
+  switch (op) {
+    case 'Einsum':
+      if (attrs == null || typeof attrs.equation !== 'string') {
+        throw new Error('Einsum requires a string equation attribute.');
+      }
+      return {inputs: requireOrderedKernelInputs(inputs), equation: attrs.equation};
+    default:
+      if (attrs == null || typeof attrs.axis !== 'number') {
+        throw new Error(`${op} requires a number axis attribute.`);
+      }
+      return {inputs: requireOrderedKernelInputs(inputs), axis: attrs.axis};
   }
 }
 
