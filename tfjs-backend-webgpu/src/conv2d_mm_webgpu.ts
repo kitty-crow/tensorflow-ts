@@ -22,12 +22,21 @@ import {makeMatMulPackedSource, makeMatMulPackedVec4Source} from './matmul_packe
 import {typeSnippet, WebGPUProgram} from './webgpu_program';
 import {computeDispatch, computeWorkgroupSizeForConv2d, computeWorkPerThreadForConv2d} from './webgpu_util';
 
-function conv2dCommonSnippet(
-    isChannelsLast: boolean, fitAOuter: boolean, fitBOuter: boolean,
-    fitInner: boolean, addBias = false,
-    activation: backend_util.Activation = null,
-    hasPreluActivationWeights = false, innerElementSizeX = 4,
-    innerElementSizeW = 4, innerElementSize = 4) {
+interface ConvSnippetOptions {
+  isChannelsLast: boolean;
+  fitAOuter: boolean;
+  fitBOuter: boolean;
+  fitInner: boolean;
+  addBias: boolean;
+  activation: backend_util.Activation;
+  hasPreluActivationWeights: boolean;
+  elementSizes: [number, number, number];
+}
+
+function conv2dCommonSnippet(options: ConvSnippetOptions) {
+  const {isChannelsLast, fitAOuter, fitBOuter, fitInner, addBias,
+    activation, hasPreluActivationWeights,
+    elementSizes: [innerElementSizeX, innerElementSizeW, innerElementSize]} = options;
   const getXSnippet = (innerElementSize: number) => {
     switch (innerElementSize) {
       case 1:
@@ -235,10 +244,13 @@ export class Conv2DMMProgram extends FusedActivationProgram implements WebGPUPro
         this.isVec4 ? [this.innerElementSize, 4, 4] : [1, 1, 1];
     const userCode = `
     ${
-        conv2dCommonSnippet(
-            this.isChannelsLast, this.fitAOuter, this.fitBOuter, this.fitInner,
-            this.addBias, this.activation, this.hasPreluActivationWeights,
-            elementsSize[0], elementsSize[1], elementsSize[2])}
+        conv2dCommonSnippet({
+          isChannelsLast: this.isChannelsLast, fitAOuter: this.fitAOuter,
+          fitBOuter: this.fitBOuter, fitInner: this.fitInner,
+          addBias: this.addBias, activation: this.activation,
+          hasPreluActivationWeights: this.hasPreluActivationWeights,
+          elementSizes: elementsSize
+        })}
     ${matMulSource}
   `;
     return userCode;

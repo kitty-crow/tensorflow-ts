@@ -36,24 +36,14 @@ export const spaceToBatchND = (args: {
       () => 'spaceToBatchND for rank > 4 with a WebGPU backend not ' +
           'implemented yet');
 
-  const prod = blockShape.reduce((a, b) => a * b);
-
-  const completePaddings: Array<[number, number]> = [[0, 0]];
-  completePaddings.push(...paddings as Array<[number, number]>);
-  for (let i = 1 + blockShape.length; i < x.shape.length; ++i) {
-    completePaddings.push([0, 0]);
-  }
+  const completePaddings =
+      backend_util.spatialPaddings(x.shape.length, blockShape.length, paddings);
 
   const paddedXShape = completePaddings.map(
       (p, i) => p[0] /* beforePad */ + util.requiredNumericEntry(x.shape, i) + p[1] /* afterPad */);
-  const reshapedPaddedShape =
-      backend_util.getReshaped(paddedXShape, blockShape, prod, false);
-
-  const permutedReshapedPaddedPermutation = backend_util.getPermuted(
-      reshapedPaddedShape.length, blockShape.length, false);
-
-  const flattenShape =
-      backend_util.getReshapedPermuted(paddedXShape, blockShape, prod, false);
+  const {reshaped: reshapedPaddedShape,
+    permuted: permutedReshapedPaddedPermutation, flattened: flattenShape} =
+      backend_util.spaceBatchGeometry(paddedXShape, blockShape, false);
 
   const paddedXShapeStrides = util.computeStrides(paddedXShape);
   const program = new SpaceToBatchNDProgram(

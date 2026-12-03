@@ -170,3 +170,26 @@ export function isEmptyRange(start: number, stop: number, step: number): boolean
 export function effectiveRangeStep(start: number, stop: number, step: number): number {
   return stop < start && step === 1 ? -1 : step;
 }
+
+/** Geometry shared by space/batch transformations, independently of storage. */
+export function spaceBatchGeometry(
+    shape: number[], blockShape: number[], batchToSpace: boolean) {
+  const prod = blockShape.reduce((a, b) => a * b);
+  const reshaped = getReshaped(shape, blockShape, prod, batchToSpace);
+  return {
+    reshaped,
+    permuted: getPermuted(reshaped.length, blockShape.length, batchToSpace),
+    flattened: getReshapedPermuted(shape, blockShape, prod, batchToSpace)
+  };
+}
+
+/** Complete spatial padding with the unchanged batch and remaining axes. */
+export function spatialPaddings(
+    rank: number, blockRank: number, paddings: number[][]): Array<[number, number]> {
+  const complete: Array<[number, number]> = [[0, 0]];
+  complete.push(...paddings as Array<[number, number]>);
+  for (let i = 1 + blockRank; i < rank; ++i) {
+    complete.push([0, 0]);
+  }
+  return complete;
+}

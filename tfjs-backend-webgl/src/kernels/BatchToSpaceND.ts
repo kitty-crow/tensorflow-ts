@@ -36,12 +36,8 @@ export const batchToSpaceND = (args: {
       x.shape.length <= 4,
       () => 'batchToSpaceND for rank > 4 with a WebGL backend not ' +
           'implemented yet');
-  const prod = blockShape.reduce((a, b) => a * b);
-
-  const reshaped = backend_util.getReshaped(x.shape, blockShape, prod);
-  const permuted = backend_util.getPermuted(reshaped.length, blockShape.length);
-  const reshapedPermuted =
-      backend_util.getReshapedPermuted(x.shape, blockShape, prod);
+  const {reshaped, permuted, flattened: reshapedPermuted} =
+      backend_util.spaceBatchGeometry(x.shape, blockShape, true);
   const sliceBeginCoords =
       backend_util.getSliceBeginCoords(crops, blockShape.length);
   const sliceSize =

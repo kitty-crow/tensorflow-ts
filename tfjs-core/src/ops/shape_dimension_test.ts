@@ -533,3 +533,21 @@ describe('shared argument reduction ownership', () => {
     expect(disposed).toEqual([transposed]);
   });
 });
+
+describe('shared space/batch geometry', () => {
+  it('matches the forward and inverse reshape and permutation geometry', () => {
+    expect(arrayOps.spaceBatchGeometry([4, 2, 3, 1], [2, 2], true))
+        .toEqual({reshaped: [2, 2, 1, 2, 3, 1],
+          permuted: [2, 3, 0, 4, 1, 5], flattened: [1, 4, 6, 1]});
+    expect(arrayOps.spaceBatchGeometry([1, 4, 6, 1], [2, 2], false))
+        .toEqual({reshaped: [1, 2, 2, 3, 2, 1],
+          permuted: [2, 4, 0, 1, 3, 5], flattened: [4, 2, 3, 1]});
+  });
+
+  it('retains the specified spatial paddings and zero pads the other axes', () => {
+    const spatial = [[1, 2], [3, 4]];
+    expect(arrayOps.spatialPaddings(4, 2, spatial))
+        .toEqual([[0, 0], [1, 2], [3, 4], [0, 0]]);
+    expect(spatial).toEqual([[1, 2], [3, 4]]);
+  });
+});

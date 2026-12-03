@@ -37,13 +37,8 @@ export const spaceToBatchND = (args: {
       () => 'spaceToBatchND for rank > 4 with a WebGL backend not ' +
           'implemented yet');
 
-  const prod = blockShape.reduce((a, b) => a * b);
-
-  const completePaddings: Array<[number, number]> = [[0, 0]];
-  completePaddings.push(...paddings as Array<[number, number]>);
-  for (let i = 1 + blockShape.length; i < x.shape.length; ++i) {
-    completePaddings.push([0, 0]);
-  }
+  const completePaddings =
+      backend_util.spatialPaddings(x.shape.length, blockShape.length, paddings);
 
   const toDispose: TensorInfo[] = [];
 
@@ -53,14 +48,9 @@ export const spaceToBatchND = (args: {
     attrs: {paddings: completePaddings, constantValue: 0}
   });
 
-  const reshapedPaddedShape =
-      backend_util.getReshaped(paddedX.shape, blockShape, prod, false);
-
-  const permutedReshapedPaddedPermutation = backend_util.getPermuted(
-      reshapedPaddedShape.length, blockShape.length, false);
-
-  const flattenShape =
-      backend_util.getReshapedPermuted(paddedX.shape, blockShape, prod, false);
+  const {reshaped: reshapedPaddedShape,
+    permuted: permutedReshapedPaddedPermutation, flattened: flattenShape} =
+      backend_util.spaceBatchGeometry(paddedX.shape, blockShape, false);
 
   const reshapedPaddedX = reshape(
       {inputs: {x: paddedX}, backend, attrs: {shape: reshapedPaddedShape}});
