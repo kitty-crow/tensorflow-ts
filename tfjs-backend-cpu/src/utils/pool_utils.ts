@@ -144,14 +144,15 @@ function maxPosition2D(xBuf: TensorBuffer<Rank, DataType>,
     for (let col = colStart; col < colEnd; col += info.dilationWidth) {
       const pixel = xBuf.get(b, row, col, d) as number;
       // Strict comparison retains the first maximum in two dimensions.
-      if (pixel > maxValue) {
-        maxValue = pixel;
-        if (mode === 'window') {
-          position = (row - rowCorner) * info.effectiveFilterWidth + col - colCorner;
-        } else {
-          const batchRow = mode === 'batch' ? b * info.inHeight + row : row;
-          position = (batchRow * info.inWidth + col) * info.inChannels + d;
-        }
+      if (!(pixel > maxValue)) {
+        continue;
+      }
+      maxValue = pixel;
+      if (mode === 'window') {
+        position = (row - rowCorner) * info.effectiveFilterWidth + col - colCorner;
+      } else {
+        const batchRow = mode === 'batch' ? b * info.inHeight + row : row;
+        position = (batchRow * info.inWidth + col) * info.inChannels + d;
       }
     }
   }

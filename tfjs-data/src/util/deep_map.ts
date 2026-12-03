@@ -43,7 +43,7 @@ interface MappedLeaf<T> {
 }
 
 /** Write enumerable properties with the same strict assignment semantics as the input. */
-function setMappedProperty(target: object, key: string, value: unknown): void {
+function setMappedProperty<T>(target: object, key: string, value: T): void {
   if (!Reflect.set(target, key, value)) {
     throw new TypeError(`Cannot assign mapped property '${key}'.`);
   }
@@ -86,8 +86,8 @@ export function deepMap<T>(input: unknown, mapFn: (x: unknown) => DeepMapResult<
  */
 function deepMapInternal<T>(
     input: unknown, mapFn: (x: unknown) => DeepMapResult<T>,
-    seen: Map<unknown, MappedLeaf<T>> = new Map(),
-    containedIn: Set<unknown> = new Set()): DeepMapTree<T> {
+    seen: Map<unknown, MappedLeaf<T>> = new Map<unknown, MappedLeaf<T>>(),
+    containedIn: Set<unknown> = new Set<unknown>()): DeepMapTree<T> {
   if (input == null) {
     return null;
   }
@@ -176,7 +176,7 @@ export function deepZip<T>(
  */
 function deepZipInternal<T>(
     inputs: unknown[], zipFn: (xs: unknown[]) => DeepMapResult<T>,
-    containedIn: Set<unknown> = new Set()): DeepMapTree<T> {
+    containedIn: Set<unknown> = new Set<unknown>()): DeepMapTree<T> {
   // The recursion follows the structure of input 0; it's assumed that all the
   // other inputs have the same structure.
   const input = inputs[0];

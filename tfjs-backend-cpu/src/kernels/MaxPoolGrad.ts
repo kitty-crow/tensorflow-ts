@@ -38,12 +38,8 @@ export function maxPoolGrad(args: {
   const maxPosBuf = buffer(
       convInfo.outShape, x.dtype,
       maxPoolPositions(xValues, x.shape, x.dtype, convInfo).values);
-  const strideHeight = convInfo.strideHeight;
-  const strideWidth = convInfo.strideWidth;
-  const dilationHeight = convInfo.dilationHeight;
-  const dilationWidth = convInfo.dilationWidth;
-  const effectiveFilterHeight = convInfo.effectiveFilterHeight;
-  const effectiveFilterWidth = convInfo.effectiveFilterWidth;
+  const {strideHeight, strideWidth, dilationHeight, dilationWidth,
+    effectiveFilterHeight, effectiveFilterWidth} = convInfo;
   const padLeft = effectiveFilterWidth - 1 - convInfo.padInfo.left;
   const padTop = effectiveFilterHeight - 1 - convInfo.padInfo.top;
   const dx =

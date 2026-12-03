@@ -33,14 +33,9 @@ export function avgPoolGrad(args: {
   const convInfo = backend_util.computePool2DInfo(
       x.shape as [number, number, number, number], filterSize, strides,
       1 /* dilations */, pad);
-  const strideHeight = convInfo.strideHeight;
-  const strideWidth = convInfo.strideWidth;
-  const filterHeight = convInfo.filterHeight;
-  const filterWidth = convInfo.filterWidth;
-  const dilationHeight = convInfo.dilationHeight;
-  const dilationWidth = convInfo.dilationWidth;
-  const effectiveFilterHeight = convInfo.effectiveFilterHeight;
-  const effectiveFilterWidth = convInfo.effectiveFilterWidth;
+  const {strideHeight, strideWidth, filterHeight, filterWidth,
+    dilationHeight, dilationWidth, effectiveFilterHeight,
+    effectiveFilterWidth} = convInfo;
   const padLeft = effectiveFilterWidth - 1 - convInfo.padInfo.left;
   const padTop = effectiveFilterHeight - 1 - convInfo.padInfo.top;
   const dx =

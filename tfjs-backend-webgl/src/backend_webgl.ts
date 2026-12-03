@@ -950,6 +950,14 @@ export class MathBackendWebGL extends KernelBackend {
       };
     }
 
+    return this.prepareTextureInput(program, input, dataToDispose);
+  }
+
+  /** Upload or convert texture storage to match the program's packing. */
+  private prepareTextureInput(program: GPGPUProgram, input: TensorInfo,
+      dataToDispose: TensorInfo[]): TensorData {
+    let texData = this.texData.get(input.dataId);
+    const needsUpload = texData.texture == null;
     // Upload packed inputs directly in packed form.
     if (needsUpload && program.packedInputs) {
       texData.isPacked = true;

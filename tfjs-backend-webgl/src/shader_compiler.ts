@@ -937,6 +937,42 @@ function getPackedSampler1D(
   `;
 }
 
+function getLinearSampler(inputInfo: InputInfo, enableShapeUniforms: boolean): string {
+  const texName = inputInfo.name;
+  const funcName = 'get' + texName.charAt(0).toUpperCase() + texName.slice(1);
+  const [tNumR, tNumC] = inputInfo.shapeInfo.texShape;
+  const offset = getFlatOffsetUniformName(texName);
+  if (tNumC === 1) {
+    return (enableShapeUniforms) ? `
+      float ${funcName}(int index) {
+        vec2 uv = vec2(0.5, (float(index + ${offset}) + 0.5) / float(${
+          texName}TexShape[0]));
+        return sampleTexture(${texName}, uv);
+      }
+    ` : `
+      float ${funcName}(int index) {
+        vec2 uv = vec2(0.5, (float(index + ${offset}) + 0.5) / ${tNumR}.0);
+        return sampleTexture(${texName}, uv);
+      }
+    `;
+  }
+  return (enableShapeUniforms) ? `
+      float ${funcName}(int index) {
+        vec2 uv = vec2((float(index + ${offset}) + 0.5) / float(${
+          texName}TexShape[1]), 0.5);
+        return sampleTexture(${texName}, uv);
+      }
+    ` : `
+      float ${funcName}(int index) {
+        vec2 uv = vec2((float(index + ${offset}) + 0.5) / ${tNumC}.0, 0.5);
+        return sampleTexture(${texName}, uv);
+      }
+    `;
+  }
+
+  return '';
+}
+
 function getSampler1D(
     inputInfo: InputInfo, enableShapeUniforms: boolean): string {
   const texName = inputInfo.name;
@@ -962,36 +998,10 @@ function getSampler1D(
       }
     `;
   }
+  if (tNumC === 1 || tNumR === 1) {
+    return getLinearSampler(inputInfo, enableShapeUniforms);
+  }
   const offset = getFlatOffsetUniformName(texName);
-  if (tNumC === 1) {
-    return (enableShapeUniforms) ? `
-      float ${funcName}(int index) {
-        vec2 uv = vec2(0.5, (float(index + ${offset}) + 0.5) / float(${
-          texName}TexShape[0]));
-        return sampleTexture(${texName}, uv);
-      }
-    ` : `
-      float ${funcName}(int index) {
-        vec2 uv = vec2(0.5, (float(index + ${offset}) + 0.5) / ${tNumR}.0);
-        return sampleTexture(${texName}, uv);
-      }
-    `;
-  }
-  if (tNumR === 1) {
-    return (enableShapeUniforms) ? `
-      float ${funcName}(int index) {
-        vec2 uv = vec2((float(index + ${offset}) + 0.5) / float(${
-          texName}TexShape[1]), 0.5);
-        return sampleTexture(${texName}, uv);
-      }
-    ` : `
-      float ${funcName}(int index) {
-        vec2 uv = vec2((float(index + ${offset}) + 0.5) / ${tNumC}.0, 0.5);
-        return sampleTexture(${texName}, uv);
-      }
-    `;
-  }
-
   if (enableShapeUniforms) {
     return `
     float ${funcName}(int index) {

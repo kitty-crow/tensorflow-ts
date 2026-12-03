@@ -35,12 +35,8 @@ export function conv2D(
       filter.shape as [number, number, number, number], strides, dilations, pad,
       dimRoundingMode, false /* depthwise */, $dataFormat);
 
-  const filterHeight = convInfo.filterHeight;
-  const filterWidth = convInfo.filterWidth;
-  const dilationHeight = convInfo.dilationHeight;
-  const dilationWidth = convInfo.dilationWidth;
-  const padLeft = convInfo.padInfo.left;
-  const padTop = convInfo.padInfo.top;
+  const {filterHeight, filterWidth, dilationHeight, dilationWidth,
+    padInfo: {left: padLeft, top: padTop}} = convInfo;
   const isChannelsLast = convInfo.dataFormat === 'channelsLast';
 
   const y = new TensorBuffer(convInfo.outShape, x.dtype as 'float32');
