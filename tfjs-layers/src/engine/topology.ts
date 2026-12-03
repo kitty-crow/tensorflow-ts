@@ -1408,14 +1408,8 @@ export abstract class Layer extends serialization.Serializable {
   /**
    * Internal method to create an inbound node for the layer.
    *
-   * @param inputTensors List of input tensors.
-   * @param outputTensors List of output tensors.
-   * @param inputMasks List of input masks (a mask can be a tensor, or null).
-   * @param outputMasks List of output masks (a mask can be a tensor, or null).
-   * @param inputShapes List of input shape tuples.
-   * @param outputShapes List of output shape tuples.
-   * @param kwargs Dictionary of keyword arguments that were passed to the
-   *   `call` method of the layer at the call that created the node.
+   * @param args Input/output tensors, masks, shapes and the keyword arguments
+   *   passed to the layer when the node was created.
    */
   private addInboundNode(args: {
     inputTensors: SymbolicTensor|SymbolicTensor[],

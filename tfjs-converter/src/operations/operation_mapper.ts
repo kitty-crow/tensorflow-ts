@@ -189,7 +189,7 @@ export class OperationMapper {
     for (const func of definitions) {
       const signature = func.signature ?? null;
       const name = signature == null ? null : (signature.name ?? null);
-      if (name == null) {
+      if (signature == null || name == null) {
         throw new Error('Graph function is missing its signature name.');
       }
       setGraphEntry(functions, name, this.mapFunction(func, signature, name));
@@ -522,7 +522,7 @@ export function getTensorShapeParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def?: number[]): number[]|undefined {
   const {shape = null} = ownGraphEntry(attrs, name) ?? {};
-  return shape == null ? def : parseTensorShapeParam(shape);
+  return shape ? parseTensorShapeParam(shape) : def;
 }
 
 export function getNumericArrayParam(

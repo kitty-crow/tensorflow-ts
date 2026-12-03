@@ -331,11 +331,7 @@ function checkLossAndTargetCompatibility(
  *
  * @param data: The input data.
  * @param names: Name for the inputs, from the model.
- * @param shapes: Expected shapes for the input data, from the model.
- * @param checkBatchAxis: Whether the size along the batch axis (i.e., the
- *   first dimension) will be checked for matching.
- * @param exceptionPrefix: Execption prefix message, used in generating error
- *   messages.
+ * @param options Expected shapes, batch-axis validation and the error prefix.
  * @throws ValueError: on incorrect number of inputs or mismatches in shapes.
  */
 function checkInputData(
@@ -1254,11 +1250,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * Loop over some test data in batches.
    * @param f A Function returning a list of tensors.
    * @param ins Array of tensors to be fed to `f`.
-   * @param batchSize Integer batch size or `null` / `undefined`.
-   * @param verbose verbosity mode.
-   * @param steps Total number of steps (batches of samples) before
-   * declaring test finished. Ignored with the default value of `null` /
-   * `undefined`.
+   * @param options Batch size, verbosity and optional step count.
    * @returns Array of Scalars.
    */
   private testLoop(

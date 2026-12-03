@@ -61,7 +61,8 @@ class ProtoValue {
     if (!Array.isArray(this.value)) {
       throw new Error(`Expected a protobuf list for ${label}`);
     }
-    return this.value.map(item => decode(new ProtoValue(item)));
+    const elements: unknown[] = this.value;
+    return elements.map(item => decode(new ProtoValue(item)));
   }
 
   map<T>(decode: (item: ProtoValue) => T, skip: string|null = null):

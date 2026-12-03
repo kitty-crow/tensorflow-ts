@@ -247,14 +247,9 @@ export abstract class Container extends Layer {
      * the list `nodesInDecreasingDepth` and the set `containerNodes`.
      *
      * @param tensor Some tensor in a graph.
-     * @param finishedNodes Set of nodes whose subgraphs have been traversed
-     *         completely. Useful to prevent duplicated work.
-     * @param nodesInProgress Set of nodes that are currently active on the
-     *         recursion stack. Useful to detect cycles.
-     * @param layer Layer from which `tensor` comes from. If not provided,
-     *   will be obtained from tensor.sourceLayer.
-     * @param nodeIndex Node index from which `tensor` comes from.
-     * @param tensorIndex TensorIndex from which `tensor` comes from.
+     * Completed and active nodes are tracked separately to prevent repeated
+     * work and detect cycles. The traversal location identifies the inbound
+     * layer and node, falling back to the tensor's own history if absent.
      *
      * @exception RuntimeError if a cycle is detected.
      */
