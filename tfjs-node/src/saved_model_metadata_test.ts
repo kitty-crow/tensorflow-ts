@@ -116,7 +116,8 @@ describe('SavedModel metadata', () => {
       getMetaGraphsList: () => [{
         getMetaInfoDef: () => ({getTagsList: () => ['serve']}),
         getSignatureDefMap: () => new Map([['serving_default', {
-          getInputsMap: () => inputMap, getOutputsMap: () => new Map()
+          getInputsMap: () => inputMap,
+          getOutputsMap: () => new Map<string, ReturnType<typeof tensor>>()
         }]])
       }]
     };
@@ -131,7 +132,7 @@ describe('SavedModel metadata', () => {
   it('rejects malformed map cursors before reading entries', () => {
     const model = {
       getMetaGraphsList: () => [{
-        getMetaInfoDef: () => ({getTagsList: () => []}),
+        getMetaInfoDef: () => ({getTagsList: (): string[] => []}),
         getSignatureDefMap: () => ({
           keys: () => ({next: () => ({done: 'false', value: 'key'})}),
           get: () => { throw new Error('unexpected entry read'); }
