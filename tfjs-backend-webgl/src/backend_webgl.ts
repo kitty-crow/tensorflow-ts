@@ -942,17 +942,20 @@ export class MathBackendWebGL extends KernelBackend {
       packed: boolean, dataToDispose: TensorInfo[]): TensorData {
     const isPacked = tex_util.textureIsPacked(texData);
     let converted: TensorInfo;
-    if (isPacked !== packed) {
-      converted = isPacked ? this.unpackTensor(input) : this.packTensor(input);
-    } else if (isPacked && !webgl_util.isReshapeFree(texData.shape, input.shape)) {
-      // Use a view of the actual storage shape, not a mutation of the caller's
-      // TensorInfo. This also keeps its shape intact if the reshape fails.
-      const storageView: TensorInfo = {
-        dataId: input.dataId, dtype: input.dtype, shape: texData.shape
-      };
-      converted = packedReshape(storageView, input.shape, this);
-    } else {
-      return {shape: input.shape, texData, isUniform: false};
+    switch (true) {
+      case isPacked !== packed:
+        converted = isPacked ? this.unpackTensor(input) : this.packTensor(input);
+        break;
+      case isPacked && !webgl_util.isReshapeFree(texData.shape, input.shape): {
+        // A storage view preserves the caller's logical shape even on failure.
+        const storageView: TensorInfo = {
+          dataId: input.dataId, dtype: input.dtype, shape: texData.shape
+        };
+        converted = packedReshape(storageView, input.shape, this);
+        break;
+      }
+      default:
+        return {shape: input.shape, texData, isUniform: false};
     }
     dataToDispose.push(converted);
     return {

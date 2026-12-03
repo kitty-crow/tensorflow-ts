@@ -15,8 +15,9 @@
  * =============================================================================
  */
 
-import {getBinaryCache} from './backend_webgl';
+import {getBinaryCache, MathBackendWebGL} from './backend_webgl';
 import {ReduceProgram} from './reduce_gpu';
+import {ReshapePackedProgram} from './reshape_packed_gpu';
 import {SelectProgram} from './select_gpu';
 import {FromPixelsProgram} from './kernels/FromPixels_utils/from_pixels_gpu';
 import {FromPixelsPackedProgram} from './kernels/FromPixels_utils/from_pixels_packed_gpu';
@@ -655,5 +656,63 @@ describe('WebGL diagnostic and fence contracts', () => {
     expect(linearSearchLastTrue([])).toBe(-1);
     expect(() => linearSearchLastTrue(new Array<() => boolean>(1)))
         .toThrowError(/Missing fence predicate/);
+  });
+});
+
+describe('WebGL input packing dispatch', () => {
+  it('converts packing before considering a reshape and disposes only the conversion', () => {
+    const input: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 3]};
+    const converted: TensorInfo = {dataId: {}, dtype: 'float32', shape: input.shape};
+    const storage: TextureData = {shape: [6], dtype: 'float32', refCount: 1, isPacked: true};
+    const output: TextureData = {shape: input.shape, dtype: 'float32', refCount: 1, isPacked: false};
+    const backend = {
+      unpackTensor: jasmine.createSpy('unpackTensor').and.returnValue(converted),
+      packTensor: jasmine.createSpy('packTensor').and.returnValue(converted),
+      runWebGLProgram: jasmine.createSpy('runWebGLProgram'),
+      texData: {get: () => output}
+    };
+    const temps: TensorInfo[] = [];
+    const result = MathBackendWebGL.prototype['matchInputPacking'].call(
+        backend, input, storage, false, temps);
+    expect(backend.unpackTensor).toHaveBeenCalledWith(input);
+    expect(backend.unpackTensor).toHaveBeenCalledTimes(1);
+    expect(backend.packTensor).not.toHaveBeenCalled();
+    expect(backend.runWebGLProgram).not.toHaveBeenCalled();
+    expect(temps).toEqual([converted]);
+    expect(result).toEqual({shape: input.shape, texData: output, isUniform: false});
+    expect(input.shape).toEqual([2, 3]);
+  });
+
+  it('uses storage coordinates for a packed reshape without mutating the input', () => {
+    const input: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 3]};
+    const storage: TextureData = {shape: [6], dtype: 'float32', refCount: 1, isPacked: true};
+    const output: TextureData = {shape: [2, 3], dtype: 'float32', refCount: 1, isPacked: true};
+    const converted: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1, 2, 3]};
+    spyOn(env(), 'getBool').and.returnValue(false);
+    const backend = {
+      unpackTensor: jasmine.createSpy('unpackTensor'),
+      packTensor: jasmine.createSpy('packTensor'),
+      runWebGLProgram(program: GPGPUProgram, inputs: TensorInfo[], dtype: string,
+          uniforms: number[][], keepPacked: boolean): TensorInfo {
+        expect(program instanceof ReshapePackedProgram).toBe(true);
+        expect(program.outputShape).toEqual([1, 2, 3]);
+        expect(inputs).toEqual([{dataId: input.dataId, dtype: 'float32', shape: [1, 1, 6]}]);
+        expect(dtype).toBe('float32');
+        expect(uniforms).toEqual([[1, 1, 6]]);
+        expect(keepPacked).toBe(true);
+        expect(input.shape).toEqual([2, 3]);
+        return converted;
+      },
+      texData: {get: () => output}
+    };
+    const temps: TensorInfo[] = [];
+    const result = MathBackendWebGL.prototype['matchInputPacking'].call(
+        backend, input, storage, true, temps);
+    expect(backend.unpackTensor).not.toHaveBeenCalled();
+    expect(backend.packTensor).not.toHaveBeenCalled();
+    expect(temps).toEqual([{dataId: converted.dataId, dtype: 'float32', shape: input.shape}]);
+    expect(result).toEqual({shape: input.shape, texData: output, isUniform: false});
+    expect(input.shape).toEqual([2, 3]);
+    expect(storage.shape).toEqual([6]);
   });
 });
