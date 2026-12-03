@@ -21,7 +21,7 @@ import {ActivationIdentifier} from '../keras_format/activation_config';
 import {DataFormat, InterpolationFormat, PaddingMode, Shape} from '../keras_format/common';
 import {describeMathCPU, describeMathCPUAndGPU, describeMathGPU, expectTensorsClose, requiredTestElement} from '../utils/test_utils';
 
-import {conv1d, conv1dWithBias, conv2d, conv2dWithBiasActivation, conv3d, conv3dWithBias} from './convolutional';
+import {ConvLayerArgs, SeparableConvLayerArgs, conv1d, conv1dWithBias, conv2d, conv2dWithBiasActivation, conv3d, conv3dWithBias} from './convolutional';
 
 /** Derive convolution output dimensions from input, kernel and stride sizes. */
 function convolutionOutputSize(
@@ -280,18 +280,18 @@ describeMathCPUAndGPU('conv2dWithBiasActivation', () => {
 
 describeMathCPU('Conv2D Layers: Symbolic', () => {
   const filtersArray = [1, 64];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+  const paddingModes: PaddingMode[] = [null, 'valid', 'same'];
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
   const kernelSizes = [[2, 2], [3, 4]];
-  // In this test suite, `undefined` means strides is the same as kernelSize.
-  const stridesArray = [undefined, 1];
+  // In this test suite, `null` selects the kernel size as the explicit stride.
+  const stridesArray = [null, 1];
 
   for (const filters of filtersArray) {
     for (const padding of paddingModes) {
       for (const dataFormat of dataFormats) {
         for (const kernelSize of kernelSizes) {
           for (const stride of stridesArray) {
-            const strides = stride || kernelSize;
+            const strides = stride ?? kernelSize;
             const testTitle = `filters=${filters}, kernelSize=${
                                   JSON.stringify(kernelSize)}, ` +
                 `strides=${JSON.stringify(strides)}, ` +
@@ -307,7 +307,7 @@ describeMathCPU('Conv2D Layers: Symbolic', () => {
                 filters,
                 kernelSize,
                 strides,
-                padding,
+                ...(padding == null ? {} : {padding}),
                 dataFormat,
               });
 
@@ -315,10 +315,10 @@ describeMathCPU('Conv2D Layers: Symbolic', () => {
                   conv2dLayer.apply(symbolicInput) as tfl.SymbolicTensor;
 
               const outputRows = convolutionOutputSize(
-                  11, requiredTestElement(kernelSize, 0), stride === undefined ? requiredTestElement(kernelSize, 0) : stride,
+                  11, requiredTestElement(kernelSize, 0), stride == null ? requiredTestElement(kernelSize, 0) : stride,
                   padding);
               const outputCols = convolutionOutputSize(
-                  9, requiredTestElement(kernelSize, 1), stride === undefined ? requiredTestElement(kernelSize, 1) : stride,
+                  9, requiredTestElement(kernelSize, 1), stride == null ? requiredTestElement(kernelSize, 1) : stride,
                   padding);
               const expectedShape: [number, number, number, number] =
                   dataFormat === 'channelsFirst' ?
@@ -335,8 +335,7 @@ describeMathCPU('Conv2D Layers: Symbolic', () => {
   }
 
   it('missing config.kernelSize throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect((filters: 1) => tfl.layers.conv2d({filters: 1} as any))
+    expect(() => tfl.layers.conv2d({filters: 1} as ConvLayerArgs))
         .toThrowError(/kernelSize/);
   });
   it('bad config.kernelSize shape throws exception', () => {
@@ -350,8 +349,7 @@ describeMathCPU('Conv2D Layers: Symbolic', () => {
             /kernelSize to be number or number\[\] with length 1, 2, or 3/);
   });
   it('missing config.filters throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.conv2d({kernelSize: 1} as any))
+    expect(() => tfl.layers.conv2d({kernelSize: 1} as ConvLayerArgs))
         .toThrowError(/filters to be a 'number' > 0/);
   });
   it('bad config.filters value throws exception', () => {
@@ -661,18 +659,18 @@ describeMathCPUAndGPU('conv3d', () => {
 
 describeMathCPU('Conv3D Layers: Symbolic', () => {
   const filtersArray = [1, 64];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+  const paddingModes: PaddingMode[] = [null, 'valid', 'same'];
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
   const kernelSizes = [[2, 2, 2], [3, 4, 4]];
-  // In this test suite, `undefined` means strides is the same as kernelSize.
-  const stridesArray = [undefined, 1];
+  // In this test suite, `null` selects the kernel size as the explicit stride.
+  const stridesArray = [null, 1];
 
   for (const filters of filtersArray) {
     for (const padding of paddingModes) {
       for (const dataFormat of dataFormats) {
         for (const kernelSize of kernelSizes) {
           for (const stride of stridesArray) {
-            const strides = stride || kernelSize;
+            const strides = stride ?? kernelSize;
             const testTitle = `filters=${filters}, kernelSize=${
                                   JSON.stringify(kernelSize)}, ` +
                 `strides=${JSON.stringify(strides)}, ` +
@@ -688,7 +686,7 @@ describeMathCPU('Conv3D Layers: Symbolic', () => {
                 filters,
                 kernelSize,
                 strides,
-                padding,
+                ...(padding == null ? {} : {padding}),
                 dataFormat,
               });
 
@@ -696,13 +694,13 @@ describeMathCPU('Conv3D Layers: Symbolic', () => {
                   conv3dLayer.apply(symbolicInput) as tfl.SymbolicTensor;
 
               const outputRows = convolutionOutputSize(
-                  11, requiredTestElement(kernelSize, 0), stride === undefined ? requiredTestElement(kernelSize, 0) : stride,
+                  11, requiredTestElement(kernelSize, 0), stride == null ? requiredTestElement(kernelSize, 0) : stride,
                   padding);
               const outputCols = convolutionOutputSize(
-                  9, requiredTestElement(kernelSize, 1), stride === undefined ? requiredTestElement(kernelSize, 1) : stride,
+                  9, requiredTestElement(kernelSize, 1), stride == null ? requiredTestElement(kernelSize, 1) : stride,
                   padding);
               const outputDepth = convolutionOutputSize(
-                  9, requiredTestElement(kernelSize, 2), stride === undefined ? requiredTestElement(kernelSize, 2) : stride,
+                  9, requiredTestElement(kernelSize, 2), stride == null ? requiredTestElement(kernelSize, 2) : stride,
                   padding);
               const expectedShape: [number, number, number, number, number] =
                   dataFormat === 'channelsFirst' ?
@@ -723,8 +721,7 @@ describeMathCPU('Conv3D Layers: Symbolic', () => {
         .toThrowError(/filters.*positive integer.*2\.5\.$/);
   });
   it('missing config.kernelSize throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect((filters: 1) => tfl.layers.conv3d({filters: 1} as any))
+    expect(() => tfl.layers.conv3d({filters: 1} as ConvLayerArgs))
         .toThrowError(/kernelSize/);
   });
   it('scalar config.kernelSize shape does not throw exception', () => {
@@ -742,8 +739,7 @@ describeMathCPU('Conv3D Layers: Symbolic', () => {
             /kernelSize to be number or number\[\] with length 1, 2, or 3/);
   });
   it('missing config.filters throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.conv3d({kernelSize: 1} as any))
+    expect(() => tfl.layers.conv3d({kernelSize: 1} as ConvLayerArgs))
         .toThrowError(/filters to be a 'number' > 0/);
   });
   it('bad config.filters value throws exception', () => {
@@ -935,9 +931,9 @@ describeMathCPUAndGPU('Conv3D Layer: Tensor', () => {
 
 describeMathCPU('Conv2DTranspose: Symbolic', () => {
   const filtersArray = [1, 64];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+  const paddingModes: PaddingMode[] = [null, 'valid', 'same'];
   const kernelSizes = [2, [2, 2], [3, 4]];
-  const stridesArray = [undefined, 2];
+  const stridesArray = [null, 2];
 
   for (const filters of filtersArray) {
     for (const padding of paddingModes) {
@@ -951,14 +947,15 @@ describeMathCPU('Conv2DTranspose: Symbolic', () => {
                 new tfl.SymbolicTensor('float32', inputShape, null, [], null);
 
             const layer = tfl.layers.conv2dTranspose(
-                {filters, kernelSize, padding, strides});
+                {filters, kernelSize, ...(padding == null ? {} : {padding}),
+                  ...(strides == null ? {} : {strides})});
             const y = layer.apply(x) as tfl.SymbolicTensor;
 
             // A transposed convolution expands each input interval by the
             // stride and contributes either its kernel width or the stride.
             const dimensions = typeof kernelSize === 'number' ?
                 [kernelSize, kernelSize] : kernelSize;
-            const step = strides === undefined ? 1 : strides;
+            const step = strides == null ? 1 : strides;
             const same = padding === 'same';
             const expectedRows = (requiredTestElement(inputShape, 1) - 1) * step +
                 (same ? step : requiredTestElement(dimensions, 0));
@@ -1021,8 +1018,8 @@ describeMathCPUAndGPU('Conv2DTranspose: Tensor', () => {
 
 describeMathCPU('Conv1D Layers: Symbolic', () => {
   const filtersArray = [1, 4];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
-  const stridesArray = [undefined, 1];
+  const paddingModes: PaddingMode[] = [null, 'valid', 'same'];
+  const stridesArray = [null, 1];
 
   for (const filters of filtersArray) {
     for (const padding of paddingModes) {
@@ -1037,8 +1034,8 @@ describeMathCPU('Conv1D Layers: Symbolic', () => {
           const conv1dLayer = tfl.layers.conv1d({
             filters,
             kernelSize: 2,
-            strides,
-            padding,
+            ...(strides == null ? {} : {strides}),
+            ...(padding == null ? {} : {padding}),
             dataFormat: 'channelsLast',
           });
 
@@ -1132,8 +1129,7 @@ describeMathCPUAndGPU('Conv1D Layer: Tensor', () => {
   }
 
   it('missing config.kernelSize throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect((filters: 1) => tfl.layers.conv1d({filters: 1} as any))
+    expect(() => tfl.layers.conv1d({filters: 1} as ConvLayerArgs))
         .toThrowError(/required key 'kernelSize' not in config/);
   });
   it('bad config.kernelSize throws exception', () => {
@@ -1142,8 +1138,7 @@ describeMathCPUAndGPU('Conv1D Layer: Tensor', () => {
             /kernelSize argument must be an integer or tuple of 1 integers/);
   });
   it('missing config.filters throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.conv1d({kernelSize: 1} as any))
+    expect(() => tfl.layers.conv1d({kernelSize: 1} as ConvLayerArgs))
         .toThrowError(/filters to be a 'number' > 0/);
   });
   it('bad config.filters throws exception', () => {
@@ -1160,7 +1155,7 @@ function expectedSeparableShape(
     kernelSize: number[], stride: number, padding: PaddingMode,
     dilationRate: number): [number, number] {
   const same = padding === 'same';
-  const kernelStride = stride === undefined;
+  const kernelStride = stride == null;
   if (dilationRate == null && kernelStride) {
     return [
       (requiredTestElement(kernelSize, 0) === 2 ? 5 : 3) + (same ? 1 : 0),
@@ -1187,12 +1182,12 @@ function expectedSeparableShape(
 
 describeMathCPU('SeparableConv2D Layers: Symbolic', () => {
   const filtersArray = [1, 8];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+  const paddingModes: PaddingMode[] = [null, 'valid', 'same'];
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
   const kernelSizes = [[2, 2], [3, 4]];
-  // In this test suite, `undefined` means strides is the same as kernelSize.
-  const stridesArray = [undefined, 1];
-  const dilationRates = [undefined, 2];
+  // In this test suite, `null` selects the kernel size as the explicit stride.
+  const stridesArray = [null, 1];
+  const dilationRates = [null, 2];
 
   for (const filters of filtersArray) {
     for (const padding of paddingModes) {
@@ -1200,7 +1195,7 @@ describeMathCPU('SeparableConv2D Layers: Symbolic', () => {
         for (const kernelSize of kernelSizes) {
           for (const stride of stridesArray) {
             for (const dilationRate of dilationRates) {
-              const strides = stride || kernelSize;
+              const strides = stride ?? kernelSize;
               const testTitle = `filters=${filters}, kernelSize=${
                                     JSON.stringify(kernelSize)}, ` +
                   `strides=${JSON.stringify(strides)}, ` +
@@ -1217,9 +1212,9 @@ describeMathCPU('SeparableConv2D Layers: Symbolic', () => {
                   filters,
                   kernelSize,
                   strides,
-                  padding,
+                  ...(padding == null ? {} : {padding}),
                   dataFormat,
-                  dilationRate,
+                  ...(dilationRate == null ? {} : {dilationRate}),
                 });
 
                 const output = layer.apply(symbolicInput) as tfl.SymbolicTensor;
@@ -1274,7 +1269,7 @@ describeMathGPU('SeparableConv2D Layer: Tensor', () => {
   ];
 
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
-  const dilationRates: number[] = [undefined, 2];
+  const dilationRates: number[] = [null, 2];
   const useBiases = [false, true];
   const biasInitializers: InitializerIdentifier[] = ['zeros', 'ones'];
   const activations: ActivationIdentifier[] = [null, 'linear', 'relu'];
@@ -1299,7 +1294,7 @@ describeMathGPU('SeparableConv2D Layer: Tensor', () => {
                 filters: 1,
                 kernelSize: [2, 2],
                 strides: 1,
-                dilationRate,
+                ...(dilationRate == null ? {} : {dilationRate}),
                 dataFormat,
                 useBias,
                 depthwiseInitializer: 'ones',
@@ -1341,8 +1336,7 @@ describeMathGPU('SeparableConv2D Layer: Tensor', () => {
     }
   }
   it('missing config.kernelSize throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect((filters: 1) => tfl.layers.separableConv2d({filters: 1} as any))
+    expect(() => tfl.layers.separableConv2d({filters: 1} as SeparableConvLayerArgs))
         .toThrowError(/kernelSize/);
   });
   it('bad config.kernelSize throws exception', () => {
@@ -1351,8 +1345,7 @@ describeMathGPU('SeparableConv2D Layer: Tensor', () => {
         .toThrowError(/kernelSize/);
   });
   it('missing config.filters throws exception', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.separableConv2d({kernelSize: 1} as any))
+    expect(() => tfl.layers.separableConv2d({kernelSize: 1} as SeparableConvLayerArgs))
         .toThrowError(/filters/);
   });
   it('bad config.filters throws exception', () => {
@@ -1435,7 +1428,7 @@ describeMathCPUAndGPU('Cropping2D Layer', () => {
 describeMathCPU('UpSampling2D Layer: Symbolic', () => {
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
   const interpolatinFormats: InterpolationFormat[] = ['nearest', 'bilinear'];
-  const sizes = [undefined, [2, 2]];
+  const sizes = [null, [2, 2]];
   const undeterminedDimensionArray: string[] = [null, 'height', 'both'];
 
   for (const dataFormat of dataFormats) {
@@ -1457,7 +1450,7 @@ describeMathCPU('UpSampling2D Layer: Symbolic', () => {
                 new tfl.SymbolicTensor('float32', inputShape, null, [], null);
 
             const upSampling2dLayer = tfl.layers.upSampling2d({
-              size,
+              ...(size == null ? {} : {size}),
               dataFormat,
               interpolation,
             });
@@ -1465,8 +1458,8 @@ describeMathCPU('UpSampling2D Layer: Symbolic', () => {
             const output =
                 upSampling2dLayer.apply(symbolicInput) as tfl.SymbolicTensor;
 
-            const rowScale = size === undefined ? 2 : requiredTestElement(size, 0);
-            const colScale = size === undefined ? 2 : requiredTestElement(size, 1);
+            const rowScale = size == null ? 2 : requiredTestElement(size, 0);
+            const colScale = size == null ? 2 : requiredTestElement(size, 1);
             const outputRows = inputHeight == null ?
                 null : inputHeight * rowScale;
             const outputCols = inputWidth == null ?

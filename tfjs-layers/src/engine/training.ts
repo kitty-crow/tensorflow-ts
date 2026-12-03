@@ -285,7 +285,7 @@ function checkLossAndTargetCompatibility(
     if (loss == null) {
       continue;
     }
-    if ((loss === losses.categoricalCrossentropy) && (y.shape[y.shape.length - 1] === 1)) {
+    if ((loss === losses.categoricalCrossentropy) && (y.rank > 0 && requiredElement(y.shape, y.rank - 1) === 1)) {
         throw new ValueError(
             `You are passing a target array of shape ${y.shape} while using ` +
             `a loss 'categorical_crossentropy'. 'categorical_crossentropy'` +
@@ -465,7 +465,7 @@ function validateLossWeightsMap(
         `\`loss_weights\` dictionary is missing output(s): ${missing}.`);
   }
   return outputNames.map(name => {
-    const weight = weights[name];
+    const weight = weights[name] ?? null;
     if (typeof weight !== 'number') {
       throw new ValueError(
           `\`loss_weights\` value for "${name}" must be a numeric scalar.`);
@@ -815,7 +815,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
                 ['accuracy', 'acc', 'crossentropy', 'ce'].indexOf(metric) !==
                     -1) {
               const outputShape = requiredElement(this.internalOutputShapes, i);
-              const binary = outputShape[outputShape.length - 1] === 1 ||
+              const binary = (outputShape.length > 0 &&
+                  requiredElement(outputShape, outputShape.length - 1) === 1) ||
                   requiredElement(this.lossFunctions, i) === losses.binaryCrossentropy;
               const sparse = requiredElement(this.lossFunctions, i) ===
                   losses.sparseCategoricalCrossentropy;
@@ -920,8 +921,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       const ins = standardizedOuts[0].concat(standardizedOuts[1]);
       this.makeTestFunction();
       const f = this.testFunction;
-      const testOuts =
-          this.testLoop(f, ins, batchSize, args.verbose, args.steps);
+      const {verbose = 0, steps = null} = args;
+      const testOuts = this.testLoop(f, ins, batchSize, verbose, steps);
       return singletonOrArray(testOuts);
     } finally {
       disposeNewTensors(standardizedOuts[0], x);
@@ -1887,10 +1888,10 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @returns A `NamedTensorMap` mapping original weight names (i.e.,
    *   non-uniqueified weight names) to their values.
    */
-  protected getNamedWeights(config?: io.SaveConfig): NamedTensor[] {
+  protected getNamedWeights(config: io.SaveConfig = {}): NamedTensor[] {
     const namedWeights: NamedTensor[] = [];
 
-    const trainableOnly = config != null && config.trainableOnly;
+    const {trainableOnly = false} = config ?? {};
     const weights = trainableOnly ? this.trainableWeights : this.weights;
     const weightValues = this.getWeights(trainableOnly);
     for (let i = 0; i < weights.length; ++i) {
@@ -1978,7 +1979,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     const losses =
         this.loss as {[outputName: string]: LossOrMetricFn | string};
     for (const outputName of outputNames) {
-      const loss = losses[outputName];
+      const loss = losses[outputName] ?? null;
       if (typeof loss !== 'string') {
         throw new Error('Serialization of non-string loss is not supported.');
       }
@@ -2284,15 +2285,15 @@ type ValidationMode =
 
 /** Select validation in Keras precedence order, retaining zero step counts. */
 export function selectValidationMode(args: ModelFitArgs): ValidationMode {
-  const data = args.validationData;
+  const {validationData: data = null, validationSplit: fraction = 0,
+    validationSteps = null} = args;
   if (data != null && data.length > 0) {
     return {kind: 'data', data};
   }
-  const fraction = args.validationSplit;
   if (fraction != null && fraction > 0 && fraction < 1) {
     return {kind: 'split', fraction};
   }
-  if (args.validationSteps != null) {
+  if (validationSteps != null) {
     // TODO(cais): Add useLearningPhase.
     return {kind: 'steps'};
   }

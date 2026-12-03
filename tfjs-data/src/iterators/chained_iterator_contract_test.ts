@@ -32,6 +32,19 @@ describe('chained iterator stream transitions', () => {
     expect(await chain.next()).toEqual({value: null, done: true});
   });
 
+  it('reports the upstream iterator without consuming a stream', async () => {
+    let reads = 0;
+    const outer = iteratorFromFunction(() => {
+      reads++;
+      return {value: iteratorFromItems([7]), done: false};
+    });
+    const chain = iteratorFromConcatenated(outer);
+    expect(chain.summary()).toBe(outer.summary() + ' -> Chained');
+    expect(reads).toBe(0);
+    expect(await chain.next()).toEqual({value: 7, done: false});
+    expect(reads).toBe(1);
+  });
+
   it('wraps each new stream with the supplied error handler', async () => {
     const failure = new Error('stream failure');
     let calls = 0;

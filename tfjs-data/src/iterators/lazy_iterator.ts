@@ -946,8 +946,8 @@ export class ChainedIterator<T> extends LazyIterator<T> {
   }
 
   summary() {
-    const upstreamSummaries = 'TODO: fill in upstream of chained summaries';
-    return `${upstreamSummaries} -> Chained`;
+    // The outer iterator describes the stream of streams without reading it.
+    return `${this.moreIterators.summary()} -> Chained`;
   }
 
   async next(): Promise<IteratorResult<T, null>> {
