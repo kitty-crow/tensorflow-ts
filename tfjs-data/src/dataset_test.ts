@@ -23,19 +23,26 @@ import * as tfd from './index';
 import {iteratorFromItems, LazyIterator} from './iterators/lazy_iterator';
 import {describeAllEnvs} from './util/test_utils';
 
-class TestObjectIterator extends LazyIterator<{}> {
-  data = Array.from({length: 100}, (v, k) => k);
+interface TestExample extends TensorContainerObject {
+  number: number;
+  numberArray: number[];
+  Tensor: tf.Tensor1D;
+  Tensor2: tf.Tensor2D;
+  string: string;
+}
+
+class TestObjectIterator extends LazyIterator<TestExample> {
   currentIndex = 0;
 
   summary() {
     return `TestObjects`;
   }
 
-  async next(): Promise<IteratorResult<{}>> {
+  async next(): Promise<IteratorResult<TestExample, null>> {
     if (this.currentIndex >= 100) {
       return {value: null, done: true};
     }
-    const elementNumber = tf.test_util.requiredTestElement(this.data, this.currentIndex);
+    const elementNumber = this.currentIndex;
     const result = {
       'number': elementNumber,
       'numberArray': [elementNumber, elementNumber ** 2, elementNumber ** 3],
@@ -54,7 +61,7 @@ class TestObjectIterator extends LazyIterator<{}> {
   }
 }
 
-export class TestDataset extends tfd.Dataset<TensorContainerObject> {
+export class TestDataset extends tfd.Dataset<TestExample> {
   override readonly size: number;
   constructor(setSize = false) {
     super();
@@ -62,7 +69,7 @@ export class TestDataset extends tfd.Dataset<TensorContainerObject> {
       this.size = 200;
     }
   }
-  async iterator(): Promise<LazyIterator<{}>> {
+  async iterator(): Promise<LazyIterator<TestExample>> {
     return new TestObjectIterator();
   }
 }
@@ -395,7 +402,7 @@ describeAllEnvs('Dataset', () => {
     const dataset =
         new TestDataset()
             .map((e) => {
-              const a = e.number as number;
+              const a = e.number;
               const b = a * 2;
               const c = b + 5;
               return {
@@ -515,7 +522,7 @@ describeAllEnvs('Dataset', () => {
   it('filter does not leak Tensors', async () => {
     const ds = new TestDataset();
     expect(tf.memory().numTensors).toEqual(0);
-    await ds.filter(x => ((x['number'] as number) % 2 === 0)).toArrayForTest();
+    await ds.filter(x => (x.number % 2 === 0)).toArrayForTest();
     // Each element of the test dataset contains 2 Tensors.
     // There were 100 elements, but we filtered out half of them.
     // Thus 50 * 2 = 100 Tensors remain.
@@ -883,14 +890,14 @@ describeAllEnvs('Dataset', () => {
   });
 
   it('map dataset preserves null size', async () => {
-    const makeIterator = () => {
+    const makeIterator = (): Iterator<number, null> => {
       let i = -1;
       return {
         next: () =>
             ++i < 7 ? {value: i, done: false} : {value: null, done: true}
       };
     };
-    const ds = tfd.generator(makeIterator).map(e => e + 1);
+    const ds = tfd.generator<number, null>(makeIterator).map(e => e + 1);
     expect(ds.size).toBeNull();
   });
 

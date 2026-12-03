@@ -23,6 +23,15 @@ import {describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry, requiredTe
 
 import {pool2d, pool3d} from './pooling';
 
+/** Deliberately supply malformed JS stride arrays to the runtime validator. */
+function invalid2DStrides(strides: number[]): [number, number] {
+  return strides as [number, number];
+}
+
+function invalid3DStrides(strides: number[]): [number, number, number] {
+  return strides as [number, number, number];
+}
+
 describeMathCPUAndGPU('pool2d', () => {
   const x4by4Data = [[[
     [10, 30, 50, 70], [20, 40, 60, 80], [-10, -30, -50, -70],
@@ -495,11 +504,11 @@ describe('Pooling Layers 2D: Symbolic', () => {
 
   it('Incorrect strides array length leads to error', () => {
     // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.maxPooling2d({poolSize: 2, strides: [2]} as any))
+    expect(() => tfl.layers.maxPooling2d({poolSize: 2, strides: invalid2DStrides([2])}))
         .toThrowError(/expected to have a length of 2/);
     expect(
         // tslint:disable-next-line:no-any
-        () => tfl.layers.maxPooling2d({poolSize: 2, strides: [2, 3, 3]} as any))
+        () => tfl.layers.maxPooling2d({poolSize: 2, strides: invalid2DStrides([2, 3, 3])}))
         .toThrowError(/expected to have a length of 2/);
   });
 
@@ -700,19 +709,19 @@ describe('Pooling Layers 3D: Symbolic', () => {
 
   it('Incorrect strides array length leads to error', () => {
     // tslint:disable-next-line:no-any
-    expect(() => tfl.layers.maxPooling3d({poolSize: 2, strides: [2]} as any))
+    expect(() => tfl.layers.maxPooling3d({poolSize: 2, strides: invalid3DStrides([2])}))
         .toThrowError(/expected to have a length of 3/);
     expect(
         // tslint:disable-next-line:no-any
-        () => tfl.layers.maxPooling3d({poolSize: 2, strides: [2, 3]} as any))
+        () => tfl.layers.maxPooling3d({poolSize: 2, strides: invalid3DStrides([2, 3])}))
         .toThrowError(/expected to have a length of 3/);
     expect(() => tfl.layers.averagePooling3d(
         // tslint:disable-next-line:no-any
-        {poolSize: 2, strides: [2]} as any))
+        {poolSize: 2, strides: invalid3DStrides([2])}))
         .toThrowError(/expected to have a length of 3/);
     expect(() => tfl.layers.averagePooling3d(
             // tslint:disable-next-line:no-any
-            {poolSize: 2, strides: [2, 3]} as any))
+            {poolSize: 2, strides: invalid3DStrides([2, 3])}))
         .toThrowError(/expected to have a length of 3/);
   });
 

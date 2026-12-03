@@ -33,7 +33,7 @@ import * as gpgpu_math from './gpgpu_math';
 import {getUniformLocations, GPGPUBinary, GPGPUProgram, TensorData} from './gpgpu_math';
 import {simpleAbsImplCPU} from './kernel_utils/shared';
 import {PackProgram} from './pack_gpu';
-import {ReshapePackedProgram} from './reshape_packed_gpu';
+import {packedReshape} from './kernel_utils/reshape';
 import * as tex_util from './tex_util';
 import {Texture, TextureData, TextureUsage} from './tex_util';
 import {TextureManager} from './texture_manager';
@@ -790,29 +790,6 @@ export class MathBackendWebGL extends KernelBackend {
         preventEagerUnpackingOutput);
   }
 
-  private packedReshape(input: TensorInfo, afterShape: number[]): TensorInfo {
-    const input3DShape = [
-      webgl_util.getBatchDim(input.shape),
-      ...webgl_util.getRowsCols(input.shape)
-    ] as [number, number, number];
-    const input3D: TensorInfo = {
-      dtype: input.dtype,
-      shape: input3DShape,
-      dataId: input.dataId
-    };
-    const afterShapeAs3D = [
-      webgl_util.getBatchDim(afterShape), ...webgl_util.getRowsCols(afterShape)
-    ] as [number, number, number];
-
-    const program = new ReshapePackedProgram(afterShapeAs3D, input3DShape);
-    const preventEagerUnpackingOfOutput = true;
-    const customValues = [input3DShape];
-    const output = this.runWebGLProgram(
-        program, [input3D], input.dtype, customValues,
-        preventEagerUnpackingOfOutput);
-    return {dataId: output.dataId, shape: afterShape, dtype: output.dtype};
-  }
-
   private decode(dataId: DataId, customTexShape?: [number, number]):
       TensorInfo {
     const texData = this.texData.get(dataId);
@@ -933,7 +910,7 @@ export class MathBackendWebGL extends KernelBackend {
           `parts.`);
     }
 
-    let texData = this.texData.get(input.dataId);
+    const texData = this.texData.get(input.dataId);
 
     const needsUpload = texData.texture == null;
     if (needsUpload && !program.packedInputs &&
@@ -950,49 +927,39 @@ export class MathBackendWebGL extends KernelBackend {
       };
     }
 
-    return this.prepareTextureInput(program, input, dataToDispose);
-  }
-
-  /** Upload or convert texture storage to match the program's packing. */
-  private prepareTextureInput(program: GPGPUProgram, input: TensorInfo,
-      dataToDispose: TensorInfo[]): TensorData {
-    let texData = this.texData.get(input.dataId);
-    const needsUpload = texData.texture == null;
     // Upload packed inputs directly in packed form.
     if (needsUpload && program.packedInputs) {
       texData.isPacked = true;
       texData.shape = input.shape;
     }
-
     this.uploadToGPU(input.dataId);
-    const isPacked = tex_util.textureIsPacked(texData);
-    if (isPacked !== !!program.packedInputs) {
-      input = isPacked ? this.unpackTensor(input) :
-                                 this.packTensor(input);
-      dataToDispose.push(input);
-      texData = this.texData.get(input.dataId);
-      return {shape: input.shape, texData, isUniform: false};
-    }
-    if (isPacked && !webgl_util.isReshapeFree(texData.shape, input.shape)) {
-      input = this.reshapePackedInput(input, texData.shape);
-      dataToDispose.push(input);
-      texData = this.texData.get(input.dataId);
-    }
-
-    return {shape: input.shape, texData, isUniform: false};
+    return this.matchInputPacking(input, texData, !!program.packedInputs,
+        dataToDispose);
   }
 
-  /** Repack aliased tensor views, restoring the original shape on failure too. */
-  private reshapePackedInput(input: TensorInfo, textureShape: number[]): TensorInfo {
-    const targetShape = input.shape;
-    // Distinct inputs to a single op may share packed storage with different
-    // logical shapes, which cannot always be handled by a free reshape.
-    input.shape = textureShape;
-    try {
-      return this.packedReshape(input as Tensor, targetShape);
-    } finally {
-      input.shape = targetShape;
+  /** Match the uploaded storage to the shader's packing and logical shape. */
+  private matchInputPacking(input: TensorInfo, texData: TextureData,
+      packed: boolean, dataToDispose: TensorInfo[]): TensorData {
+    const isPacked = tex_util.textureIsPacked(texData);
+    let converted: TensorInfo;
+    if (isPacked !== packed) {
+      converted = isPacked ? this.unpackTensor(input) : this.packTensor(input);
+    } else if (isPacked && !webgl_util.isReshapeFree(texData.shape, input.shape)) {
+      // Use a view of the actual storage shape, not a mutation of the caller's
+      // TensorInfo. This also keeps its shape intact if the reshape fails.
+      const storageView: TensorInfo = {
+        dataId: input.dataId, dtype: input.dtype, shape: texData.shape
+      };
+      converted = packedReshape(storageView, input.shape, this);
+    } else {
+      return {shape: input.shape, texData, isUniform: false};
     }
+    dataToDispose.push(converted);
+    return {
+      shape: converted.shape,
+      texData: this.texData.get(converted.dataId),
+      isUniform: false
+    };
   }
 
   compileAndRun(

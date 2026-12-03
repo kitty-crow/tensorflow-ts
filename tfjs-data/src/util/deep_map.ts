@@ -86,8 +86,8 @@ export function deepMap<T>(input: unknown, mapFn: (x: unknown) => DeepMapResult<
  */
 function deepMapInternal<T>(
     input: unknown, mapFn: (x: unknown) => DeepMapResult<T>,
-    seen: Map<unknown, MappedLeaf<T>> = new Map<unknown, MappedLeaf<T>>(),
-    containedIn: Set<unknown> = new Set<unknown>()): DeepMapTree<T> {
+    seen = new Map<unknown, MappedLeaf<T>>(),
+    containedIn = new Set<object>()): DeepMapTree<T> {
   if (input == null) {
     return null;
   }
@@ -95,7 +95,7 @@ function deepMapInternal<T>(
     return input.slice();
   }
 
-  if (containedIn.has(input)) {
+  if (input != null && typeof input === 'object' && containedIn.has(input)) {
     throw new Error('Circular references are not supported.');
   }
   // Store leaves in a record so even an explicitly undefined mapping is memoised.
@@ -176,11 +176,11 @@ export function deepZip<T>(
  */
 function deepZipInternal<T>(
     inputs: unknown[], zipFn: (xs: unknown[]) => DeepMapResult<T>,
-    containedIn: Set<unknown> = new Set<unknown>()): DeepMapTree<T> {
+    containedIn = new Set<object>()): DeepMapTree<T> {
   // The recursion follows the structure of input 0; it's assumed that all the
   // other inputs have the same structure.
   const input = inputs[0];
-  if (containedIn.has(input)) {
+  if (input != null && typeof input === 'object' && containedIn.has(input)) {
     throw new Error('Circular references are not supported.');
   }
   const result = zipFn(inputs);
@@ -264,16 +264,14 @@ export async function mapAsyncTree<T>(
   // First do a normal deepMap, collecting Promises in 'seen' as a side effect.
   deepMapInternal(input, mapFn, seen);
 
-  // Resolve each memoised leaf in the original order before the second pass.
+  // Start every resolution concurrently and preserve key-based lookup in the
+  // second traversal; resolution order is not observable by the mapper.
   const resolved = new Map<unknown, MappedLeaf<Awaited<T>|Promise<T>>>();
-  const entries = await Promise.all(Array.from(seen.entries(), async ([key, entry]) => {
+  await Promise.all(Array.from(seen, async ([key, entry]) => {
     const value = entry.value;
     const mappedValue = tf.util.isPromise(value) ? await value : value;
-    return {key, value: mappedValue};
+    resolved.set(key, {value: mappedValue});
   }));
-  for (const {key, value} of entries) {
-    resolved.set(key, {value});
-  }
 
   // Normal deepMap again, this time filling in the resolved values.
   // It's unfortunate that we have to do two passes.

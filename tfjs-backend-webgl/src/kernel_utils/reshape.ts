@@ -17,7 +17,7 @@
 
 import {TensorInfo} from '@tensorflow/tfjs-core';
 
-import {MathBackendWebGL} from '../backend_webgl';
+import type {MathBackendWebGL} from '../backend_webgl';
 import {ReshapePackedProgram} from '../reshape_packed_gpu';
 import {getBatchDim, getRowsCols} from '../webgl_util';
 
