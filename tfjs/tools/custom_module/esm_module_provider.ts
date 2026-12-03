@@ -24,54 +24,50 @@ import {CustomTFJSBundleConfig, ImportProvider, ModuleProvider, SupportedBackend
 import {bail, kernelNameToVariableName, opNameToFileName} from './util';
 
 export function getModuleProvider(opts: {}): ModuleProvider {
-  return new ESMModuleProvider();
+  return {produceCustomTFJSModule};
 }
 
-class ESMModuleProvider implements ModuleProvider {
-  /**
-   * Writes out custom tfjs module(s) to disk.
-   */
-  produceCustomTFJSModule(config: CustomTFJSBundleConfig) {
-    const {normalizedOutputPath} = config;
+/** Writes custom TFJS modules to disk; the provider owns no instance state. */
+function produceCustomTFJSModule(config: CustomTFJSBundleConfig): void {
+  const {normalizedOutputPath} = config;
 
-    const moduleStrs = getCustomModuleString(config, esmImportProvider);
+  const moduleStrs = getCustomModuleString(config, esmImportProvider);
 
-    fs.mkdirSync(normalizedOutputPath, {recursive: true});
-    console.log(`Will write custom tfjs modules to ${normalizedOutputPath}`);
+  fs.mkdirSync(normalizedOutputPath, {recursive: true});
+  console.log(`Will write custom tfjs modules to ${normalizedOutputPath}`);
 
-    const customTfjsFileName = 'custom_tfjs.js';
-    const customTfjsCoreFileName = 'custom_tfjs_core.js';
+  const customTfjsFileName = 'custom_tfjs.js';
+  const customTfjsCoreFileName = 'custom_tfjs_core.js';
 
-    // Write a custom module for @tensorflow/tfjs and @tensorflow/tfjs-core
+  // Write a custom module for @tensorflow/tfjs and @tensorflow/tfjs-core
+  fs.writeFileSync(
+      path.join(normalizedOutputPath, customTfjsCoreFileName),
+      moduleStrs.core);
+  fs.writeFileSync(
+      path.join(normalizedOutputPath, customTfjsFileName), moduleStrs.tfjs);
+
+  // Write a custom module tfjs-core ops used by converter executors
+
+  let kernelToOps: KernelToOps;
+  let mappingPath = '@tensorflow/tfjs-converter/metadata/kernel2op.json';
+  try {
+    mappingPath =
+        require.resolve('@tensorflow/tfjs-converter/metadata/kernel2op.json');
+    kernelToOps = parseKernelToOps(fs.readFileSync(mappingPath, 'utf-8'));
+  } catch (e) {
+    return bail(`Error loading kernel to ops mapping file ${mappingPath}`);
+  }
+
+  const converterOps = getOpsForConfig(config, kernelToOps);
+  if (converterOps.length > 0) {
+    const converterOpsModule =
+        getCustomConverterOpsModule(converterOps, esmImportProvider);
+
+    const customConverterOpsFileName = 'custom_ops_for_converter.js';
+
     fs.writeFileSync(
-        path.join(normalizedOutputPath, customTfjsCoreFileName),
-        moduleStrs.core);
-    fs.writeFileSync(
-        path.join(normalizedOutputPath, customTfjsFileName), moduleStrs.tfjs);
-
-    // Write a custom module tfjs-core ops used by converter executors
-
-    let kernelToOps: KernelToOps;
-    let mappingPath = '@tensorflow/tfjs-converter/metadata/kernel2op.json';
-    try {
-      mappingPath =
-          require.resolve('@tensorflow/tfjs-converter/metadata/kernel2op.json');
-      kernelToOps = parseKernelToOps(fs.readFileSync(mappingPath, 'utf-8'));
-    } catch (e) {
-      return bail(`Error loading kernel to ops mapping file ${mappingPath}`);
-    }
-
-    const converterOps = getOpsForConfig(config, kernelToOps);
-    if (converterOps.length > 0) {
-      const converterOpsModule =
-          getCustomConverterOpsModule(converterOps, esmImportProvider);
-
-      const customConverterOpsFileName = 'custom_ops_for_converter.js';
-
-      fs.writeFileSync(
-          path.join(normalizedOutputPath, customConverterOpsFileName),
-          converterOpsModule);
-    }
+        path.join(normalizedOutputPath, customConverterOpsFileName),
+        converterOpsModule);
   }
 }
 
@@ -87,6 +83,27 @@ function kernelImport(kernelName: string, backend: SupportedBackend):
     }
   }
   return {file: kernelName, config: kernelNameToVariableName(kernelName) + 'Config'};
+}
+
+function renderConverterImports(namespace: string, opSymbols: string[]): string {
+  const result: string[] = [];
+
+  for (const opSymbol of opSymbols) {
+    const opFileName = opNameToFileName(opSymbol);
+    const opAlias = `${opSymbol}_${namespace}`;
+    result.push(`import {${opSymbol} as ${
+        opAlias}} from '@tensorflow/tfjs-core/dist/ops/${namespace}/${
+        opFileName}';`);
+  }
+
+  result.push(`export const ${namespace} = {`);
+  for (const opSymbol of opSymbols) {
+    const opAlias = `${opSymbol}_${namespace}`;
+    result.push(`\t${opSymbol}: ${opAlias},`);
+  }
+  result.push(`};`);
+
+  return result.join('\n');
 }
 
 /**
@@ -141,26 +158,7 @@ export const esmImportProvider: ImportProvider = {
         opFileName}';`;
   },
 
-  renderConverterImports(namespace, opSymbols) {
-    const result: string[] = [];
-
-    for (const opSymbol of opSymbols) {
-      const opFileName = opNameToFileName(opSymbol);
-      const opAlias = `${opSymbol}_${namespace}`;
-      result.push(`import {${opSymbol} as ${
-          opAlias}} from '@tensorflow/tfjs-core/dist/ops/${namespace}/${
-          opFileName}';`);
-    }
-
-    result.push(`export const ${namespace} = {`);
-    for (const opSymbol of opSymbols) {
-      const opAlias = `${opSymbol}_${namespace}`;
-      result.push(`\t${opSymbol}: ${opAlias},`);
-    }
-    result.push(`};`);
-
-    return result.join('\n');
-  },
+  renderConverterImports,
 
   validateImportPath(importPath: string): boolean {
     try {

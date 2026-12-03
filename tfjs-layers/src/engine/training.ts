@@ -339,8 +339,10 @@ function checkLossAndTargetCompatibility(
  * @throws ValueError: on incorrect number of inputs or mismatches in shapes.
  */
 function checkInputData(
-    data: Tensor|Tensor[], names: string[], shapes?: Shape[],
-    checkBatchAxis = true, exceptionPrefix = '') {
+    data: Tensor|Tensor[], names: string[], options: {
+      shapes: Shape[], checkBatchAxis: boolean, exceptionPrefix: string
+    }) {
+  const {shapes, checkBatchAxis, exceptionPrefix} = options;
   const isArray = Array.isArray(data);
   if (isArray && data.length !== names.length) {
     throw new ValueError(
@@ -459,7 +461,7 @@ function validateLossWeightsMap(
           `Expected: ${outputNames}`);
     }
   }
-  const missing = outputNames.filter(name => weights[name] == null);
+  const missing = outputNames.filter(name => (weights[name] ?? null) == null);
   if (missing.length > 0) {
     throw new ValueError(
         `\`loss_weights\` dictionary is missing output(s): ${missing}.`);
@@ -922,7 +924,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       this.makeTestFunction();
       const f = this.testFunction;
       const {verbose = 0, steps = null} = args;
-      const testOuts = this.testLoop(f, ins, batchSize, verbose, steps);
+      const testOuts = this.testLoop(f, ins, {batchSize, verbose, steps});
       return singletonOrArray(testOuts);
     } finally {
       disposeNewTensors(standardizedOuts[0], x);
@@ -1139,8 +1141,9 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    */
   predict(x: Tensor|Tensor[], args: ModelPredictArgs = {}): Tensor|Tensor[] {
     const xsRank2OrHigher = ensureTensorsRank2OrHigher(x);
-    checkInputData(
-        xsRank2OrHigher, this.inputNames, this.feedInputShapes, false);
+    checkInputData(xsRank2OrHigher, this.inputNames, {
+      shapes: this.feedInputShapes, checkBatchAxis: false, exceptionPrefix: ''
+    });
     try {
       // TODO(cais): Take care of stateful models.
       //   if (this.stateful) ...
@@ -1170,7 +1173,9 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
   predictOnBatch(x: Tensor|Tensor[]): Tensor|Tensor[] {
-    checkInputData(x, this.inputNames, this.feedInputShapes, true);
+    checkInputData(x, this.inputNames, {
+      shapes: this.feedInputShapes, checkBatchAxis: true, exceptionPrefix: ''
+    });
     // TODO(cais): Take care of the learning_phase boolean flag.
     //   if (this.useLearningPhase) ...
     const batchSize = (Array.isArray(x) ? requiredElement(x, 0) : x).shape[0];
@@ -1257,8 +1262,9 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @returns Array of Scalars.
    */
   private testLoop(
-      f: (data: Tensor[]) => Scalar[], ins: Tensor[], batchSize?: number,
-      verbose = 0, steps?: number): Scalar[] {
+      f: (data: Tensor[]) => Scalar[], ins: Tensor[],
+      options: {batchSize: number, verbose: number, steps: number}): Scalar[] {
+    const {batchSize, verbose, steps} = options;
     return tfc.tidy(() => {
       const numSamples = checkNumSamples(ins, batchSize, steps, 'steps');
       const outs: Scalar[] = [];
@@ -1764,7 +1770,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
           if (!(batchIndex === batches.length - 1)) return;
           {  // Last batch.
             if (doValidation) {
-              const valOuts = this.testLoop(valF, valIns, batchSize);
+              const valOuts = this.testLoop(valF, valIns, {batchSize, verbose: 0, steps: null});
               // Porting Notes: In tfjs-layers, valOuts is always an Array.
               for (let i = 0; i < outLabels.length; ++i) {
                 const label = requiredElement(outLabels, i);

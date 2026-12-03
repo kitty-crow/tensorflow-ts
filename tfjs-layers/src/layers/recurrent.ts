@@ -718,7 +718,8 @@ export class RNN extends Layer {
       this.numConstants = constants.length;
     }
 
-    const isTensor = additionalInputs[0] instanceof SymbolicTensor;
+    const isTensor = additionalInputs.length > 0 &&
+        requiredElement(additionalInputs, 0) instanceof SymbolicTensor;
     if (isTensor) {
       // Compute full input spec, including state and constants.
       const fullInput =
@@ -727,9 +728,11 @@ export class RNN extends Layer {
       // Perform the call with temporarily replaced inputSpec.
       const originalInputSpec = this.inputSpec;
       this.inputSpec = fullInputSpec;
-      const output = super.apply(fullInput, kwargs);
-      this.inputSpec = originalInputSpec;
-      return output;
+      try {
+        return super.apply(fullInput, kwargs);
+      } finally {
+        this.inputSpec = originalInputSpec;
+      }
     } else {
       return super.apply(inputs, kwargs);
     }
@@ -1092,13 +1095,14 @@ export class SimpleRNNCell extends RNNCell {
         args.activation ?? this.DEFAULT_ACTIVATION);
     this.useBias = args.useBias ?? true;
 
+    const {kernelInitializer = null, recurrentInitializer = null,
+      biasInitializer = null} = args;
     this.kernelInitializer = getInitializer(
-        args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
+        kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.recurrentInitializer = getInitializer(
-        args.recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
-
+        recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
     this.biasInitializer =
-        getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
+        getInitializer(biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
 
     this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
     this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer ?? null);
@@ -1344,28 +1348,27 @@ export class GRUCell extends RNNCell {
 
   constructor(args: GRUCellLayerArgs) {
     super(args);
-    if (args.resetAfter) {
+    const {resetAfter = false} = args;
+    if (resetAfter) {
       throw new ValueError(
           `GRUCell does not support reset_after parameter set to true.`);
     }
     this.units = args.units;
     assertPositiveInteger(this.units, 'units');
-    this.activation = getActivation(
-        args.activation === undefined ? this.DEFAULT_ACTIVATION :
-                                        args.activation);
-    this.recurrentActivation = getActivation(
-        args.recurrentActivation === undefined ?
-            this.DEFAULT_RECURRENT_ACTIVATION :
-            args.recurrentActivation);
+    const {activation = this.DEFAULT_ACTIVATION,
+      recurrentActivation = this.DEFAULT_RECURRENT_ACTIVATION} = args;
+    this.activation = getActivation(activation);
+    this.recurrentActivation = getActivation(recurrentActivation);
     this.useBias = args.useBias ?? true;
 
+    const {kernelInitializer = null, recurrentInitializer = null,
+      biasInitializer = null} = args;
     this.kernelInitializer = getInitializer(
-        args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
+        kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.recurrentInitializer = getInitializer(
-        args.recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
-
+        recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
     this.biasInitializer =
-        getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
+        getInitializer(biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
 
     this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
     this.recurrentRegularizer = getRegularizer(args.recurrentRegularizer ?? null);
@@ -1671,22 +1674,20 @@ export class LSTMCell extends RNNCell {
 
     this.units = args.units;
     assertPositiveInteger(this.units, 'units');
-    this.activation = getActivation(
-        args.activation === undefined ? this.DEFAULT_ACTIVATION :
-                                        args.activation);
-    this.recurrentActivation = getActivation(
-        args.recurrentActivation === undefined ?
-            this.DEFAULT_RECURRENT_ACTIVATION :
-            args.recurrentActivation);
+    const {activation = this.DEFAULT_ACTIVATION,
+      recurrentActivation = this.DEFAULT_RECURRENT_ACTIVATION} = args;
+    this.activation = getActivation(activation);
+    this.recurrentActivation = getActivation(recurrentActivation);
     this.useBias = args.useBias ?? true;
 
+    const {kernelInitializer = null, recurrentInitializer = null,
+      biasInitializer = null} = args;
     this.kernelInitializer = getInitializer(
-        args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
+        kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.recurrentInitializer = getInitializer(
-        args.recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
-
+        recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
     this.biasInitializer =
-        getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
+        getInitializer(biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
     this.unitForgetBias = args.unitForgetBias;
 
     this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
@@ -2133,7 +2134,7 @@ export function generateDropoutMask(args: {
   count?: number,
   dropoutFunc?: RnnDropoutFunction,
 }): tfc.Tensor|tfc.Tensor[] {
-  const {ones, rate, training = false, count = 1, dropoutFunc} = args;
+  const {ones, rate, training = false, count = 1, dropoutFunc = null} = args;
 
   const droppedInputs = () =>
       dropoutFunc != null ? dropoutFunc(ones(), rate) : K.dropout(ones(), rate);

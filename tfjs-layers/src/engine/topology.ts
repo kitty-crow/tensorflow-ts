@@ -1075,8 +1075,11 @@ export abstract class Layer extends serialization.Serializable {
       If the input tensor(s) had no previous history,
       this does nothing.
     */
-    this.addInboundNode(
-        inputs, output, null, null, inputShape, outputShape, kwargs);
+    this.addInboundNode({
+      inputTensors: inputs, outputTensors: output, inputMasks: null,
+      outputMasks: null, inputShapes: inputShape, outputShapes: outputShape,
+      kwargs
+    });
     this._refCount++;
 
     if (this.activityRegularizer != null) {
@@ -1414,19 +1417,19 @@ export abstract class Layer extends serialization.Serializable {
    * @param kwargs Dictionary of keyword arguments that were passed to the
    *   `call` method of the layer at the call that created the node.
    */
-  private addInboundNode(
-      inputTensors: SymbolicTensor|SymbolicTensor[],
-      outputTensors: SymbolicTensor|SymbolicTensor[],
-      inputMasks: Tensor|Tensor[], outputMasks: Tensor|Tensor[],
-      inputShapes: Shape|Shape[], outputShapes: Shape|Shape[],
-      kwargs: {} = null): void {
-    const inputTensorList: SymbolicTensor[] =
-        generic_utils.toList(inputTensors);
-    outputTensors = generic_utils.toList(outputTensors);
-    inputMasks = generic_utils.toList(inputMasks);
-    outputMasks = generic_utils.toList(outputMasks);
-    inputShapes = types_utils.normalizeShapeList(inputShapes);
-    outputShapes = types_utils.normalizeShapeList(outputShapes);
+  private addInboundNode(args: {
+    inputTensors: SymbolicTensor|SymbolicTensor[],
+    outputTensors: SymbolicTensor|SymbolicTensor[],
+    inputMasks: Tensor|Tensor[], outputMasks: Tensor|Tensor[],
+    inputShapes: Shape|Shape[], outputShapes: Shape|Shape[], kwargs: {}
+  }): void {
+    const inputTensorList = generic_utils.toList(args.inputTensors);
+    const outputTensors = generic_utils.toList(args.outputTensors);
+    const inputMasks = generic_utils.toList(args.inputMasks);
+    const outputMasks = generic_utils.toList(args.outputMasks);
+    const inputShapes = types_utils.normalizeShapeList(args.inputShapes);
+    const outputShapes = types_utils.normalizeShapeList(args.outputShapes);
+    const kwargs = args.kwargs == null ? null : args.kwargs;
 
     // Collect input tensor(s) coordinates.
     const inboundLayers: Layer[] = [];

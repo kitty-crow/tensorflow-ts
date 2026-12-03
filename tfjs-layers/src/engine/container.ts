@@ -258,25 +258,28 @@ export abstract class Container extends Layer {
      *
      * @exception RuntimeError if a cycle is detected.
      */
+    const finishedNodes = new Set<Node>();
+    const nodesInProgress = new Set<Node>();
     const buildMapOfGraph =
-        (tensor: SymbolicTensor, finishedNodes: Node[], nodesInProgress: Node[],
-         layer?: Layer, nodeIndex?: number, tensorIndex?: number) => {
-          if (layer == null || nodeIndex == null || tensorIndex == null) {
-            layer = tensor.sourceLayer;
-            nodeIndex = tensor.nodeIndex;
-            tensorIndex = tensor.tensorIndex;
-          }
+        (tensor: SymbolicTensor, location: {
+          layer: Layer, nodeIndex: number, tensorIndex: number
+        }) => {
+          const {layer, nodeIndex} =
+              location.layer == null || location.nodeIndex == null ||
+              location.tensorIndex == null ? {
+                layer: tensor.sourceLayer, nodeIndex: tensor.nodeIndex
+              } : location;
           const node = generic_utils.requiredElement(layer.inboundNodes, nodeIndex);
 
           // Prevent cycles.
-          if (nodesInProgress.indexOf(node) !== -1) {
+          if (nodesInProgress.has(node)) {
             throw new RuntimeError(
                 `The tensor ${tensor.name} at layer "${layer.name}" ` +
                 'is part of a cycle.');
           }
 
           // Don't repeat work for shared subgraphs
-          if (finishedNodes.indexOf(node) !== -1) {
+          if (finishedNodes.has(node)) {
             return;
           }
 
@@ -288,9 +291,7 @@ export abstract class Container extends Layer {
             layerIndices[layer.id] = Object.keys(layerIndices).length;
           }
 
-          if (nodesInProgress.indexOf(node) === -1) {
-            nodesInProgress.push(node);
-          }
+          nodesInProgress.add(node);
 
           // Propagate to all previous tensors connected to this node.
           const numInboundLayers = node.inboundLayers.length;
@@ -299,21 +300,17 @@ export abstract class Container extends Layer {
             const layer = generic_utils.requiredElement(node.inboundLayers, i);
             const nodeIndex = generic_utils.requiredElement(node.nodeIndices, i);
             const tensorIndex = generic_utils.requiredElement(node.tensorIndices, i);
-            buildMapOfGraph(
-                x, finishedNodes, nodesInProgress, layer, nodeIndex,
-                tensorIndex);
+            buildMapOfGraph(x, {layer, nodeIndex, tensorIndex});
           }
-          finishedNodes.push(node);
-          while (nodesInProgress.indexOf(node) >= 0) {
-            nodesInProgress.splice(nodesInProgress.indexOf(node), 1);
-          }
+          finishedNodes.add(node);
+          nodesInProgress.delete(node);
           nodesInDecreasingDepth.push(node);
         };
 
-    const finishedNodes: Node[] = [];
-    const nodesInProgress: Node[] = [];
     for (const x of this.outputs) {
-      buildMapOfGraph(x, finishedNodes, nodesInProgress);
+      buildMapOfGraph(x, {
+        layer: x.sourceLayer, nodeIndex: x.nodeIndex, tensorIndex: x.tensorIndex
+      });
     }
 
     const reversedNodesInDecreasingDepth =
