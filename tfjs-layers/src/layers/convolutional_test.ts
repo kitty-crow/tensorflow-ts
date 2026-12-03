@@ -34,8 +34,12 @@ function convolutionOutputSize(
 function transposedConvolutionOutputSize(
     inputSize: number, kernelSize: number, stride: number,
     padding: PaddingMode): number {
-  return padding === 'same' ? inputSize * stride :
-                              (inputSize - 1) * stride + kernelSize;
+  // Valid padding must cover both the final kernel footprint and all stride
+  // intervals, including the gap after the last kernel when stride > kernel.
+  const strideExtent = inputSize * stride;
+  const kernelExtent = (inputSize - 1) * stride + kernelSize;
+  return padding === 'same' ? strideExtent :
+                              Math.max(strideExtent, kernelExtent);
 }
 
 describeMathCPUAndGPU('conv1dWithBias', () => {
@@ -1613,7 +1617,7 @@ describeMathCPU('Conv3DTranspose: Symbolic', () => {
   const filtersArray = [1, 64];
   const paddingModes: PaddingMode[] = ['valid', 'same'];
   const kernelSizes = [[2, 2, 2], [3, 4, 4]];
-  const stridesArray = [1, 3];
+  const stridesArray = [1, 2, 3];
 
   for (const filters of filtersArray) {
     for (const padding of paddingModes) {
