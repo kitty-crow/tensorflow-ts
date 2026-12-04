@@ -287,9 +287,11 @@ export function execute(
     if (probe != null) {
       // For optional probing of memory usage during execution.
       const numTensors = memory().numTensors;
-      const {maxNumTensors = -Infinity, minNumTensors = Infinity} = probe;
-      probe.maxNumTensors = Math.max(numTensors, maxNumTensors);
-      probe.minNumTensors = Math.min(numTensors, minNumTensors);
+      const {maxNumTensors, minNumTensors} = probe;
+      probe.maxNumTensors = numTensors > maxNumTensors ?
+          numTensors : maxNumTensors;
+      probe.minNumTensors = numTensors < minNumTensors ?
+          numTensors : minNumTensors;
     }
 
     const symbolic = requiredElement(sorted, i);

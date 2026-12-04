@@ -1534,10 +1534,9 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       // Validate user data.
       // TODO(cais): Support sampleWeight.
       const checkBatchAxis = false;
-      const {sampleWeight = null, classWeight = null} = args;
       const standardizedOuts =
           await this.standardizeUserData(
-              x, y, sampleWeight, classWeight, checkBatchAxis,
+              x, y, args.sampleWeight, args.classWeight, checkBatchAxis,
               batchSize) as [Tensor[], Tensor[], Tensor[]];
       inputs = standardizedOuts[0];
       targets = standardizedOuts[1];
@@ -1611,13 +1610,11 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         callbackMetrics = outLabels.slice();
       }
 
-      const {callbacks: callbackArgs = null, yieldEvery = null, epochs = 1,
-        verbose = 1, shuffle = true, initialEpoch = 0} = args;
-      const callbacks = standardizeCallbacks(callbackArgs, yieldEvery);
+      const callbacks = standardizeCallbacks(args.callbacks, args.yieldEvery);
       const out = await this.fitLoop(
-          trainFunction, ins, outLabels, batchSize, epochs,
-          verbose, callbacks, valFunction, valIns, shuffle,
-          callbackMetrics, initialEpoch, null, null);
+          trainFunction, ins, outLabels, batchSize, args.epochs,
+          args.verbose, callbacks, valFunction, valIns, args.shuffle,
+          callbackMetrics, args.initialEpoch, null, null);
       return out;
     } finally {
       this.isTraining = false;

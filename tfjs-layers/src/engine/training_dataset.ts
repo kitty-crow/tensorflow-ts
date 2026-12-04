@@ -343,7 +343,7 @@ export async function fitDataset<T>(
       args.epochs != null && args.epochs > 0 && Number.isInteger(args.epochs),
       () => `For fitDataset(), config.epochs is expected to be a positive ` +
           `integer, but got ${args.epochs}`);
-  const {batchesPerEpoch = null, validationSplit = null} = args;
+  const {batchesPerEpoch = null} = args;
   const hasBatchesPerEpoch = batchesPerEpoch != null;
   tfc.util.assert(
       batchesPerEpoch == null ||
@@ -351,7 +351,7 @@ export async function fitDataset<T>(
       () => `For fitDataset(), config.batchesPerEpoch is expected to be a ` +
           `positive integer if specified, but got ${batchesPerEpoch}`);
   tfc.util.assert(
-      (!('validationSplit' in args) || validationSplit == null),
+      (!('validationSplit' in args) || args.validationSplit == null),
       () => '`validationSplit` is not supported by `fitDataset()`. ' +
           'Use validationData instead.');
 
