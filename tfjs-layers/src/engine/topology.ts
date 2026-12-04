@@ -445,6 +445,11 @@ export abstract class Layer extends serialization.Serializable {
   activityRegularizer: Regularizer;
 
   protected _trainableWeights: LayerVariable[];
+
+  /** Apply container trainability to the underlying weights without filtering them. */
+  protected setContainedLayerWeightsTrainable(layer: Layer, trainable: boolean): void {
+    layer._trainableWeights.forEach(weight => weight.trainable = trainable);
+  }
   private _nonTrainableWeights: LayerVariable[];
   private _losses: RegularizerFn[];
   // TODO(cais): _updates is currently unused.

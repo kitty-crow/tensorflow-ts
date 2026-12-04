@@ -18,7 +18,7 @@
 import './base_side_effects';
 
 import {KernelBackend} from './backends/backend';
-import {finishTopK, computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
+import {runBitonicTopKIndices, finishTopK, computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
@@ -44,6 +44,7 @@ import {argMinGradConfig} from './gradients/ArgMin_grad';
 import {getShapeForBatchMatMul} from './ops/conv_util';
 import {maximumGradConfig} from './gradients/Maximum_grad';
 import {Tensor} from './tensor';
+import {Logger} from './profiler';
 import {getTensorsInContainer} from './tensor_util';
 import {getFilteredNodesXToY, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
@@ -1005,5 +1006,46 @@ describe('GPU TopK output ownership', () => {
     expect(events).toEqual(['slice', padded, 'gather', source,
       'reshape', trimmed, 'reshape', gathered]);
     expect(originalShape).toEqual([1, 2, 8]);
+  });
+});
+
+describe('shared GPU bitonic pass ownership', () => {
+  it('binds the source on the first merge for k=1 and releases only replaced indices', () => {
+    const source: TensorInfo = {dataId: {}, shape: [1, 4], dtype: 'float32'};
+    const created: TensorInfo[] = [];
+    const disposed: TensorInfo[] = [];
+    const uniforms: number[][][] = [];
+    const result = runBitonicTopKIndices(
+        source, {batch: 1, lastDim: 4, lastDimPow2: 4, kPow2: 1},
+        (pass, inputs) => {
+          expect(pass.kind).toBe('merge');
+          expect(requiredTestElement(inputs, 0)).toBe(source);
+          const previous = created.length === 0 ? source :
+              requiredTestElement(created, created.length - 1);
+          expect(requiredTestElement(inputs, 1)).toBe(previous);
+          uniforms.push(pass.uniforms);
+          const output: TensorInfo = {dataId: {}, shape: pass.shape, dtype: 'int32'};
+          created.push(output);
+          return output;
+        }, previous => { if (previous !== null) disposed.push(previous); });
+    expect(uniforms).toEqual([[[4], [1], [1]], [[4], [0], [1]]]);
+    expect(result).toBe(requiredTestElement(created, 1));
+    expect(disposed).toEqual([requiredTestElement(created, 0)]);
+  });
+});
+
+describe('kernel profile formatting', () => {
+  it('keeps ordered input descriptions and timing errors', () => {
+    const result = new Tensor([2, 3], 'float32', {}, 10);
+    const input = new Tensor([], 'float32', {}, 11);
+    const log = spyOn(console, 'log');
+    new Logger().logKernelProfile('Profile', result, new Float32Array(6),
+        {error: 'no timer'}, {scalar: input, matrix: result, absent: null}, 'detail');
+    expect(log).toHaveBeenCalledTimes(1);
+    const message = log.calls.mostRecent().args[0];
+    expect(message).toContain('%cno timer');
+    expect(message).toContain('scalar: 0D  matrix: 2D 2,3 ');
+    expect(message).not.toContain('absent:');
+    expect(message).toContain('%cdetail');
   });
 });

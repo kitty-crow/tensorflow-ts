@@ -426,13 +426,18 @@ export class CustomCallback extends BaseCallback {
     this.yield = args.onYield;
   }
 
+  /** Invoke the current injected frame function with the original callback receiver. */
+  private yieldFrame(): void|Promise<void> {
+    return this.nextFrameFunc();
+  }
+
   async maybeWait(epoch: number, batch: number, logs: UnresolvedLogs) {
     const ps: Array<void|Promise<void>> = [];
     if (this.yield != null) {
       await resolveScalarsInLogs(logs);
       ps.push(this.yield(epoch, batch, logs as Logs));
     }
-    ps.push(this.nextFrameFunc());
+    ps.push(this.yieldFrame());
     await Promise.all(ps);
   }
 
@@ -453,7 +458,7 @@ export class CustomCallback extends BaseCallback {
       ps.push(this.epochEnd(epoch, logs as Logs));
     }
     if (this.yieldEvery === 'epoch') {
-      ps.push(this.nextFrameFunc());
+      ps.push(this.yieldFrame());
     }
     await Promise.all(ps);
   }
@@ -474,7 +479,7 @@ export class CustomCallback extends BaseCallback {
       ps.push(this.batchEnd(batch, logs as Logs));
     }
     if (this.yieldEvery === 'batch') {
-      ps.push(this.nextFrameFunc());
+      ps.push(this.yieldFrame());
       await Promise.all(ps);
       return;
     }

@@ -202,3 +202,12 @@ describe('microphone sampling rate contract without a device', () => {
         'Mismatch in sampling rate: Expected: 48000; Actual: 44100');
   });
 });
+
+describe('shared recursive mapping validation', () => {
+  it('rejects conflicting replacement and recursion decisions for both traversals', () => {
+    expect(() => deepMap([1], () => ({value: 7, recurse: true})))
+        .toThrowError('A deep map function may not return both a value and recurse=true.');
+    expect(() => deepZip([[1]], () => ({value: 7, recurse: true})))
+        .toThrowError('A deep zip function may not return both a value and recurse=true.');
+  });
+});

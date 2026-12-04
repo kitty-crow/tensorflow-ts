@@ -102,54 +102,13 @@ export function topK(
   const kPow2 = util.roundUpToPow2(k);
   const lastDimPow2 = util.roundUpToPow2(lastDim);
 
-  // Only the indices containing the top K are kept at every step to reduce
-  // number of outputs in the GPU algorithms, so once the final set of indices
-  // is computed then gather is used to grab the corresponding values
-  // from the original input.
-  let indices: TensorInfo = null;
-
-  // GPU algorithm always takes in an indices input but this input is not used
-  // on the first run of a GPU algorithm, therefore if indices is null we simply
-  // pass in x2D instead of it but the value will not actually be used
-  const getInputs = () => indices === null ? [x2D, x2D] : [x2D, indices];
-
-  const runSwap = (dir: number, inc: number, shape: number[]) => {
-    const inputs = getInputs();
-    const program = new SwapProgram(shape);
-    const fistPass = indices === null ? 1 : 0;
-    const customValues =
-        [[lastDim], [fistPass], [Number.NEGATIVE_INFINITY], [dir], [inc]];
-    const prevIndices = indices;
-    indices = backend.runWebGLProgram(program, inputs, 'int32', customValues);
-    disposeIntermediate(backend, prevIndices);
-  };
-
-  // Step 1: local sort
-  for (let len = 1; len < kPow2; len *= 2) {
-    const dir = len * 2;
-    for (let inc = len; inc >= 1; inc /= 2) {
-      runSwap(dir, inc, [batch, lastDimPow2]);
-    }
-  }
-
-  // Step 2: merge
-  for (let indicesSize = lastDimPow2; indicesSize > kPow2; indicesSize /= 2) {
-    const inputs = getInputs();
-    const mergeProgram = new MergeProgram([batch, indicesSize / 2]);
-    const firstPass = indices === null ? 1 : 0;
-    const customValues = [[lastDim], [firstPass], [kPow2]];
-    const prevIndices = indices;
-    indices =
-        backend.runWebGLProgram(mergeProgram, inputs, 'int32', customValues);
-    disposeIntermediate(backend, prevIndices);
-
-    // Step 3: rebuild
-    const len = kPow2 / 2;
-    const dir = len * 2;
-    for (let inc = len; inc >= 1; inc /= 2) {
-      runSwap(dir, inc, indices.shape);
-    }
-  }
+  const indices = backend_util.runBitonicTopKIndices(
+      x2D, {batch, lastDim, lastDimPow2, kPow2},
+      (pass, inputs) => {
+        const program = pass.kind === 'swap' ?
+            new SwapProgram(pass.shape) : new MergeProgram(pass.shape);
+        return backend.runWebGLProgram(program, inputs, 'int32', pass.uniforms);
+      }, tensor => disposeIntermediate(backend, tensor));
 
   return backend_util.finishTopK(x2D, indices, {batch, k, xShape}, {
     sliceIndices: (x, size) => slice(

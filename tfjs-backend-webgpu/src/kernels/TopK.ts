@@ -86,7 +86,16 @@ function bitonicTopK(backend: WebGPUBackend, x: TensorInfo, k: number,
   const kPow2 = util.roundUpToPow2(k);
   const lastDimPow2 = util.roundUpToPow2(lastDim);
 
-  const indices = bitonicIndices(backend, x2D, {batch, lastDim, lastDimPow2, kPow2});
+  const indices = backend_util.runBitonicTopKIndices(
+      x2D, {batch, lastDim, lastDimPow2, kPow2},
+      (pass, inputs) => {
+        const program = pass.kind === 'swap' ?
+            new SwapProgram(pass.shape) : new MergeProgram(pass.shape);
+        const uniforms = pass.uniforms.map((data, i) => ({
+          type: pass.kind === 'swap' && i === 2 ? 'float32' : 'int32', data
+        }));
+        return backend.runWebGPUProgram(program, inputs, 'int32', uniforms);
+      }, tensor => disposeIntermediate(backend, tensor));
 
   return backend_util.finishTopK(x2D, indices, {batch, k, xShape}, {
     sliceIndices: (x, size) => slice(
@@ -96,53 +105,6 @@ function bitonicTopK(backend: WebGPUBackend, x: TensorInfo, k: number,
     reshape: (x, shape) => reshape({inputs: {x}, attrs: {shape}, backend}),
     dispose: tensor => disposeIntermediate(backend, tensor)
   });
-}
-
-/** Dispatch a single bitonic pass and release only its previous index buffer. */
-function runBitonicPass(
-    backend: WebGPUBackend, source: TensorInfo, previous: TensorInfo,
-    program: SwapProgram|MergeProgram, lastDim: number,
-    uniforms: Array<{type: string, data: number[]}>): TensorInfo {
-  // On the first pass the index input is unused, but the shader still needs
-  // a bound tensor. Use the source for that binding without disposing it.
-  const inputs = previous === null ? [source, source] : [source, previous];
-  const firstPass = previous === null ? 1 : 0;
-  const result = backend.runWebGPUProgram(program, inputs, 'int32', [
-    {type: 'int32', data: [lastDim]}, {type: 'int32', data: [firstPass]},
-    ...uniforms
-  ]);
-  disposeIntermediate(backend, previous);
-  return result;
-}
-
-function bitonicIndices(
-    backend: WebGPUBackend, source: TensorInfo,
-    geometry: {batch: number, lastDim: number, lastDimPow2: number, kPow2: number}):
-    TensorInfo {
-  const {batch, lastDim, lastDimPow2, kPow2} = geometry;
-  let indices: TensorInfo = null;
-  const swap = (dir: number, inc: number, shape: number[]) => {
-    indices = runBitonicPass(backend, source, indices, new SwapProgram(shape),
-        lastDim, [
-          {type: 'float32', data: [Number.NEGATIVE_INFINITY]},
-          {type: 'int32', data: [dir]}, {type: 'int32', data: [inc]}
-        ]);
-  };
-  // Sort local blocks before merging them, rebuilding each merged block.
-  for (let len = 1; len < kPow2; len *= 2) {
-    for (let inc = len; inc >= 1; inc /= 2) {
-      swap(len * 2, inc, [batch, lastDimPow2]);
-    }
-  }
-  for (let size = lastDimPow2; size > kPow2; size /= 2) {
-    indices = runBitonicPass(backend, source, indices,
-        new MergeProgram([batch, size / 2]), lastDim,
-        [{type: 'int32', data: [kPow2]}]);
-    for (let inc = kPow2 / 2; inc >= 1; inc /= 2) {
-      swap(kPow2, inc, indices.shape);
-    }
-  }
-  return indices;
 }
 
 export const topKConfig: KernelConfig = {

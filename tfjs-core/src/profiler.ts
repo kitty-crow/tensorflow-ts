@@ -107,6 +107,25 @@ export function checkComputationForErrors<D extends DataType>(
   return false;
 }
 
+/** Format input shapes independently of the output profile presentation. */
+function describeProfileInputs(inputs: NamedTensorMap, outputShape: number[]): string {
+  let inputShapesDescription = '';
+
+  for (const name in inputs) {
+    const input = inputs[name] ?? null;
+    if (input != null) {
+      // The input might be a non-tensor (e.g HTMLImageElement), in which case
+      // we claim the output shape as input shape.
+      const inputShape = input.shape || outputShape;
+      const inputRank = inputShape.length;
+      inputShapesDescription +=
+          `${name}: ${inputRank}D ${inputRank > 0 ? inputShape : ''} `;
+    }
+  }
+
+  return inputShapesDescription;
+}
+
 export class Logger {
   logKernelProfile(
       name: string, result: Tensor, vals: TypedArray,
@@ -118,19 +137,7 @@ export class Logger {
     const rank = result.rank;
     const size = result.size;
     const shape = util.rightPad(result.shape.toString(), 14);
-    let inputShapesDescription = '';
-
-    for (const name in inputs) {
-      const input = inputs[name] ?? null;
-      if (input != null) {
-        // The input might be a non-tensor (e.g HTMLImageElement), in which case
-        // we claim the output shape as input shape.
-        const inputShape = input.shape || result.shape;
-        const inputRank = inputShape.length;
-        inputShapesDescription +=
-            `${name}: ${inputRank}D ${inputRank > 0 ? inputShape : ''} `;
-      }
-    }
+    const inputShapesDescription = describeProfileInputs(inputs, result.shape);
 
     console.log(
         `%c${paddedName}\t%c${time}\t%c${rank}D ${shape}\t%c${size}\t%c${

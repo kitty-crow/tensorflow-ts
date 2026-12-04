@@ -186,8 +186,7 @@ describe('checked function signature mapping', () => {
         nodeDef: [], ret: {result: 'arg:0'}
       }]}
     });
-    const inner = test_util.requiredTestEntry(
-        test_util.requiredTestProperty(graph, 'functions'), 'inner');
+    const inner = test_util.requiredTestEntry(graph.functions, 'inner');
     const input = test_util.requiredTestElement(inner.inputs, 0);
     expect(test_util.requiredTestProperty(input, 'signatureKey')).toBe('arg');
     expect(test_util.requiredTestElement(inner.outputs, 0)).toBe(input);
@@ -208,8 +207,7 @@ describe('checked function signature mapping', () => {
         signature: {name: 'empty', inputArg: [], outputArg: []}
       }]}
     });
-    const fn = test_util.requiredTestEntry(
-        test_util.requiredTestProperty(empty, 'functions'), 'empty');
+    const fn = test_util.requiredTestEntry(empty.functions, 'empty');
     expect(test_util.requiredTestProperty(fn, 'signature')).toEqual({methodName: 'empty', inputs: {}, outputs: {}});
   });
 

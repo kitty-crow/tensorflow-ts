@@ -18,6 +18,17 @@ import {util} from '@tensorflow/tfjs-core';
 
 const {resizeBilinear, cropAndResize} = image;
 
+/** Apply the same crop bounds to every image of a prepared rank-four batch. */
+function cropBatch(input: Tensor4D, bound: number[], cropSize: [number, number]): Tensor4D {
+  const boxesArr: number[][] = [];
+  for (let i = 0; i < input.shape[0]; i++) {
+    boxesArr.push(bound);
+  }
+  const boxes: Tensor2D = tensor(boxesArr, [boxesArr.length, 4]);
+  const boxInd: Tensor1D = range(0, boxesArr.length, 1, 'int32');
+  return cropAndResize(input, boxes, boxInd, cropSize, 'nearest');
+}
+
 export declare interface CenterCropArgs extends LayerArgs{
   height: number;
   width: number;
@@ -46,8 +57,6 @@ export class CenterCrop extends Layer {
       const bottom   = ((height) + hBuffer) / inputHeight;
       const right    = ((width) + wBuffer) / inputWidth;
       const bound    = [top, left, bottom, right];
-      const boxesArr: number[][] = [];
-
       if(inputs.rank === 3) {
         isRank3  = true;
         input  = stack([inputs]) as Tensor4D;
@@ -55,15 +64,7 @@ export class CenterCrop extends Layer {
         input = inputs as Tensor4D;
       }
 
-      for (let i = 0; i < input.shape[0]; i++) {
-        boxesArr.push(bound);
-      }
-
-      const boxes: Tensor2D  = tensor(boxesArr, [boxesArr.length, 4]);
-      const boxInd: Tensor1D = range(0, boxesArr.length, 1, 'int32');
-
-      const cropSize: [number, number] = [height, width];
-      const cropped = cropAndResize(input, boxes, boxInd, cropSize, 'nearest');
+      const cropped = cropBatch(input, bound, [height, width]);
 
       if(isRank3) {
         return K.cast(getExactlyOneTensor(unstack(cropped)), dtype);

@@ -131,7 +131,7 @@ export class OperationMapper {
   // representation for TensorFlow.js API
   transformGraph(
       graph: tensorflow.IGraphDef,
-      signature: tensorflow.ISignatureDef = {}): Graph {
+      signature: tensorflow.ISignatureDef = {}): Graph & {functions: {[key: string]: Graph}} {
     const tfNodes = graph.node ?? null;
     if (tfNodes == null) {
       throw new Error('Graph definition is missing its node list.');
@@ -152,7 +152,7 @@ export class OperationMapper {
         placeholders : signatureNodes(nodes, inputNodeNameToKey);
     const functions = this.mapGraphFunctions(graph);
 
-    const result: Graph =
+    const result: Graph & {functions: {[key: string]: Graph}} =
         {nodes, inputs, outputs, weights, placeholders, signature, functions};
 
     if (initNodes.length > 0) {
@@ -388,7 +388,7 @@ export class OperationMapper {
 }
 
 export function decodeBase64(text: string): string {
-  const global = env().global;
+  const global: {atob?: (text: string) => string} = env().global;
   if (typeof global.atob !== 'undefined') {
     return global.atob(text);
   }

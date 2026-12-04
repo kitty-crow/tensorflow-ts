@@ -526,11 +526,7 @@ export abstract class Container extends Layer {
   }
 
   override set trainable(trainable: boolean) {
-    this.layers.forEach(layer => {
-      // tslint:disable-next-line:no-any
-      ((layer as any)._trainableWeights as LayerVariable[])
-          .forEach(w => w.trainable = trainable);
-    });
+    this.layers.forEach(layer => this.setContainedLayerWeightsTrainable(layer, trainable));
     this.trainable_ = trainable;
   }
 

@@ -66,6 +66,21 @@ function mapEnumerableChildren<T>(input: object,
   return mapped;
 }
 
+/** Only objects on the active reference path are cycles; shared leaves are valid. */
+function assertAcyclic(input: unknown, path: Set<object>): void {
+  if (input != null && typeof input === 'object' && path.has(input)) {
+    throw new Error('Circular references are not supported.');
+  }
+}
+
+/** A replacement and a recursive traversal are mutually exclusive. */
+function assertMappingDecision<T>(result: DeepMapResult<T>, operation: 'map'|'zip'): void {
+  if (result.recurse && result.value !== null) {
+    throw new Error(
+        `A deep ${operation} function may not return both a value and recurse=true.`);
+  }
+}
+
 /** The zip contract permits primitive leaves but not property access on null. */
 function readZipProperty(value: unknown, key: string): unknown {
   if (value == null) {
@@ -112,9 +127,7 @@ function deepMapInternal<T>(
     return input.slice();
   }
 
-  if (input != null && typeof input === 'object' && containedIn.has(input)) {
-    throw new Error('Circular references are not supported.');
-  }
+  assertAcyclic(input, containedIn);
   // Store leaves in a record so even an explicitly undefined mapping is memoised.
   const previous = seen.get(input) ?? null;
   if (previous != null) {
@@ -122,10 +135,7 @@ function deepMapInternal<T>(
   }
   const result = mapFn(input);
 
-  if (result.recurse && result.value !== null) {
-    throw new Error(
-        'A deep map function may not return both a value and recurse=true.');
-  }
+  assertMappingDecision(result, 'map');
 
   if (!result.recurse) {
     seen.set(input, {value: result.value});
@@ -192,15 +202,10 @@ function deepZipInternal<T>(
   // The recursion follows the structure of input 0; it's assumed that all the
   // other inputs have the same structure.
   const input = inputs[0];
-  if (input != null && typeof input === 'object' && containedIn.has(input)) {
-    throw new Error('Circular references are not supported.');
-  }
+  assertAcyclic(input, containedIn);
   const result = zipFn(inputs);
 
-  if (result.recurse && result.value !== null) {
-    throw new Error(
-        'A deep zip function may not return both a value and recurse=true.');
-  }
+  assertMappingDecision(result, 'zip');
 
   if (!result.recurse) {
     return result.value;

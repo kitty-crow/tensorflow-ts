@@ -190,6 +190,24 @@ function convertNDArrayScalarsInConfig(config: serialization.ConfigDictValue):
   }
 }
 
+/** Both name resolution paths report an unregistered Keras object identically. */
+function unknownKerasObject(printableModuleName: string, identifier: string): ValueError {
+  return new ValueError(
+      `Unknown ${printableModuleName}: ${identifier}. ` +
+      `This may be due to one of the following reasons:\n` +
+      `1. The ${printableModuleName} is defined in Python, in which ` +
+      `case it needs to be ported to TensorFlow.js or your JavaScript ` +
+      `code.\n` +
+      `2. The custom ${printableModuleName} is defined in JavaScript, ` +
+      `but is not registered properly with ` +
+      `tf.serialization.registerClass().`);
+}
+
+type KerasConfigConstructor = new (config: serialization.ConfigDictValue) => object;
+type KerasConfigFactory = (
+    cls: KerasConfigConstructor, config: serialization.ConfigDictValue,
+    customObjects: object, fastWeightInit: boolean) => unknown;
+
 /** Resolve custom names in precedence order before trying the module registry. */
 function deserializeKerasString<T>(
     identifier: string, customRegistries: Array<{[objName: string]: T}>,
@@ -202,16 +220,7 @@ function deserializeKerasString<T>(
   }
   const fn = moduleObjects[identifier] ?? null;
   if (fn == null) {
-    throw new ValueError(
-        `Unknown ${printableModuleName}: ${identifier}. ` +
-        `This may be due to one of the following reasons:\n` +
-        `1. The ${printableModuleName} is defined in Python, in which ` +
-        `case it needs to be ported to TensorFlow.js or your JavaScript ` +
-        `code.\n` +
-        `2. The custom ${printableModuleName} is defined in JavaScript, ` +
-        `but is not registered properly with ` +
-        `tf.serialization.registerClass().`);
-    // TODO(cais): Add link to tutorial page on custom layers.
+    throw unknownKerasObject(printableModuleName, identifier);
   }
   return fn;
 }
@@ -249,7 +258,8 @@ export function deserializeKerasObject(
         `'className' and 'config' must set.`);
   }
   const className = config['className'] as string;
-  let cls, fromConfig;
+  let cls: KerasConfigConstructor = null;
+  let fromConfig: KerasConfigFactory = null;
   // Preserve registry precedence and each registry's existing lookup key.
   const candidates = [
     {registry: customObjects, key: className},
@@ -264,16 +274,7 @@ export function deserializeKerasObject(
     break;
   }
   if (cls == null) {
-    throw new ValueError(
-        `Unknown ${printableModuleName}: ${className}. ` +
-        `This may be due to one of the following reasons:\n` +
-        `1. The ${printableModuleName} is defined in Python, in which ` +
-        `case it needs to be ported to TensorFlow.js or your JavaScript ` +
-        `code.\n` +
-        `2. The custom ${printableModuleName} is defined in JavaScript, ` +
-        `but is not registered properly with ` +
-        `tf.serialization.registerClass().`);
-    // TODO(cais): Add link to tutorial page on custom layers.
+    throw unknownKerasObject(printableModuleName, className);
   }
   if (fromConfig != null) {
     // Porting notes: Instead of checking to see whether fromConfig accepts

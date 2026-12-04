@@ -58,6 +58,46 @@ export * from '../ops/sparse/sparse_segment_reduction_util';
 import * as segment_util from '../ops/segment_util';
 export {segment_util};
 
+/** A GPU bitonic pass binds the original values and the current index buffer. */
+export type TopKBitonicPass =
+    {kind: 'swap', shape: number[], uniforms: number[][]}|
+    {kind: 'merge', shape: number[], uniforms: number[][]};
+
+/** Schedule the same local sort, merge and rebuild stages for either GPU backend.
+ * The first pass uses the original input for its unused index binding.
+ * Later passes own their indices; release each only after its replacement exists.
+ */
+export function runBitonicTopKIndices(
+    source: TensorInfo,
+    geometry: {batch: number, lastDim: number, lastDimPow2: number, kPow2: number},
+    dispatch: (pass: TopKBitonicPass, inputs: TensorInfo[]) => TensorInfo,
+    dispose: (tensor: TensorInfo) => void): TensorInfo {
+  const {batch, lastDim, lastDimPow2, kPow2} = geometry;
+  let indices: TensorInfo = null;
+  const run = (kind: TopKBitonicPass['kind'], shape: number[], values: number[][]) => {
+    const previous = indices;
+    const firstPass = previous === null ? 1 : 0;
+    const inputs = previous === null ? [source, source] : [source, previous];
+    indices = dispatch({kind, shape, uniforms: [[lastDim], [firstPass], ...values]}, inputs);
+    dispose(previous);
+  };
+  const swap = (dir: number, inc: number, shape: number[]) =>
+      run('swap', shape, [[Number.NEGATIVE_INFINITY], [dir], [inc]]);
+
+  for (let len = 1; len < kPow2; len *= 2) {
+    for (let inc = len; inc >= 1; inc /= 2) {
+      swap(len * 2, inc, [batch, lastDimPow2]);
+    }
+  }
+  for (let size = lastDimPow2; size > kPow2; size /= 2) {
+    run('merge', [batch, size / 2], [[kPow2]]);
+    for (let inc = kPow2 / 2; inc >= 1; inc /= 2) {
+      swap(kPow2, inc, indices.shape);
+    }
+  }
+  return indices;
+}
+
 /** Operations for finishing a GPU TopK selection without mixing backend ownership. */
 interface TopKFinishOps {
   sliceIndices: (indices: TensorInfo, size: number[]) => TensorInfo;

@@ -1413,3 +1413,26 @@ describe('loss weight validation order', () => {
         .toThrowError(/Unknown output.*extra/);
   });
 });
+
+describe('custom callback frame receiver', () => {
+  it('invokes the injected frame function with the callback instance as receiver', async () => {
+    const receivers: CustomCallback[] = [];
+    const callback = new CustomCallback({
+      nextFrameFunc: function(this: CustomCallback) { receivers.push(this); }
+    }, 'batch');
+    await callback.onBatchEnd(0, {});
+    expect(receivers).toEqual([callback]);
+  });
+});
+
+describe('Keras custom config factory result', () => {
+  it('preserves arbitrary custom factory results and fast initialization arguments', () => {
+    class RegisteredObject {}
+    const custom = {marker: {kind: 'custom'}};
+    const config = {className: 'Factory', config: {}};
+    const factory = jasmine.createSpy('factory').and.returnValue(17);
+    expect(deserializeKerasObject(config, {Factory: [RegisteredObject, factory]},
+        custom, 'object', true)).toBe(17);
+    expect(factory).toHaveBeenCalledOnceWith(RegisteredObject, config.config, custom, true);
+  });
+});
