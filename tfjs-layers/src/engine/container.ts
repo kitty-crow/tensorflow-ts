@@ -1269,30 +1269,23 @@ export abstract class Container extends Layer {
       }
     }
 
-    const inputTensors: SymbolicTensor[] = [];
-    const outputTensors: SymbolicTensor[] = [];
-    const inputLayersFromConfig =
-        config['inputLayers'] as serialization.ConfigDict[];
-    for (const layerData of inputLayersFromConfig) {
-      const layerName = layerData[0] as string;
-      const nodeIndex = layerData[1] as number;
-      const tensorIndex = layerData[2] as number;
-      generic_utils.assert(layerName in createdLayers);
-      const layer = generic_utils.requiredEntry(createdLayers, layerName);
-      const layerOutputTensors = generic_utils.requiredElement(layer.inboundNodes, nodeIndex).outputTensors;
-      inputTensors.push(generic_utils.requiredElement(layerOutputTensors, tensorIndex));
+    /** Resolve each declared endpoint in order using the same graph contract. */
+    function resolveEndpoints(entries: serialization.ConfigDict[]): SymbolicTensor[] {
+      const tensors: SymbolicTensor[] = [];
+      for (const layerData of entries) {
+        const layerName = layerData[0] as string;
+        const nodeIndex = layerData[1] as number;
+        const tensorIndex = layerData[2] as number;
+        generic_utils.assert(layerName in createdLayers);
+        const layer = generic_utils.requiredEntry(createdLayers, layerName);
+        const outputs = generic_utils.requiredElement(layer.inboundNodes, nodeIndex).outputTensors;
+        tensors.push(generic_utils.requiredElement(outputs, tensorIndex));
+      }
+      return tensors;
     }
-    const outputLayersFromConfig =
-        config['outputLayers'] as serialization.ConfigDict[];
-    for (const layerData of outputLayersFromConfig) {
-      const layerName = layerData[0] as string;
-      const nodeIndex = layerData[1] as number;
-      const tensorIndex = layerData[2] as number;
-      generic_utils.assert(layerName in createdLayers);
-      const layer = generic_utils.requiredEntry(createdLayers, layerName);
-      const layerOutputTensors = generic_utils.requiredElement(layer.inboundNodes, nodeIndex).outputTensors;
-      outputTensors.push(generic_utils.requiredElement(layerOutputTensors, tensorIndex));
-    }
+
+    const inputTensors = resolveEndpoints(config['inputLayers'] as serialization.ConfigDict[]);
+    const outputTensors = resolveEndpoints(config['outputLayers'] as serialization.ConfigDict[]);
     return new cls({inputs: inputTensors, outputs: outputTensors, name});
   }
 

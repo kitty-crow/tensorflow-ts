@@ -16,7 +16,7 @@
  * =============================================================================
  */
 
-import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems} from './lazy_iterator';
+import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, ZipMismatchMode} from './lazy_iterator';
 
 describe('chained iterator stream transitions', () => {
   it('skips empty streams and preserves concurrent read order and exhaustion', async () => {
@@ -60,5 +60,37 @@ describe('chained iterator stream transitions', () => {
     expect(await chain.next()).toEqual({value: 7, done: false});
     expect(handler).toHaveBeenCalledOnceWith(failure);
     expect(await chain.next()).toEqual({value: null, done: true});
+  });
+});
+
+describe('zip iterator exhaustion policy', () => {
+  const pair = (mode: ZipMismatchMode) => iteratorFromZipped<number[]>(
+      [iteratorFromItems([1]), iteratorFromItems([2, 3])], mode);
+
+  it('reports the first partial exhaustion at the correct element in FAIL mode', async () => {
+    const zip = pair(ZipMismatchMode.FAIL);
+    expect(await zip.next()).toEqual({value: [1, 2], done: false});
+    await expectAsync(zip.next()).toBeRejectedWithError(
+        'Zipped streams should have the same length. Mismatched at element 1.');
+  });
+
+  it('ends at the first exhausted leaf in SHORTEST mode', async () => {
+    const zip = pair(ZipMismatchMode.SHORTEST);
+    expect(await zip.next()).toEqual({value: [1, 2], done: false});
+    expect(await zip.next()).toEqual({value: null, done: true});
+  });
+
+  it('retains null leaves in LONGEST mode and ends when all are exhausted', async () => {
+    const zip = pair(ZipMismatchMode.LONGEST);
+    expect(await zip.next()).toEqual({value: [1, 2], done: false});
+    expect(await zip.next()).toEqual({value: [null, 3], done: false});
+    expect(await zip.next()).toEqual({value: null, done: true});
+  });
+
+  it('treats simultaneous exhaustion as normal in FAIL mode', async () => {
+    const zip = iteratorFromZipped<number[]>(
+        [iteratorFromItems([1]), iteratorFromItems([2])], ZipMismatchMode.FAIL);
+    expect(await zip.next()).toEqual({value: [1, 2], done: false});
+    expect(await zip.next()).toEqual({value: null, done: true});
   });
 });

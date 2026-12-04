@@ -411,11 +411,9 @@ function sortAndCountRecipients(
 
     // Merge recipient maps.
     for (const name in recipientMap) {
-      if (finalRecipientMap[name] == null) {
-        finalRecipientMap[name] = new Set<string>();
-      }
-      requiredEntry(recipientMap, name).forEach(
-          recipient => requiredEntry(finalRecipientMap, name).add(recipient));
+      const recipients = finalRecipientMap[name] ?? new Set<string>();
+      finalRecipientMap[name] = recipients;
+      requiredEntry(recipientMap, name).forEach(recipient => recipients.add(recipient));
     }
   }
   return {
@@ -469,7 +467,8 @@ export function analyzeFetchGraph(
       stack.pop();
       continue;
     }
-    const topIsMarked = marks[marks.length - 1] === stack.length - 1;
+    const topIsMarked = marks.length > 0 &&
+        requiredElement(marks, marks.length - 1) === stack.length - 1;
     if (top.inputs.length === 0 || topIsMarked) {
       // Input SymbolicTensor or all children have been visited.
       stack.pop();

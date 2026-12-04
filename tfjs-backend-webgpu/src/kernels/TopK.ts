@@ -86,64 +86,7 @@ function bitonicTopK(backend: WebGPUBackend, x: TensorInfo, k: number,
   const kPow2 = util.roundUpToPow2(k);
   const lastDimPow2 = util.roundUpToPow2(lastDim);
 
-  // Only the indices containing the top K are kept at every step to reduce
-  // number of outputs in the GPU algorithms, so once the final set of indices
-  // is computed then gather is used to grab the corresponding values
-  // from the original input.
-  let indices: TensorInfo = null;
-
-  // GPU algorithm always takes in an indices input but this input is not used
-  // on the first run of a GPU algorithm, therefore if indices is null we simply
-  // pass in x2D instead of it but the value will not actually be used
-  const getInputs = () => indices === null ? [x2D, x2D] : [x2D, indices];
-
-  const runSwap = (dir: number, inc: number, shape: number[]) => {
-    const inputs = getInputs();
-    const program = new SwapProgram(shape);
-    const firstPass = indices === null ? 1 : 0;
-    const uniformDataSwap = [
-        {type: 'int32', data: [lastDim]},
-        {type: 'int32', data: [firstPass]},
-        {type: 'float32', data: [Number.NEGATIVE_INFINITY]},
-        {type: 'int32', data: [dir]},
-        {type: 'int32', data: [inc]}
-    ];
-    const prevIndices = indices;
-    indices = backend.runWebGPUProgram(
-        program, inputs, 'int32', uniformDataSwap);
-    disposeIntermediate(backend, prevIndices);
-  };
-
-  // Step 1: local sort
-  for (let len = 1; len < kPow2; len *= 2) {
-    const dir = len * 2;
-    for (let inc = len; inc >= 1; inc /= 2) {
-      runSwap(dir, inc, [batch, lastDimPow2]);
-    }
-  }
-
-  // Step 2: merge
-  for (let indicesSize = lastDimPow2; indicesSize > kPow2; indicesSize /= 2) {
-    const inputs = getInputs();
-    const mergeProgram = new MergeProgram([batch, indicesSize / 2]);
-    const firstPass = indices === null ? 1 : 0;
-    const uniformDataMerge = [
-        {type: 'int32', data: [lastDim]},
-        {type: 'int32', data: [firstPass]},
-        {type: 'int32', data: [kPow2]}
-    ];
-    const prevIndices = indices;
-    indices = backend.runWebGPUProgram(
-        mergeProgram, inputs, 'int32', uniformDataMerge);
-    disposeIntermediate(backend, prevIndices);
-
-    // Step 3: rebuild
-    const len = kPow2 / 2;
-    const dir = len * 2;
-    for (let inc = len; inc >= 1; inc /= 2) {
-      runSwap(dir, inc, indices.shape);
-    }
-  }
+  const indices = bitonicIndices(backend, x2D, {batch, lastDim, lastDimPow2, kPow2});
 
   return backend_util.finishTopK(x2D, indices, {batch, k, xShape}, {
     sliceIndices: (x, size) => slice(
@@ -153,6 +96,53 @@ function bitonicTopK(backend: WebGPUBackend, x: TensorInfo, k: number,
     reshape: (x, shape) => reshape({inputs: {x}, attrs: {shape}, backend}),
     dispose: tensor => disposeIntermediate(backend, tensor)
   });
+}
+
+/** Dispatch a single bitonic pass and release only its previous index buffer. */
+function runBitonicPass(
+    backend: WebGPUBackend, source: TensorInfo, previous: TensorInfo,
+    program: SwapProgram|MergeProgram, lastDim: number,
+    uniforms: Array<{type: string, data: number[]}>): TensorInfo {
+  // On the first pass the index input is unused, but the shader still needs
+  // a bound tensor. Use the source for that binding without disposing it.
+  const inputs = previous === null ? [source, source] : [source, previous];
+  const firstPass = previous === null ? 1 : 0;
+  const result = backend.runWebGPUProgram(program, inputs, 'int32', [
+    {type: 'int32', data: [lastDim]}, {type: 'int32', data: [firstPass]},
+    ...uniforms
+  ]);
+  disposeIntermediate(backend, previous);
+  return result;
+}
+
+function bitonicIndices(
+    backend: WebGPUBackend, source: TensorInfo,
+    geometry: {batch: number, lastDim: number, lastDimPow2: number, kPow2: number}):
+    TensorInfo {
+  const {batch, lastDim, lastDimPow2, kPow2} = geometry;
+  let indices: TensorInfo = null;
+  const swap = (dir: number, inc: number, shape: number[]) => {
+    indices = runBitonicPass(backend, source, indices, new SwapProgram(shape),
+        lastDim, [
+          {type: 'float32', data: [Number.NEGATIVE_INFINITY]},
+          {type: 'int32', data: [dir]}, {type: 'int32', data: [inc]}
+        ]);
+  };
+  // Sort local blocks before merging them, rebuilding each merged block.
+  for (let len = 1; len < kPow2; len *= 2) {
+    for (let inc = len; inc >= 1; inc /= 2) {
+      swap(len * 2, inc, [batch, lastDimPow2]);
+    }
+  }
+  for (let size = lastDimPow2; size > kPow2; size /= 2) {
+    indices = runBitonicPass(backend, source, indices,
+        new MergeProgram([batch, size / 2]), lastDim,
+        [{type: 'int32', data: [kPow2]}]);
+    for (let inc = kPow2 / 2; inc >= 1; inc /= 2) {
+      swap(kPow2, inc, indices.shape);
+    }
+  }
+  return indices;
 }
 
 export const topKConfig: KernelConfig = {

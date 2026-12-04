@@ -88,6 +88,44 @@ describe('WebGPU TopK CPU fallback contract', () => {
   });
 });
 
+describe('WebGPU TopK bitonic scheduling', () => {
+  it('preserves sort, merge and rebuild uniforms and disposes replaced indices', () => {
+    const backend = jasmine.createSpyObj<WebGPUBackend>('bitonic backend',
+        ['shouldExecuteOnCPU', 'runWebGPUProgram', 'incRef', 'disposeData']);
+    backend.shouldExecuteOnCPU.and.returnValue(false);
+    const source: TensorInfo = {dataId: {}, shape: [1, 8], dtype: 'float32'};
+    const passes: Array<{kind: string, shape: number[], uniforms: number[][]}> = [];
+    const passIds: TensorInfo['dataId'][] = [];
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms) => {
+      const result: TensorInfo = {dataId: {}, shape: program.outputShape, dtype};
+      if (program instanceof SwapProgram || program instanceof MergeProgram) {
+        passes.push({kind: program instanceof SwapProgram ? 'swap' : 'merge',
+          shape: program.outputShape, uniforms: (uniforms ?? []).map(u => u.data)});
+        const previous = passIds.length === 0 ? source.dataId :
+            test_util.requiredTestElement(passIds, passIds.length - 1);
+        expect(test_util.requiredTestElement(inputs, 0).dataId).toBe(source.dataId);
+        expect(test_util.requiredTestElement(inputs, 1).dataId).toBe(previous);
+        passIds.push(result.dataId);
+      }
+      return result;
+    });
+    const result = topK({inputs: {x: source}, backend, attrs: {k: 2, sorted: true}});
+    expect(passes).toEqual([
+      {kind: 'swap', shape: [1, 8], uniforms: [[8], [1], [-Infinity], [2], [1]]},
+      {kind: 'merge', shape: [1, 4], uniforms: [[8], [0], [2]]},
+      {kind: 'swap', shape: [1, 4], uniforms: [[8], [0], [-Infinity], [2], [1]]},
+      {kind: 'merge', shape: [1, 2], uniforms: [[8], [0], [2]]},
+      {kind: 'swap', shape: [1, 2], uniforms: [[8], [0], [-Infinity], [2], [1]]}
+    ]);
+    for (const id of passIds) {
+      expect(backend.disposeData).toHaveBeenCalledWith(id);
+    }
+    expect(result.map(tensor => [tensor.shape, tensor.dtype]))
+        .toEqual([[[1, 2], 'float32'], [[1, 2], 'int32']]);
+    expect(source.shape).toEqual([1, 8]);
+  });
+});
+
 describe('concat prefix width uniforms', () => {
   it('preserves zero widths and omits the final matrix width', () => {
     expect(concatOffsetUniforms([[1, 2]])).toEqual([]);

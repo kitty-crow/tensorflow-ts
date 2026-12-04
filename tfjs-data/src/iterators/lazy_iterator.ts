@@ -1088,24 +1088,22 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
 
     const mapped: O = await mapAsyncTree(this.iterators, getNext);
 
-    if (numIterators === iteratorsDone) {
-      // The streams have all ended.
+    return this.finishZipStep(mapped, numIterators, iteratorsDone);
+  }
+
+  /** Complete exhaustion is normal in every mode, not a length mismatch. */
+  private finishZipStep(mapped: O, total: number, ended: number):
+      IteratorResult<O, null> {
+    if (total === ended ||
+        (ended > 0 && this.mismatchMode === ZipMismatchMode.SHORTEST)) {
       return {value: null, done: true};
     }
-    if (iteratorsDone > 0) {
-      switch (this.mismatchMode) {
-        case ZipMismatchMode.FAIL:
-          throw new Error(
-              'Zipped streams should have the same length. ' +
-              `Mismatched at element ${this.count}.`);
-        case ZipMismatchMode.SHORTEST:
-          return {value: null, done: true};
-        case ZipMismatchMode.LONGEST:
-        default:
-          // Continue.  The exhausted streams already produced value: null.
-      }
+    if (ended > 0 && this.mismatchMode === ZipMismatchMode.FAIL) {
+      throw new Error(
+          'Zipped streams should have the same length. ' +
+          `Mismatched at element ${this.count}.`);
     }
-
+    // In LONGEST (and the legacy default case), exhausted leaves are null.
     this.count++;
     return {value: mapped, done: false};
   }

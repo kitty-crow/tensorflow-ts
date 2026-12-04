@@ -594,6 +594,11 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   // `optimizer` is created from a string parameter during `compile()` call.
   protected isOptimizerOwned: boolean;
 
+  /** Keep optimizer lifetime ownership aligned when a model wraps another model. */
+  protected copyOptimizerOwnership(model: LayersModel): void {
+    this.isOptimizerOwned = model.isOptimizerOwned;
+  }
+
   loss: string|string[]|{[outputName: string]: string}|LossOrMetricFn|
       LossOrMetricFn[]|{[outputName: string]: LossOrMetricFn};
   lossFunctions: LossOrMetricFn[];
@@ -2313,6 +2318,15 @@ function requireValidationPair(
       `or 3 (valX, valY, valSampleWeight) items; ${data} is invalid.`);
 }
 
+/** Both serialized loss and metric dictionaries use the same name conversion. */
+function deserializeTrainingNameMap(names: {[key: string]: string}): {[key: string]: string} {
+  const result: {[key: string]: string} = {};
+  for (const key in names) {
+    util.setNamedEntry(result, key, toCamelCase(requiredEntry(names, key)));
+  }
+  return result;
+}
+
 /** Convert serialized loss names while preserving the user's representation. */
 function deserializeTrainingLoss(loss: TrainingConfig['loss']): ModelCompileArgs['loss'] {
   if (typeof loss === 'string') {
@@ -2324,11 +2338,7 @@ function deserializeTrainingLoss(loss: TrainingConfig['loss']): ModelCompileArgs
   if (loss == null) {
     return undefined;
   }
-  const result: {[outputName: string]: LossIdentifier} = {};
-  for (const key in loss) {
-    util.setNamedEntry(result, key, toCamelCase(requiredEntry(loss, key)) as LossIdentifier);
-  }
-  return result;
+  return deserializeTrainingNameMap(loss);
 }
 
 /** Convert metric names without altering the order or structure of the config. */
@@ -2340,11 +2350,7 @@ function deserializeTrainingMetrics(
   if (metrics == null) {
     return undefined;
   }
-  const result: {[outputName: string]: MetricsIdentifier} = {};
-  for (const key in metrics) {
-    util.setNamedEntry(result, key, toCamelCase(requiredEntry(metrics, key)) as MetricsIdentifier);
-  }
-  return result;
+  return deserializeTrainingNameMap(metrics);
 }
 
 /**
