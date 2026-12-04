@@ -23,6 +23,10 @@ import {describeMathCPU, describeMathCPUAndGPU, describeMathGPU, expectTensorsCl
 
 import {ConvLayerArgs, SeparableConvLayerArgs, conv1d, conv1dWithBias, conv2d, conv2dWithBiasActivation, conv3d, conv3dWithBias} from './convolutional';
 
+// Include the spatial preprocessing contracts in the isolated convolutional suite.
+// The normal test loader also discovers this module; module caching registers it once.
+import './preprocessing/center_crop_test';
+
 /** Derive convolution output dimensions from input, kernel and stride sizes. */
 function convolutionOutputSize(
     inputSize: number, kernelSize: number, stride: number,
