@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {env, KernelConfig, KernelAttributes, NumericDataType, TensorInfo, TopK, TopKAttrs, TopKInputs, TypedArray, util} from '@tensorflow/tfjs-core';
+import {backend_util, env, KernelConfig, KernelAttributes, NumericDataType, TensorInfo, TopK, TopKAttrs, TopKInputs, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {topKImplCPU} from '../kernel_utils/shared';
@@ -151,31 +151,14 @@ export function topK(
     }
   }
 
-  // Keep only the requested top K results instead of kPow2
-  let prevIndices = indices;
-  indices = slice(
-      {inputs: {x: indices}, backend, attrs: {begin: 0, size: [batch, k]}});
-  disposeIntermediate(backend, prevIndices);
-
-  // Gather values on last dimension
-  let values = gatherV2(
-      {inputs: {x: x2D, indices}, backend, attrs: {axis: 1, batchDims: 1}});
-  disposeIntermediate(backend, x2D);
-
-  // Reshape back to the original input shape, except that the last
-  // dimension is k.
-  const newShape = xShape.slice(0, -1);
-  newShape.push(k);
-
-  prevIndices = indices;
-  indices = reshape({inputs: {x: indices}, attrs: {shape: newShape}, backend});
-  disposeIntermediate(backend, prevIndices);
-
-  const prevValues = values;
-  values = reshape({inputs: {x: values}, attrs: {shape: newShape}, backend});
-  disposeIntermediate(backend, prevValues);
-
-  return [values, indices];
+  return backend_util.finishTopK(x2D, indices, {batch, k, xShape}, {
+    sliceIndices: (x, size) => slice(
+        {inputs: {x}, backend, attrs: {begin: 0, size}}),
+    gatherValues: (x, indices) => gatherV2(
+        {inputs: {x, indices}, backend, attrs: {axis: 1, batchDims: 1}}),
+    reshape: (x, shape) => reshape({inputs: {x}, attrs: {shape}, backend}),
+    dispose: tensor => disposeIntermediate(backend, tensor)
+  });
 }
 
 export const topKConfig: KernelConfig = {

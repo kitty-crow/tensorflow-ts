@@ -16,7 +16,7 @@
  */
 
 import {ModelStoreManagerRegistry, moveModel} from './model_management';
-import {getModelArtifactsForJSONSync, getModelJSONForModelArtifacts} from './io_utils';
+import {getModelArtifactsForJSONSync, getModelArtifactsInfoForJSON, getModelJSONForModelArtifacts} from './io_utils';
 import {listStoredModels, purgeStoredModelArtifacts} from './local_storage';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo} from './types';
@@ -145,5 +145,21 @@ describe('local storage enumeration contracts', () => {
     expect(purgeStoredModelArtifacts(storage)).toEqual(['__proto__', 'constructor', 'normal']);
     expect(Array.from(entries.keys())).toEqual(['unrelated', 'tensorflowjs_models/']);
     expect(purgeStoredModelArtifacts(storage)).toEqual([]);
+  });
+});
+
+
+describe('JSON artifact byte measurements', () => {
+  it('always measures all three sizes, including omitted fields', () => {
+    const empty = getModelArtifactsInfoForJSON({});
+    expect(empty.modelTopologyBytes).toBe(0);
+    expect(empty.weightSpecsBytes).toBe(0);
+    expect(empty.weightDataBytes).toBe(0);
+    const complete = getModelArtifactsInfoForJSON({
+      modelTopology: {}, weightSpecs: [], weightData: new ArrayBuffer(8)
+    });
+    expect(complete.modelTopologyBytes).toBe(2);
+    expect(complete.weightSpecsBytes).toBe(2);
+    expect(complete.weightDataBytes).toBe(8);
   });
 });

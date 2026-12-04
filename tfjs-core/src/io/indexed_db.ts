@@ -183,8 +183,7 @@ export class BrowserIndexedDB implements IOHandler {
           // records.
           modelArtifacts.weightData = CompositeArrayBuffer.join(
               modelArtifacts.weightData);
-          const modelArtifactsInfo: ModelArtifactsInfo =
-              getModelArtifactsInfoForJSON(modelArtifacts);
+          const modelArtifactsInfo = getModelArtifactsInfoForJSON(modelArtifacts);
           // First, put ModelArtifactsInfo into info store.
           const infoTx = db.transaction(INFO_STORE_NAME, 'readwrite');
           let infoStore = infoTx.objectStore(INFO_STORE_NAME);

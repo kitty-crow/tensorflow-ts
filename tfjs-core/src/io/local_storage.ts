@@ -194,8 +194,7 @@ export class BrowserLocalStorage implements IOHandler {
     const topology = JSON.stringify(modelArtifacts.modelTopology);
     const weightSpecs = JSON.stringify(modelArtifacts.weightSpecs);
 
-    const modelArtifactsInfo: ModelArtifactsInfo =
-        getModelArtifactsInfoForJSON(modelArtifacts);
+    const modelArtifactsInfo = getModelArtifactsInfoForJSON(modelArtifacts);
 
     // TODO(mattsoulanille): Support saving models over 2GB that exceed
     // Chrome's ArrayBuffer size limit.

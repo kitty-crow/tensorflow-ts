@@ -18,7 +18,7 @@
 import './base_side_effects';
 
 import {KernelBackend} from './backends/backend';
-import {computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
+import {finishTopK, computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
@@ -967,5 +967,43 @@ describe('backend selection and registry contracts', () => {
     expect(engine.backendName).toBe('__proto__');
     expect(calls).toBe(1);
     expect(Object.keys(engine.registry)).toEqual(['__proto__']);
+  });
+});
+
+
+describe('GPU TopK output ownership', () => {
+  it('trims padded indices and releases inputs only after replacement', () => {
+    const source: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 8]};
+    const padded: TensorInfo = {dataId: {}, dtype: 'int32', shape: [2, 4]};
+    const trimmed: TensorInfo = {dataId: {}, dtype: 'int32', shape: [2, 3]};
+    const gathered: TensorInfo = {dataId: {}, dtype: 'float32', shape: [2, 3]};
+    const finalIndices: TensorInfo = {...trimmed, shape: [1, 2, 3]};
+    const finalValues: TensorInfo = {...gathered, shape: [1, 2, 3]};
+    const originalShape = [1, 2, 8];
+    const events: Array<string|TensorInfo> = [];
+    const result = finishTopK(source, padded, {batch: 2, k: 3, xShape: originalShape}, {
+      sliceIndices: (indices, size) => {
+        events.push('slice');
+        expect(indices).toBe(padded);
+        expect(size).toEqual([2, 3]);
+        return trimmed;
+      },
+      gatherValues: (x, indices) => {
+        events.push('gather');
+        expect(x).toBe(source);
+        expect(indices).toBe(trimmed);
+        return gathered;
+      },
+      reshape: (tensor, shape) => {
+        events.push('reshape');
+        expect(shape).toEqual([1, 2, 3]);
+        return tensor === trimmed ? finalIndices : finalValues;
+      },
+      dispose: tensor => { events.push(tensor); }
+    });
+    expect(result).toEqual([finalValues, finalIndices]);
+    expect(events).toEqual(['slice', padded, 'gather', source,
+      'reshape', trimmed, 'reshape', gathered]);
+    expect(originalShape).toEqual([1, 2, 8]);
   });
 });

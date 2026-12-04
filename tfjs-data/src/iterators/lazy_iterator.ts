@@ -1051,6 +1051,11 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
     return `{${upstreamSummaries}} -> Zip`;
   }
 
+  /**
+   * Advance all zipped leaves in call order. Complete exhaustion ends every
+   * mode before mismatch handling; only a partially exhausted group is a
+   * length mismatch. LONGEST can reuse the nulls produced by exhausted leaves.
+   */
   private async nextState(afterState: Promise<IteratorResult<O, null>>):
       Promise<IteratorResult<O, null>> {
     // This chaining ensures that the underlying next() are not even called

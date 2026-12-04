@@ -58,6 +58,36 @@ export * from '../ops/sparse/sparse_segment_reduction_util';
 import * as segment_util from '../ops/segment_util';
 export {segment_util};
 
+/** Operations for finishing a GPU TopK selection without mixing backend ownership. */
+interface TopKFinishOps {
+  sliceIndices: (indices: TensorInfo, size: number[]) => TensorInfo;
+  gatherValues: (source: TensorInfo, indices: TensorInfo) => TensorInfo;
+  reshape: (tensor: TensorInfo, shape: number[]) => TensorInfo;
+  dispose: (tensor: TensorInfo) => void;
+}
+
+/** Trim the padded indices, gather values and release each replaced tensor.
+ * Both GPU backends must retain the same lifetime and output ordering.
+ */
+export function finishTopK(
+    source: TensorInfo, paddedIndices: TensorInfo,
+    geometry: {batch: number, k: number, xShape: number[]},
+    ops: TopKFinishOps): TensorInfo[] {
+  const {batch, k, xShape} = geometry;
+  const indices = ops.sliceIndices(paddedIndices, [batch, k]);
+  ops.dispose(paddedIndices);
+  const values = ops.gatherValues(source, indices);
+  ops.dispose(source);
+
+  const shape = xShape.slice(0, -1);
+  shape.push(k);
+  const finalIndices = ops.reshape(indices, shape);
+  ops.dispose(indices);
+  const finalValues = ops.reshape(values, shape);
+  ops.dispose(values);
+  return [finalValues, finalIndices];
+}
+
 export function fromUint8ToStringArray(vals: Uint8Array[]) {
   try {
     // Decode the bytes into string.

@@ -587,7 +587,8 @@ export async function getModelArtifactsForJSON(
  * @returns A ModelArtifactsInfo object.
  */
 export function getModelArtifactsInfoForJSON(modelArtifacts: ModelArtifacts):
-    ModelArtifactsInfo {
+    ModelArtifactsInfo & Required<Pick<ModelArtifactsInfo,
+        'modelTopologyBytes'|'weightSpecsBytes'|'weightDataBytes'>> {
   const {modelTopology = null, weightSpecs = null, weightData = null} =
       modelArtifacts;
   if (modelTopology instanceof ArrayBuffer) {
