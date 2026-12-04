@@ -30,9 +30,11 @@ function cropBatch(input: Tensor4D, bound: number[], cropSize: [number, number])
 }
 
 /** Prepare an image batch, crop it, then restore its original rank and dtype. */
-function cropImage(inputs: Tensor3D|Tensor4D, hBuffer: number, wBuffer: number,
-    height: number, width: number, inputHeight: number, inputWidth: number,
-    dtype: DataType): Tensor {
+function cropImage(
+    inputs: Tensor3D|Tensor4D,
+    geometry: {hBuffer: number, wBuffer: number, height: number, width: number,
+      inputHeight: number, inputWidth: number}, dtype: DataType): Tensor {
+  const {hBuffer, wBuffer, height, width, inputHeight, inputWidth} = geometry;
   return tidy(() => {
     const bound = [hBuffer / inputHeight, wBuffer / inputWidth,
       (height + hBuffer) / inputHeight, (width + wBuffer) / inputWidth];
@@ -63,7 +65,7 @@ export class CenterCrop extends Layer {
             height: number, width: number, inputHeight: number,
             inputWidth: number, dtype: DataType): Tensor | Tensor[] {
 
-    return cropImage(inputs, hBuffer, wBuffer, height, width, inputHeight, inputWidth, dtype);
+    return cropImage(inputs, {hBuffer, wBuffer, height, width, inputHeight, inputWidth}, dtype);
   }
 
 

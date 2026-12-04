@@ -55,8 +55,11 @@ export interface PReLULayerConfig extends LayerConfig {
 export type PReLULayerSerialization =
     BaseLayerSerialization<'PReLU', PReLULayerConfig>;
 
-/** Shares the optional numeric coefficient; ELU retains its own default. */
-export interface ELULayerConfig extends LayerConfig, Pick<LeakyReLULayerConfig, 'alpha'> {}
+export interface ELULayerConfig extends LayerConfig {
+  // CG305: ELU supplies its default alpha; serialized JSON may omit alpha.
+  //@cg-expect-error
+  alpha?: number;
+}
 
 export type ELULayerSerialization =
     BaseLayerSerialization<'ELU', ELULayerConfig>;

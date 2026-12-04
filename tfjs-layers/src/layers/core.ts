@@ -12,7 +12,6 @@
  * TensorFlow.js Layers: Basic Layers.
  */
 
-import type {DropoutLayerConfig, RepeatVectorLayerConfig} from '../keras_format/layers/core_serialization';
 import {any, cast, mul, notEqual, reshape, serialization, Tensor, tidy, transpose, util} from '@tensorflow/tfjs-core';
 
 import {Activation as ActivationFn, getActivation, serializeActivation} from '../activations';
@@ -31,8 +30,10 @@ import {arrayProd, range} from '../utils/math_utils';
 import {getExactlyOneShape, getExactlyOneTensor} from '../utils/types_utils';
 import {LayerVariable} from '../variables';
 
-/** Dropout rate is the fraction of input units dropped; seed selects the random sequence. */
-export declare interface DropoutLayerArgs extends LayerArgs, Pick<DropoutLayerConfig, 'rate'|'seed'> {
+export declare interface DropoutLayerArgs extends LayerArgs {
+  /** Float between 0 and 1. Fraction of the input units to drop. */
+  rate: number;
+
   /**
    * Integer array representing the shape of the binary dropout mask that will
    * be multiplied with the input.
@@ -45,6 +46,10 @@ export declare interface DropoutLayerArgs extends LayerArgs, Pick<DropoutLayerCo
   //@cg-expect-error
   noiseShape?: number[];
 
+  /** An integer to use as random seed. */
+  // CG305: Random operations support automatically selected randomness without a caller seed.
+  //@cg-expect-error
+  seed?: number;
 }
 
 export class Dropout extends Layer {
@@ -178,7 +183,15 @@ export declare interface DenseLayerArgs extends LayerArgs {
   activityRegularizer?: RegularizerIdentifier|Regularizer;
 }
 
-export interface SpatialDropout1DLayerConfig extends LayerConfig, Pick<DropoutLayerConfig, 'rate'|'seed'> {}
+export interface SpatialDropout1DLayerConfig extends LayerConfig {
+  /** Float between 0 and 1. Fraction of the input units to drop. */
+  rate: number;
+
+  /** An integer to use as random seed. */
+  // CG305: Random operations support automatically selected randomness without a caller seed.
+  //@cg-expect-error
+  seed?: number;
+}
 
 export class SpatialDropout1D extends Dropout {
   /** @nocollapse */
@@ -412,8 +425,12 @@ export declare interface ReshapeLayerArgs extends LayerArgs {
   targetShape: Shape;
 }
 
-/** Number of times to repeat the input. */
-export declare interface RepeatVectorLayerArgs extends LayerArgs, Pick<RepeatVectorLayerConfig, 'n'> {}
+export declare interface RepeatVectorLayerArgs extends LayerArgs {
+  /**
+   * The integer number of times to repeat the input.
+   */
+  n: number;
+}
 
 export class RepeatVector extends Layer {
   /** @nocollapse */

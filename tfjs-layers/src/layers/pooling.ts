@@ -12,7 +12,6 @@
  * TensorFlow.js Layers: Pooling Layers.
  */
 
-import type {Pooling2DLayerConfig} from '../keras_format/layers/pooling_serialization';
 import * as tfc from '@tensorflow/tfjs-core';
 import {serialization, Tensor, Tensor3D, Tensor4D, Tensor5D, tidy} from '@tensorflow/tfjs-core';
 
@@ -283,8 +282,7 @@ export class AveragePooling1D extends Pooling1D {
 }
 serialization.registerClass(AveragePooling1D);
 
-/** Strides default to the pooling window; padding selects the boundary mode. */
-export declare interface Pooling2DLayerArgs extends LayerArgs, Pick<Pooling2DLayerConfig, 'strides'|'padding'> {
+export declare interface Pooling2DLayerArgs extends LayerArgs {
   /**
    * Factors by which to downscale in each dimension [vertical, horizontal].
    * Expects an integer or an array of 2 integers.
@@ -297,7 +295,21 @@ export declare interface Pooling2DLayerArgs extends LayerArgs, Pick<Pooling2DLay
   //@cg-expect-error
   poolSize?: number|[number, number];
 
+  /**
+   * The size of the stride in each dimension of the pooling window. Expects
+   * an integer or an array of 2 integers. Integer, tuple of 2 integers, or
+   * None.
+   *
+   * If `null`, defaults to `poolSize`.
+   */
+  // CG305: The layer supplies its default stride when not requested.
+  //@cg-expect-error
+  strides?: number|[number, number];
 
+  /** The padding type to use for the pooling layer. */
+  // CG305: The layer supplies its default padding when not requested.
+  //@cg-expect-error
+  padding?: PaddingMode;
   /** The data format to use for the pooling layer. */
   // CG305: The layer supplies its default channel ordering when not requested.
   //@cg-expect-error

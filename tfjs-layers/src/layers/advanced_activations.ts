@@ -12,7 +12,6 @@
  *  Advanced activation layers.
  */
 
-import type {LeakyReLULayerConfig, ThresholdedReLULayerConfig} from '../keras_format/layers/advanced_activation_serialization';
 import {add, cast, clipByValue, elu, exp, greater, leakyRelu, logSumExp, mul, ones, prelu, relu, scalar, serialization, sub, Tensor, tidy} from '@tensorflow/tfjs-core';
 
 import {Softmax as softmaxActivation} from '../activations';
@@ -69,8 +68,12 @@ export class ReLU extends Layer {
 }
 serialization.registerClass(ReLU);
 
-/** Negative slope coefficient (>= 0); defaults to 0.3. */
-export declare interface LeakyReLULayerArgs extends LayerArgs, Pick<LeakyReLULayerConfig, 'alpha'> {}
+export declare interface LeakyReLULayerArgs extends LayerArgs {
+  /**
+   * Float `>= 0`. Negative slope coefficient. Defaults to `0.3`.
+   */
+  alpha?: number;
+}
 
 export class LeakyReLU extends Layer {
   /** @nocollapse */
@@ -215,8 +218,12 @@ export class PReLU extends Layer {
 }
 serialization.registerClass(PReLU);
 
-/** Negative slope coefficient (>= 0); defaults to 1.0. */
-export declare interface ELULayerArgs extends LayerArgs, Pick<LeakyReLULayerConfig, 'alpha'> {}
+export declare interface ELULayerArgs extends LayerArgs {
+  /**
+   * Float `>= 0`. Negative slope coefficient. Defaults to `1.0`.
+   */
+  alpha?: number;
+}
 
 export class ELU extends Layer {
   /** @nocollapse */
@@ -258,8 +265,12 @@ export class ELU extends Layer {
 }
 serialization.registerClass(ELU);
 
-/** Non-negative threshold location of the activation. */
-export declare interface ThresholdedReLULayerArgs extends LayerArgs, Pick<ThresholdedReLULayerConfig, 'theta'> {}
+export declare interface ThresholdedReLULayerArgs extends LayerArgs {
+  /**
+   * Float >= 0. Threshold location of activation.
+   */
+  theta?: number;
+}
 
 export class ThresholdedReLU extends Layer {
   /** @nocollapse */

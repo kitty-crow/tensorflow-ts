@@ -12,7 +12,6 @@
  * TensorFlow.js Layers: Noise Layers.
  */
 
-import type {DropoutLayerConfig} from '../keras_format/layers/core_serialization';
 import {add, greaterEqual, mul, randomUniform, serialization, Tensor, tidy} from '@tensorflow/tfjs-core';
 
 import * as K from '../backend/tfjs_backend';
@@ -62,8 +61,10 @@ export class GaussianNoise extends Layer {
 }
 serialization.registerClass(GaussianNoise);
 
-/** Drop probability for Gaussian dropout. */
-export declare interface GaussianDropoutArgs extends LayerArgs, Pick<DropoutLayerConfig, 'rate'> {}
+export declare interface GaussianDropoutArgs extends LayerArgs {
+  /** drop probability.  */
+  rate: number;
+}
 
 export class GaussianDropout extends Layer {
   /** @nocollapse */
@@ -104,8 +105,9 @@ export class GaussianDropout extends Layer {
 }
 serialization.registerClass(GaussianDropout);
 
-/** Drop probability and optional mask shape for alpha dropout. */
-export declare interface AlphaDropoutArgs extends LayerArgs, Pick<DropoutLayerConfig, 'rate'> {
+export declare interface AlphaDropoutArgs extends LayerArgs {
+  /** drop probability.  */
+  rate: number;
   /**
    * A 1-D `Tensor` of type `int32`, representing the
    * shape for randomly generated keep/drop flags.

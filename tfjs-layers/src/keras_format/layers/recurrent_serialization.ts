@@ -8,7 +8,6 @@
  * =============================================================================
  */
 
-import type {DenseLayerConfig} from './core_serialization';
 import {ActivationSerialization} from '../activation_config';
 import {ConstraintSerialization} from '../constraint_config';
 import {InitializerSerialization} from '../initializer_config';
@@ -43,18 +42,41 @@ export interface BaseRNNLayerConfig extends LayerConfig {
   input_length?: number;
 }
 
-export interface SimpleRNNCellConfig extends LayerConfig, Pick<DenseLayerConfig,
-    'units'|'activation'|'use_bias'|'kernel_initializer'|'bias_initializer'|
-    'kernel_regularizer'|'bias_regularizer'|'kernel_constraint'|'bias_constraint'> {
+export interface SimpleRNNCellConfig extends LayerConfig {
+  units: number;
+  // CG305: The constructor supplies its activation default; Keras JSON may omit activation.
+  //@cg-expect-error
+  activation?: ActivationSerialization;
+  // CG305: The constructor supplies the bias-use default; Keras JSON may omit use_bias.
+  //@cg-expect-error
+  use_bias?: boolean;
+  // CG305: The layer supplies the default initializer; Keras JSON may omit kernel_initializer.
+  //@cg-expect-error
+  kernel_initializer?: InitializerSerialization;
   // CG305: The layer supplies the default initializer; Keras JSON may omit recurrent_initializer.
   //@cg-expect-error
   recurrent_initializer?: InitializerSerialization;
+  // CG305: The layer supplies the default initializer; Keras JSON may omit bias_initializer.
+  //@cg-expect-error
+  bias_initializer?: InitializerSerialization;
+  // CG305: No regularizer is required; Keras JSON may omit kernel_regularizer.
+  //@cg-expect-error
+  kernel_regularizer?: RegularizerSerialization;
   // CG305: No regularizer is required; Keras JSON may omit recurrent_regularizer.
   //@cg-expect-error
   recurrent_regularizer?: RegularizerSerialization;
+  // CG305: No regularizer is required; Keras JSON may omit bias_regularizer.
+  //@cg-expect-error
+  bias_regularizer?: RegularizerSerialization;
+  // CG305: No constraint is required; Keras JSON may omit kernel_constraint.
+  //@cg-expect-error
+  kernel_constraint?: ConstraintSerialization;
   // CG305: No constraint is required; Keras JSON may omit recurrent_constraint.
   //@cg-expect-error
   recurrent_constraint?: ConstraintSerialization;
+  // CG305: No constraint is required; Keras JSON may omit bias_constraint.
+  //@cg-expect-error
+  bias_constraint?: ConstraintSerialization;
   // CG305: Omission selects the default zero input dropout; Keras JSON may omit dropout.
   //@cg-expect-error
   dropout?: number;
