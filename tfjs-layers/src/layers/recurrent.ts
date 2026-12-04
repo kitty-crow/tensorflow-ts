@@ -706,6 +706,9 @@ export class RNN extends Layer {
       for (const state of initialState) {
         this.stateSpec.push(new InputSpec({shape: state.shape}));
       }
+      // TODO(cais): Use the following instead.
+      // this.stateSpec = initialState.map(state => new InputSpec({shape:
+      // state.shape}));
       additionalSpecs = additionalSpecs.concat(this.stateSpec);
     }
     if (constants != null) {

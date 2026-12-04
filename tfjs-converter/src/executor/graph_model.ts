@@ -188,13 +188,12 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   }
 
   private async loadStreaming(artifacts: io.ModelArtifacts): Promise<boolean> {
-    const {getWeightStream = null} = artifacts;
-    if (getWeightStream == null) {
+    if (artifacts.getWeightStream == null) {
       throw new Error('Model artifacts missing streamWeights function');
     }
 
     const weightMap = await decodeWeightsStream(
-      getWeightStream.call(artifacts), artifacts.weightSpecs);
+      artifacts.getWeightStream(), artifacts.weightSpecs);
 
     return this.loadWithWeightMap(artifacts, weightMap);
   }
