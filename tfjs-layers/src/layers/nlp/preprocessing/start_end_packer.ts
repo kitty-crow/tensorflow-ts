@@ -131,12 +131,15 @@ export class StartEndPacker extends Layer {
       const sequenceLength = kwargs.sequenceLength ?? this.sequenceLength;
 
       // Concatenate start and end tokens.
-      if (kwargs.addStartValue && this.startValue != null) {
-        const startTokenIdTensor = tensor([this.startValue]);
+      const {addStartValue = false, addEndValue = false} = kwargs;
+      const startValue = this.startValue ?? null;
+      const endValue = this.endValue ?? null;
+      if (addStartValue && startValue != null) {
+        const startTokenIdTensor = tensor([startValue]);
         x = x.map(t => concat([startTokenIdTensor, t]));
       }
-      if (kwargs.addEndValue && this.endValue != null) {
-        const endTokenIdTensor = tensor([this.endValue]);
+      if (addEndValue && endValue != null) {
+        const endTokenIdTensor = tensor([endValue]);
         // Trim to leave room for end token.
         x = x.map(t => {
           const sliced = t.slice(0, Math.min(t.shape[0], sequenceLength - 1));
@@ -147,10 +150,8 @@ export class StartEndPacker extends Layer {
 
       // tf.pad does not allow padding on Tensors with dtype='string'
       function ensureLength(
-        input: Tensor, length: number, padValue?: string|number) {
-        if (padValue === undefined) {
-          padValue = input.dtype === 'string' ? '' : 0;
-        }
+        input: Tensor, length: number,
+        padValue: string|number = input.dtype === 'string' ? '' : 0) {
         if (typeof padValue === 'number') {
           return input.pad([[0, length - input.size]], padValue);
         }

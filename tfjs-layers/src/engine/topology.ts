@@ -494,7 +494,7 @@ export abstract class Layer extends serialization.Serializable {
     this.inboundNodes = [];
     this.outboundNodes = [];
 
-    let name = args.name;
+    let {name = ''} = args;
     if (!name) {
       const prefix = this.getClassName();
       name = generic_utils.toSnakeCase(prefix) + '_' + getUid(prefix);
@@ -503,7 +503,8 @@ export abstract class Layer extends serialization.Serializable {
 
     this.trainable_ = args.trainable ?? true;
 
-    if (args.inputShape != null || args.batchInputShape != null) {
+    const {inputShape = null, batchInputShape = null, weights = null} = args;
+    if (inputShape != null || batchInputShape != null) {
       /*
         In this case we will later create an input layer
         to insert before the current layer
@@ -512,11 +513,7 @@ export abstract class Layer extends serialization.Serializable {
       this.dtype = args.dtype ?? args.inputDType ?? 'float32';
     }
 
-    if (args.weights != null) {
-      this.initialWeights = args.weights;
-    } else {
-      this.initialWeights = null;
-    }
+    this.initialWeights = weights;
 
     // The value of `_refCount` is initialized to null. When the layer is used
     // in a symbolic way for the first time, it will be set to 1.
@@ -770,36 +767,38 @@ export abstract class Layer extends serialization.Serializable {
       }
 
       // Check ndim.
+      const {ndim: expectedRank = null, maxNDim = null, minNDim = null,
+        dtype = null, shape: expectedShape = null, axes: specifiedAxes = null} = spec;
       const ndim = x.rank;
-      if ((spec.ndim != null) && (ndim !== spec.ndim)) {
+      if (expectedRank != null && ndim !== expectedRank) {
           throw new ValueError(
               `Input ${inputIndex} is incompatible with layer ${this.name}: ` +
-              `expected ndim=${spec.ndim}, found ndim=${ndim}`);
+              `expected ndim=${expectedRank}, found ndim=${ndim}`);
         }
-      if ((spec.maxNDim != null) && (ndim > spec.maxNDim)) {
+      if (maxNDim != null && ndim > maxNDim) {
           throw new ValueError(
               `Input ${inputIndex} is incompatible with layer ${this.name}` +
-              `: expected max_ndim=${spec.maxNDim}, found ndim=${ndim}`);
+              `: expected max_ndim=${maxNDim}, found ndim=${ndim}`);
         }
-      if ((spec.minNDim != null) && (ndim < spec.minNDim)) {
+      if (minNDim != null && ndim < minNDim) {
           throw new ValueError(
               `Input ${inputIndex} is incompatible with layer ${this.name}` +
-              `: expected min_ndim=${spec.minNDim}, found ndim=${ndim}.`);
+              `: expected min_ndim=${minNDim}, found ndim=${ndim}.`);
         }
 
       // Check dtype.
-      if ((spec.dtype != null) && (x.dtype !== spec.dtype)) {
+      if (dtype != null && x.dtype !== dtype) {
           throw new ValueError(
               `Input ${inputIndex} is incompatible with layer ${this.name} ` +
-              `: expected dtype=${spec.dtype}, found dtype=${x.dtype}.`);
+              `: expected dtype=${dtype}, found dtype=${x.dtype}.`);
         }
 
       // Check specific shape axes, with no iteration for missing axes.
       const xShape = x.shape;
-      const axes = spec.axes ?? {};
+      const axes = specifiedAxes ?? {};
       for (const key in axes) {
         const axis = Number(key);
-        const value = axes[key];
+        const value = axes[key] ?? null;
         // Perform Python-style slicing in case axis < 0;
         // TODO(cais): Use https://github.com/alvivi/typescript-underscore to
         // ensure type safety through Underscore calls.
@@ -814,15 +813,15 @@ export abstract class Layer extends serialization.Serializable {
       }
 
       // Check shape.
-      if (!(spec.shape != null)) continue;
+      if (expectedShape == null) continue;
       {
-        for (let i = 0; i < spec.shape.length; ++i) {
-          const specDim = spec.shape[i] ?? null;
+        for (let i = 0; i < expectedShape.length; ++i) {
+          const specDim = expectedShape[i] ?? null;
           const dim = x.shape[i] ?? null;
           if ((specDim != null && dim != null) && (specDim !== dim)) {
               throw new ValueError(
                   `Input ${inputIndex} is incompatible with layer ` +
-                  `${this.name}: expected shape=${spec.shape}, ` +
+                  `${this.name}: expected shape=${expectedShape}, ` +
                   `found shape=${x.shape}.`);
             }
         }
@@ -1673,11 +1672,12 @@ function checkNoneSymbolic(tensors: MaybeSymbolic|
 
 /** Determine the input shape using the explicit batch shape in preference. */
 function resolveBatchInputShape(args: LayerArgs): Shape {
-  if (args.batchInputShape != null) {
-    return args.batchInputShape;
+  const {batchInputShape = null, inputShape = null, batchSize = null} = args;
+  if (batchInputShape != null) {
+    return batchInputShape;
   }
-  if (args.inputShape != null) {
-    return [args.batchSize ?? null].concat(args.inputShape);
+  if (inputShape != null) {
+    return [batchSize].concat(inputShape);
   }
   return undefined;
 }

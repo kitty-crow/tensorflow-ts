@@ -385,7 +385,7 @@ export class Sequential extends LayersModel {
   /** @nocollapse */
   static override className = 'Sequential';
   private model: LayersModel;
-  constructor(args?: SequentialArgs) {
+  constructor(args: SequentialArgs = {}) {
     super({inputs: [], outputs: []});
     args = args || {};
 
@@ -393,11 +393,12 @@ export class Sequential extends LayersModel {
     this.built = false;
 
     // Set model name.
-    this.name = (args.name != null) ? args.name : getUid('sequential_');
+    const {name = null, layers = null} = args;
+    this.name = name != null ? name : getUid('sequential_');
 
     // Add to the model any layers passed to the constructor.
-    if (args.layers != null) {
-      for (const layer of args.layers) {
+    if (layers != null) {
+      for (const layer of layers) {
         this.add(layer);
       }
     }

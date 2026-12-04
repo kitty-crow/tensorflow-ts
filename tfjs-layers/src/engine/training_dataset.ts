@@ -343,15 +343,15 @@ export async function fitDataset<T>(
       args.epochs != null && args.epochs > 0 && Number.isInteger(args.epochs),
       () => `For fitDataset(), config.epochs is expected to be a positive ` +
           `integer, but got ${args.epochs}`);
-  const batchesPerEpoch = args.batchesPerEpoch;
+  const {batchesPerEpoch = null, validationSplit = null} = args;
   const hasBatchesPerEpoch = batchesPerEpoch != null;
   tfc.util.assert(
       batchesPerEpoch == null ||
           (batchesPerEpoch > 0 && Number.isInteger(batchesPerEpoch)),
       () => `For fitDataset(), config.batchesPerEpoch is expected to be a ` +
-          `positive integer if specified, but got ${args.batchesPerEpoch}`);
+          `positive integer if specified, but got ${batchesPerEpoch}`);
   tfc.util.assert(
-      (!('validationSplit' in args) || args.validationSplit == null),
+      (!('validationSplit' in args) || validationSplit == null),
       () => '`validationSplit` is not supported by `fitDataset()`. ' +
           'Use validationData instead.');
 
@@ -362,18 +362,19 @@ export async function fitDataset<T>(
   state.setIsTraining(true);
 
   try {
-    const initialValidationData = args.validationData;
+    const {validationData: initialValidationData = null} = args;
     const doValidation = initialValidationData != null;
     let valXs: tfc.Tensor|tfc.Tensor[];
     let valYs: tfc.Tensor|tfc.Tensor[];
     const datasetValidation = doValidation && isDatasetObject(initialValidationData);
     if (datasetValidation) {
+      const {validationBatches = null} = args;
       tfc.util.assert(
-          args.validationBatches == null ||
-              (args.validationBatches > 0 && Number.isInteger(args.validationBatches)),
+          validationBatches == null ||
+              (validationBatches > 0 && Number.isInteger(validationBatches)),
           () => `For fitDataset() with dataset-based validation, ` +
               `config.validationBatches is expected not to be provided, ` +
-              `or to be a positive integer, but got ${args.validationBatches}`);
+              `or to be a positive integer, but got ${validationBatches}`);
     }
     if (doValidation && !datasetValidation) {
       const validationData = standardizeTensorValidationData(
@@ -397,7 +398,8 @@ export async function fitDataset<T>(
       callbackMetrics = outLabels.slice();
     }
 
-    const callbacks = standardizeCallbacks(args.callbacks, args.yieldEvery);
+    const {callbacks: callbackArgs = null, yieldEvery = null} = args;
+    const callbacks = standardizeCallbacks(callbackArgs, yieldEvery);
     const verbose = args.verbose ?? 1;
     const {callbackList, history} = configureCallbacks(
         callbacks, verbose, args.epochs, null, null,
@@ -450,8 +452,9 @@ export async function fitDataset<T>(
 
           await callbackList.onBatchBegin(batchIndex, batchLogs);
 
-          const sampleWeights: tfc.Tensor[] = args.classWeight != null ?
-              await resolveDatasetSampleWeights(args.classWeight, model.outputNames, ys) : [];
+          const {classWeight = null} = args;
+          const sampleWeights: tfc.Tensor[] = classWeight != null ?
+              await resolveDatasetSampleWeights(classWeight, model.outputNames, ys) : [];
 
           // Train on batch.
           const ins = xs.concat(ys).concat(sampleWeights);
@@ -514,7 +517,7 @@ export async function fitDataset<T>(
 function getStepsPerEpoch<T>(
     dataset: Dataset<T>, args: ModelFitDatasetArgs<T>): number {
   // Attempt to determine # of batches in an epoch.
-  const limit = args.batchesPerEpoch;
+  const limit = args.batchesPerEpoch ?? null;
   if (limit != null) {
     return limit;
   }
@@ -545,17 +548,17 @@ export async function evaluateDataset<T>(
     args: ModelEvaluateDatasetArgs,
     f: (data: tfc.Tensor[]) => tfc.Scalar[]): Promise<tfc.Scalar|tfc.Scalar[]> {
   args = args || {};
-  const batches = args.batches;
+  const {batches = null, verbose = 0} = args;
   const hasBatches = batches != null;
   let outs: tfc.Scalar[] = [];
-  if (args.verbose != null && args.verbose > 0) {
+  if (verbose != null && verbose > 0) {
     throw new NotImplementedError('Verbose mode is not implemented yet.');
   }
 
   tfc.util.assert(
       batches == null || (batches > 0 && Number.isInteger(batches)),
       () => 'Test loop expects `batches` to be a positive integer, but ' +
-          `received ${JSON.stringify(args.batches)}`);
+          `received ${JSON.stringify(batches)}`);
   const dataIterator = isLazyIteratorObject(dataset) ?
       dataset : await dataset.iterator();
   // Keeps track of number of examples used in this evaluation.
