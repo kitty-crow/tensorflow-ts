@@ -471,9 +471,9 @@ export function parseDtypeParam(value: string|tensorflow.DataType): DataType {
 export function getFuncParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: string): string {
-  const param = ownGraphEntry(attrs, name);
-  if (param && param.func) {
-    return param.func.name;
+  const {func = null} = ownGraphEntry(attrs, name) ?? {};
+  if (func) {
+    return func.name;
   }
   return def;
 }
@@ -495,8 +495,7 @@ function getListParam(
 export function getDtypeArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: DataType[]): DataType[] {
-  const list = getListParam(attrs, name);
-  const values = list == null ? null : (list.type ?? null);
+  const {type: values = null} = getListParam(attrs, name) ?? {};
   if (values) {
     return values.map(v => parseDtypeParam(v));
   }
@@ -539,8 +538,7 @@ export function getNumericArrayParam(
 export function getStringArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string, def: string[],
     keepCase = false): string[] {
-  const list = getListParam(attrs, name);
-  const values = list == null ? null : (list.s ?? null);
+  const {s: values = null} = getListParam(attrs, name) ?? {};
   if (values) {
     return values.map(v => parseStringParam(v, keepCase));
   }
@@ -550,8 +548,7 @@ export function getStringArrayParam(
 export function getTensorShapeArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: number[][]): number[][] {
-  const list = getListParam(attrs, name);
-  const values = list == null ? null : (list.shape ?? null);
+  const {shape: values = null} = getListParam(attrs, name) ?? {};
   if (values) {
     return values.map(v => parseTensorShapeParam(v));
   }
@@ -561,8 +558,7 @@ export function getTensorShapeArrayParam(
 export function getBoolArrayParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: boolean[]): boolean[] {
-  const list = getListParam(attrs, name);
-  const values = list == null ? null : (list.b ?? null);
+  const {b: values = null} = getListParam(attrs, name) ?? {};
   if (values) {
     return values;
   }

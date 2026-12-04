@@ -171,13 +171,7 @@ export abstract class LazyIterator<T> {
    *   when the stream is exhausted.
    */
   async toArray(): Promise<T[]> {
-    const result: T[] = [];
-    let x = await this.next();
-    while (!x.done) {
-      result.push(x.value);
-      x = await this.next();
-    }
-    return result;
+    return collectIteratorValues(this);
   }
 
   /**
@@ -192,14 +186,7 @@ export abstract class LazyIterator<T> {
    *   when the stream is exhausted.
    */
   async toArrayForTest(): Promise<T[]> {
-    const stream = this.prefetch(100);
-    const result: T[] = [];
-    let x = await stream.next();
-    while (!x.done) {
-      result.push(x.value);
-      x = await stream.next();
-    }
-    return result;
+    return collectIteratorValues(this.prefetch(100));
   }
 
   /**
@@ -210,9 +197,11 @@ export abstract class LazyIterator<T> {
    * fully processed.
    */
   async resolveFully(): Promise<void> {
-    let x = await this.next();
-    while (!x.done) {
-      x = await this.next();
+    while (true) {
+      const {done = false} = await this.next();
+      if (done) {
+        return;
+      }
     }
   }
 
@@ -224,9 +213,11 @@ export abstract class LazyIterator<T> {
    * fully processed.
    */
   async resolveWhile(predicate: (r: T) => boolean): Promise<void> {
-    let x = await this.next();
-    while (x.done !== true && predicate(x.value)) {
-      x = await this.next();
+    while (true) {
+      const {done = false, value} = await this.next();
+      if (done === true || !predicate(value)) {
+        return;
+      }
     }
   }
 
@@ -483,6 +474,18 @@ export abstract class LazyIterator<T> {
 // Iterators that just extend LazyIterator directly
 // ============================================================================
 
+/** Drain a bounded iterator, accepting both false and omitted done markers. */
+async function collectIteratorValues<T>(stream: LazyIterator<T>): Promise<T[]> {
+  const values: T[] = [];
+  while (true) {
+    const {done = false, value} = await stream.next();
+    if (done) {
+      return values;
+    }
+    values.push(value);
+  }
+}
+
 class ArrayIterator<T> extends LazyIterator<T> {
   private trav = 0;
   constructor(protected items: T[]) {
@@ -520,7 +523,8 @@ class FunctionCallIterator<T, TReturn> extends LazyIterator<T> {
       // Preserve the documented null completion sentinel.
       return Promise.resolve(this.nextFn()).then(
           (result): IteratorResult<T, null> => {
-            if (result.done === true) {
+            const {done = false} = result;
+            if (done === true) {
               return {value: null, done: true};
             }
             return result;
@@ -598,7 +602,8 @@ class SkipIterator<T> extends LazyIterator<T> {
     while (this.count++ < this.maxCount) {
       const skipped = await this.upstream.next();
       // short-circuit if upstream is already empty
-      if (skipped.done) {
+      const {done = false} = skipped;
+      if (done) {
         return skipped;
       }
       tf.dispose(skipped.value as {});
@@ -657,7 +662,8 @@ class RowMajorBatchIterator<T> extends LazyIterator<T[]> {
     const batch: T[] = [];
     while (batch.length < this.batchSize) {
       const item = await this.upstream.next();
-      if (item.done) {
+      const {done = false} = item;
+      if (done) {
         return (this.enableSmallLastBatch && batch.length > 0) ? {value: batch, done: false} : {value: null, done: true};
       }
       batch.push(item.value);
@@ -694,7 +700,8 @@ class FilterIterator<T> extends LazyIterator<T> {
   private async serialNext(): Promise<IteratorResult<T, null>> {
     while (true) {
       const item = await this.upstream.next();
-      if (item.done || this.predicate(item.value)) {
+      const {done = false} = item;
+      if (done || this.predicate(item.value)) {
         return item;
       }
       tf.dispose(item.value as {});
@@ -715,7 +722,8 @@ class MapIterator<I, O> extends LazyIterator<O> {
 
   async next(): Promise<IteratorResult<O, null>> {
     const item = await this.upstream.next();
-    if (item.done) {
+    const {done = false} = item;
+    if (done) {
       return {value: null, done: true};
     }
     const inputTensors = tf.tensor_util.getTensorsInContainer(item.value as {});
@@ -796,7 +804,8 @@ class AsyncMapIterator<I, O> extends LazyIterator<O> {
 
   async next(): Promise<IteratorResult<O, null>> {
     const item = await this.upstream.next();
-    if (item.done) {
+    const {done = false} = item;
+    if (done) {
       return {value: null, done: true};
     }
     const inputTensors = tf.tensor_util.getTensorsInContainer(item.value as {});
@@ -894,7 +903,8 @@ class FlatmapIterator<I, O> extends OneToManyIterator<O> {
 
   async pump(): Promise<boolean> {
     const item = await this.upstream.next();
-    if (item.done) {
+    const {done = false} = item;
+    if (done) {
       return false;
     }
     const inputTensors = tf.tensor_util.getTensorsInContainer(item.value as {});
@@ -967,7 +977,8 @@ export class ChainedIterator<T> extends LazyIterator<T> {
       return {value: null, done: true};
     }
     const itemResult = await this.iterator.next();
-    if (itemResult.done) {
+    const {done = false} = itemResult;
+    if (done) {
       this.iterator = null;
       return this.readFromChain(lastRead);
     }
@@ -977,7 +988,8 @@ export class ChainedIterator<T> extends LazyIterator<T> {
   /** Select and wrap a new stream, distinguishing exhaustion from a value. */
   private async advanceStream(): Promise<boolean> {
     const iteratorResult = await this.moreIterators.next();
-    if (iteratorResult.done) {
+    const {done = false} = iteratorResult;
+    if (done) {
       return false;
     }
     this.iterator = iteratorResult.value;
@@ -1055,7 +1067,8 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
         return {
           value: result.then(x => {
             numIterators++;
-            if (x.done) {
+            const {done = false} = x;
+            if (done) {
               iteratorsDone++;
             }
             return x.value;
@@ -1189,7 +1202,8 @@ export class ShuffleIterator<T> extends PrefetchIterator<T> {
     while (!this.buffer.isEmpty()) {
       const chosenIndex = this.chooseIndex();
       const result = await this.buffer.shuffleExcise(chosenIndex);
-      if (result.done) {
+      const {done = false} = result;
+      if (done) {
         this.upstreamExhausted = true;
       } else {
         this.refill();

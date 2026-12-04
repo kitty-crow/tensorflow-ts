@@ -371,10 +371,11 @@ export class MultiHeadAttention extends Layer {
     this.activityRegularizer = getRegularizer(args.activityRegularizer ?? null);
     this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
     this.biasConstraint = getConstraint(args.biasConstraint ?? null);
-    if (args.attentionAxes != null && !Array.isArray(args.attentionAxes)) {
-      this.attentionAxes = [args.attentionAxes];
+    const {attentionAxes} = args;
+    if (attentionAxes != null && !Array.isArray(attentionAxes)) {
+      this.attentionAxes = [attentionAxes];
     } else {
-      this.attentionAxes = args.attentionAxes as number[];
+      this.attentionAxes = attentionAxes as number[];
     }
     this.builtFromSignature = false;
     this.queryShape = null;

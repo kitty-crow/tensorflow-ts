@@ -394,10 +394,12 @@ export class EinsumDense extends Layer {
     this.kernelInitializer = getInitializer(
       args.kernelInitializer ?? 'glorotUniform');
     this.biasInitializer = getInitializer(args.biasInitializer ?? 'zeros');
-    this.kernelRegularizer = getRegularizer(args.kernelRegularizer);
-    this.biasRegularizer = getRegularizer(args.biasRegularizer);
-    this.kernelConstraint = getConstraint(args.kernelConstraint);
-    this.biasConstraint = getConstraint(args.biasConstraint);
+    const {kernelRegularizer = null, biasRegularizer = null,
+      kernelConstraint = null, biasConstraint = null} = args;
+    this.kernelRegularizer = getRegularizer(kernelRegularizer);
+    this.biasRegularizer = getRegularizer(biasRegularizer);
+    this.kernelConstraint = getConstraint(kernelConstraint);
+    this.biasConstraint = getConstraint(biasConstraint);
   }
 
   get kernel(): LayerVariable {
