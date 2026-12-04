@@ -20,11 +20,13 @@ import * as tf from '@tensorflow/tfjs-core';
 import {deepMap, DeepMapResult, isIterable} from './deep_map';
 
 export function deepClone<T>(container: T): T {
-  return deepMap(container, cloneIfTensor);
+  // Mapping preserves the input's enumerable structure and clones tensor leaves.
+  // The generic public clone contract cannot express arbitrary JS prototypes.
+  return deepMap<unknown>(container, cloneIfTensor) as T;
 }
 
 // tslint:disable-next-line: no-any
-function cloneIfTensor(item: unknown): DeepMapResult {
+function cloneIfTensor(item: unknown): DeepMapResult<unknown> {
   if (item instanceof tf.Tensor) {
     return ({value: item.clone(), recurse: false});
   }

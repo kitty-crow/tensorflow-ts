@@ -103,6 +103,40 @@ describe('recursive mapping contracts without a tensor backend', () => {
     expect(visited).toBe(2);
   });
 
+  it('preserves sparse arrays and enumerable inherited keys when mapping', () => {
+    const sparse: number[] = [];
+    sparse[2] = 3;
+    sparse.length = 5;
+    const result = deepMap(sparse, value =>
+        typeof value === 'number' ? {value: value * 2, recurse: false} :
+            {value: null, recurse: true});
+    if (!Array.isArray(result)) {
+      throw new Error('Expected sparse mapped array.');
+    }
+    expect(result.length).toBe(3);
+    expect(0 in result).toBe(false);
+    expect(1 in result).toBe(false);
+    expect(result[2]).toBe(6);
+
+    class RecordWithPrototype {
+      own = 1;
+    }
+    Object.defineProperty(RecordWithPrototype.prototype, 'inherited',
+        {value: 2, enumerable: true, writable: true});
+    const input = new RecordWithPrototype();
+    const mapped = deepMap(input, value =>
+        typeof value === 'number' ? {value: value * 2, recurse: false} :
+            {value: null, recurse: true});
+    expect(mapped instanceof RecordWithPrototype).toBe(true);
+    expect(Object.keys(mapped)).toEqual(['own', 'inherited']);
+  });
+
+  it('zips properties of primitive peers and rejects null peers', () => {
+    const zipped = deepZip([{0: 7}, 'a']);
+    expect(JSON.stringify(zipped)).toBe('{"0":[7,"a"]}');
+    expect(() => deepZip([{0: 7}, null])).toThrowError(TypeError);
+  });
+
   it('keeps array leaves, empty inputs and cycle rejection', () => {
     const result = deepZip([1, 2, 3], values => ({
       value: values.length, recurse: false

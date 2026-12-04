@@ -49,6 +49,23 @@ function setMappedProperty<T>(target: object, key: string, value: T): void {
   }
 }
 
+/**
+ * Rebuild the enumerable structure in its original enumeration order.
+ * Keep sparse array slots, inherited enumerable keys and assignment semantics;
+ * the caller decides how the children and the prototype are mapped.
+ */
+function mapEnumerableChildren<T>(input: object,
+    containedIn: Set<object>, mapChild: (key: string) => DeepMapTree<T>):
+    DeepMapArray<T>|DeepMapObject<T> {
+  const mapped: DeepMapArray<T>|DeepMapObject<T> = Array.isArray(input) ? [] : {};
+  containedIn.add(input);
+  for (const key in input) {
+    setMappedProperty(mapped, key, mapChild(key));
+  }
+  containedIn.delete(input);
+  return mapped;
+}
+
 /** The zip contract permits primitive leaves but not property access on null. */
 function readZipProperty(value: unknown, key: string): unknown {
   if (value == null) {
@@ -118,15 +135,8 @@ function deepMapInternal<T>(
     throw new Error(`Can't recurse into non-iterable type: ${input}`);
   }
   {
-    const mappedIterable: DeepMapArray<T>|DeepMapObject<T> =
-        Array.isArray(input) ? [] : {};
-    containedIn.add(input);
-    for (const k in input) {
-      const child: unknown = Reflect.get(input, k);
-      const childResult = deepMapInternal(child, mapFn, seen, containedIn);
-      setMappedProperty(mappedIterable, k, childResult);
-    }
-    containedIn.delete(input);
+    const mappedIterable = mapEnumerableChildren<T>(input, containedIn, key =>
+        deepMapInternal(Reflect.get(input, key), mapFn, seen, containedIn));
     const proto: unknown = Reflect.get(input, '__proto__');
     if (proto) {
       setMappedProperty(mappedIterable, '__proto__', proto);
@@ -194,23 +204,15 @@ function deepZipInternal<T>(
     return result.value;
   }
   if (isIterable(input)) {
-    const mappedIterable: DeepMapArray<T>|DeepMapObject<T> =
-        Array.isArray(input) ? [] : {};
-    containedIn.add(input);
-    for (const k in input) {
-      const children = inputs.map(x => readZipProperty(x, k));
-      const childResult = deepZipInternal(children, zipFn, containedIn);
-      setMappedProperty(mappedIterable, k, childResult);
-    }
-    containedIn.delete(input);
-    return mappedIterable;
+    return mapEnumerableChildren<T>(input, containedIn, key =>
+        deepZipInternal(inputs.map(x => readZipProperty(x, key)), zipFn, containedIn));
   } else {
     throw new Error(`Can't recurse into non-iterable type: ${input}`);
   }
 }
 
 // tslint:disable-next-line:no-any
-export function zipToList(x: unknown[]): DeepMapResult<unknown[]> {
+export function zipToList<T>(x: T[]): DeepMapResult<T[]> {
   if (x === null) {
     return null;
   }

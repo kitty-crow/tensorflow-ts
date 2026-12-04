@@ -20,7 +20,7 @@ import * as tf from '@tensorflow/tfjs-core';
 import {TensorContainer, TensorLike} from '@tensorflow/tfjs-core';
 import * as seedrandom from 'seedrandom';
 
-import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, LazyIterator, ZipMismatchMode} from './iterators/lazy_iterator';
+import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, IteratorContainer, LazyIterator, ZipMismatchMode} from './iterators/lazy_iterator';
 import {Container, ContainerOrT} from './types';
 import {canTensorify, mapAsyncTree, DeepMapAsyncResult, DeepMapResult, isIterable} from './util/deep_map';
 
@@ -616,9 +616,11 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
   }
   const size = zippedDatasetSize(datasets);
   return datasetFromIteratorFn<O>(async () => {
-    const streams = await mapAsyncTree(datasets, (d): DeepMapAsyncResult => {
+    const streams = await mapAsyncTree(datasets,
+        (d): DeepMapAsyncResult<LazyIterator<tf.TensorContainer>> => {
       if (d instanceof Dataset) {
-        return {value: d.iterator(), recurse: false};
+        const dataset: Dataset<tf.TensorContainer> = d;
+        return {value: dataset.iterator(), recurse: false};
       }
       if (isIterable(d)) {
         return {value: null, recurse: true};
@@ -628,7 +630,9 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
             'not primitives.');
       }
     });
-    return iteratorFromZipped<O>(streams, ZipMismatchMode.SHORTEST);
+    // The mapper above accepts only dataset leaves. The recursive mapping
+    // utility also permits Blobs, so its general result type is wider here.
+    return iteratorFromZipped<O>(streams as IteratorContainer, ZipMismatchMode.SHORTEST);
   }, size);
 }
 
