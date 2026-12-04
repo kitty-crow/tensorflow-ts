@@ -135,9 +135,10 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
     // If resizeWidth and resizeHeight are provided, and different from the
     // width and height of original HTMLVideoElement, then resizing and cropping
     // is required.
-    if (this.webcamConfig.resizeWidth && this.webcamConfig.resizeHeight &&
-        (this.webcamVideoElement.width !== this.webcamConfig.resizeWidth ||
-         this.webcamVideoElement.height !== this.webcamConfig.resizeHeight)) {
+    const {resizeWidth = 0, resizeHeight = 0} = this.webcamConfig;
+    if (resizeWidth && resizeHeight &&
+        (this.webcamVideoElement.width !== resizeWidth ||
+         this.webcamVideoElement.height !== resizeHeight)) {
       return true;
     }
     return false;
@@ -186,7 +187,7 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
 /** Create the implicit video element only when both dimensions are supplied. */
 function createHiddenWebcamVideo(config: WebcamConfig): HTMLVideoElement {
   const video = document.createElement('video');
-  const {resizeWidth, resizeHeight} = config;
+  const {resizeWidth = 0, resizeHeight = 0} = config;
   if (!resizeWidth || !resizeHeight) {
     throw new Error(
         'Please provide webcam video element, or resizeWidth and ' +
@@ -200,7 +201,8 @@ function createHiddenWebcamVideo(config: WebcamConfig): HTMLVideoElement {
 /** A missing facing mode defaults to the front camera, as in the webcam API. */
 async function requestWebcamStream(config: WebcamConfig, video: HTMLVideoElement):
     Promise<MediaStream> {
-  const facingMode = config.facingMode || 'user';
+  const {facingMode: requestedFacingMode = 'user'} = config;
+  const facingMode = requestedFacingMode || 'user';
   util.assert(facingMode === 'user' || facingMode === 'environment',
       () => `Invalid webcam facing mode: ${config.facingMode}. Please provide 'user' or 'environment'`);
   let stream: MediaStream;

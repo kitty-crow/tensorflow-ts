@@ -1320,13 +1320,15 @@ function getTensorsForGradient(
     // in gradients_test.ts for an example.
     return [];
   }
-  const inputsToSave: string[] = gradConfig.inputsToSave || [];
-  const outputsToSave: boolean[] = gradConfig.outputsToSave || [];
+  const {inputsToSave: inputNames = [], outputsToSave: outputFlags = [],
+    saveAllInputs = false} = gradConfig;
+  const inputsToSave = inputNames || [];
+  const outputsToSave = outputFlags || [];
 
   // If saveAllInputs is true, all inputs will be saved. Otherwise, inputs
   // specified in inputsToSave will be saved.
   let inputTensorsToSave: Tensor[];
-  if (gradConfig.saveAllInputs) {
+  if (saveAllInputs) {
     util.assert(
         Array.isArray(inputs),
         () => 'saveAllInputs is true, expected inputs to be an array.');
@@ -1337,7 +1339,7 @@ function getTensorsForGradient(
   }
 
   const outputTensorsToSave: Tensor[] =
-      outputs.filter((_, i) => outputsToSave[i]);
+      outputs.filter((_, i) => outputsToSave[i] ?? false);
 
   return inputTensorsToSave.concat(outputTensorsToSave);
 }

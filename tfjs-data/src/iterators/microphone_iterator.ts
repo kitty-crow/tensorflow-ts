@@ -65,7 +65,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
 
   private constructor(protected readonly microphoneConfig: MicrophoneConfig) {
     super();
-    this.fftSize = microphoneConfig.fftSize || 1024;
+    const {fftSize = 1024} = microphoneConfig;
+    this.fftSize = fftSize || 1024;
     const fftSizeLog2 = Math.log2(this.fftSize);
     if (this.fftSize < 0 || fftSizeLog2 < 4 || fftSizeLog2 > 14 ||
         !Number.isInteger(fftSizeLog2)) {
@@ -74,17 +75,19 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
           `2 to 4 and 2 to 14, but got ${this.fftSize}`);
     }
 
-    this.numFrames = microphoneConfig.numFramesPerSpectrogram || 43;
+    const {numFramesPerSpectrogram = 43, columnTruncateLength = this.fftSize,
+      smoothingTimeConstant = 0, includeSpectrogram = true,
+      includeWaveform = false} = microphoneConfig;
+    this.numFrames = numFramesPerSpectrogram || 43;
     this.sampleRateHz = microphoneConfig.sampleRateHz;
-    this.columnTruncateLength =
-        microphoneConfig.columnTruncateLength || this.fftSize;
+    this.columnTruncateLength = columnTruncateLength || this.fftSize;
     this.audioTrackConstraints = microphoneConfig.audioTrackConstraints;
-    this.smoothingTimeConstant = microphoneConfig.smoothingTimeConstant || 0;
+    this.smoothingTimeConstant = smoothingTimeConstant || 0;
 
     this.includeSpectrogram =
-        microphoneConfig.includeSpectrogram === false ? false : true;
+        includeSpectrogram !== false;
     this.includeWaveform =
-        microphoneConfig.includeWaveform === true ? true : false;
+        includeWaveform === true;
     if (!this.includeSpectrogram && !this.includeWaveform) {
       throw new Error(
           'Both includeSpectrogram and includeWaveform are false. ' +

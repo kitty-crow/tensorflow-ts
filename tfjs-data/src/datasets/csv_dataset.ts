@@ -227,7 +227,8 @@ export class CSVDataset extends Dataset<TensorContainer> {
       const value = util.requiredProperty(values, i,
           () => new Error(`Missing CSV field at index ${i}.`));
       const parsedValue = this.parseColumnValue(value, config, key, line);
-      util.setNamedEntry(config && config.isLabel ? labels : features, key,
+      const {isLabel = false} = config || {};
+      util.setNamedEntry(isLabel ? labels : features, key,
           parsedValue);
     }
     // If label exists, return an object of features and labels as {xs:features,
@@ -382,7 +383,8 @@ function missingColumnValue(
   if (config && config.default !== undefined) {
     return config.default;
   }
-  if (config && (config.required || config.isLabel)) {
+  const {required = false, isLabel = false} = config || {};
+  if (required || isLabel) {
     throw new Error(`Required column ${key} is empty in this line: ${line}`);
   }
   return undefined;

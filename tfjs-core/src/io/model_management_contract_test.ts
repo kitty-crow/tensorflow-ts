@@ -16,9 +16,29 @@
  */
 
 import {ModelStoreManagerRegistry, moveModel} from './model_management';
+import {getModelArtifactsForJSONSync, getModelJSONForModelArtifacts} from './io_utils';
 import {listStoredModels, purgeStoredModelArtifacts} from './local_storage';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo} from './types';
+
+describe('model JSON metadata round trip', () => {
+  it('retains present graph metadata and omits null metadata in wire order', () => {
+    const signature = {inputs: {}};
+    const artifacts: ModelArtifacts = {
+      modelTopology: {}, convertedBy: null, signature,
+      userDefinedMetadata: null, modelInitializer: {},
+      initializerSignature: null
+    };
+    const json = getModelJSONForModelArtifacts(artifacts, []);
+    expect(Object.keys(json)).toEqual(['modelTopology', 'format', 'generatedBy',
+      'convertedBy', 'weightsManifest', 'signature', 'modelInitializer']);
+    const restored = getModelArtifactsForJSONSync(json, [], new ArrayBuffer(0));
+    expect(restored.signature).toBe(signature);
+    expect(restored.convertedBy).toBeNull();
+    expect(Object.keys(restored)).toEqual(['modelTopology', 'format', 'generatedBy',
+      'convertedBy', 'weightSpecs', 'weightData', 'signature', 'modelInitializer']);
+  });
+});
 
 describe('model store scheme identity', () => {
   it('registers prototype-named schemes as own entries', () => {

@@ -19,7 +19,7 @@ import '../flags';
 import {env} from '../environment';
 
 import {assert, setNamedEntry} from '../util';
-import {arrayBufferToBase64String, base64StringToArrayBuffer, getModelArtifactsInfoForJSON} from './io_utils';
+import {arrayBufferToBase64String, base64StringToArrayBuffer, copyGraphMetadata, getModelArtifactsInfoForJSON} from './io_utils';
 import {CompositeArrayBuffer} from './composite_array_buffer';
 import {IORouter, IORouterRegistry} from './router_registry';
 import {IOHandler, LoadingAndSavingIOHandler, ModelArtifacts, ModelArtifactsInfo, ModelJSON, ModelStoreManager, SaveResult} from './types';
@@ -134,20 +134,10 @@ function assignLocalStorageMetadata(
   artifacts.format = metadata.format;
   artifacts.generatedBy = metadata.generatedBy;
   artifacts.convertedBy = metadata.convertedBy;
-  if (metadata.signature != null) {
-    artifacts.signature = metadata.signature;
-  }
-  if (metadata.userDefinedMetadata != null) {
-    artifacts.userDefinedMetadata = metadata.userDefinedMetadata;
-  }
-  if (metadata.modelInitializer != null) {
-    artifacts.modelInitializer = metadata.modelInitializer;
-  }
-  if (metadata.initializerSignature != null) {
-    artifacts.initializerSignature = metadata.initializerSignature;
-  }
-  if (metadata.trainingConfig != null) {
-    artifacts.trainingConfig = metadata.trainingConfig;
+  copyGraphMetadata(metadata, artifacts);
+  const {trainingConfig = null} = metadata;
+  if (trainingConfig != null) {
+    artifacts.trainingConfig = trainingConfig;
   }
 }
 
@@ -241,18 +231,13 @@ export class BrowserLocalStorage implements IOHandler {
     const metadata: ModelMetadata = {
       format: modelArtifacts.format,
       generatedBy: modelArtifacts.generatedBy,
-      convertedBy: modelArtifacts.convertedBy,
-      ...(modelArtifacts.signature != null ?
-          {signature: modelArtifacts.signature} : {}),
-      ...(modelArtifacts.userDefinedMetadata != null ?
-          {userDefinedMetadata: modelArtifacts.userDefinedMetadata} : {}),
-      ...(modelArtifacts.modelInitializer != null ?
-          {modelInitializer: modelArtifacts.modelInitializer} : {}),
-      ...(modelArtifacts.initializerSignature != null ?
-          {initializerSignature: modelArtifacts.initializerSignature} : {}),
-      ...(modelArtifacts.trainingConfig != null ?
-          {trainingConfig: modelArtifacts.trainingConfig} : {})
+      convertedBy: modelArtifacts.convertedBy
     };
+    copyGraphMetadata(modelArtifacts, metadata);
+    const {trainingConfig = null} = modelArtifacts;
+    if (trainingConfig != null) {
+      metadata.trainingConfig = trainingConfig;
+    }
     this.LS.setItem(this.keys.modelMetadata, JSON.stringify(metadata));
   }
 

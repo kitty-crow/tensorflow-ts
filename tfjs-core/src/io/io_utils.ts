@@ -179,7 +179,7 @@ function validateWeightQuantization(spec: WeightsManifestEntry):
     ValidWeightQuantization {
   const quantization = requiredProperty(spec, 'quantization',
       () => new Error(`Weight ${spec.name} is missing quantization metadata.`));
-  const {dtype, min, scale} = quantization;
+  const {dtype, min = null, scale = null} = quantization;
   const integerQuantization = dtype === 'uint8' || dtype === 'uint16';
   if (integerQuantization &&
       (typeof min !== 'number' || typeof scale !== 'number')) {
@@ -295,7 +295,7 @@ async function readToLength(reader: ReadableStreamDefaultReader<ArrayBuffer>,
   let data = new Uint8Array(initialData);
 
   while (data.byteLength < length) {
-    const {done, value} = await reader.read();
+    const {done, value = null} = await reader.read();
     if (done && value == null) {
       const missing  = length - data.byteLength;
       throw new Error(`Reader is done but ${missing} bytes are still expected`);
@@ -474,6 +474,28 @@ export function basename(path: string): string {
   return path.slice(path.lastIndexOf(SEPARATOR) + 1);
 }
 
+/** Graph metadata is shared by model JSON, artifacts and storage records. */
+type GraphMetadata = Pick<ModelArtifacts,
+    'signature'|'userDefinedMetadata'|'modelInitializer'|'initializerSignature'>;
+
+/** Copy only present graph metadata, retaining the serialised field order. */
+export function copyGraphMetadata(source: GraphMetadata, target: GraphMetadata): void {
+  const {signature = null, userDefinedMetadata = null, modelInitializer = null,
+    initializerSignature = null} = source;
+  if (signature != null) {
+    target.signature = signature;
+  }
+  if (userDefinedMetadata != null) {
+    target.userDefinedMetadata = userDefinedMetadata;
+  }
+  if (modelInitializer != null) {
+    target.modelInitializer = modelInitializer;
+  }
+  if (initializerSignature != null) {
+    target.initializerSignature = initializerSignature;
+  }
+}
+
 /**
  * Create `ModelJSON` from `ModelArtifacts`.
  *
@@ -492,20 +514,10 @@ export function getModelJSONForModelArtifacts(
     convertedBy: artifacts.convertedBy,
     weightsManifest: manifest
   };
-  if (artifacts.signature != null) {
-    result.signature = artifacts.signature;
-  }
-  if (artifacts.userDefinedMetadata != null) {
-    result.userDefinedMetadata = artifacts.userDefinedMetadata;
-  }
-  if (artifacts.modelInitializer != null) {
-    result.modelInitializer = artifacts.modelInitializer;
-  }
-  if (artifacts.initializerSignature != null) {
-    result.initializerSignature = artifacts.initializerSignature;
-  }
-  if (artifacts.trainingConfig != null) {
-    result.trainingConfig = artifacts.trainingConfig;
+  copyGraphMetadata(artifacts, result);
+  const {trainingConfig = null} = artifacts;
+  if (trainingConfig != null) {
+    result.trainingConfig = trainingConfig;
   }
   return result;
 }
@@ -532,8 +544,9 @@ export function getModelArtifactsForJSONSync(
     convertedBy: modelJSON.convertedBy
   };
 
-  if (modelJSON.trainingConfig != null) {
-    modelArtifacts.trainingConfig = modelJSON.trainingConfig;
+  const {trainingConfig = null} = modelJSON;
+  if (trainingConfig != null) {
+    modelArtifacts.trainingConfig = trainingConfig;
   }
   const hasWeightsManifest = modelJSON.weightsManifest != null;
   if (hasWeightsManifest) {
@@ -541,18 +554,7 @@ export function getModelArtifactsForJSONSync(
     modelArtifacts.weightSpecs = weights.weightSpecs;
     modelArtifacts.weightData = weights.weightData;
   }
-  if (modelJSON.signature != null) {
-    modelArtifacts.signature = modelJSON.signature;
-  }
-  if (modelJSON.userDefinedMetadata != null) {
-    modelArtifacts.userDefinedMetadata = modelJSON.userDefinedMetadata;
-  }
-  if (modelJSON.modelInitializer != null) {
-    modelArtifacts.modelInitializer = modelJSON.modelInitializer;
-  }
-  if (modelJSON.initializerSignature != null) {
-    modelArtifacts.initializerSignature = modelJSON.initializerSignature;
-  }
+  copyGraphMetadata(modelJSON, modelArtifacts);
 
   return modelArtifacts;
 }
@@ -586,22 +588,21 @@ export async function getModelArtifactsForJSON(
  */
 export function getModelArtifactsInfoForJSON(modelArtifacts: ModelArtifacts):
     ModelArtifactsInfo {
-  if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
+  const {modelTopology = null, weightSpecs = null, weightData = null} =
+      modelArtifacts;
+  if (modelTopology instanceof ArrayBuffer) {
     throw new Error('Expected JSON model topology, received ArrayBuffer.');
   }
 
   return {
     dateSaved: new Date(),
     modelTopologyType: 'JSON',
-    modelTopologyBytes: modelArtifacts.modelTopology == null ?
-        0 :
-        stringByteLength(JSON.stringify(modelArtifacts.modelTopology)),
-    weightSpecsBytes: modelArtifacts.weightSpecs == null ?
-        0 :
-        stringByteLength(JSON.stringify(modelArtifacts.weightSpecs)),
-    weightDataBytes: modelArtifacts.weightData == null ?
-        0 :
-        new CompositeArrayBuffer(modelArtifacts.weightData).byteLength,
+    modelTopologyBytes: modelTopology == null ?
+        0 : stringByteLength(JSON.stringify(modelTopology)),
+    weightSpecsBytes: weightSpecs == null ?
+        0 : stringByteLength(JSON.stringify(weightSpecs)),
+    weightDataBytes: weightData == null ?
+        0 : new CompositeArrayBuffer(weightData).byteLength,
   };
 }
 
