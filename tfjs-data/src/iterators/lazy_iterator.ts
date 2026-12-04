@@ -82,7 +82,7 @@ export function iteratorFromFunction<T, TReturn = unknown>(
  */
 export function iteratorFromConcatenated<T>(
     baseIterators: LazyIterator<LazyIterator<T>>,
-    baseErrorHandler?: (e: Error) => boolean): LazyIterator<T> {
+    baseErrorHandler: (e: Error) => boolean = null): LazyIterator<T> {
   return new ChainedIterator(baseIterators, baseErrorHandler);
 }
 
@@ -104,7 +104,7 @@ export function iteratorFromConcatenated<T>(
  */
 export function iteratorFromConcatenatedFunction<T, TReturn = unknown>(
     iteratorFunc: () => IteratorResult<LazyIterator<T>, TReturn>, count: number,
-    baseErrorHandler?: (e: Error) => boolean): LazyIterator<T> {
+    baseErrorHandler: (e: Error) => boolean = null): LazyIterator<T> {
   return iteratorFromConcatenated(
       iteratorFromFunction(iteratorFunc).take(count), baseErrorHandler);
 }
@@ -406,7 +406,7 @@ export abstract class LazyIterator<T> {
    */
   concatenate(
       iterator: LazyIterator<T>,
-      baseErrorHandler?: (e: Error) => boolean): LazyIterator<T> {
+      baseErrorHandler: (e: Error) => boolean = null): LazyIterator<T> {
     return new ChainedIterator(
         iteratorFromItems([this, iterator]), baseErrorHandler);
   }
@@ -940,7 +940,7 @@ export class ChainedIterator<T> extends LazyIterator<T> {
 
   constructor(
       iterators: LazyIterator<LazyIterator<T>>,
-      private readonly baseErrorHandler?: (e: Error) => boolean) {
+      private readonly baseErrorHandler: (e: Error) => boolean = null) {
     super();
     this.moreIterators = iterators;
   }

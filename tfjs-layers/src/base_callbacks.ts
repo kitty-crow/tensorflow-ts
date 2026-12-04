@@ -103,7 +103,7 @@ export class CallbackList {
    * @param queueLength Queue length for keeping running statistics over
    *   callback execution time.
    */
-  constructor(callbacks?: BaseCallback[], queueLength = 10) {
+  constructor(callbacks: BaseCallback[] = [], queueLength = 10) {
     // TODO(cais): Make use of queueLength when implementing the queue for time
     // values.
     if (callbacks == null) {
@@ -134,7 +134,7 @@ export class CallbackList {
    * @param epoch Index of epoch.
    * @param logs Dictionary of logs.
    */
-  async onEpochBegin(epoch: number, logs?: UnresolvedLogs) {
+  async onEpochBegin(epoch: number, logs: UnresolvedLogs = {}) {
     if (logs == null) {
       logs = {};
     }
@@ -148,7 +148,7 @@ export class CallbackList {
    * @param epoch Index of epoch.
    * @param logs Dictionary of logs.
    */
-  async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
+  async onEpochEnd(epoch: number, logs: UnresolvedLogs = {}) {
     if (logs == null) {
       logs = {};
     }
@@ -162,7 +162,7 @@ export class CallbackList {
    * @param batch Index of batch within the current epoch.
    * @param logs Dictionary of logs.
    */
-  async onBatchBegin(batch: number, logs?: UnresolvedLogs) {
+  async onBatchBegin(batch: number, logs: UnresolvedLogs = {}) {
     if (logs == null) {
       logs = {};
     }
@@ -176,7 +176,7 @@ export class CallbackList {
    * @param batch Index of batch within the current epoch.
    * @param logs Dictionary of logs.
    */
-  async onBatchEnd(batch: number, logs?: UnresolvedLogs) {
+  async onBatchEnd(batch: number, logs: UnresolvedLogs = {}) {
     if (logs == null) {
       logs = {};
     }
@@ -189,7 +189,7 @@ export class CallbackList {
    * Called at the beginning of training.
    * @param logs Dictionary of logs.
    */
-  async onTrainBegin(logs?: UnresolvedLogs) {
+  async onTrainBegin(logs: UnresolvedLogs = {}) {
     if (logs == null) {
       logs = {};
     }
@@ -202,7 +202,7 @@ export class CallbackList {
    * Called at the end of training.
    * @param logs Dictionary of logs.
    */
-  async onTrainEnd(logs?: UnresolvedLogs) {
+  async onTrainEnd(logs: UnresolvedLogs = {}) {
     if (logs == null) {
       logs = {};
     }
@@ -234,7 +234,7 @@ export class BaseLogger extends BaseCallback {
     if (logs == null) {
       logs = {};
     }
-    const batchSize = logs['size'] == null ? 0 : logs['size'] as number;
+    const batchSize = (logs['size'] ?? 0) as number;
     this.seen += batchSize;
     for (const key in logs) {
       const value = generic_utils.requiredEntry(logs, key);
@@ -397,15 +397,16 @@ export class CustomCallback extends BaseCallback {
   public nowFunc: () => number;
   public nextFrameFunc: Function;
 
-  constructor(args: CustomCallbackArgs, yieldEvery?: YieldEveryOptions) {
+  constructor(args: CustomCallbackArgs, yieldEvery: YieldEveryOptions = 'auto') {
     super();
     this.nowFunc = args.nowFunc;
-    this.nextFrameFunc = args.nextFrameFunc || nextFrame;
+    const {nextFrameFunc = nextFrame, onYield = null} = args;
+    this.nextFrameFunc = nextFrameFunc || nextFrame;
     this.yieldEvery = yieldEvery || 'auto';
     if (this.yieldEvery === 'auto') {
       this.yieldEvery = DEFAULT_YIELD_EVERY_MS;
     }
-    if (this.yieldEvery === 'never' && args.onYield != null) {
+    if (this.yieldEvery === 'never' && onYield != null) {
       throw new Error(
           'yieldEvery is `never` but you provided an `onYield` callback. ' +
           'Either change `yieldEvery` or remove the callback');

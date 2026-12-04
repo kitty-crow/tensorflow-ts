@@ -247,17 +247,18 @@ describe('converter legacy attribute fallback', () => {
       }},
       {name: 'absent', op: 'Squeeze', input: ['input']}
     ]});
-    const axis = (name: string) => test_util.requiredTestEntry(
-        test_util.requiredTestEntry(graph.nodes, name).attrParams, 'axis').value;
-    expect(test_util.requiredTestValue(axis('legacy'), 'legacy axis')).toEqual([1, 2]);
-    expect(test_util.requiredTestValue(axis('modern'), 'modern axis')).toEqual([0]);
-    expect(test_util.requiredTestValue(axis('empty'), 'empty axis')).toEqual([]);
-    expect(test_util.requiredTestValue(axis('emptyList'), 'empty list axis')).toEqual([]);
-    expect(test_util.requiredTestValue(axis('nullAxis'), 'null axis fallback')).toEqual([1, 2]);
-    expect(axis('absent')).toBeUndefined();
-    const absentEntry = test_util.requiredTestEntry(
-        test_util.requiredTestEntry(graph.nodes, 'absent').attrParams, 'axis');
-    expect(Boolean(Object.getOwnPropertyDescriptor(absentEntry, 'value'))).toBeTrue();
+    const axisEntry = (name: string) => test_util.requiredTestEntry(
+        test_util.requiredTestEntry(graph.nodes, name).attrParams, 'axis');
+    const axis = (name: string) =>
+        test_util.requiredTestProperty(axisEntry(name), 'value');
+    expect(axis('legacy')).toEqual([1, 2]);
+    expect(axis('modern')).toEqual([0]);
+    expect(axis('empty')).toEqual([]);
+    expect(axis('emptyList')).toEqual([]);
+    expect(axis('nullAxis')).toEqual([1, 2]);
+    const absentEntry = axisEntry('absent');
+    expect(absentEntry.value).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(absentEntry, 'value')).toBeTrue();
   });
 
   it('does not fall back from a malformed present modern attribute', () => {
@@ -334,7 +335,7 @@ describe('converter cache and attribute fallback regressions', () => {
     const first = parseNodeName('op:output:3', context);
     expect(first).toEqual(['op', 3, 'output']);
     expect(parseNodeName('op:output:3', context)).toBe(first);
-    expect(cache.get('op:output:3')).toBe(first);
+    expect(test_util.requiredTestValue(cache.get('op:output:3'), 'cached tuple')).toBe(first);
     expect(parseNodeName('', context)).toEqual(['', 0, undefined]);
     expect(cache.has('')).toBe(false);
   });
@@ -501,7 +502,7 @@ describe('graph dictionaries treat names as data', () => {
     context.enterFrame('frame');
     const nested = copyGraphEntries(tensors);
     setGraphEntry(nested, 'constructor-/frame-0', []);
-    expect(Boolean(Object.getOwnPropertyDescriptor(nested, '__proto__'))).toBe(true);
+    expect(Object.prototype.hasOwnProperty.call(nested, '__proto__')).toBe(true);
     expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
     expect(getTensor('constructor', nested, context)).toBeUndefined();
     expect(getTensor('__proto__', nested, context)).toBe(value);
@@ -706,8 +707,8 @@ describe('mapped tensor range contracts', () => {
     const node = test_util.requiredTestEntry(graph.nodes, 'target');
     const tensors = {first: [first], second: [second], third: [third]};
     const context = new ExecutionContext();
-    const check = (start: number, expected: Tensor[], end?: number) => {
-      node.inputParams.x = end === undefined ?
+    const check = (start: number, expected: Tensor[], end: number = null) => {
+      node.inputParams.x = end == null ?
           {type: 'tensors', inputIndexStart: start} :
           {type: 'tensors', inputIndexStart: start, inputIndexEnd: end};
       const result = getParamValue('x', node, tensors, context);

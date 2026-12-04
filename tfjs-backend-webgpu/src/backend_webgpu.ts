@@ -210,9 +210,10 @@ export class WebGPUBackend extends KernelBackend {
       return false;
     }
 
-    if (tensorData.complexTensorInfos != null) {
-      this.disposeData(tensorData.complexTensorInfos.real.dataId);
-      this.disposeData(tensorData.complexTensorInfos.imag.dataId);
+    const {complexTensorInfos = null} = tensorData;
+    if (complexTensorInfos != null) {
+      this.disposeData(complexTensorInfos.real.dataId);
+      this.disposeData(complexTensorInfos.imag.dataId);
     }
 
     if (this.commandQueueOwnedIds.has(dataId)) {
@@ -701,7 +702,7 @@ export class WebGPUBackend extends KernelBackend {
     return {dataId, shape, dtype};
   }
 
-  private tensorToBinding(tensor?: TensorInfo): GPUBindingResource {
+  private tensorToBinding(tensor: TensorInfo = null): GPUBindingResource {
     if (!tensor) {
       return null;
     }
@@ -905,7 +906,7 @@ export class WebGPUBackend extends KernelBackend {
 
   private recordAndSubmit(
       program: webgpu_program.WebGPUProgram, output: TensorInfo,
-      inputs: TensorInfo[], programDefinedUniform?: ProgramUniform) {
+      inputs: TensorInfo[], programDefinedUniform: ProgramUniform = null) {
     const pipeline = util.requiredProperty(program, 'pipeline',
         () => new Error('WebGPU program has no compiled pipeline.'));
     if (pipeline instanceof Promise) {
@@ -917,7 +918,9 @@ export class WebGPUBackend extends KernelBackend {
     let programUniform: ProgramUniform = [];
     let bufferShapes: number[][] = [];
     const uniformsType = 'int32';
-    if (program.pixelsOpType == null) {
+    const {pixelsOpType = null, size: usesSize = false, outputComponent = 0} =
+        program;
+    if (pixelsOpType == null) {
       programUniform.push(
           {type: 'float32', data: [NaN]}, {type: 'float32', data: [Infinity]});
       bufferShapes = inputs.concat(output).map(d => d.shape);
@@ -931,11 +934,11 @@ export class WebGPUBackend extends KernelBackend {
       const strides = util.computeStrides(output.shape);
       programUniform.push({type: uniformsType, data: strides});
     }
-    if (program.size) {
+    if (usesSize) {
       const size = util.sizeFromShape(program.outputShape);
       programUniform.push({
         type: uniformsType,
-        data: [program.outputComponent ? size / program.outputComponent : size]
+        data: [outputComponent ? size / outputComponent : size]
       });
     }
 
@@ -979,7 +982,7 @@ export class WebGPUBackend extends KernelBackend {
     if (!(shouldTimeProgram ||
         env().get('WEBGPU_DEFERRED_SUBMIT_BATCH_SIZE') as
             number <= this.dispatchCountInPass ||
-        program.pixelsOpType === webgpu_program.PixelsOpType.DRAW)) return;
+        pixelsOpType === webgpu_program.PixelsOpType.DRAW)) return;
     {
       this.endComputePassEncoder();
       if (shouldTimeProgram) {

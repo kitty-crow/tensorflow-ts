@@ -271,7 +271,7 @@ export class MathBackendWebGL extends KernelBackend {
 
   override readSync(dataId: DataId): BackendValues {
     const texData = this.texData.get(dataId);
-    const {values, dtype, slice, shape} = texData;
+    const {values, dtype, slice = null, shape} = texData;
     const isPacked = tex_util.textureIsPacked(texData);
 
     // The presence of `slice` indicates this tensor is a shallow slice of a
@@ -319,7 +319,7 @@ export class MathBackendWebGL extends KernelBackend {
       return new Promise<TypedArray>(resolve => pendingSubscribers.push(resolve));
     }
     const texData = this.texData.get(dataId);
-    const {values, shape, slice, dtype, complexTensorInfos} = texData;
+    const {values, shape, slice = null, dtype, complexTensorInfos = null} = texData;
     const isPacked = tex_util.textureIsPacked(texData);
 
     // The presence of `slice` indicates this tensor is a shallow slice of a
@@ -420,7 +420,7 @@ export class MathBackendWebGL extends KernelBackend {
   override readToGPU(dataId: DataId, options: DataToGPUWebGLOption = {}):
       GPUData {
     const texData = this.texData.get(dataId);
-    const {values, shape, slice, dtype, texture} = texData;
+    const {values = null, shape, slice = null, dtype, texture = null} = texData;
     const isPacked = tex_util.textureIsPacked(texData);
 
     if (dtype === 'complex64') {
@@ -445,7 +445,8 @@ export class MathBackendWebGL extends KernelBackend {
     }
 
     // Decode the texture so that it is stored densely (using four channels).
-    const tmpTarget = this.decode(dataId, options.customTexShape);
+    const {customTexShape = null} = options;
+    const tmpTarget = this.decode(dataId, customTexShape);
 
     // Make engine track this tensor, so that we can dispose it later.
     const tensorRef = engine().makeTensorFromTensorInfo(tmpTarget);
@@ -653,7 +654,7 @@ export class MathBackendWebGL extends KernelBackend {
     }
 
     this.releaseGPUData(dataId);
-    const {complexTensorInfos} = this.texData.get(dataId);
+    const {complexTensorInfos = null} = this.texData.get(dataId);
     if (complexTensorInfos != null) {
       this.disposeData(complexTensorInfos.real.dataId, force);
       this.disposeData(complexTensorInfos.imag.dataId, force);
@@ -665,10 +666,10 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   private releaseGPUData(dataId: DataId): void {
-    const {texture, dtype, texShape, usage, isPacked, slice} =
+    const {texture = null, dtype, texShape, usage, isPacked, slice = null} =
         this.texData.get(dataId);
-    const key = slice && slice.origDataId || dataId;
-    const refCount = this.dataRefCount.get(key);
+    const key = slice == null ? dataId : (slice.origDataId || dataId);
+    const refCount = this.dataRefCount.get(key) ?? 0;
 
     if (refCount > 1) {
       this.dataRefCount.set(key, refCount - 1);
@@ -790,7 +791,7 @@ export class MathBackendWebGL extends KernelBackend {
         preventEagerUnpackingOutput);
   }
 
-  private decode(dataId: DataId, customTexShape?: [number, number]):
+  private decode(dataId: DataId, customTexShape: [number, number] = null):
       TensorInfo {
     const texData = this.texData.get(dataId);
     const {shape, dtype} = texData;
@@ -828,10 +829,12 @@ export class MathBackendWebGL extends KernelBackend {
       customTexShape?: [number, number]): TensorInfo {
     const output = this.makeTensorInfo(program.outputShape, outputDtype);
     const outData = this.texData.get(output.dataId);
-    if (program.packedOutput) {
+    const {packedOutput = false, outPackingScheme = null, outTexUsage = null} =
+        program;
+    if (packedOutput) {
       outData.isPacked = true;
     }
-    if (program.outPackingScheme === tex_util.PackingScheme.DENSE) {
+    if (outPackingScheme === tex_util.PackingScheme.DENSE) {
       const texelShape = customTexShape != null ?
           customTexShape :
           tex_util.getDenseTexShape(program.outputShape);
@@ -841,8 +844,8 @@ export class MathBackendWebGL extends KernelBackend {
       // rows/cols.
       outData.texShape = texelShape.map(d => d * 2) as [number, number];
     }
-    if (program.outTexUsage != null) {
-      outData.usage = program.outTexUsage;
+    if (outTexUsage != null) {
+      outData.usage = outTexUsage;
     }
 
     if (util.sizeFromShape(output.shape) === 0) {
@@ -912,8 +915,9 @@ export class MathBackendWebGL extends KernelBackend {
 
     const texData = this.texData.get(input.dataId);
 
+    const {packedInputs = false} = program;
     const needsUpload = texData.texture == null;
-    if (needsUpload && !program.packedInputs &&
+    if (needsUpload && !packedInputs &&
         util.sizeFromShape(input.shape) <=
             env().getNumber('WEBGL_SIZE_UPLOAD_UNIFORM')) {
       // Upload small CPU tensors as uniforms rather than textures.
@@ -928,12 +932,12 @@ export class MathBackendWebGL extends KernelBackend {
     }
 
     // Upload packed inputs directly in packed form.
-    if (needsUpload && program.packedInputs) {
+    if (needsUpload && packedInputs) {
       texData.isPacked = true;
       texData.shape = input.shape;
     }
     this.uploadToGPU(input.dataId);
-    return this.matchInputPacking(input, texData, !!program.packedInputs,
+    return this.matchInputPacking(input, texData, !!packedInputs,
         dataToDispose);
   }
 
@@ -1051,7 +1055,7 @@ export class MathBackendWebGL extends KernelBackend {
 
   uploadToGPU(dataId: DataId): void {
     const texData = this.texData.get(dataId);
-    const {shape, dtype, values, texture, usage, isPacked} = texData;
+    const {shape, dtype, values = null, texture = null, usage, isPacked} = texData;
 
     if (texture != null) {
       // Array is already on GPU. No-op.
@@ -1141,7 +1145,7 @@ export class MathBackendWebGL extends KernelBackend {
     }
   }
 
-  private convertAndCacheOnCPU(dataId: DataId, float32Values?: Float32Array):
+  private convertAndCacheOnCPU(dataId: DataId, float32Values: Float32Array = null):
       TypedArray {
     const texData = this.texData.get(dataId);
     const {dtype} = texData;

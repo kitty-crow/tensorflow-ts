@@ -709,6 +709,14 @@ export class GraphExecutor implements FunctionExecutor {
   }
 }
 
+/**
+ * The worklist counts remaining consumers of intermediate tensors, not
+ * ownership of graph inputs or outputs. Only a counted tensor can be released
+ * at its last consumer; control-flow nodes cannot use this static lifetime
+ * rule because their dependencies may be evaluated again in another frame.
+ * Kept tensors and frozen input/weight IDs therefore remain live regardless
+ * of the consumer count.
+ */
 function checkTensorForDisposal(
     nodeName: string, node: Node, worklist: GraphWorklist) {
   const {tensorMap, context, tensorsToKeep, outputNodeNameSet,
