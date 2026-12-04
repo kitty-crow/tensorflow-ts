@@ -74,6 +74,12 @@ export function fromPixels(args: {
     });
   }
 
+  return fromPixelData(backend, pixels, numChannels, outputShape);
+}
+
+/** Upload raw pixel data after selecting the requested channels on the CPU. */
+function fromPixelData(backend: WebGPUBackend, pixels: FromPixelsInputs['pixels'],
+    numChannels: number, outputShape: number[]): TensorInfo {
   // TODO: Encoding should happen on GPU once we no longer have to download
   // image data to the CPU.
   const imageData = (pixels as ImageData | backend_util.PixelData).data;

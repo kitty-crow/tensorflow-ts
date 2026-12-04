@@ -520,7 +520,6 @@ export class RNN extends Layer {
   public override build(inputShape: Shape|Shape[]): void {
     // Note inputShape will be an Array of Shapes of initial states and
     // constants if these are passed in apply().
-    const constantShape: Shape[] = null;
     if (this.numConstants != null) {
       throw new NotImplementedError(
           'Constants support is not implemented in RNN yet.');
@@ -538,21 +537,17 @@ export class RNN extends Layer {
     // Allow cell (if RNNCell Layer) to build before we set or validate
     // stateSpec.
     const stepInputShape = [requiredElement(inputShape, 0)].concat(inputShape.slice(2));
-    if (constantShape != null) {
-      throw new NotImplementedError(
-          'Constants support is not implemented in RNN yet.');
-    } else {
-      this.cell.build(stepInputShape);
+    this.cell.build(stepInputShape);
+    this.buildStateSpec();
+    if (this.stateful) {
+      this.resetStates();
     }
+  }
 
-    // Set or validate stateSpec.
-    let stateSize: number[];
-    if (Array.isArray(this.cell.stateSize)) {
-      stateSize = this.cell.stateSize;
-    } else {
-      stateSize = [this.cell.stateSize];
-    }
-
+  /** Validate existing initial-state shapes against the built cell. */
+  private buildStateSpec(): void {
+    const cellStateSize = this.cell.stateSize;
+    const stateSize = Array.isArray(cellStateSize) ? cellStateSize : [cellStateSize];
     if (this.stateSpec != null && !util.arraysEqual(
         this.stateSpec.map(spec => spec.shape[spec.shape.length - 1]),
         stateSize)) {
@@ -564,9 +559,6 @@ export class RNN extends Layer {
     if (this.stateSpec == null) {
       this.stateSpec =
           stateSize.map(dim => new InputSpec({shape: [null, dim]}));
-    }
-    if (this.stateful) {
-      this.resetStates();
     }
   }
 

@@ -719,14 +719,18 @@ export class GraphExecutor implements FunctionExecutor {
  */
 function checkTensorForDisposal(
     nodeName: string, node: Node, worklist: GraphWorklist) {
-  const {tensorMap, context, tensorsToKeep, outputNodeNameSet,
-    intermediateTensorConsumerCount} = worklist;
-  // Skip output nodes and any control flow nodes, since its dependency is
-  // tricky to track correctly.
+  const {outputNodeNameSet} = worklist;
   if (isControlFlow(node) || outputNodeNameSet.has(nodeName)) {
     return;
   }
+  registerTensorConsumers(nodeName, node, worklist);
+  releaseConsumedInputs(node, worklist);
+}
 
+/** Register output consumers before releasing inputs, since outputs may alias inputs. */
+function registerTensorConsumers(
+    nodeName: string, node: Node, worklist: GraphWorklist): void {
+  const {tensorMap, intermediateTensorConsumerCount} = worklist;
   const nodeTensors = util.requiredProperty(tensorMap, nodeName,
       () => new Error(`Missing tensors for executed node '${nodeName}'`));
   for (const tensor of nodeTensors) {
@@ -736,7 +740,11 @@ function checkTensorForDisposal(
     const count = intermediateTensorConsumerCount.get(tensor.id) ?? 0;
     intermediateTensorConsumerCount.set(tensor.id, count + node.children.length);
   }
+}
 
+/** Release only the dependencies of the current execution frame. */
+function releaseConsumedInputs(node: Node, worklist: GraphWorklist): void {
+  const {tensorMap, context} = worklist;
   for (const input of node.inputs) {
     // Skip any control flow nodes, since its dependency is tricky to track
     // correctly.
@@ -751,24 +759,26 @@ function checkTensorForDisposal(
     }
 
     for (const tensor of tensors) {
-      if (!tensor || tensor.kept || tensorsToKeep.has(tensor.id)) {
-        continue;
-      }
-
-      // Only intermediate nodes' tensors have counts set, not marked as
-      // kept, and not in `tensorsToKeep`.
-      // Input and weight nodes' tensors should exist in `tensorsToKeep`.
-      // Output and control flow nodes' tensors should never have count set.
-      const count = intermediateTensorConsumerCount.get(tensor.id) ?? null;
-      if (count === 1) {
-        tensor.dispose();
-        intermediateTensorConsumerCount.delete(tensor.id);
-        continue;
-      }
-      if (count != null) {
-        intermediateTensorConsumerCount.set(tensor.id, count - 1);
-      }
+      releaseCountedTensor(tensor, worklist);
     }
+  }
+}
+
+/** A count of one means the final consumer has finished; absent counts
+ * represent tensors whose lifetime is managed elsewhere. */
+function releaseCountedTensor(tensor: Tensor, worklist: GraphWorklist): void {
+  const {tensorsToKeep, intermediateTensorConsumerCount} = worklist;
+  if (!tensor || tensor.kept || tensorsToKeep.has(tensor.id)) {
+    return;
+  }
+  const count = intermediateTensorConsumerCount.get(tensor.id) ?? null;
+  if (count === 1) {
+    tensor.dispose();
+    intermediateTensorConsumerCount.delete(tensor.id);
+    return;
+  }
+  if (count != null) {
+    intermediateTensorConsumerCount.set(tensor.id, count - 1);
   }
 }
 

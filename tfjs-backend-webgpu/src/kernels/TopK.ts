@@ -71,6 +71,13 @@ export function topK(
     ];
   }
 
+  return bitonicTopK(backend, x, k, lastDim);
+}
+
+/** Compute the GPU indices, then gather values from the original input. */
+function bitonicTopK(backend: WebGPUBackend, x: TensorInfo, k: number,
+    lastDim: number): TensorInfo[] {
+  const xShape = x.shape;
   // Reshape into a 2d tensor [batch, lastDim] and compute topk along lastDim.
   const xSize = util.sizeFromShape(xShape);
   const batch = xSize / lastDim;
@@ -138,6 +145,13 @@ export function topK(
     }
   }
 
+  return gatherTopK(backend, x2D, indices, {batch, k, xShape});
+}
+
+/** Gather the selected values and restore the original batch dimensions. */
+function gatherTopK(backend: WebGPUBackend, x2D: TensorInfo, indices: TensorInfo,
+    geometry: {batch: number, k: number, xShape: number[]}): TensorInfo[] {
+  const {batch, k, xShape} = geometry;
   // Keep only the requested top K results instead of kPow2
   let prevIndices = indices;
   indices = slice(
