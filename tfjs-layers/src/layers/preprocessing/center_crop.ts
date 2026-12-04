@@ -29,6 +29,20 @@ function cropBatch(input: Tensor4D, bound: number[], cropSize: [number, number])
   return cropAndResize(input, boxes, boxInd, cropSize, 'nearest');
 }
 
+/** Prepare an image batch, crop it, then restore its original rank and dtype. */
+function cropImage(inputs: Tensor3D|Tensor4D, hBuffer: number, wBuffer: number,
+    height: number, width: number, inputHeight: number, inputWidth: number,
+    dtype: DataType): Tensor {
+  return tidy(() => {
+    const bound = [hBuffer / inputHeight, wBuffer / inputWidth,
+      (height + hBuffer) / inputHeight, (width + wBuffer) / inputWidth];
+    const isRank3 = inputs.rank === 3;
+    const input = isRank3 ? stack([inputs]) as Tensor4D : inputs as Tensor4D;
+    const cropped = cropBatch(input, bound, [height, width]);
+    return K.cast(isRank3 ? getExactlyOneTensor(unstack(cropped)) : cropped, dtype);
+  });
+}
+
 export declare interface CenterCropArgs extends LayerArgs{
   height: number;
   width: number;
@@ -49,30 +63,9 @@ export class CenterCrop extends Layer {
             height: number, width: number, inputHeight: number,
             inputWidth: number, dtype: DataType): Tensor | Tensor[] {
 
-    return tidy(() => {
-      let input: Tensor4D;
-      let isRank3      = false;
-      const top      = hBuffer / inputHeight;
-      const left     = wBuffer / inputWidth;
-      const bottom   = ((height) + hBuffer) / inputHeight;
-      const right    = ((width) + wBuffer) / inputWidth;
-      const bound    = [top, left, bottom, right];
-      if(inputs.rank === 3) {
-        isRank3  = true;
-        input  = stack([inputs]) as Tensor4D;
-      } else {
-        input = inputs as Tensor4D;
-      }
-
-      const cropped = cropBatch(input, bound, [height, width]);
-
-      if(isRank3) {
-        return K.cast(getExactlyOneTensor(unstack(cropped)), dtype);
-      }
-      return K.cast(cropped, dtype);
-   });
-
+    return cropImage(inputs, hBuffer, wBuffer, height, width, inputHeight, inputWidth, dtype);
   }
+
 
   upsize(inputs : Tensor3D | Tensor4D, height: number,
          width: number, dtype: DataType): Tensor | Tensor[] {

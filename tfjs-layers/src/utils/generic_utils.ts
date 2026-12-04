@@ -258,21 +258,15 @@ export function deserializeKerasObject(
         `'className' and 'config' must set.`);
   }
   const className = config['className'] as string;
-  let cls: KerasConfigConstructor = null;
-  let fromConfig: KerasConfigFactory = null;
   // Preserve registry precedence and each registry's existing lookup key.
   const candidates = [
     {registry: customObjects, key: className},
     {registry: _GLOBAL_CUSTOM_OBJECTS, key: 'className'},
     {registry: moduleObjects, key: className},
   ];
-  for (const candidate of candidates) {
-    if (!(className in candidate.registry)) {
-      continue;
-    }
-    [cls, fromConfig] = candidate.registry[candidate.key];
-    break;
-  }
+  const candidate = candidates.find(entry => className in entry.registry) ?? null;
+  const [cls, fromConfig]: [KerasConfigConstructor, KerasConfigFactory] =
+      candidate == null ? [null, null] : candidate.registry[candidate.key];
   if (cls == null) {
     throw unknownKerasObject(printableModuleName, className);
   }

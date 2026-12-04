@@ -8,6 +8,7 @@
  * =============================================================================
  */
 
+import type {ConvLayerArgs} from './convolutional';
 import * as tfc from '@tensorflow/tfjs-core';
 import {Tensor} from '@tensorflow/tfjs-core';
 
@@ -28,47 +29,8 @@ import {getExactlyOneShape} from '../utils/types_utils';
 import {BaseRNNLayerArgs, clearRnnDropoutMasks, generateDropoutMask, LSTMCell, LSTMCellLayerArgs, LSTMLayerArgs, RNN, RNNCell, RNNLayerArgs, SimpleRNNCellLayerArgs} from './recurrent';
 
 declare interface ConvRNN2DCellArgs extends
-    Omit<SimpleRNNCellLayerArgs, 'units'> {
-  /**
-   * The dimensionality of the output space (i.e. the number of filters in the
-   * convolution).
-   */
-  filters: number;
-
-  /**
-   * The dimensions of the convolution window. If kernelSize is a number, the
-   * convolutional window will be square.
-   */
-  kernelSize: number|number[];
-
-  /**
-   * The strides of the convolution in each dimension. If strides is a number,
-   * strides in both dimensions are equal.
-   *
-   * Specifying any stride value != 1 is incompatible with specifying any
-   * `dilationRate` value != 1.
-   */
-  strides?: number|number[];
-
-  /**
-   * Padding mode.
-   */
-  padding?: PaddingMode;
-
-  /**
-   * Format of the data, which determines the ordering of the dimensions in
-   * the inputs.
-   *
-   * `channels_last` corresponds to inputs with shape
-   *   `(batch, ..., channels)`
-   *
-   *  `channels_first` corresponds to inputs with shape `(batch, channels,
-   * ...)`.
-   *
-   * Defaults to `channels_last`.
-   */
-  dataFormat?: DataFormat;
-
+    Omit<SimpleRNNCellLayerArgs, 'units'>,
+    Pick<ConvLayerArgs, 'filters'|'kernelSize'|'strides'|'padding'|'dataFormat'> {
   /**
    * The dilation rate to use for the dilated convolution in each dimension.
    * Should be an integer or array of two or three integers.

@@ -12,6 +12,7 @@
  * TensorFlow.js Layers: Merge Layers.
  */
 
+import type {AxisLayerConfig} from '../keras_format/topology_config';
 import * as tfc from '@tensorflow/tfjs-core';
 import {serialization, Tensor, tidy, util} from '@tensorflow/tfjs-core';
 import * as K from '../backend/tfjs_backend';
@@ -639,12 +640,8 @@ export function minimum(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
   }
 }
 
-export declare interface ConcatenateLayerArgs extends LayerArgs {
-  /**
-   * Axis along which to concatenate.
-   */
-  axis?: number;
-}
+/** Axis along which to concatenate. */
+export declare interface ConcatenateLayerArgs extends LayerArgs, Pick<AxisLayerConfig, 'axis'> {}
 
 export class Concatenate extends Merge {
   /** @nocollapse */

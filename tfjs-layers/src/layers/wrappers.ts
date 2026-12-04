@@ -146,6 +146,11 @@ export abstract class Wrapper extends Layer {
   }
 }
 
+/** Remove the time axis while retaining the child layer's batch dimension. */
+function timeDistributedChildShape(inputShape: Shape): Shape {
+  return [generic_utils.requiredElement(inputShape, 0)].concat(inputShape.slice(2));
+}
+
 export class TimeDistributed extends Wrapper {
   /** @nocollapse */
   static className = 'TimeDistributed';
@@ -162,7 +167,7 @@ export class TimeDistributed extends Wrapper {
           `input shape ${JSON.stringify(inputShape)}`);
     }
     this.inputSpec = [{shape: inputShape}];
-    const childInputShape = [generic_utils.requiredElement(inputShape, 0)].concat(inputShape.slice(2));
+    const childInputShape = timeDistributedChildShape(inputShape);
     if (!this.layer.built) {
       this.layer.build(childInputShape);
       this.layer.built = true;
@@ -172,7 +177,7 @@ export class TimeDistributed extends Wrapper {
 
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
     inputShape = getExactlyOneShape(inputShape);
-    const childInputShape = [generic_utils.requiredElement(inputShape, 0)].concat(inputShape.slice(2));
+    const childInputShape = timeDistributedChildShape(inputShape);
     const childOutputShape =
         this.layer.computeOutputShape(childInputShape) as Shape;
     const timesteps = generic_utils.requiredElement(inputShape, 1);

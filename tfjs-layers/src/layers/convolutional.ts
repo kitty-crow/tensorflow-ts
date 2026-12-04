@@ -12,6 +12,7 @@
  * TensorFlow.js Layers: Convolutional Layers
  */
 
+import type {Cropping2DLayerConfig} from '../keras_format/layers/convolutional_serialization';
 import * as tfc from '@tensorflow/tfjs-core';
 import {fused, serialization, Tensor, Tensor1D, Tensor2D, Tensor3D, Tensor4D, Tensor5D, tidy} from '@tensorflow/tfjs-core';
 
@@ -1267,20 +1268,8 @@ export class Conv1D extends Conv {
 }
 serialization.registerClass(Conv1D);
 
-export declare interface Cropping2DLayerArgs extends LayerArgs {
-  /**
-   * Dimension of the cropping along the width and the height.
-   * - If integer: the same symmetric cropping
-   *  is applied to width and height.
-   * - If list of 2 integers:
-   *   interpreted as two different
-   *   symmetric cropping values for height and width:
-   *   `[symmetric_height_crop, symmetric_width_crop]`.
-   * - If a list of 2 lists of 2 integers:
-   *   interpreted as
-   *   `[[top_crop, bottom_crop], [left_crop, right_crop]]`
-   */
-  cropping: number|[number, number]|[[number, number], [number, number]];
+/** Cropping is a scalar, per-axis pair, or [[top, bottom], [left, right]]. */
+export declare interface Cropping2DLayerArgs extends LayerArgs, Pick<Cropping2DLayerConfig, 'cropping'> {
 
   /**
    * Format of the data, which determines the ordering of the dimensions in

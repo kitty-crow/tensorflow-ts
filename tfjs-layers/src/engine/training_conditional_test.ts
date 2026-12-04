@@ -8,6 +8,10 @@
  * =============================================================================
  */
 
+import type {DenseLayerConfig} from '../keras_format/layers/core_serialization';
+import type {SimpleRNNCellConfig} from '../keras_format/layers/recurrent_serialization';
+import type {ConvLayerArgs} from '../layers/convolutional';
+import type {LeakyReLULayerArgs, ELULayerArgs} from '../layers/advanced_activations';
 import {Optimizer, Rank, Scalar, Tensor} from '@tensorflow/tfjs-core';
 import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
@@ -1432,7 +1436,29 @@ describe('Keras custom config factory result', () => {
     const config = {className: 'Factory', config: {}};
     const factory = jasmine.createSpy('factory').and.returnValue(17);
     expect(deserializeKerasObject(config, {Factory: [RegisteredObject, factory]},
-        custom, 'object', true)).toBe(17);
+        custom, 'object', true) === 17).toBe(true);
     expect(factory).toHaveBeenCalledOnceWith(RegisteredObject, config.config, custom, true);
+  });
+});
+
+describe('shared layer option contracts', () => {
+  it('preserves optional affine weight options and distinct recurrent options', () => {
+    const dense: DenseLayerConfig = {units: 2, use_bias: false};
+    const recurrent: SimpleRNNCellConfig = {...dense, recurrent_dropout: 0.2};
+    expect(recurrent.units).toBe(2);
+    expect(recurrent.use_bias === false).toBe(true);
+    expect(recurrent.recurrent_dropout === 0.2).toBe(true);
+    expect(Object.keys(recurrent)).toEqual(['units', 'use_bias', 'recurrent_dropout']);
+  });
+
+  it('retains convolution geometry and optional activation coefficients', () => {
+    const geometry: ConvLayerArgs = {filters: 2, kernelSize: [2, 3], padding: 'same'};
+    const cell = new ConvLSTM2DCell({filters: geometry.filters, kernelSize: geometry.kernelSize,
+      padding: 'same'});
+    expect(requiredEntry(cell.getConfig(), 'kernelSize')).toEqual([2, 3]);
+    const leaky: LeakyReLULayerArgs = {};
+    const elu: ELULayerArgs = {alpha: 1};
+    expect(Object.keys(leaky)).toEqual([]);
+    expect(elu.alpha === 1).toBe(true);
   });
 });

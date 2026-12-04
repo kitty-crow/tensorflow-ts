@@ -15,6 +15,7 @@
 // Porting Note: In Python Keras, the padding layers are in convolutional.py,
 //   but we decided to put them in a separate file (padding.ts) for clarity.
 
+import type {ZeroPadding2DLayerConfig} from '../keras_format/layers/padding_serialization';
 import * as tfc from '@tensorflow/tfjs-core';
 import {serialization, Tensor, tidy} from '@tensorflow/tfjs-core';
 
@@ -106,18 +107,8 @@ export function spatial2dPadding(
   });
 }
 
-export declare interface ZeroPadding2DLayerArgs extends LayerArgs {
-  /**
-   * Integer, or `Array` of 2 integers, or `Array` of 2 `Array`s, each of
-   * which is an `Array` of 2 integers.
-   * - If integer, the same symmetric padding is applied to width and height.
-   * - If `Array` of 2 integers, interpreted as two different symmetric values
-   *   for height and width:
-   *   `[symmetricHeightPad, symmetricWidthPad]`.
-   * - If `Array` of 2 `Array`s, interpreted as:
-   *   `[[topPad, bottomPad], [leftPad, rightPad]]`.
-   */
-  padding?: number|[number, number]|[[number, number], [number, number]];
+/** Padding is a scalar, per-axis pair, or [[top, bottom], [left, right]]. */
+export declare interface ZeroPadding2DLayerArgs extends LayerArgs, Pick<ZeroPadding2DLayerConfig, 'padding'> {
 
   /**
    * One of `'channelsLast'` (default) and `'channelsFirst'`.
