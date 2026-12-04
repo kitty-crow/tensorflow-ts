@@ -135,8 +135,10 @@ function deepMapInternal<T>(
     throw new Error(`Can't recurse into non-iterable type: ${input}`);
   }
   {
-    const mappedIterable = mapEnumerableChildren<T>(input, containedIn, key =>
-        deepMapInternal(Reflect.get(input, key), mapFn, seen, containedIn));
+    const mappedIterable = mapEnumerableChildren<T>(input, containedIn, key => {
+      const child: unknown = Reflect.get(input, key);
+      return deepMapInternal(child, mapFn, seen, containedIn);
+    });
     const proto: unknown = Reflect.get(input, '__proto__');
     if (proto) {
       setMappedProperty(mappedIterable, '__proto__', proto);

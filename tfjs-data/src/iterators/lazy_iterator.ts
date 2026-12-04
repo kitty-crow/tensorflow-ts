@@ -214,8 +214,9 @@ export abstract class LazyIterator<T> {
    */
   async resolveWhile(predicate: (r: T) => boolean): Promise<void> {
     while (true) {
-      const {done = false, value} = await this.next();
-      if (done === true || !predicate(value)) {
+      const result = await this.next();
+      const {done = false} = result;
+      if (done === true || !predicate(result.value)) {
         return;
       }
     }
@@ -478,11 +479,12 @@ export abstract class LazyIterator<T> {
 async function collectIteratorValues<T>(stream: LazyIterator<T>): Promise<T[]> {
   const values: T[] = [];
   while (true) {
-    const {done = false, value} = await stream.next();
+    const result = await stream.next();
+    const {done = false} = result;
     if (done) {
       return values;
     }
-    values.push(value);
+    values.push(result.value);
   }
 }
 
@@ -523,8 +525,7 @@ class FunctionCallIterator<T, TReturn> extends LazyIterator<T> {
       // Preserve the documented null completion sentinel.
       return Promise.resolve(this.nextFn()).then(
           (result): IteratorResult<T, null> => {
-            const {done = false} = result;
-            if (done === true) {
+            if (result.done === true) {
               return {value: null, done: true};
             }
             return result;

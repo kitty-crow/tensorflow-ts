@@ -63,9 +63,30 @@ import {ResizeBilinearProgram} from './resize_bilinear_webgpu';
 import {ResizeNearestNeighborProgram} from './resize_nearest_neighbor_webgpu';
 import {dispatchResize} from './kernels/resize_dispatch';
 import {MergeProgram, SwapProgram} from './top_k_webgpu';
+import {topK} from './kernels/TopK';
 import {SparseSegmentIdCountProgram, SparseSegmentSumProgram} from './sparse_segment_reduce_webgpu';
 import {UnsortedSegmentSumProgram} from './unsorted_segment_sum_webgpu';
 import {resizeBackpropGeometry} from './kernels/resize_backprop_geometry';
+
+describe('WebGPU TopK CPU fallback contract', () => {
+  it('keeps the requested value and index ordering on CPU fallback', () => {
+    const backend = jasmine.createSpyObj<WebGPUBackend>('topK backend',
+        ['shouldExecuteOnCPU', 'readSync', 'makeTensorInfo']);
+    backend.shouldExecuteOnCPU.and.returnValue(true);
+    backend.readSync.and.returnValue(new Float32Array([3, 1, 5, 2]));
+    backend.makeTensorInfo.and.callFake((shape, dtype) =>
+        ({dataId: {}, shape, dtype}));
+    const input: TensorInfo = {dataId: {}, shape: [1, 4], dtype: 'float32'};
+    const result = topK({inputs: {x: input}, backend, attrs: {k: 2, sorted: true}});
+    expect(result.map(value => [value.shape, value.dtype]))
+        .toEqual([[[1, 2], 'float32'], [[1, 2], 'int32']]);
+    const calls = backend.makeTensorInfo.calls.allArgs();
+    expect(Array.from(test_util.requiredTestElement(calls, 0)[2] as Float32Array))
+        .toEqual([5, 3]);
+    expect(Array.from(test_util.requiredTestElement(calls, 1)[2] as Int32Array))
+        .toEqual([2, 0]);
+  });
+});
 
 describe('concat prefix width uniforms', () => {
   it('preserves zero widths and omits the final matrix width', () => {
