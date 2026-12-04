@@ -54,7 +54,10 @@ export function getParamValue(
     // control dependencies and another for real dependencies.
     const inputs = node.inputs.slice(start, end);
     const inputNames = node.inputNames.slice(start, end)
-      .filter((_name, index) => inputs[index]?.op !== 'NoOp');
+      .filter((_name, index) => {
+        const input = inputs[index] ?? null;
+        return input == null || input.op !== 'NoOp';
+      });
 
     return inputNames.map(
         name => getTensor(name, tensorMap, context, resourceManager));
@@ -86,8 +89,8 @@ export function getTensor(
     resourceManager?: ResourceManager): Tensor {
   const [nodeName, index] = parseNodeName(name, context);
 
-  const resourceTensor = resourceManager == null ?
-      null : resourceManager.getHashTableHandleByName(nodeName);
+  const resourceTensor = resourceManager == null ? null :
+      (resourceManager.getHashTableHandleByName(nodeName) ?? null);
   if (resourceTensor != null) {
     return resourceTensor;
   }
@@ -133,7 +136,7 @@ export function getNodeNameAndIndex(
   ];
 }
 
-function getNodeNameWithContextId(name: string, contextId?: string): string {
+function getNodeNameWithContextId(name: string, contextId: string = ''): string {
   return !!contextId ? `${name}-${contextId}` : name;
 }
 

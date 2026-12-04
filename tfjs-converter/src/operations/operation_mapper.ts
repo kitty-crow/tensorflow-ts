@@ -212,15 +212,15 @@ export class OperationMapper {
     // they may not be used by the actual execution subgraph.
     const mapper: OpMapper =
         getRegisteredOp(op) || ownGraphEntry(this.opMappers, op) || {tfOpName: op};
-    const attrs = node.attr ?? {};
-    node.attr = attrs;
+    const attrs = node.attr ?? (node.attr = {});
+    const {input: inputsFromNode = []} = node;
 
     const newNode: Node = {
       name,
       op,
       category: mapper.category,
-      inputNames: (node.input || [])
-          .map(input => input.startsWith('^') ? input.slice(1) : input),
+      inputNames: (inputsFromNode || []).map(input =>
+          input.startsWith('^') ? input.slice(1) : input),
       inputs: [],
       children: [],
       inputParams: {},

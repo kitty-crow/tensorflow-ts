@@ -115,12 +115,14 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   private findIOHandler() {
     type IOHandler = UrlIOHandler<ModelURL>;
     const path = this.modelUrl;
-    if ((path as io.IOHandler).load != null) {
+    const {load = null} = path as io.IOHandler;
+    if (load != null) {
       // Path is an IO Handler.
       this.handler = path as IOHandler;
       return;
     }
-    if (this.loadOptions.requestInit != null) {
+    const {requestInit = null} = this.loadOptions;
+    if (requestInit != null) {
       this.handler = this.io.browserHTTPRequest(
                          path as string, this.loadOptions) as IOHandler;
       return;
@@ -186,12 +188,13 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   }
 
   private async loadStreaming(artifacts: io.ModelArtifacts): Promise<boolean> {
-    if (artifacts.getWeightStream == null) {
+    const {getWeightStream = null} = artifacts;
+    if (getWeightStream == null) {
       throw new Error('Model artifacts missing streamWeights function');
     }
 
     const weightMap = await decodeWeightsStream(
-      artifacts.getWeightStream(), artifacts.weightSpecs);
+      getWeightStream.call(artifacts), artifacts.weightSpecs);
 
     return this.loadWithWeightMap(artifacts, weightMap);
   }
@@ -202,12 +205,14 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     const graph = this.artifacts.modelTopology as tensorflow.IGraphDef;
 
     let signature = this.artifacts.signature;
-    const metadata = this.artifacts.userDefinedMetadata;
-    if (metadata != null && metadata.signature != null) {
-      signature = metadata.signature;
+    const metadata = this.artifacts.userDefinedMetadata ?? {};
+    const {signature: metadataSignature = null, structuredOutputKeys = null} =
+        metadata;
+    if (metadataSignature != null) {
+      signature = metadataSignature;
     }
-    if (metadata != null && metadata.structuredOutputKeys != null) {
-      this.structuredOutputKeys = metadata.structuredOutputKeys as string[];
+    if (structuredOutputKeys != null) {
+      this.structuredOutputKeys = structuredOutputKeys as string[];
     }
     this.signature = signature;
 
@@ -428,14 +433,16 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
 
   /** Fill captured resource inputs in an already named input map. */
   private addCapturedSignatureInputs(inputs: NamedTensorMap): void {
-    const signatureInputs = this.signature?.inputs;
+    const signatureInputs = this.signature == null ? null :
+        (this.signature.inputs ?? null);
     if (signatureInputs == null) {
       return;
     }
     for (const input in signatureInputs) {
       const tensor = util.requiredNamedEntry(signatureInputs, input);
-      if (tensor.resourceId != null) {
-        setGraphEntry(inputs, input, this.requireCapturedInput(tensor.resourceId));
+      const {resourceId = null} = tensor;
+      if (resourceId != null) {
+        setGraphEntry(inputs, input, this.requireCapturedInput(resourceId));
       }
     }
   }
@@ -460,7 +467,12 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
 
     let inputIndex = 0;
     return this.inputNodes.reduce((map, inputName) => {
-      const resourceId = this.signature?.inputs?.[inputName]?.resourceId;
+      const signatureInputs = this.signature == null ? null :
+          (this.signature.inputs ?? null);
+      const tensorInfo = signatureInputs == null ? null :
+          (signatureInputs[inputName] ?? null);
+      const resourceId = tensorInfo == null ? null :
+          (tensorInfo.resourceId ?? null);
       if (resourceId != null) {
         setGraphEntry(map, inputName, this.requireCapturedInput(resourceId));
         return map;
@@ -507,11 +519,12 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     if (this.initializerSignature) {
       const signatureOutputs = this.initializerSignature.outputs;
       Object.entries(signatureOutputs).forEach(([outputName, tensorInfo], i) => {
-        const tensor = outputs[i];
-        if (tensor == null || tensorInfo.resourceId == null) {
+        const tensor = outputs[i] ?? null;
+        const {resourceId = null} = tensorInfo;
+        if (tensor == null || resourceId == null) {
           throw new Error(`Missing captured resource output '${outputName}'`);
         }
-        this.resourceIdToCapturedInput[tensorInfo.resourceId] = tensor;
+        this.resourceIdToCapturedInput[resourceId] = tensor;
       });
     }
   }
@@ -656,7 +669,8 @@ export async function loadGraphModel(
     options = {};
   }
 
-  if (options.fromTFHub && typeof modelUrl === 'string') {
+  const {fromTFHub = false} = options;
+  if (fromTFHub && typeof modelUrl === 'string') {
     modelUrl = getTFHubUrl(modelUrl);
   }
   const model = new GraphModel(modelUrl, options, tfio);

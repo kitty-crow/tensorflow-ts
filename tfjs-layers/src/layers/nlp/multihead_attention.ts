@@ -470,7 +470,7 @@ export class MultiHeadAttention extends Layer {
   buildFromSignature(
     queryShape: Shape,
     valueShape: Shape,
-    keyShape?: Shape
+    keyShape: Shape = null
   ) {
     this.builtFromSignature = true;
 
@@ -873,8 +873,8 @@ function computeAttentionMask(
   return tidy(() => {
     let autoMask: Tensor;
 
-    const queryMask = query.kerasMask;
-    const valueMask = value.kerasMask;
+    const queryMask = query.kerasMask ?? null;
+    const valueMask = value.kerasMask ?? null;
     if (queryMask != null) {
       autoMask = queryMask.expandDims(2); // Shape is [B, T, 1]
     }

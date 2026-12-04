@@ -774,6 +774,12 @@ describe('checkDistribution', () => {
 });
 
 describeMathCPUAndWebGL2('Orthogonal Initializer', () => {
+  it('defaults an omitted dtype to float32', () => {
+    const init = getInitializer('Orthogonal');
+    const weights = init.apply([2, 2]);
+    expect(weights.dtype).toBe('float32');
+    weights.dispose();
+  });
   it('2x2', () => {
     const init = getInitializer('Orthogonal');
     const w = init.apply([2, 2], 'float32') as Tensor2D;

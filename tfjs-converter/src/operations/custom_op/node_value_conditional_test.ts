@@ -428,6 +428,24 @@ describe('operation mapper list attribute defaults', () => {
 
 
 describe('graph signature mapping', () => {
+  it('classifies init nodes and preserves input alias precedence', () => {
+    const graph = OperationMapper.Instance.transformGraph({node: [
+      {name: 'input', op: 'Placeholder'},
+      {name: 'weight', op: 'Const'},
+      {name: 'init', op: 'NoOp'},
+      {name: 'result', op: 'Identity', input: ['input']}
+    ]}, {
+      inputs: {inputAlias: {name: 'input:0'}},
+      outputs: {outputAlias: {name: 'input:0'}, missing: {name: 'absent:0'}}
+    });
+    expect(graph.placeholders.map(node => node.name)).toEqual(['input']);
+    expect(graph.weights.map(node => node.name)).toEqual(['weight']);
+    expect(test_util.requiredTestProperty(graph, 'initNodes')
+        .map(node => node.name)).toEqual(['init']);
+    expect(graph.inputs.map(node => node.name)).toEqual(['input']);
+    expect(graph.outputs.map(node => node.name)).toEqual(['input']);
+    expect(new GraphExecutor(graph).outputNodes).toEqual(['inputAlias']);
+  });
   it('preserves signature order, aliases and missing-node filtering', () => {
     const graph = OperationMapper.Instance.transformGraph({node: [
       {name: 'first', op: 'Placeholder'},
