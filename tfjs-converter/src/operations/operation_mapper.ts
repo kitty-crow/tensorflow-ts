@@ -62,8 +62,8 @@ function linkNodes(nodes: {[key: string]: Node}): void {
       if (inputNode == null) {
         throw new Error(`Missing input node "${nodeName}" for "${node.name}".`);
       }
-      const outputIndex = inputNode.outputs == null ? -1 :
-          inputNode.outputs.indexOf(outputName);
+      const {outputs = null} = inputNode;
+      const outputIndex = outputs == null ? -1 : outputs.indexOf(outputName);
       if (outputIndex !== -1) {
         node.inputNames[index] = `${nodeName}:${outputIndex}`;
       }
@@ -83,6 +83,21 @@ function mapSignatureEntries(entries: {[k: string]: tensorflow.ITensorInfo}) {
         setGraphEntry(prev, name, key);
         return prev;
       }, {});
+}
+
+/** Resolve signature entries in declaration order; omit unknown graph nodes. */
+function signatureNodes(
+    nodes: {[key: string]: Node}, names: {[key: string]: string}): Node[] {
+  const result: Node[] = [];
+  for (const [name, key] of Object.entries(names)) {
+    const [nodeName] = getNodeNameAndIndex(name);
+    const node = ownGraphEntry(nodes, nodeName);
+    if (node != null) {
+      node.signatureKey = key;
+      result.push(node);
+    }
+  }
+  return result;
 }
 
 export class OperationMapper {
@@ -121,6 +136,34 @@ export class OperationMapper {
     if (tfNodes == null) {
       throw new Error('Graph definition is missing its node list.');
     }
+    const {nodes, placeholders, weights, initNodes} = this.mapGraphNodes(tfNodes);
+    const {inputs: inputSignature = null, outputs: outputSignature = null} =
+        signature || {};
+    const inputNodeNameToKey = mapSignatureEntries(inputSignature);
+    const outputNodeNameToKey = mapSignatureEntries(outputSignature);
+    linkNodes(nodes);
+
+    // Resolve outputs before inputs so that the input signature retains
+    // precedence when the same node appears in both.
+    const outputs = Object.keys(outputNodeNameToKey).length === 0 ?
+        Object.values(nodes).filter(node => node.children.length === 0) :
+        signatureNodes(nodes, outputNodeNameToKey);
+    const inputs = Object.keys(inputNodeNameToKey).length === 0 ?
+        placeholders : signatureNodes(nodes, inputNodeNameToKey);
+    const functions = this.mapGraphFunctions(graph);
+
+    const result: Graph =
+        {nodes, inputs, outputs, weights, placeholders, signature, functions};
+
+    if (initNodes.length > 0) {
+      result.initNodes = initNodes;
+    }
+
+    return result;
+  }
+
+  /** Classify nodes while building the graph's name index in source order. */
+  private mapGraphNodes(tfNodes: tensorflow.INodeDef[]) {
     const placeholders: Node[] = [];
     const weights: Node[] = [];
     const initNodes: Node[] = [];
@@ -140,49 +183,11 @@ export class OperationMapper {
       }
       return map;
     }, {});
+    return {nodes, placeholders, weights, initNodes};
+  }
 
-    let inputs: Node[] = [];
-    const outputs: Node[] = [];
-    let inputNodeNameToKey: {[key: string]: string} = {};
-    let outputNodeNameToKey: {[key: string]: string} = {};
-    if (signature != null) {
-      inputNodeNameToKey = mapSignatureEntries(signature.inputs);
-      outputNodeNameToKey = mapSignatureEntries(signature.outputs);
-    }
-    linkNodes(nodes);
-
-    // if signature has not outputs set, add any node that does not have
-    // outputs.
-    if (Object.keys(outputNodeNameToKey).length === 0) {
-      Object.values(nodes).forEach(node => {
-        if (node.children.length === 0) {
-          outputs.push(node);
-        }
-      });
-    } else {
-      Object.entries(outputNodeNameToKey).forEach(([name, key]) => {
-        const [nodeName, ] = getNodeNameAndIndex(name);
-        const node = ownGraphEntry(nodes, nodeName);
-        if (node != null) {
-          node.signatureKey = key;
-          outputs.push(node);
-        }
-      });
-    }
-
-    if (Object.keys(inputNodeNameToKey).length > 0) {
-      Object.entries(inputNodeNameToKey).forEach(([name, key]) => {
-        const [nodeName, ] = getNodeNameAndIndex(name);
-        const node = ownGraphEntry(nodes, nodeName);
-        if (node) {
-          node.signatureKey = key;
-          inputs.push(node);
-        }
-      });
-    } else {
-      inputs = placeholders;
-    }
-
+  /** Build function subgraphs using their declared signature names. */
+  private mapGraphFunctions(graph: tensorflow.IGraphDef) {
     const functions: {[key: string]: Graph} = {};
     const {library = null} = graph;
     const definitions = library == null ? [] : library.function ?? [];
@@ -194,15 +199,7 @@ export class OperationMapper {
       }
       setGraphEntry(functions, name, this.mapFunction(func, signature, name));
     }
-
-    const result: Graph =
-        {nodes, inputs, outputs, weights, placeholders, signature, functions};
-
-    if (initNodes.length > 0) {
-      result.initNodes = initNodes;
-    }
-
-    return result;
+    return functions;
   }
 
   private mapNode(node: tensorflow.INodeDef): Node {
@@ -215,18 +212,15 @@ export class OperationMapper {
     // they may not be used by the actual execution subgraph.
     const mapper: OpMapper =
         getRegisteredOp(op) || ownGraphEntry(this.opMappers, op) || {tfOpName: op};
-    if (node.attr == null) {
-      node.attr = {};
-    }
-    const attrs = node.attr;
+    const attrs = node.attr ?? {};
+    node.attr = attrs;
 
     const newNode: Node = {
       name,
       op,
       category: mapper.category,
-      inputNames:
-          (node.input ||
-           []).map(input => input.startsWith('^') ? input.slice(1) : input),
+      inputNames: (node.input || [])
+          .map(input => input.startsWith('^') ? input.slice(1) : input),
       inputs: [],
       children: [],
       inputParams: {},
@@ -235,9 +229,10 @@ export class OperationMapper {
       outputs: mapper.outputs
     };
 
-    if (mapper.inputs != null) {
+    const {inputs = null, attrs: mappedAttrs = null} = mapper;
+    if (inputs != null) {
       newNode.inputParams =
-          mapper.inputs.reduce<{[key: string]: InputParamValue}>(
+          inputs.reduce<{[key: string]: InputParamValue}>(
               (map, param) => {
                 setGraphEntry(map, param.name, {
                   type: param.type,
@@ -248,9 +243,9 @@ export class OperationMapper {
               },
               {});
     }
-    if (mapper.attrs != null) {
+    if (mappedAttrs != null) {
       newNode.attrParams =
-          mapper.attrs.reduce<{[key: string]: ParamValue}>((map, param) => {
+          mappedAttrs.reduce<{[key: string]: ParamValue}>((map, param) => {
             const type = param.type;
             let value: ParamValue['value'];
             switch (param.type) {

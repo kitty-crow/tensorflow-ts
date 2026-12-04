@@ -128,8 +128,9 @@ export class RandomUniform extends Initializer {
 
   constructor(args: RandomUniformArgs) {
     super();
-    this.minval = args.minval || this.DEFAULT_MINVAL;
-    this.maxval = args.maxval || this.DEFAULT_MAXVAL;
+    const {minval = this.DEFAULT_MINVAL, maxval = this.DEFAULT_MAXVAL} = args;
+    this.minval = minval || this.DEFAULT_MINVAL;
+    this.maxval = maxval || this.DEFAULT_MAXVAL;
     this.seed = args.seed;
   }
 
@@ -156,8 +157,9 @@ export class RandomNormal extends Initializer {
 
   constructor(args: RandomNormalArgs) {
     super();
-    this.mean = args.mean || this.DEFAULT_MEAN;
-    this.stddev = args.stddev || this.DEFAULT_STDDEV;
+    const {mean = this.DEFAULT_MEAN, stddev = this.DEFAULT_STDDEV} = args;
+    this.mean = mean || this.DEFAULT_MEAN;
+    this.stddev = stddev || this.DEFAULT_STDDEV;
     this.seed = args.seed;
   }
 
@@ -191,8 +193,9 @@ export class TruncatedNormal extends Initializer {
 
   constructor(args: TruncatedNormalArgs) {
     super();
-    this.mean = args.mean || this.DEFAULT_MEAN;
-    this.stddev = args.stddev || this.DEFAULT_STDDEV;
+    const {mean = this.DEFAULT_MEAN, stddev = this.DEFAULT_STDDEV} = args;
+    this.mean = mean || this.DEFAULT_MEAN;
+    this.stddev = stddev || this.DEFAULT_STDDEV;
     this.seed = args.seed;
   }
 
@@ -548,15 +551,14 @@ export class Orthogonal extends Initializer {
     this.seed = args.seed;
   }
 
-  apply(shape: Shape, dtype?: DataType): Tensor {
+  apply(shape: Shape, dtype: DataType = 'float32'): Tensor {
     return tidy(() => {
       if (shape.length < 2) {
         throw new NotImplementedError('Shape must be at least 2D.');
       }
-      if (dtype !== 'int32' && dtype !== 'float32' && dtype !== undefined) {
+      if (dtype !== 'int32' && dtype !== 'float32') {
         throw new TypeError(`Unsupported data type ${dtype}.`);
       }
-      dtype = dtype as 'int32' | 'float32' | undefined;
 
       // flatten the input shape with the last dimension remaining its
       // original shape so it works for conv2d

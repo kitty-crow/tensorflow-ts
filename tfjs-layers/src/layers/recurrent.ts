@@ -60,7 +60,7 @@ export function standardizeArgs(
     inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
     initialState: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
     constants: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
-    numConstants?: number): {
+    numConstants: number = null): {
   inputs: Tensor|SymbolicTensor,
   initialState: Tensor[]|SymbolicTensor[],
   constants: Tensor[]|SymbolicTensor[]
@@ -706,9 +706,6 @@ export class RNN extends Layer {
       for (const state of initialState) {
         this.stateSpec.push(new InputSpec({shape: state.shape}));
       }
-      // TODO(cais): Use the following instead.
-      // this.stateSpec = initialState.map(state => new InputSpec({shape:
-      // state.shape}));
       additionalSpecs = additionalSpecs.concat(this.stateSpec);
     }
     if (constants != null) {
@@ -919,7 +916,7 @@ export function clearRnnDropoutMasks(cell: RNNCell): void {
 
 /** Read the concrete mask at the untyped layer keyword boundary. */
 export function readRnnMask(kwargs: Kwargs): Tensor {
-  const value: {}|null|undefined = kwargs == null ? null : kwargs['mask'];
+  const value: {}|null = kwargs == null ? null : (kwargs['mask'] ?? null);
   if (value == null) {
     return null;
   }
@@ -931,7 +928,7 @@ export function readRnnMask(kwargs: Kwargs): Tensor {
 
 /** Read concrete initial state tensors without losing array identity. */
 export function readRnnInitialState(kwargs: Kwargs): Tensor[] {
-  const value: {}|null|undefined = kwargs == null ? null : kwargs['initialState'];
+  const value: {}|null = kwargs == null ? null : (kwargs['initialState'] ?? null);
   if (value == null) {
     return null;
   }

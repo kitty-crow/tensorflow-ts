@@ -119,12 +119,13 @@ class ConvRNN2D extends RNN {
   declare readonly cell: ConvRNN2DCell;
 
   constructor(args: ConvRNN2DLayerArgs) {
-    if (args.unroll) {
+    const {unroll = false, cell = null} = args;
+    if (unroll) {
       throw new NotImplementedError(
           'Unrolling is not possible with convolutional RNNs.');
     }
 
-    if (Array.isArray(args.cell)) {
+    if (Array.isArray(cell)) {
       throw new NotImplementedError(
           'It is not possible at the moment to stack convolutional cells.');
     }
@@ -255,10 +256,10 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
     const {
       filters,
       kernelSize,
-      strides,
-      padding,
-      dataFormat,
-      dilationRate,
+      strides = 1,
+      padding = 'valid',
+      dataFormat = 'channelsLast',
+      dilationRate = 1,
     } = args;
 
     super({...args, units: filters});
@@ -378,11 +379,8 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
 
       const applyDropout =
           (x: tfc.Tensor, mask: tfc.Tensor[], index: number) => {
-            if (!mask || !mask[index]) {
-              return x;
-            }
-
-            return tfc.mul(mask[index], x);
+            const selected = mask ? (mask[index] ?? null) : null;
+            return selected ? tfc.mul(selected, x) : x;
           };
 
       let xI = applyDropout(x, dropoutMask, 0);

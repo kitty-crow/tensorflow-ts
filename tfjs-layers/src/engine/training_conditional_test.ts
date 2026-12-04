@@ -891,6 +891,19 @@ describe('metadata and sequential serialization contracts', () => {
 });
 
 describe('bidirectional output and mask contracts', () => {
+  it('distinguishes omitted merge mode from null and preserves state shapes', () => {
+    const merged = new Bidirectional({
+      layer: new SimpleRNN({units: 4, returnState: true})
+    });
+    expect(merged.mergeMode).toBe('concat');
+    expect(merged.computeOutputShape([1, 2, 3]))
+        .toEqual([[1, 8], [1, 4], [1, 4]]);
+    const separate = new Bidirectional({
+      layer: new SimpleRNN({units: 4, returnState: true}), mergeMode: null
+    });
+    expect(separate.computeOutputShape([1, 2, 3]))
+        .toEqual([[1, 4], [1, 4], [1, 4], [1, 4]]);
+  });
   it('preserves merged and separate output shapes and sequence masks', () => {
     const input = new Tensor([1, 2, 3], 'float32', {}, 201);
     const mask = new Tensor([1, 2], 'bool', {}, 202);
@@ -935,6 +948,8 @@ describe('checked recurrent keyword arguments', () => {
     expect(readRnnInitialState({initialState: []})).toEqual([]);
     expect(readRnnInitialState({})).toBeNull();
     expect(readRnnMask(null)).toBeNull();
+    expect(readRnnMask({mask: null})).toBeNull();
+    expect(readRnnInitialState({initialState: null})).toBeNull();
   });
   it('rejects malformed concrete states and masks', () => {
     expect(() => readRnnMask({mask: 'invalid'}))

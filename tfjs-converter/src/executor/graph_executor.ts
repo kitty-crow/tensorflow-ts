@@ -42,7 +42,7 @@ interface GraphWorklist {
   added: {[key: string]: boolean};
   tensorsToKeep: Set<number>;
   outputNodeNameSet: Set<string>;
-  intermediateTensorConsumerCount: {[key: number]: number};
+  intermediateTensorConsumerCount: Map<number, number>;
   usedNodes: Set<string>;
 }
 
@@ -117,13 +117,13 @@ export class GraphExecutor implements FunctionExecutor {
   }
 
   get inputNodes(): string[] {
-    return this._inputs.map(node => node.signatureKey || node.name);
+    return this._inputs.map(({signatureKey = '', name}) => signatureKey || name);
   }
 
   get outputNodes(): string[] {
-    return this._outputs.map((node) => {
-      const name = node.signatureKey || node.name;
-      return node.defaultOutput ? (`${name}:${node.defaultOutput}`) : name;
+    return this._outputs.map(({signatureKey = '', name, defaultOutput = 0}) => {
+      const outputName = signatureKey || name;
+      return defaultOutput ? `${outputName}:${defaultOutput}` : outputName;
     });
   }
 
@@ -328,7 +328,7 @@ export class GraphExecutor implements FunctionExecutor {
         }
         checkLiveTensorDisposal(
             node, tensorsMap, context, tensorsToKeep, outputNodeNameSet,
-            nodeLiveUntilMap.get(node.name));
+            nodeLiveUntilMap.get(node.name) ?? null);
       }
 
       // dispose the context for the root executor
@@ -509,7 +509,7 @@ export class GraphExecutor implements FunctionExecutor {
       return {node, contexts: context.currentContext};
     });
     const tensorsMap = this.createExecutionTensorMap(inputs, null, false);
-    const intermediateTensorConsumerCount: {[key: number]: number} = {};
+    const intermediateTensorConsumerCount = new Map<number, number>();
     const tensorsToKeep = this.getFrozenTensorIds(tensorsMap);
     const added: {[key: string]: boolean} = {};
     const worklist: GraphWorklist = {
@@ -615,8 +615,9 @@ export class GraphExecutor implements FunctionExecutor {
       const [nodeName, ] = parseNodeName(name);
       const node = this.requireGraphNode(nodeName);
       const shapeParam = ownGraphEntry(node.attrParams, 'shape');
-      if (shapeParam && shapeParam.value) {
-        const shape = shapeParam.value as number[];
+      const shapeValue = shapeParam == null ? null : (shapeParam.value ?? null);
+      if (shapeValue) {
+        const shape = shapeValue as number[];
         const match = shape.length === input.shape.length &&
             input.shape.every(
                 (dim, index) => {
@@ -630,12 +631,13 @@ export class GraphExecutor implements FunctionExecutor {
                 `[${input.shape}]`);
       }
       const dtypeParam = ownGraphEntry(node.attrParams, 'dtype');
-      if (dtypeParam && dtypeParam.value) {
+      const dtype = dtypeParam == null ? null : (dtypeParam.value ?? null);
+      if (dtype) {
         util.assert(
-            input.dtype === dtypeParam.value as string,
+            input.dtype === dtype as string,
             () => `The dtype of dict['${node.name}'] provided in ` +
                 `model.execute(dict) must be ` +
-                `${dtypeParam.value}, but was ${input.dtype}`);
+                `${dtype}, but was ${input.dtype}`);
       }
     });
   }
@@ -652,10 +654,11 @@ export class GraphExecutor implements FunctionExecutor {
         setGraphEntry(result, inputName, input);
         continue;
       }
-      if (tensor.name == null) {
+      const {name = null} = tensor;
+      if (name == null) {
         throw new Error(`Missing signature tensor name for input '${inputName}'`);
       }
-      setGraphEntry(result, tensor.name, input);
+      setGraphEntry(result, name, input);
     }
     return result;
   }
@@ -688,10 +691,11 @@ export class GraphExecutor implements FunctionExecutor {
       if (tensor == null) {
         return name;
       }
-      if (tensor.name == null) {
+      const {name: tensorName = null} = tensor;
+      if (tensorName == null) {
         throw new Error(`Missing signature tensor name for output '${name}'`);
       }
-      return tensor.name;
+      return tensorName;
     }, {});
   }
 
@@ -721,9 +725,8 @@ function checkTensorForDisposal(
     if (tensor == null) {
       continue;
     }
-    intermediateTensorConsumerCount[tensor.id] =
-        (intermediateTensorConsumerCount[tensor.id] || 0) +
-        node.children.length;
+    const count = intermediateTensorConsumerCount.get(tensor.id) ?? 0;
+    intermediateTensorConsumerCount.set(tensor.id, count + node.children.length);
   }
 
   for (const input of node.inputs) {
@@ -748,14 +751,14 @@ function checkTensorForDisposal(
       // kept, and not in `tensorsToKeep`.
       // Input and weight nodes' tensors should exist in `tensorsToKeep`.
       // Output and control flow nodes' tensors should never have count set.
-      const count = intermediateTensorConsumerCount[tensor.id];
+      const count = intermediateTensorConsumerCount.get(tensor.id) ?? null;
       if (count === 1) {
         tensor.dispose();
-        delete intermediateTensorConsumerCount[tensor.id];
+        intermediateTensorConsumerCount.delete(tensor.id);
         continue;
       }
       if (count != null) {
-        intermediateTensorConsumerCount[tensor.id] = count - 1;
+        intermediateTensorConsumerCount.set(tensor.id, count - 1);
       }
     }
   }
@@ -764,7 +767,7 @@ function checkTensorForDisposal(
 function checkLiveTensorDisposal(
     node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
     tensorsToKeep: Set<number>, outputNodeNameSet: Set<string>,
-    liveUntilNodes?: Node[]) {
+    liveUntilNodes: Node[] = null) {
   function isNonDisposableNode(node: Node) {
     // Skip output nodes and any control flow nodes, since its dependency is
     // tricky to track correctly.

@@ -22,7 +22,7 @@ import {BidirectionalMergeMode, Shape, VALID_BIDIRECTIONAL_MERGE_MODES} from '..
 import {Kwargs} from '../types';
 import {RegularizerFn, RnnStepFunction} from '../types';
 import * as generic_utils from '../utils/generic_utils';
-import {getExactlyOneShape, getExactlyOneTensor} from '../utils/types_utils';
+import {getExactlyOneShape, getExactlyOneTensor, isArrayOfShapes} from '../utils/types_utils';
 import {LayerVariable} from '../variables';
 
 import {readRnnInitialState, rnn, RNN, standardizeArgs} from './recurrent';
@@ -240,7 +240,7 @@ export class Bidirectional extends Wrapper {
   private backwardLayer: RNN;
   private returnSequences: boolean;
   private returnState: boolean;
-  private numConstants?: number;
+  private numConstants: number;
   private _trainable: boolean;
 
   constructor(args: BidirectionalLayerArgs) {
@@ -259,8 +259,8 @@ export class Bidirectional extends Wrapper {
     forwDict['className'] = args.layer.getClassName();
     forwDict['config'] = layerConfig;
     this.forwardLayer = deserialize(forwDict) as RNN;
-    layerConfig['goBackwards'] =
-        layerConfig['goBackwards'] === true ? false : true;
+    const {goBackwards = false} = layerConfig;
+    layerConfig['goBackwards'] = goBackwards !== true;
     const backDict: serialization.ConfigDict = {};
     backDict['className'] = args.layer.getClassName();
     backDict['config'] = layerConfig;
@@ -268,11 +268,10 @@ export class Bidirectional extends Wrapper {
     this.forwardLayer.name = 'forward_' + this.forwardLayer.name;
     this.backwardLayer.name = 'backward_' + this.backwardLayer.name;
 
-    this.mergeMode = args.mergeMode === undefined ?
-        DEFAULT_BIDIRECTIONAL_MERGE_MODE :
-        args.mergeMode;
+    const {mergeMode = DEFAULT_BIDIRECTIONAL_MERGE_MODE, weights = null} = args;
+    this.mergeMode = mergeMode;
     checkBidirectionalMergeMode(this.mergeMode);
-    if (args.weights) {
+    if (weights) {
       throw new NotImplementedError(
           'weights support is not implemented for Bidirectional layer yet.');
     }
@@ -317,21 +316,13 @@ export class Bidirectional extends Wrapper {
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
     let layerShapes: Shape|Shape[] =
         this.forwardLayer.computeOutputShape(inputShape);
-    if (!(Array.isArray(layerShapes) && Array.isArray(layerShapes[0]))) {
+    if (!isArrayOfShapes(layerShapes)) {
       layerShapes = [layerShapes as Shape];
     }
-    layerShapes = layerShapes as Shape[];
-
-    let outputShape: Shape;
+    const shapes = layerShapes as Shape[];
+    const outputShape = generic_utils.requiredElement(shapes, 0);
+    const stateShape = this.returnState ? shapes.slice(1) : [];
     let outputShapes: Shape[];
-    let stateShape: Shape[];
-    if (this.returnState) {
-      stateShape = layerShapes.slice(1);
-      outputShape = generic_utils.requiredElement(layerShapes, 0);
-    } else {
-      outputShape = generic_utils.requiredElement(layerShapes, 0);
-    }
-    outputShape = outputShape;
     if (this.mergeMode === 'concat') {
       outputShape[outputShape.length - 1] *= 2;
       outputShapes = [outputShape];
@@ -419,10 +410,11 @@ export class Bidirectional extends Wrapper {
       // longer needed.
       const originalInputSpec = this.inputSpec;
       this.inputSpec = fullInputSpec;
-      const output =
-          super.apply(fullInput as Tensor[] | SymbolicTensor[], kwargs);
-      this.inputSpec = originalInputSpec;
-      return output;
+      try {
+        return super.apply(fullInput as Tensor[] | SymbolicTensor[], kwargs);
+      } finally {
+        this.inputSpec = originalInputSpec;
+      }
     } else {
       return super.apply(inputs, kwargs);
     }
@@ -564,15 +556,13 @@ export class Bidirectional extends Wrapper {
         deserialize(config['layer'] as serialization.ConfigDict) as RNN;
     delete config['layer'];
     // TODO(cais): Add logic for `numConstants` once the property is added.
-    if (config['numConstants'] != null) {
+    const {numConstants = null} = config;
+    if (numConstants != null) {
       throw new NotImplementedError(
           `Deserialization of a Bidirectional layer with numConstants ` +
           `present is not supported yet.`);
     }
-    // tslint:disable-next-line:no-any
-    const newConfig: {[key: string]: any} = config;
-    newConfig['layer'] = rnnLayer;
-    return new cls(newConfig);
+    return new cls(Object.assign(config, {layer: rnnLayer}));
   }
 }
 serialization.registerClass(Bidirectional);
