@@ -23,7 +23,7 @@ import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {InternalOpExecutor, Node} from '../types';
 
-import {getParamValue, unsupportedOpError} from './utils';
+import {getParamValue, unsupportedOpError, validateFusedBiasArguments} from './utils';
 
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
@@ -80,14 +80,8 @@ function executeFusedMatMul(node: Node, tensorMap: NamedTensorsMap,
       getParamValue('leakyreluAlpha', node, tensorMap, context) as
       number;
 
-  if (isBiasAdd && isPrelu && numArgs !== 2) {
-    throw new Error(
-        'Fused MatMul with BiasAdd and Prelu must have two ' +
-        'extra arguments: bias and alpha.');
-  }
-  if (isBiasAdd && !isPrelu && numArgs !== 1) {
-    throw new Error(
-        'Fused MatMul with BiasAdd must have one extra argument: bias.');
+  if (isBiasAdd) {
+    validateFusedBiasArguments(numArgs, isPrelu, 'Fused MatMul');
   }
   const [biasArg, preluArg] =
       getParamValue('args', node, tensorMap, context) as Tensor[];

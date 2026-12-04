@@ -265,8 +265,11 @@ export function deserializeKerasObject(
     {registry: moduleObjects, key: className},
   ];
   const candidate = candidates.find(entry => className in entry.registry) ?? null;
+  if (candidate == null) {
+    throw unknownKerasObject(printableModuleName, className);
+  }
   const [cls, fromConfig]: [KerasConfigConstructor, KerasConfigFactory] =
-      candidate == null ? [null, null] : candidate.registry[candidate.key];
+      candidate.registry[candidate.key];
   if (cls == null) {
     throw unknownKerasObject(printableModuleName, className);
   }

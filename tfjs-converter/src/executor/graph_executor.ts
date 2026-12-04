@@ -29,6 +29,11 @@ import {getExecutionSubgraph, getNodeLiveUntilMap, topologicalNodes, isControlFl
 import {ResourceManager} from './resource_manager';
 import {FunctionExecutor} from './types';
 
+/** Execution schedules depend on the node identity, not the optional output label. */
+function graphNodeName(name: string): string {
+  return parseNodeName(name)[0];
+}
+
 interface NodeWithContexts {
   contexts: ExecutionContextInfo[];
   node: Node;
@@ -157,6 +162,26 @@ export class GraphExecutor implements FunctionExecutor {
     }
   }
 
+  /** Refresh the retention policy for each independent execution. */
+  private refreshIntermediateTensorPolicy(): void {
+    try {
+      this.keepIntermediateTensors = env().getBool('KEEP_INTERMEDIATE_TENSORS');
+    } catch (e) {
+      this.keepIntermediateTensors = false;
+      console.warn(util.describeError(e));
+    }
+  }
+
+  /** Resolve the requested nodes identically for sync and control-flow execution. */
+  private resolveExecutionNodes(names: string[], outputs: string[]) {
+    const inputNodes = names.map(name => this.requireGraphNode(graphNodeName(name)));
+    const outputNodeNames = outputs.map(graphNodeName);
+    const outputNodeNameSet = new Set(outputNodeNames);
+    const resolved = outputNodeNames.map(name => this.requireGraphNode(name));
+    return {inputNodes, outputNodeNameSet,
+      outputNodes: resolved.length === 0 ? this._outputs : resolved};
+  }
+
   private getCompilationKey(inputs: Node[], outputs: Node[]): string {
     const sortedInputs = inputs.map(node => node.name).sort();
     const sortedOutputs = outputs.map(node => node.name).sort();
@@ -269,15 +294,8 @@ export class GraphExecutor implements FunctionExecutor {
     this.checkInputShapeAndType(inputs);
     outputs = this.mapOutputs(outputs);
     this.checkOutputs(outputs);
-    const inputNodes =
-        names.map(name => this.requireGraphNode(parseNodeName(name)[0]));
-    const outputNodeNames = outputs.map(name => parseNodeName(name)[0]);
-    const outputNodeNameSet = new Set(outputNodeNames);
-    let outputNodes = outputNodeNames.map(name => this.requireGraphNode(name));
-    // If no outputs are specified, then use the default outputs of the model.
-    if (outputNodes.length === 0) {
-      outputNodes = this._outputs;
-    }
+    const {inputNodes, outputNodes, outputNodeNameSet} =
+        this.resolveExecutionNodes(names, outputs);
 
     const compilationKey = this.getCompilationKey(inputNodes, outputNodes);
 
@@ -288,13 +306,7 @@ export class GraphExecutor implements FunctionExecutor {
       this.compiledMap.set(compilationKey, compilation);
     }
 
-    // Keep tensors if KEEP_INTERMEDIATE_TENSORS is on.
-    try {
-      this.keepIntermediateTensors = env().getBool('KEEP_INTERMEDIATE_TENSORS');
-    } catch (e) {
-      this.keepIntermediateTensors = false;
-      console.warn(util.describeError(e));
-    }
+    this.refreshIntermediateTensorPolicy();
     const tensorArrayMap: TensorArrayMap = {};
     const tensorListMap: TensorListMap = {};
 
@@ -411,13 +423,7 @@ export class GraphExecutor implements FunctionExecutor {
       this.checkOutputs(outputs);
     }
 
-    // Keep tensors if KEEP_INTERMEDIATE_TENSORS is on.
-    try {
-      this.keepIntermediateTensors = env().getBool('KEEP_INTERMEDIATE_TENSORS');
-    } catch (e) {
-      this.keepIntermediateTensors = false;
-      console.warn(util.describeError(e));
-    }
+    this.refreshIntermediateTensorPolicy();
 
     const context = new ExecutionContext(
         this.weightMap, tensorArrayMap, tensorListMap, this.functionExecutorMap,
@@ -487,16 +493,8 @@ export class GraphExecutor implements FunctionExecutor {
       inputs: NamedTensorMap, context: ExecutionContext, outputNames?: string[],
       isFunctionExecution?: boolean): Promise<NamedTensorsMap> {
     const names = Object.keys(inputs);
-    const inputNodes =
-        names.map(name => this.requireGraphNode(parseNodeName(name)[0]));
-    const outputNodeNames = outputNames.map(name => parseNodeName(name)[0]);
-    const outputNodeNameSet = new Set(outputNodeNames);
-    let outputNodes = outputNodeNames.map(name => this.requireGraphNode(name));
-
-    // If no outputs are specified, then use the default outputs of the model.
-    if (outputNodes.length === 0) {
-      outputNodes = this._outputs;
-    }
+    const {inputNodes, outputNodes, outputNodeNameSet} =
+        this.resolveExecutionNodes(names, outputNames);
 
     const {usedNodes, missingInputs, dynamicNode, syncInputs} =
         getExecutionSubgraph(
@@ -612,7 +610,7 @@ export class GraphExecutor implements FunctionExecutor {
 
   private checkInputShapeAndType(inputs: NamedTensorMap) {
     Object.entries(inputs).forEach(([name, input]) => {
-      const [nodeName, ] = parseNodeName(name);
+      const nodeName = graphNodeName(name);
       const node = this.requireGraphNode(nodeName);
       const shapeParam = ownGraphEntry(node.attrParams, 'shape');
       const shapeValue = shapeParam == null ? null : (shapeParam.value ?? null);
@@ -673,7 +671,7 @@ export class GraphExecutor implements FunctionExecutor {
 
   private checkInputs(inputs: NamedTensorMap) {
     const notInGraph = Object.keys(inputs).filter(name => {
-      const [nodeName] = parseNodeName(name);
+      const nodeName = graphNodeName(name);
       return ownGraphEntry(this.graph.nodes, nodeName) == null;
     });
     if (notInGraph.length > 0) {
@@ -701,7 +699,7 @@ export class GraphExecutor implements FunctionExecutor {
 
   private checkOutputs(outputs: string[]): void {
     outputs.forEach(name => {
-      const [normalizedName] = parseNodeName(name);
+      const normalizedName = graphNodeName(name);
       if (ownGraphEntry(this.graph.nodes, normalizedName) == null) {
         throw new Error(`The output '${name}' is not found in the graph`);
       }

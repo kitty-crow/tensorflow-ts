@@ -21,7 +21,7 @@ import {ExecutionContext} from '../../executor/execution_context';
 import {Node} from '../types';
 
 import {executeOp} from './convolution_executor';
-import {createNumberAttr, createNumericArrayAttr, createStrArrayAttr, createStrAttr, createTensorAttr, createTensorsAttr} from './test_helper';
+import {createNumberAttr, defaultFusedDispatchFields, createNumericArrayAttr, createStrArrayAttr, createStrAttr, createTensorAttr, createTensorsAttr} from './test_helper';
 import {createBoolAttr} from './test_helper';
 
 /** Keep the dispatch spies tied to the concrete operation signatures. */
@@ -340,6 +340,7 @@ describe('convolution', () => {
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.conv2d).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           x: input1[0],
           filter: input2[0],
           strides: [2, 2],
@@ -348,8 +349,6 @@ describe('convolution', () => {
           dilations: [2, 2],
           bias: input3[0],
           activation: 'relu',
-          preluActivationWeights: undefined,
-          leakyreluAlpha: undefined
         });
       });
       it('should support explicit padding', () => {
@@ -372,6 +371,7 @@ describe('convolution', () => {
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.conv2d).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           x: input1[0],
           filter: input2[0],
           strides: [2, 2],
@@ -380,8 +380,6 @@ describe('convolution', () => {
           dilations: [2, 2],
           bias: input3[0],
           activation: 'relu',
-          preluActivationWeights: undefined,
-          leakyreluAlpha: undefined
         });
       });
       it('with bias and prelu activation func', () => {
@@ -403,6 +401,7 @@ describe('convolution', () => {
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.conv2d).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           x: input1[0],
           filter: input2[0],
           strides: [2, 2],
@@ -412,7 +411,6 @@ describe('convolution', () => {
           bias: input3[0],
           activation: 'prelu',
           preluActivationWeights: input4[0],
-          leakyreluAlpha: undefined
         });
       });
       it('with bias and leakyrelu activation func', () => {
@@ -434,6 +432,7 @@ describe('convolution', () => {
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.conv2d).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           x: input1[0],
           filter: input2[0],
           strides: [2, 2],
@@ -442,7 +441,6 @@ describe('convolution', () => {
           dilations: [2, 2],
           bias: input3[0],
           activation: 'leakyrelu',
-          preluActivationWeights: undefined,
           leakyreluAlpha: 0.3
         });
       });
@@ -465,6 +463,7 @@ describe('convolution', () => {
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.conv2d).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           x: input1[0],
           filter: input2[0],
           strides: [2, 2],
@@ -472,9 +471,6 @@ describe('convolution', () => {
           dataFormat: 'NHWC',
           dilations: [2, 2],
           bias: input3[0],
-          activation: undefined,
-          preluActivationWeights: undefined,
-          leakyreluAlpha: undefined
         });
       });
       it('fail with batchnorm', () => {
@@ -520,6 +516,7 @@ describe('convolution', () => {
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
       expect(spyOps.fused.depthwiseConv2d).toHaveBeenCalledWith({
+        ...defaultFusedDispatchFields,
         x: input1[0],
         filter: input2[0],
         strides: [2, 2],
@@ -528,8 +525,6 @@ describe('convolution', () => {
         dilations: [2, 2],
         bias: input3[0],
         activation: 'relu',
-        preluActivationWeights: undefined,
-        leakyreluAlpha: undefined
       });
     });
     it('with only activation func', () => {
@@ -549,16 +544,15 @@ describe('convolution', () => {
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
       expect(spyOps.fused.depthwiseConv2d).toHaveBeenCalledWith({
+        ...defaultFusedDispatchFields,
         x: input1[0],
         filter: input2[0],
         strides: [2, 2],
         pad: 'same',
         dataFormat: 'NHWC',
         dilations: [2, 2],
-        bias: undefined,
         activation: 'prelu',
         preluActivationWeights: input3[0],
-        leakyreluAlpha: undefined
       });
     });
     it('with bias and activation func', () => {
@@ -579,6 +573,7 @@ describe('convolution', () => {
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
       expect(spyOps.fused.depthwiseConv2d).toHaveBeenCalledWith({
+        ...defaultFusedDispatchFields,
         x: input1[0],
         filter: input2[0],
         strides: [2, 2],
@@ -587,8 +582,6 @@ describe('convolution', () => {
         dilations: [2, 2],
         bias: input3[0],
         activation: 'relu',
-        preluActivationWeights: undefined,
-        leakyreluAlpha: undefined
       });
     });
     it('with bias and prelu activation func', () => {
@@ -609,6 +602,7 @@ describe('convolution', () => {
       executeOp(node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
       expect(spyOps.fused.depthwiseConv2d).toHaveBeenCalledWith({
+        ...defaultFusedDispatchFields,
         x: input1[0],
         filter: input2[0],
         strides: [2, 2],
@@ -618,7 +612,6 @@ describe('convolution', () => {
         bias: input3[0],
         activation: 'prelu',
         preluActivationWeights: input4[0],
-        leakyreluAlpha: undefined
       });
     });
     it('with bias and leakyrelu activation func', () => {
@@ -640,6 +633,7 @@ describe('convolution', () => {
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
       expect(spyOps.fused.depthwiseConv2d).toHaveBeenCalledWith({
+        ...defaultFusedDispatchFields,
         x: input1[0],
         filter: input2[0],
         strides: [2, 2],
@@ -648,7 +642,6 @@ describe('convolution', () => {
         dilations: [2, 2],
         bias: input3[0],
         activation: 'leakyrelu',
-        preluActivationWeights: undefined,
         leakyreluAlpha: 0.3
       });
     });
@@ -671,6 +664,7 @@ describe('convolution', () => {
       executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
       expect(spyOps.fused.depthwiseConv2d).toHaveBeenCalledWith({
+        ...defaultFusedDispatchFields,
         x: input1[0],
         filter: input2[0],
         strides: [2, 2],
@@ -678,9 +672,6 @@ describe('convolution', () => {
         dataFormat: 'NHWC',
         dilations: [2, 2],
         bias: input3[0],
-        activation: undefined,
-        preluActivationWeights: undefined,
-        leakyreluAlpha: undefined
       });
     });
   });

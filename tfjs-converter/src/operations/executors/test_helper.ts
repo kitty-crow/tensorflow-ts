@@ -18,6 +18,16 @@
 import {InputParamValue, OpMapper, ParamValue} from '../types';
 import {Node} from '../types';
 
+/** Default optional fields of an exact fused-operation dispatch expectation.
+ * Each call site supplies its operation-specific inputs and overrides.
+ */
+export const defaultFusedDispatchFields = Object.freeze({
+  bias: undefined,
+  activation: undefined,
+  preluActivationWeights: undefined,
+  leakyreluAlpha: undefined
+});
+
 export function createNumberAttr(value: number): ParamValue {
   return {value, type: 'number'};
 }

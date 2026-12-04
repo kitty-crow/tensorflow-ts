@@ -23,7 +23,7 @@ import {NamedTensorsMap} from '../../data/types';
 import {ExecutionContext} from '../../executor/execution_context';
 import {InternalOpExecutor, Node, ValueType} from '../types';
 
-import {getPadding, getParamValue, unsupportedOpError} from './utils';
+import {getPadding, getParamValue, unsupportedOpError, validateFusedBiasArguments} from './utils';
 
 /** Read a graph's fixed-rank numeric vector without asserting its type. */
 function readSpatialVector(value: ValueType, rank: 4): [number, number, number, number];
@@ -48,15 +48,8 @@ function fusedConvAndDepthWiseParams(
 
   const numArgs =
       (getParamValue('numArgs', node, tensorMap, context) as number);
-  if (isBiasAdd && isPrelu && numArgs !== 2) {
-    throw new Error(
-        'FusedConv2d and DepthwiseConv2d with BiasAdd and Prelu ' +
-        'must have two extra arguments: bias and alpha.');
-  }
-  if (isBiasAdd && !isPrelu && numArgs !== 1) {
-    throw new Error(
-        'FusedConv2d and DepthwiseConv2d with BiasAdd must have ' +
-        'one extra argument: bias.');
+  if (isBiasAdd) {
+    validateFusedBiasArguments(numArgs, isPrelu, 'FusedConv2d and DepthwiseConv2d');
   }
   if (isBatchNorm) {
     throw new Error(

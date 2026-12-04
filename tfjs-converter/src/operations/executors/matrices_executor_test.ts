@@ -24,7 +24,10 @@ import * as matrices from '../op_list/matrices';
 import {Node} from '../types';
 
 import {executeOp} from './matrices_executor';
-import {createBoolAttr, createNumberAttr, createNumericArrayAttr, createStrArrayAttr, createStrAttr, createTensorAttr, createTensorsAttr, validateParam} from './test_helper';
+
+// Register the related fused convolution dispatch specs in isolated CI runs.
+import './convolution_executor_test';
+import {createBoolAttr, createNumberAttr, defaultFusedDispatchFields, createNumericArrayAttr, createStrArrayAttr, createStrAttr, createTensorAttr, createTensorsAttr, validateParam} from './test_helper';
 
 /** Spy only on the operations exercised by this suite, keeping their signatures. */
 function createOperationSpies() {
@@ -98,14 +101,13 @@ describe('matrices', () => {
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.matMul).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           a: input1[0],
           b: input2[0],
           transposeA: true,
           transposeB: false,
           bias: input3[0],
           activation: 'relu',
-          preluActivationWeights: undefined,
-          leakyreluAlpha: undefined
         });
       });
       it('should call tfOps.fused.matMul - prelu activation', () => {
@@ -123,6 +125,7 @@ describe('matrices', () => {
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.matMul).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           a: input1[0],
           b: input2[0],
           transposeA: true,
@@ -130,7 +133,6 @@ describe('matrices', () => {
           bias: input3[0],
           activation: 'prelu',
           preluActivationWeights: input4[0],
-          leakyreluAlpha: undefined
         });
       });
       it('should call tfOps.fused.matMul - leakyrelu activation', () => {
@@ -148,13 +150,13 @@ describe('matrices', () => {
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.fused.matMul).toHaveBeenCalledWith({
+          ...defaultFusedDispatchFields,
           a: input1[0],
           b: input2[0],
           transposeA: true,
           transposeB: false,
           bias: input3[0],
           activation: 'leakyrelu',
-          preluActivationWeights: undefined,
           leakyreluAlpha: 0.3
         });
       });

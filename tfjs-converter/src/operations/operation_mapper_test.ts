@@ -48,7 +48,7 @@ const ops = [
   sliceJoin, sparse, spectral, string, transformation
 ];
 const mapper: OperationMapper = OperationMapper.Instance;
-let convertedGraph: Graph;
+let convertedGraph: ReturnType<OperationMapper['transformGraph']>;
 
 function nodeByName(name: string): Node {
   return test_util.requiredTestEntry(convertedGraph.nodes, name);

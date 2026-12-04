@@ -70,6 +70,19 @@ export function getParamValue(
       util.toNestedArray(tensor.shape, data);
 }
 
+/** Fused bias dispatch requires one operand, or bias plus PReLU weights. */
+export function validateFusedBiasArguments(
+    numArgs: number, isPrelu: boolean, operation: string): void {
+  const expectedCount = isPrelu ? 2 : 1;
+  if (numArgs === expectedCount) {
+    return;
+  }
+  const requirement = isPrelu ?
+      ' with BiasAdd and Prelu must have two extra arguments: bias and alpha.' :
+      ' with BiasAdd must have one extra argument: bias.';
+  throw new Error(operation + requirement);
+}
+
 /** A mapped single-input parameter must identify an existing input. */
 function requiredInputName(node: Node, index: number): string {
   const name = util.requiredProperty(node.inputNames, index,

@@ -1446,8 +1446,8 @@ describe('shared layer option contracts', () => {
     const dense: DenseLayerConfig = {units: 2, use_bias: false};
     const recurrent: SimpleRNNCellConfig = {...dense, recurrent_dropout: 0.2};
     expect(recurrent.units).toBe(2);
-    expect(recurrent.use_bias === false).toBe(true);
-    expect(recurrent.recurrent_dropout === 0.2).toBe(true);
+    expect(requiredTestProperty(recurrent, 'use_bias')).toBe(false);
+    expect(requiredTestProperty(recurrent, 'recurrent_dropout')).toBe(0.2);
     expect(Object.keys(recurrent)).toEqual(['units', 'use_bias', 'recurrent_dropout']);
   });
 
@@ -1459,6 +1459,6 @@ describe('shared layer option contracts', () => {
     const leaky: LeakyReLULayerArgs = {};
     const elu: ELULayerArgs = {alpha: 1};
     expect(Object.keys(leaky)).toEqual([]);
-    expect(elu.alpha === 1).toBe(true);
+    expect(requiredTestProperty(elu, 'alpha')).toBe(1);
   });
 });

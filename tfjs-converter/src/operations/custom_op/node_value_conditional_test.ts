@@ -28,7 +28,7 @@ import {getBoolArrayParam, getDtypeArrayParam, getNumericArrayParam, getStringAr
 
 import {NodeValueImpl} from './node_value_impl';
 import {spyOnAllFunctions} from '../executors/spy_ops';
-import {getPadding, parseNodeName, getParamValue, getTensor, getTensorsForCurrentContext} from '../executors/utils';
+import {getPadding, parseNodeName, getParamValue, getTensor, getTensorsForCurrentContext, validateFusedBiasArguments} from '../executors/utils';
 import {deregisterOp, getRegisteredOp, registerOp} from './register';
 import {ResourceManager} from '../../executor/resource_manager';
 import {validateParam} from '../executors/test_helper';
@@ -129,12 +129,19 @@ describe('graph analysis traversal and lifetime contracts', () => {
 
 describe('converter indexed metadata contracts', () => {
   it('preserves node names, optional output labels and numeric conversion', () => {
-    expect(parseNodeName('')).toEqual(['', 0, undefined]);
-    expect(parseNodeName('op')).toEqual(['op', 0, undefined]);
-    expect(parseNodeName('op:2')).toEqual(['op', 2, undefined]);
-    expect(parseNodeName('op:output:3')).toEqual(['op', 3, 'output']);
-    expect(parseNodeName('op:a:b:4')).toEqual(['op', 4, undefined]);
-    expect(parseNodeName(':0')).toEqual(['', 0, undefined]);
+    const cases: Array<[string, string, number, string|null]> = [
+      ['', '', 0, null],
+      ['op', 'op', 0, null],
+      ['op:2', 'op', 2, null],
+      ['op:output:3', 'op', 3, 'output'],
+      ['op:a:b:4', 'op', 4, null],
+      [':0', '', 0, null]
+    ];
+    for (const [input, name, index, label] of cases) {
+      expect(parseNodeName(input)).withContext(input).toEqual([
+        name, index, label === null ? undefined : label
+      ]);
+    }
     expect(Number.isNaN(parseNodeName('op:invalid')[1])).toBe(true);
   });
   it('preserves explicit padding order and zeroes and rejects missing entries', () => {
@@ -732,5 +739,20 @@ describe('mapped tensor range contracts', () => {
     node.inputs = [];
     node.inputNames = [];
     check(-1, []);
+  });
+});
+
+describe('fused bias operand counts', () => {
+  it('accepts each exact count and preserves the operation-specific errors', () => {
+    expect(() => validateFusedBiasArguments(1, false, 'Fused MatMul')).not.toThrow();
+    expect(() => validateFusedBiasArguments(2, true, 'Fused MatMul')).not.toThrow();
+    expect(() => validateFusedBiasArguments(0, false, 'Fused MatMul'))
+        .toThrowError('Fused MatMul with BiasAdd must have one extra argument: bias.');
+    expect(() => validateFusedBiasArguments(1, true, 'Fused MatMul'))
+        .toThrowError('Fused MatMul with BiasAdd and Prelu must have two extra arguments: bias and alpha.');
+    expect(() => validateFusedBiasArguments(3, false, 'FusedConv2d and DepthwiseConv2d'))
+        .toThrowError('FusedConv2d and DepthwiseConv2d with BiasAdd must have one extra argument: bias.');
+    expect(() => validateFusedBiasArguments(1, true, 'FusedConv2d and DepthwiseConv2d'))
+        .toThrowError('FusedConv2d and DepthwiseConv2d with BiasAdd and Prelu must have two extra arguments: bias and alpha.');
   });
 });

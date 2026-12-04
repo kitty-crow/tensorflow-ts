@@ -1043,6 +1043,9 @@ describe('kernel profile formatting', () => {
         {error: 'no timer'}, {scalar: input, matrix: result, absent: null}, 'detail');
     expect(log).toHaveBeenCalledTimes(1);
     const message = log.calls.mostRecent().args[0];
+    if (typeof message !== 'string') {
+      throw new Error('Expected a formatted kernel profile message.');
+    }
     expect(message).toContain('%cno timer');
     expect(message).toContain('scalar: 0D  matrix: 2D 2,3 ');
     expect(message).not.toContain('absent:');

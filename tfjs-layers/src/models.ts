@@ -994,24 +994,7 @@ export class Sequential extends LayersModel {
       config: serialization.ConfigDict,
       customObjects = {} as serialization.ConfigDict,
       fastWeightInit = false): T {
-    let configArray: serialization.ConfigDictArray;
-    let extraModelConfig: serialization.ConfigDict = {};
-    if (config instanceof Array &&
-        (config[0].className == null || config[0]['className'] === 'Merge')) {
-      throw new ValueError('Legacy serialization format not supported yet.');
-    }
-    if (config instanceof Array) {
-      configArray = config;
-    } else {
-      util.assert(
-          config['layers'] != null,
-          () =>
-              `When the config data for a Sequential model is not an Array, ` +
-              `it must be an Object that contains the 'layers' field.`);
-      configArray = config['layers'] as serialization.ConfigDictArray;
-      delete config['layers'];
-      extraModelConfig = config;
-    }
+    const {configArray, extraModelConfig} = readSequentialConfig(config);
 
     const model = new cls(extraModelConfig);
     if (!(model instanceof Sequential)) {
@@ -1111,4 +1094,25 @@ function resolveLayersLoadHandler(url: string, options: io.LoadOptions): io.IOHa
         `URL '${url}'`);
   }
   return generic_utils.requiredElement(handlers, 0);
+}
+
+/** Parse either accepted Sequential config form before constructing its layers. */
+function readSequentialConfig(config: serialization.ConfigDict): {
+  configArray: serialization.ConfigDictArray,
+  extraModelConfig: serialization.ConfigDict
+} {
+  if (config instanceof Array &&
+      (config[0].className == null || config[0]['className'] === 'Merge')) {
+    throw new ValueError('Legacy serialization format not supported yet.');
+  }
+  if (config instanceof Array) {
+    return {configArray: config, extraModelConfig: {}};
+  }
+  util.assert(
+      config['layers'] != null,
+      () => `When the config data for a Sequential model is not an Array, ` +
+          `it must be an Object that contains the 'layers' field.`);
+  const configArray = config['layers'] as serialization.ConfigDictArray;
+  delete config['layers'];
+  return {configArray, extraModelConfig: config};
 }
