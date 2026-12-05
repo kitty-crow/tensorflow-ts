@@ -46,6 +46,10 @@ function transposedConvolutionOutputSize(
                               Math.max(strideExtent, kernelExtent);
 }
 
+// Common default/explicit permutations used by all convolution dimensions.
+const convDataFormats: DataFormat[] = [undefined, 'channelsFirst', 'channelsLast'];
+const convPaddingModes: Array<Exclude<PaddingMode, 'causal'>> = [undefined, 'same', 'valid'];
+
 describeMathCPUAndGPU('conv1dWithBias', () => {
   const xLength4Data = [10, 20, 40, 80];
   const kernelLength2Data = [1, -1];
@@ -56,15 +60,13 @@ describeMathCPUAndGPU('conv1dWithBias', () => {
   // channels, and several reasonable data formats.
 
   const outChannelsArray = [1, 2];
-  const dataFormats: DataFormat[] =
-      [undefined, 'channelsFirst', 'channelsLast'];
-  const paddingModes: Array<Exclude<PaddingMode, 'causal'>> =
-      [undefined, 'same', 'valid'];
+
+
   const stride = 1;
 
   for (const outChannels of outChannelsArray) {
-    for (const dataFormat of dataFormats) {
-      for (const paddingMode of paddingModes) {
+    for (const dataFormat of convDataFormats) {
+      for (const paddingMode of convPaddingModes) {
         const testTitle = `outChannels=${outChannels}, stride=${stride}, ` +
             `${paddingMode}, ${dataFormat}`;
         it(testTitle, () => {
@@ -166,13 +168,12 @@ describeMathCPUAndGPU('conv2d', () => {
   ]]];
   const kernel2by2Data = [1, 0, 0, -1];
 
-  const dataFormats: DataFormat[] =
-      [undefined, 'channelsFirst', 'channelsLast'];
-  const paddingModes: PaddingMode[] = [undefined, 'same', 'valid'];
+
+
   const stridesArray = [1, 2];
 
-  for (const dataFormat of dataFormats) {
-    for (const paddingMode of paddingModes) {
+  for (const dataFormat of convDataFormats) {
+    for (const paddingMode of convPaddingModes) {
       for (const stride of stridesArray) {
         const testTitle = `stride=${stride}, ${paddingMode}, ` +
             `${dataFormat}`;
@@ -221,14 +222,13 @@ describeMathCPUAndGPU('conv2dWithBiasActivation', () => {
   const biasScalarData = [2.2];
 
   const outChannelsArray = [2, 3];
-  const dataFormats: DataFormat[] =
-      [undefined, 'channelsFirst', 'channelsLast'];
-  const paddingModes: PaddingMode[] = [undefined, 'same', 'valid'];
+
+
   const stridesArray = [1, 2];
 
   for (const outChannels of outChannelsArray) {
-    for (const dataFormat of dataFormats) {
-      for (const paddingMode of paddingModes) {
+    for (const dataFormat of convDataFormats) {
+      for (const paddingMode of convPaddingModes) {
         for (const stride of stridesArray) {
           const testTitle = `outChannels=${outChannels}, stride=${stride}, ` +
               `${paddingMode}, ${dataFormat}`;
@@ -547,13 +547,12 @@ describeMathCPUAndGPU('conv3d', () => {
   ];
   const kernel2by2by2Data = [1, 1, 1, -1, -1, 1, 1, 1];
 
-  const dataFormats: DataFormat[] =
-      [undefined, 'channelsFirst', 'channelsLast'];
-  const paddingModes: PaddingMode[] = [undefined, 'same', 'valid'];
+
+
   const stridesArray = [1, 2];
 
-  for (const dataFormat of dataFormats) {
-    for (const paddingMode of paddingModes) {
+  for (const dataFormat of convDataFormats) {
+    for (const paddingMode of convPaddingModes) {
       for (const stride of stridesArray) {
         const testTitle = `stride=${stride}, ${paddingMode}, ` +
             `${dataFormat}`;
@@ -599,8 +598,8 @@ describeMathCPUAndGPU('conv3d', () => {
   const outChannelsArray = [2, 3];
 
   for (const outChannels of outChannelsArray) {
-    for (const dataFormat of dataFormats) {
-      for (const paddingMode of paddingModes) {
+    for (const dataFormat of convDataFormats) {
+      for (const paddingMode of convPaddingModes) {
         for (const stride of stridesArray) {
           const testTitle = `outChannels=${outChannels}, stride=${stride}, ` +
               `${paddingMode}, ${dataFormat}`;

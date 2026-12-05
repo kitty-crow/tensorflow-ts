@@ -42,11 +42,8 @@ export function getParamValue(
     end = undefined;
   }
   const shiftedStart = start < 0 ? node.inputNames.length + start : start;
-  if (inputParam.type === 'tensor') {
-    return getTensor(
-        requiredInputName(node, shiftedStart), tensorMap, context, resourceManager);
-  }
-  if (inputParam.type === 'tensors') {
+  const type = inputParam.type;
+  if (type === 'tensors') {
     // TODO(mattSoulanille): This filters out NoOp nodes during execution, but
     // these should really never be in the execution graph in the first place.
     // They're necessary for ordering the graph, but should not be visible
@@ -64,8 +61,11 @@ export function getParamValue(
   }
   const tensor = getTensor(
       requiredInputName(node, shiftedStart), tensorMap, context, resourceManager);
+  if (type === 'tensor') {
+    return tensor;
+  }
   const data = tensor.dataSync();
-  return inputParam.type === 'number' ?
+  return type === 'number' ?
       util.requiredNumericEntry(data, 0) :
       util.toNestedArray(tensor.shape, data);
 }

@@ -204,6 +204,13 @@ describe('microphone sampling rate contract without a device', () => {
 });
 
 describe('shared recursive mapping validation', () => {
+  it('rejects primitive recursion with the same error in both traversals', () => {
+    expect(() => deepMap(7, () => ({value: null, recurse: true})))
+        .toThrowError("Can't recurse into non-iterable type: 7");
+    expect(() => deepZip([7], () => ({value: null, recurse: true})))
+        .toThrowError("Can't recurse into non-iterable type: 7");
+  });
+
   it('rejects conflicting replacement and recursion decisions for both traversals', () => {
     expect(() => deepMap([1], () => ({value: 7, recurse: true})))
         .toThrowError('A deep map function may not return both a value and recurse=true.');

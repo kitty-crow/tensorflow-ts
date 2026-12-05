@@ -81,6 +81,14 @@ function assertMappingDecision<T>(result: DeepMapResult<T>, operation: 'map'|'zi
   }
 }
 
+/** Validate the container only when a mapper elects to recurse. */
+function requireIterable(input: unknown): object {
+  if (!isIterable(input)) {
+    throw new Error(`Can't recurse into non-iterable type: ${input}`);
+  }
+  return input;
+}
+
 /** The zip contract permits primitive leaves but not property access on null. */
 function readZipProperty(value: unknown, key: string): unknown {
   if (value == null) {
@@ -141,15 +149,13 @@ function deepMapInternal<T>(
     seen.set(input, {value: result.value});
     return result.value;
   }
-  if (!(isIterable(input))) {
-    throw new Error(`Can't recurse into non-iterable type: ${input}`);
-  }
   {
-    const mappedIterable = mapEnumerableChildren<T>(input, containedIn, key => {
-      const child: unknown = Reflect.get(input, key);
+    const container = requireIterable(input);
+    const mappedIterable = mapEnumerableChildren<T>(container, containedIn, key => {
+      const child: unknown = Reflect.get(container, key);
       return deepMapInternal(child, mapFn, seen, containedIn);
     });
-    const proto: unknown = Reflect.get(input, '__proto__');
+    const proto: unknown = Reflect.get(container, '__proto__');
     if (proto) {
       setMappedProperty(mappedIterable, '__proto__', proto);
     }
@@ -210,12 +216,8 @@ function deepZipInternal<T>(
   if (!result.recurse) {
     return result.value;
   }
-  if (isIterable(input)) {
-    return mapEnumerableChildren<T>(input, containedIn, key =>
-        deepZipInternal(inputs.map(x => readZipProperty(x, key)), zipFn, containedIn));
-  } else {
-    throw new Error(`Can't recurse into non-iterable type: ${input}`);
-  }
+  return mapEnumerableChildren<T>(requireIterable(input), containedIn, key =>
+      deepZipInternal(inputs.map(x => readZipProperty(x, key)), zipFn, containedIn));
 }
 
 // tslint:disable-next-line:no-any

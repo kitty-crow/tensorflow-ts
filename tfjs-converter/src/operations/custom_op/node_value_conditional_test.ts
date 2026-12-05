@@ -508,7 +508,7 @@ describe('graph dictionaries treat names as data', () => {
     const nested = copyGraphEntries(tensors);
     setGraphEntry(nested, 'constructor-/frame-0', []);
     expect(Object.prototype.hasOwnProperty.call(nested, '__proto__')).toBe(true);
-    expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
+    expect(Reflect.getPrototypeOf(nested)).toBe(Object.prototype);
     expect(getTensor('constructor', nested, context)).toBeUndefined();
     expect(getTensor('__proto__', nested, context)).toBe(value);
   });

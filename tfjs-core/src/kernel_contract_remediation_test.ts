@@ -574,9 +574,10 @@ describe('shared stack and GPU concat dispatch contracts', () => {
     const expandedFirst: TensorInfo = {dataId: {}, shape: [1, 2], dtype: 'float32'};
     const expandedSecond: TensorInfo = {dataId: {}, shape: [1, 2], dtype: 'float32'};
     const output: TensorInfo = {dataId: {}, shape: [2, 2], dtype: 'float32'};
-    const expand = jasmine.createSpy('expand').and.callFake((x: TensorInfo) => x === first ? expandedFirst : expandedSecond);
+    const expand = jasmine.createSpy<(x: TensorInfo, axis: number) => TensorInfo>('expand')
+        .and.callFake(x => x === first ? expandedFirst : expandedSecond);
     const concatenate = jasmine.createSpy('concatenate').and.returnValue(output);
-    const dispose = jasmine.createSpy('dispose');
+    const dispose = jasmine.createSpy<(x: TensorInfo) => void>('dispose');
     expect(packTensorInfos([first], 0, expand, concatenate, dispose)).toBe(expandedFirst);
     expect(concatenate).not.toHaveBeenCalled();
     expect(dispose).not.toHaveBeenCalled();
@@ -665,7 +666,7 @@ describe('shared backend string storage and synchronous buffers', () => {
         .toEqual(strings);
     expect(bufferFromBackendValues<Rank.R1, 'string'>({...info, shape: [0]}, []).values)
         .toEqual([]);
-    expect(() => bufferFromBackendValues<Rank.R1, 'string'>(info, [encoded[0]]))
+    expect(() => bufferFromBackendValues<Rank.R1, 'string'>(info, [requiredTestElement(encoded, 0)]))
         .toThrowError('Failed to decode encoded string bytes into utf-8');
   });
   it('preserves numeric storage identity and shape', () => {

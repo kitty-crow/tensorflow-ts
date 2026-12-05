@@ -32,6 +32,11 @@ function invalid3DStrides(strides: number[]): [number, number, number] {
   return strides as [number, number, number];
 }
 
+// All dimensional suites exercise omitted arguments and both explicit choices.
+const poolDataFormats: DataFormat[] = [undefined, 'channelsFirst', 'channelsLast'];
+const defaultPoolModes: PoolMode[] = [undefined, 'max', 'avg'];
+const poolPaddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+
 describeMathCPUAndGPU('pool2d', () => {
   const x4by4Data = [[[
     [10, 30, 50, 70], [20, 40, 60, 80], [-10, -30, -50, -70],
@@ -42,12 +47,11 @@ describeMathCPUAndGPU('pool2d', () => {
     [0, -2, -4, -6, -8]
   ]]];
 
-  const poolModes: PoolMode[] = [undefined, 'max', 'avg'];
-  const dataFormats: DataFormat[] =
-      [undefined, 'channelsFirst', 'channelsLast'];
+
+
   const stridesArray = [1, 2];
-  for (const poolMode of poolModes) {
-    for (const dataFormat of dataFormats) {
+  for (const poolMode of defaultPoolModes) {
+    for (const dataFormat of poolDataFormats) {
       for (const stride of stridesArray) {
         const testTitle = `4x4, ${stride}, same, ${dataFormat}, ` +
             `${poolMode}`;
@@ -98,7 +102,7 @@ describeMathCPUAndGPU('pool2d', () => {
     }
   }
 
-  for (const poolMode of poolModes) {
+  for (const poolMode of defaultPoolModes) {
     it(`5x5, 2, same, CHANNEL_FIRST, ${poolMode}`, () => {
       const x5by5 = tensor4d(x5by5Data, [1, 1, 5, 5]);
       let yExpected = tensor4d(x4by4Data, [1, 1, 4, 4]);
@@ -116,7 +120,7 @@ describeMathCPUAndGPU('pool2d', () => {
     });
   }
 
-  for (const poolMode of poolModes) {
+  for (const poolMode of defaultPoolModes) {
     it(`5x5, 2, valid, CHANNEL_LAST, ${poolMode}`, () => {
       const x5by5 =
           tfc.transpose(tensor4d(x5by5Data, [1, 1, 5, 5]), [0, 2, 3, 1]);
@@ -160,12 +164,11 @@ describeMathCPUAndGPU('pool3d', () => {
     ]
   ]]];
 
-  const poolModes: PoolMode[] = [undefined, 'max', 'avg'];
-  const dataFormats: DataFormat[] =
-      [undefined, 'channelsFirst', 'channelsLast'];
+
+
   const stridesArray = [1, 2];
-  for (const poolMode of poolModes) {
-    for (const dataFormat of dataFormats) {
+  for (const poolMode of defaultPoolModes) {
+    for (const dataFormat of poolDataFormats) {
       for (const stride of stridesArray) {
         const testTitle = `4x4x4, ${stride}, same, ${dataFormat}, ` +
             `${poolMode}`;
@@ -238,7 +241,7 @@ describeMathCPUAndGPU('pool3d', () => {
     }
   }
 
-  for (const poolMode of poolModes) {
+  for (const poolMode of defaultPoolModes) {
     it(`5x5x5, 2, same, CHANNEL_FIRST, ${poolMode}`, () => {
       const x5by5by5 = tensor5d(x5by5by5Data, [1, 1, 5, 5, 5]);
       let yExpected: Tensor5D;
@@ -261,7 +264,7 @@ describeMathCPUAndGPU('pool3d', () => {
     });
   }
 
-  for (const poolMode of poolModes) {
+  for (const poolMode of defaultPoolModes) {
     it(`5x5x5, 2, valid, CHANNEL_LAST, ${poolMode}`, () => {
       const x5by5by5 = tfc.transpose(
           tensor5d(x5by5by5Data, [1, 1, 5, 5, 5]), [0, 2, 3, 4, 1]);
@@ -286,10 +289,10 @@ describe('Pooling Layers 1D: Symbolic', () => {
   const poolSizes = [2, 3];
   const stridesList = [null, 1, 2];
   const poolModes: PoolMode[] = ['avg', 'max'];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+
 
   for (const poolMode of poolModes) {
-    for (const paddingMode of paddingModes) {
+    for (const paddingMode of poolPaddingModes) {
       for (const poolSize of poolSizes) {
         for (const strides of stridesList) {
           const testTitle = `poolSize=${poolSize}, ` +
@@ -431,12 +434,12 @@ describeMathCPUAndGPU('Pooling Layers 1D: Tensor', () => {
 describe('Pooling Layers 2D: Symbolic', () => {
   const poolSizes = [2, 3];
   const poolModes = ['avg', 'max'];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
   const poolSizeIsNumberValues = [false, true];
 
   for (const poolMode of poolModes) {
-    for (const paddingMode of paddingModes) {
+    for (const paddingMode of poolPaddingModes) {
       for (const dataFormat of dataFormats) {
         for (const poolSize of poolSizes) {
           for (const poolSizeIsNumber of poolSizeIsNumberValues) {
@@ -627,12 +630,12 @@ describeMathCPUAndGPU('Pooling Layers 2D: Tensor', () => {
 describe('Pooling Layers 3D: Symbolic', () => {
   const poolSizes = [2, 3];
   const poolModes = ['avg', 'max'];
-  const paddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
+
   const dataFormats: DataFormat[] = ['channelsFirst', 'channelsLast'];
   const poolSizeIsNumberValues = [false, true];
 
   for (const poolMode of poolModes) {
-    for (const paddingMode of paddingModes) {
+    for (const paddingMode of poolPaddingModes) {
       for (const dataFormat of dataFormats) {
         for (const poolSize of poolSizes) {
           for (const poolSizeIsNumber of poolSizeIsNumberValues) {

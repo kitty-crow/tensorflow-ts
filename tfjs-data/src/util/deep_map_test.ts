@@ -70,6 +70,13 @@ function expectMappedValue<T>(actual: T, expected: T): void {
 type CycleFixture = string|number|null|CycleFixture[]|
     {a: string, b: CycleFixture[]}|{ba: number, bb: string};
 
+function makeCycle(): CycleFixture[] {
+  const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
+  const c = {a: 'hello', b};
+  b[4] = c;
+  return [b, c];
+}
+
 describe('deepMap', () => {
   it('maps single mappable objects', () => {
     expectMappedValue(deepMap(null, transform), null);
@@ -124,10 +131,7 @@ describe('deepMap', () => {
     expect(result.b2 === result.b1).toBe(true);
   });
   it('detects and rejects cycles', () => {
-    const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
-    const c = {a: 'hello', b};
-    b[4] = c;
-    const input = [b, c];
+    const input = makeCycle();
     expect(() => deepMap(input, transform)).toThrowError();
   });
   it('retains inherited methods while mapping instance data', () => {
@@ -211,10 +215,7 @@ describe('asyncDeepMap', () => {
     expect(result.b2 === result.b1).toBe(true);
   });
   it('detects and rejects cycles', async () => {
-    const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
-    const c = {a: 'hello', b};
-    b[4] = c;
-    const input = [b, c];
+    const input = makeCycle();
     expect(await tf.test_util.rejectedErrorMessage(mapAsyncTree(input, asyncTransform)))
         .toBe('Circular references are not supported.');
   });
@@ -255,10 +256,7 @@ describe('deepZip', () => {
     expectMappedValue(deepZip(input), expected);
   });
   it('detects and rejects cycles', () => {
-    const b: CycleFixture[] = [2, 3, null, {ba: 0, bb: 'world'}];
-    const c = {a: 'hello', b};
-    b[4] = c;
-    const input = [b, c];
+    const input = makeCycle();
     expect(() => deepZip(input)).toThrowError();
   });
 

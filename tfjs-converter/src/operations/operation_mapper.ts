@@ -42,15 +42,16 @@ import * as sparse from './op_list/sparse';
 import * as spectral from './op_list/spectral';
 import * as string from './op_list/string';
 import * as transformation from './op_list/transformation';
-import {AttrParamMapper, Graph, InputParamValue, Node, OpMapper, ParamValue} from './types';
+import {AttributeValue, AttrParamMapper, Graph, InputParamValue, Node, OpMapper, ParamValue} from './types';
 
 /** Preserve legacy fallback only for absent modern values, not falsy values. */
 function readMappedAttribute<T>(
-    param: AttrParamMapper, read: (name: string) => T,
-    readDeprecated: (name: string) => T = read): T {
-  const value = read(param.tfName);
+    param: AttrParamMapper, read: (name: string, def: AttributeValue|undefined) => T,
+    readDeprecated: (name: string, def: AttributeValue|undefined) => T = read): T {
+  const value = read(param.tfName, param.defaultValue);
   const deprecatedName = param.tfDeprecatedName ?? '';
-  return value === undefined && deprecatedName ? readDeprecated(deprecatedName) : value;
+  return value === undefined && deprecatedName ?
+      readDeprecated(deprecatedName, param.defaultValue) : value;
 }
 
 /** Resolve edges once, after every node has been registered. */
@@ -251,48 +252,48 @@ export class OperationMapper {
             switch (param.type) {
               case 'string':
                 value = readMappedAttribute(param,
-                    name => getStringParam(attrs, name, param.defaultValue as string, param.keepCase ?? false));
+                    (name, def) => getStringParam(attrs, name, def as string, param.keepCase ?? false));
                 break;
               case 'string[]':
                 value = readMappedAttribute(param,
-                    name => getStringArrayParam(attrs, name, param.defaultValue as string[], param.keepCase ?? false));
+                    (name, def) => getStringArrayParam(attrs, name, def as string[], param.keepCase ?? false));
                 break;
               case 'number':
                 value = readMappedAttribute(param,
-                    name => getNumberParam(attrs, name, (param.defaultValue || 0) as number),
-                    name => getNumberParam(attrs, name, param.defaultValue as number));
+                    (name, def) => getNumberParam(attrs, name, (def || 0) as number),
+                    (name, def) => getNumberParam(attrs, name, def as number));
                 break;
               case 'number[]':
                 value = readMappedAttribute(param,
-                    name => getNumericArrayParam(attrs, name, param.defaultValue as number[]));
+                    (name, def) => getNumericArrayParam(attrs, name, def as number[]));
                 break;
               case 'bool':
                 value = readMappedAttribute(param,
-                    name => getBoolParam(attrs, name, param.defaultValue as boolean));
+                    (name, def) => getBoolParam(attrs, name, def as boolean));
                 break;
               case 'bool[]':
                 value = readMappedAttribute(param,
-                    name => getBoolArrayParam(attrs, name, param.defaultValue as boolean[]));
+                    (name, def) => getBoolArrayParam(attrs, name, def as boolean[]));
                 break;
               case 'shape':
                 value = readMappedAttribute(param,
-                    name => getTensorShapeParam(attrs, name, param.defaultValue as number[]));
+                    (name, def) => getTensorShapeParam(attrs, name, def as number[]));
                 break;
               case 'shape[]':
                 value = readMappedAttribute(param,
-                    name => getTensorShapeArrayParam(attrs, name, param.defaultValue as number[][]));
+                    (name, def) => getTensorShapeArrayParam(attrs, name, def as number[][]));
                 break;
               case 'dtype':
                 value = readMappedAttribute(param,
-                    name => getDtypeParam(attrs, name, param.defaultValue as DataType));
+                    (name, def) => getDtypeParam(attrs, name, def as DataType));
                 break;
               case 'dtype[]':
                 value = readMappedAttribute(param,
-                    name => getDtypeArrayParam(attrs, name, param.defaultValue as DataType[]));
+                    (name, def) => getDtypeArrayParam(attrs, name, def as DataType[]));
                 break;
               case 'func':
                 value = readMappedAttribute(param,
-                    name => getFuncParam(attrs, name, param.defaultValue as string));
+                    (name, def) => getFuncParam(attrs, name, def as string));
                 break;
               case 'tensor':
               case 'tensors':

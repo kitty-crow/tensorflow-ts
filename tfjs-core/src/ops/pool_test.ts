@@ -40,198 +40,66 @@ function registerPoolRounding(kind: 'max'|'avg'): void {
   }
 }
 
+/** Max and average pooling share input geometry but have distinct expected values. */
+function registerPoolForward(kind: 'max'|'avg'): void {
+  const avg = kind === 'avg';
+  it(`${kind} x=[1,1,1] f=[1,1] s=1 d=1 [0] => [0]`, async () => {
+    const x = tf.tensor3d([0], [1, 1, 1]);
+    expectArraysClose(await tf.pool(x, 1, kind, 0).data(), [0]);
+  });
+
+  it(`${kind} x=[3,3,1] f=[2,2] s=1 d=1`, async () => {
+    const x = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 9, 8], [3, 3, 1]);
+    const result = tf.pool(x, 2, kind, 0, undefined, undefined);
+    expect(result.shape).toEqual([2, 2, 1]);
+    if (avg) {
+      expect(result.dtype).toBe('float32');
+    }
+    expectArraysClose(await result.data(), avg ? [3, 4, 6.25, 7] : [5, 6, 9, 9]);
+  });
+
+  it(`${kind} x=[4,4,1] f=[2,2] s=2 d=1`, async () => {
+    const x = tf.tensor3d(
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [4, 4, 1]);
+    const result = tf.pool(x, 2, kind, 0, undefined, 2);
+    expect(result.shape).toEqual([2, 2, 1]);
+    expectArraysClose(await result.data(), avg ? [2.5, 4.5, 10.5, 12.5] : [5, 7, 13, 15]);
+  });
+
+  const sameTitle = avg ? 's=1 p=same' : 's=1 d=1 p=same';
+  it(`${kind} x=[2,2,1] f=[2,2] ${sameTitle}`, async () => {
+    const x = tf.tensor3d([1, 2, 3, 4], [2, 2, 1]);
+    const result = tf.pool(x, 2, kind, 'same', undefined, 1);
+    expect(result.shape).toEqual([2, 2, 1]);
+    expectArraysClose(await result.data(), avg ? [2.5, 3, 3.5, 4] : [4, 4, 4, 4]);
+  });
+
+  it(`${kind} x=[3,3,1] f=[3,3] s=1 d=1 p=explicit`, async () => {
+    const x = tf.tensor3d([0, 1, 2, 3, 4, 5, 6, 7, 8], [3, 3, 1]);
+    const padding: tf.backend_util.ExplicitPadding = [[0, 0], [1, 2], [0, 1], [0, 0]];
+    const result = tf.pool(x, 3, kind, padding, undefined, 1);
+    expect(result.shape).toEqual([4, 2, 1]);
+    expectArraysClose(await result.data(), avg ?
+        [2.5, 3, 4, 4.5, 5.5, 6, 7, 7.5] : [5, 5, 8, 8, 8, 8, 8, 8]);
+  });
+
+  registerPoolRounding(kind);
+
+  it(`${kind} x=[2,2,3] f=[1,1] s=2 p=1 fractional outputs default rounding`, async () => {
+    const x = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [2, 2, 3]);
+    const result = tf.pool(x, 1, kind, 1, undefined, 2);
+    expect(result.shape).toEqual([2, 2, 3]);
+    expectArraysClose(await result.data(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+}
+
 describeWithFlags('pool', ALL_ENVS, () => {
   // First test that tf.pool calls are consistent with maxPool/avgPool by
   // duplicating some maxPool/avgPool tests. The implementation code is the
   // same, so we don't need the same level of thoroughness here.
 
-  it('max x=[1,1,1] f=[1,1] s=1 d=1 [0] => [0]', async () => {
-    const x = tf.tensor3d([0], [1, 1, 1]);
-
-    const windowShape = 1;
-    const padding = 0;
-
-    const result = tf.pool(x, windowShape, 'max', padding);
-    expectArraysClose(await result.data(), [0]);
-  });
-
-  it('max x=[3,3,1] f=[2,2] s=1 d=1', async () => {
-    // Feed forward.
-    const x = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 9, 8], [3, 3, 1]);
-
-    const windowShape = 2;
-    const padding = 0;
-    const dilationRate: number = undefined;
-    const strides: number = undefined;
-
-    const result =
-        tf.pool(x, windowShape, 'max', padding, dilationRate, strides);
-
-    expect(result.shape).toEqual([2, 2, 1]);
-    expectArraysClose(await result.data(), [5, 6, 9, 9]);
-  });
-
-  it('max x=[4,4,1] f=[2,2] s=2 d=1', async () => {
-    // Feed forward.
-    const x = tf.tensor3d(
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [4, 4, 1]);
-
-    const windowShape = 2;
-    const padding = 0;
-    const dilationRate: number = undefined;
-    const strides = 2;
-    const result =
-        tf.pool(x, windowShape, 'max', padding, dilationRate, strides);
-
-    expect(result.shape).toEqual([2, 2, 1]);
-    expectArraysClose(await result.data(), [5, 7, 13, 15]);
-  });
-
-  it('max x=[2,2,1] f=[2,2] s=1 d=1 p=same', async () => {
-    // Feed forward.
-    const x = tf.tensor3d([1, 2, 3, 4], [2, 2, 1]);
-
-    const windowShape = 2;
-    const padding = 'same';
-    const dilationRate: number = undefined;
-    const strides = 1;
-
-    const result =
-        tf.pool(x, windowShape, 'max', padding, dilationRate, strides);
-    expect(result.shape).toEqual([2, 2, 1]);
-    expectArraysClose(await result.data(), [4, 4, 4, 4]);
-  });
-
-  it('max x=[3,3,1] f=[3,3] s=1 d=1 p=explicit', async () => {
-    // Feed forward.
-    const x = tf.tensor3d([0, 1, 2, 3, 4, 5, 6, 7, 8], [3, 3, 1]);
-
-    const windowShape = 3;
-    const padding =
-        [[0, 0], [1, 2], [0, 1], [0, 0]] as tf.backend_util.ExplicitPadding;
-    const dilationRate: number = undefined;
-    const strides = 1;
-
-    const result =
-        tf.pool(x, windowShape, 'max', padding, dilationRate, strides);
-    expect(result.shape).toEqual([4, 2, 1]);
-    expectArraysClose(await result.data(), [5, 5, 8, 8, 8, 8, 8, 8]);
-  });
-
-  registerPoolRounding('max');
-
-  it('max x=[2,2,3] f=[1,1] s=2 p=1 fractional outputs default rounding',
-    async () => {
-      // Feed forward.
-      const a = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [2, 2, 3]);
-
-      const windowShape = 1;
-      const padding = 1;
-      const dilationRate: number = undefined;
-      const strides = 2;
-
-      const result =
-          tf.pool(a, windowShape, 'max', padding, dilationRate, strides);
-      expect(result.shape).toEqual([2, 2, 3]);
-      expectArraysClose(
-        await result.data(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  });
-
-  it('avg x=[1,1,1] f=[1,1] s=1 d=1 [0] => [0]', async () => {
-    const a = tf.tensor3d([0], [1, 1, 1]);
-
-    const windowShape = 1;
-    const padding = 0;
-
-    const result = tf.pool(a, windowShape, 'avg', padding);
-    expectArraysClose(await result.data(), [0]);
-  });
-
-  it('avg x=[3,3,1] f=[2,2] s=1 d=1', async () => {
-    // Feed forward.
-    const a = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 9, 8], [3, 3, 1]);
-
-    const windowShape = 2;
-    const padding = 0;
-    const dilationRate: number = undefined;
-    const strides: number = undefined;
-
-    const result =
-        tf.pool(a, windowShape, 'avg', padding, dilationRate, strides);
-
-    expect(result.shape).toEqual([2, 2, 1]);
-    expect(result.dtype).toBe('float32');
-    expectArraysClose(await result.data(), [3, 4, 6.25, 7]);
-  });
-
-  it('avg x=[4,4,1] f=[2,2] s=2 d=1', async () => {
-    // Feed forward.
-    const a = tf.tensor3d(
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [4, 4, 1]);
-
-    const windowShape = 2;
-    const padding = 0;
-    const dilationRate: number = undefined;
-    const strides = 2;
-
-    const result =
-        tf.pool(a, windowShape, 'avg', padding, dilationRate, strides);
-
-    expect(result.shape).toEqual([2, 2, 1]);
-    expectArraysClose(await result.data(), [2.5, 4.5, 10.5, 12.5]);
-  });
-
-  it('avg x=[2,2,1] f=[2,2] s=1 p=same', async () => {
-    // Feed forward.
-    const a = tf.tensor3d([1, 2, 3, 4], [2, 2, 1]);
-
-    const windowShape = 2;
-    const padding = 'same';
-    const dilationRate: number = undefined;
-    const strides = 1;
-
-    const result =
-        tf.pool(a, windowShape, 'avg', padding, dilationRate, strides);
-
-    expect(result.shape).toEqual([2, 2, 1]);
-    expectArraysClose(await result.data(), [2.5, 3, 3.5, 4]);
-  });
-
-  it('avg x=[3,3,1] f=[3,3] s=1 d=1 p=explicit', async () => {
-    // Feed forward.
-    const x = tf.tensor3d([0, 1, 2, 3, 4, 5, 6, 7, 8], [3, 3, 1]);
-
-    const windowShape = 3;
-    const padding =
-        [[0, 0], [1, 2], [0, 1], [0, 0]] as tf.backend_util.ExplicitPadding;
-    const dilationRate: number = undefined;
-    const strides = 1;
-
-    const result =
-        tf.pool(x, windowShape, 'avg', padding, dilationRate, strides);
-    expect(result.shape).toEqual([4, 2, 1]);
-    expectArraysClose(
-        await result.data(), [2.5, 3, 4, 4.5, 5.5, 6, 7, 7.5]);
-  });
-
-  registerPoolRounding('avg');
-
-  it('avg x=[2,2,3] f=[1,1] s=2 p=1 fractional outputs default rounding',
-    async () => {
-      // Feed forward.
-      const a = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [2, 2, 3]);
-
-      const windowShape = 1;
-      const padding = 1;
-      const dilationRate: number = undefined;
-      const strides = 2;
-
-      const result =
-          tf.pool(a, windowShape, 'avg', padding, dilationRate, strides);
-      expect(result.shape).toEqual([2, 2, 3]);
-      expectArraysClose(
-        await result.data(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  });
+  registerPoolForward('max');
+  registerPoolForward('avg');
 
   // tf.pool supports dilation, unlike maxPool or avgPool
   it('max x=[4,3,1] f=[2,2] s=1 d=2', async () => {
