@@ -41,7 +41,7 @@ import {Dataset} from './dataset_stub';
 import {execute, FeedDict, Feed} from './executor';
 import {DisposeResult, SymbolicTensor} from './topology';
 import {evaluateDataset, fitDataset, ModelEvaluateDatasetArgs, ModelFitDatasetArgs} from './training_dataset';
-import {checkBatchSize, disposeNewTensors, ensureTensorsRank2OrHigher, makeBatches, ModelFitArgs, sliceArrays, sliceArraysByIndices} from './training_tensors';
+import {checkBatchSize, disposeNewTensors, ensureTensorsRank2OrHigher, makeBatches, ModelFitArgs, sliceArrays, sliceArraysByIndices, ValidationData} from './training_tensors';
 import {ClassWeight, ClassWeightMap, computeWeightedLoss, standardizeClassWeights, standardizeWeights} from './training_utils';
 
 /**
@@ -2369,9 +2369,7 @@ function resolveLossFunctions(
 }
 
 type ValidationMode =
-    // CG305: The discriminated validation-data variant uses the non-nullable public validationData contract.
-    //@cg-expect-error
-    {kind: 'data', data: NonNullable<ModelFitArgs['validationData']>}|
+    {kind: 'data', data: ValidationData}|
     {kind: 'split', fraction: number}|{kind: 'steps'}|{kind: 'none'};
 
 /** Select validation in Keras precedence order, retaining zero step counts. */
@@ -2393,9 +2391,7 @@ export function selectValidationMode(args: ModelFitArgs): ValidationMode {
 
 /** Validate the explicitly supplied validation data tuple. */
 function requireValidationPair(
-    // CG305: The validation-pair reader accepts the non-nullable public validationData contract.
-    //@cg-expect-error
-    data: NonNullable<ModelFitArgs['validationData']>): [Tensor|Tensor[], Tensor|Tensor[]] {
+    data: ValidationData): [Tensor|Tensor[], Tensor|Tensor[]] {
   if (data.length === 2) {
     return [data[0], data[1]];
   }

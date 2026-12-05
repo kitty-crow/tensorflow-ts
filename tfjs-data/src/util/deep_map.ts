@@ -26,8 +26,6 @@ import * as tf from '@tensorflow/tfjs-core';
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
-// CG305: The public DeepMapResult default is used by untyped dataset batching callbacks; explicit generic callers retain their own leaf type.
-//@cg-expect-error
 export type DeepMapResult<T = any> = {
   value: T,
   recurse: boolean
@@ -276,8 +274,6 @@ export function zipToList<T>(x: T[]): DeepMapResult<T[]> {
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
-// CG305: The public asynchronous mapping-result default preserves existing untyped callback compatibility.
-//@cg-expect-error
 export type DeepMapAsyncResult<T = any> = {
   value: Promise<T>,
   recurse: boolean
@@ -345,16 +341,12 @@ export async function mapAsyncTree<T>(
  * @returns true if the argument is an array or any non-Tensor object.
  */
 // tslint:disable-next-line:no-any
-// CG305: isIterable classifies arbitrary input including primitives, null, tensors, typed arrays and decoder instances.
-//@cg-expect-error
 export function isIterable(obj: unknown): obj is object {
   let isTextDecoder = false;
   if (tf.env().get('IS_BROWSER')) {
     isTextDecoder = obj instanceof TextDecoder;
   } else {
     // tslint:disable-next-line:no-require-imports
-    // CG305: The Node-only StringDecoder constructor is loaded dynamically so the browser path does not require it.
-    //@cg-expect-error
     const {StringDecoder}: typeof import('string_decoder') = require('string_decoder');
     isTextDecoder = obj instanceof StringDecoder;
   }
@@ -373,8 +365,6 @@ export function isIterable(obj: unknown): obj is object {
  * @returns true if the argument can be converted to Tensor.
  */
 // tslint:disable-next-line:no-any
-// CG305: canTensorify tests arbitrary JS values before deciding whether they can become tensors.
-//@cg-expect-error
 export function canTensorify(obj: unknown): boolean {
   return obj == null || isPrimitive(obj) || Array.isArray(obj) ||
       (typeof obj === 'object' && (obj instanceof tf.Tensor)) ||

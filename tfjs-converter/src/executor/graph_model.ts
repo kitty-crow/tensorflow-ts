@@ -580,8 +580,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     inputs = this.normalizeInputs(inputs);
     outputs = this.normalizeOutputs(outputs);
     const result = this.executor.execute(inputs, outputs);
-    // CG305: Execution retains the historic single-output unwrapping, including undefined for an empty result.
-    //@cg-expect-error
     return result.length > 1 ? result : result[0];
   }
 
@@ -613,8 +611,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     inputs = this.normalizeInputs(inputs);
     outputs = this.normalizeOutputs(outputs);
     const result = await this.executor.executeAsync(inputs, outputs);
-    // CG305: Async execution retains historic single-output unwrapping, including undefined for an empty result.
-    //@cg-expect-error
     return result.length > 1 ? result : result[0];
   }
 

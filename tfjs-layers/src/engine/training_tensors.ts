@@ -18,6 +18,10 @@ import {expandDims, gather, sliceAlongFirstAxis} from '../backend/tfjs_backend';
 import {BaseCallback, CustomCallbackArgs, ModelLoggingVerbosity, YieldEveryOptions} from '../base_callbacks';
 import {ClassWeight, ClassWeightMap} from './training_utils';
 
+export type ValidationData =
+    [Tensor|Tensor[], Tensor|Tensor[]]|
+    [Tensor|Tensor[], Tensor|Tensor[], Tensor|Tensor[]];
+
 /**
  * Interface configuration model training based on data as `tf.Tensor`s.
  */
@@ -91,9 +95,7 @@ export interface ModelFitArgs {
    */
   // CG305: Training may run without explicit validation tensors.
   //@cg-expect-error
-  validationData?: [
-    Tensor|Tensor[], Tensor|Tensor[]
-  ]|[Tensor | Tensor[], Tensor|Tensor[], Tensor|Tensor[]];
+  validationData?: ValidationData;
 
   /**
    * Whether to shuffle the training data before each epoch. Has
