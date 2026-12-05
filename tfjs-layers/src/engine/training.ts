@@ -805,27 +805,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     this.metricsNames = ['loss'];
     this.metricsTensors = [];
 
-    // Compute total loss.
-    // Porting Note: In PyKeras, metrics_tensors are symbolic tensor objects.
-    //   Here, metricsTensors are TypeScript functions. This difference is due
-    //   to the difference in symbolic/imperative property of the backends.
-    nameScope('loss', () => {
-      for (let i = 0; i < this.outputs.length; ++i) {
-        if (skipTargetIndices.indexOf(i) !== -1) {
-          continue;
-        }
-        // Keras reports per-output loss metrics before applying
-        // `loss_weights`; only the total optimization loss is weighted.
-        const outputLoss = requiredElement(this.lossFunctions, i);
-        if (this.outputs.length > 1) {
-          this.metricsTensors.push([outputLoss, i]);
-          this.metricsNames.push(requiredElement(this.outputNames, i) + '_loss');
-        }
-      }
-
-      // Porting Note: Due to the imperative nature of the backend, we calculate
-      //   the regularizer penalties in the totalLossFunction, instead of here.
-    });
+    this.appendCompileLossMetrics(skipTargetIndices);
 
     // CG305: Metric collection supports the absent compile metrics configuration.
     //@cg-expect-error
@@ -894,6 +874,31 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         handleMetrics(outputMetrics);
         // TODO(cais): Call handleMetrics with weights.
       }
+    });
+  }
+
+  /** Report the unweighted per-output losses before requested metrics. */
+  private appendCompileLossMetrics(skipTargetIndices: number[]): void {
+    // Compute total loss.
+    // Porting Note: In PyKeras, metrics_tensors are symbolic tensor objects.
+    //   Here, metricsTensors are TypeScript functions. This difference is due
+    //   to the difference in symbolic/imperative property of the backends.
+    nameScope('loss', () => {
+      for (let i = 0; i < this.outputs.length; ++i) {
+        if (skipTargetIndices.indexOf(i) !== -1) {
+          continue;
+        }
+        // Keras reports per-output loss metrics before applying
+        // `loss_weights`; only the total optimization loss is weighted.
+        const outputLoss = requiredElement(this.lossFunctions, i);
+        if (this.outputs.length > 1) {
+          this.metricsTensors.push([outputLoss, i]);
+          this.metricsNames.push(requiredElement(this.outputNames, i) + '_loss');
+        }
+      }
+
+      // Porting Note: Due to the imperative nature of the backend, we calculate
+      //   the regularizer penalties in the totalLossFunction, instead of here.
     });
   }
 

@@ -1100,9 +1100,7 @@ export abstract class Layer extends serialization.Serializable {
                                 inputs.shape);
 
     if (outputShape != null && outputShape.length > 0 &&
-        // CG305: Empty or scalar output shapes are distinguished from a list of shapes.
-        //@cg-expect-error
-        Array.isArray(outputShape[0])) {
+        Array.isArray(outputShape[0] ?? null)) {
       // We have multiple output shapes. Create multiple output tensors.
       output = (outputShape as Shape[])
                    .map(
@@ -1209,9 +1207,7 @@ export abstract class Layer extends serialization.Serializable {
       // TODO(cais): Implement getOutputShapeAt().
     }
     const outputShapes = generic_utils.requiredElement(this.inboundNodes, 0).outputShapes;
-    // CG305: A scalar or empty shape is not a singleton list of output shapes.
-    //@cg-expect-error
-    return Array.isArray(outputShapes) && Array.isArray(outputShapes[0]) &&
+    return Array.isArray(outputShapes) && Array.isArray(outputShapes[0] ?? null) &&
         outputShapes.length === 1 ?
         generic_utils.requiredElement((outputShapes as Shape[]), 0) : outputShapes;
   }
@@ -1465,8 +1461,6 @@ export abstract class Layer extends serialization.Serializable {
           `but ${outputsList.length} masks for those tensors`);
     }
     for (let i = 0; i < outputsList.length; i++) {
-      // CG305: Mask metadata can be absent for an output; preserve that absence.
-      //@cg-expect-error
       generic_utils.requiredElement(outputsList, i).kerasMask = outputMasksList[i];
     }
   }

@@ -309,15 +309,9 @@ export function execute(
     if (probe != null) {
       // For optional probing of memory usage during execution.
       const numTensors = memory().numTensors;
-      // CG305: A probe may have no supplied extrema; preserve its established comparison behavior.
-      //@cg-expect-error
       const {maxNumTensors, minNumTensors} = probe;
-      // CG305: The maximum comparison retains the probe's optional value.
-      //@cg-expect-error
       probe.maxNumTensors = numTensors > maxNumTensors ?
           numTensors : maxNumTensors;
-      // CG305: The minimum comparison retains the probe's optional value.
-      //@cg-expect-error
       probe.minNumTensors = numTensors < minNumTensors ?
           numTensors : minNumTensors;
     }

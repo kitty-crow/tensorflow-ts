@@ -98,9 +98,7 @@ export abstract class Merge extends Layer {
 
   override build(inputShape: Shape|Shape[]): void {
     // Used purely for shape validation.
-    // CG305: An empty shape list has no first shape; the existing test distinguishes nested shapes.
-    //@cg-expect-error
-    if (Array.isArray(inputShape) && !Array.isArray(inputShape[0])) {
+    if (Array.isArray(inputShape) && !Array.isArray(inputShape[0] ?? null)) {
       // Make sure that inputShape is an Array of shape.
       inputShape = [getExactlyOneShape(inputShape)];
     }
@@ -696,9 +694,7 @@ export class Concatenate extends Merge {
 
   override build(inputShape: Shape|Shape[]): void {
     // Used purely for shape validation.]
-    // CG305: Shape validation distinguishes absent first shape from nested shapes.
-    //@cg-expect-error
-    if (!(Array.isArray(inputShape) && Array.isArray(inputShape[0])) ||
+    if (!(Array.isArray(inputShape) && Array.isArray(inputShape[0] ?? null)) ||
         inputShape.length === 1) {
       throw new ValueError(
           'A `Concatenate` layer should be called on a list of at least 2 ' +
@@ -747,9 +743,7 @@ export class Concatenate extends Merge {
   }
 
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
-    // CG305: Shape validation distinguishes absent first shape from nested shapes.
-    //@cg-expect-error
-    if (!(Array.isArray(inputShape) && Array.isArray(inputShape[0]))) {
+    if (!(Array.isArray(inputShape) && Array.isArray(inputShape[0] ?? null))) {
       throw new ValueError(
           'A `Concatenate` layer should be called on a list of inputs.');
     }

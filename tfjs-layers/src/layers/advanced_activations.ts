@@ -383,8 +383,6 @@ export class Softmax extends Layer {
         x = add(x, adder);
       }
       if (this.axis instanceof Array) {
-        // CG305: An empty axis list forwards an absent axis to the default single-axis softmax.
-        //@cg-expect-error
         return (this.axis.length > 1) ? exp(sub(x, logSumExp(x, this.axis, true))) : this.softmax(x, this.axis[0]);
       }
       return this.softmax(x, this.axis);

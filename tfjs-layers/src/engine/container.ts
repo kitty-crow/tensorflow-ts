@@ -868,11 +868,7 @@ export abstract class Container extends Layer {
     for (let i = 0; i < this.inputs.length; ++i) {
       const x = generic_utils.requiredElement(this.inputs, i);
       const y = generic_utils.requiredElement(inputs, i);
-      // CG305: Input masks may be absent; retain their absence in the graph mapping.
-      //@cg-expect-error
       const mask = masks[i];
-      // CG305: Graph mapping records the optional mask alongside the input tensor.
-      //@cg-expect-error
       tensorMap[x.id] = [y, mask];
     }
 
@@ -914,8 +910,6 @@ export abstract class Container extends Layer {
           computedTensors = computedData.map(x => x[0]);
           computedMasks = computedData.map(x => x[1]);
           const computedInput = singleInput ? generic_utils.requiredElement(computedTensors, 0) : computedTensors;
-          // CG305: A missing computed mask must be forwarded without fabricating a tensor.
-          //@cg-expect-error
           const computedMask = singleInput ? computedMasks[0] : computedMasks;
           // CG305: A caller may omit mask kwargs; graph execution fills the default.
           //@cg-expect-error
@@ -939,11 +933,7 @@ export abstract class Container extends Layer {
           for (let i = 0; i < referenceOutputTensors.length; ++i) {
             const x = generic_utils.requiredElement(referenceOutputTensors, i);
             const y = generic_utils.requiredElement(outputTensors, i);
-            // CG305: A layer may produce fewer mask values than outputs; preserve the existing absent mask behavior.
-            //@cg-expect-error
             const mask = outputMasks[i];
-            // CG305: Output graph mapping retains absent mask metadata.
-            //@cg-expect-error
             tensorMap[x.id] = [y, mask];
           }
         }

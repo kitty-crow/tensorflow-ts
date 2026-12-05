@@ -95,14 +95,8 @@ export function nearestLargerEven(val: number): number {
 
 export function swap<T>(
     object: {[index: number]: T}, left: number, right: number) {
-  // CG305: Swap preserves missing or sparse indexed entries in its generic dictionary contract.
-  //@cg-expect-error
   const temp = object[left];
-  // CG305: Swap transfers the original indexed value, including an absent entry.
-  //@cg-expect-error
   object[left] = object[right];
-  // CG305: Swap preserves the original left value, including undefined for a missing entry.
-  //@cg-expect-error
   object[right] = temp;
 }
 
@@ -130,8 +124,6 @@ export function randUniform(a: number, b: number) {
 export function distSquared(a: FlatVector, b: FlatVector): number {
   let result = 0;
   for (let i = 0; i < a.length; i++) {
-    // CG305: Distance calculation preserves numeric conversion of indexed operands, including NaN for missing entries.
-    //@cg-expect-error
     const diff = Number(a[i]) - Number(b[i]);
     result += diff * diff;
   }
@@ -213,8 +205,6 @@ export function arraysEqualWithNull(n1: number[], n2: number[]) {
   }
 
   for (let i = 0; i < n1.length; i++) {
-    // CG305: Shape compatibility preserves null wildcards and existing comparison of sparse positions.
-    //@cg-expect-error
     if (n1[i] !== null && n2[i] !== null && n1[i] !== n2[i]) {
       return false;
     }
@@ -234,8 +224,6 @@ export function arraysEqual(n1: FlatVector, n2: FlatVector) {
     return false;
   }
   for (let i = 0; i < n1.length; i++) {
-    // CG305: Array equality compares indexed values without rejecting sparse entries.
-    //@cg-expect-error
     if (n1[i] !== n2[i]) {
       return false;
     }
@@ -569,9 +557,7 @@ export function isNumber(value: {}): boolean {
 
 export function inferDtype(values: TensorLike|WebGLData|WebGPUData): DataType {
   if (Array.isArray(values)) {
-    // CG305: Empty arrays have no first element; recursive dtype inference handles that case.
-    //@cg-expect-error
-    return inferDtype(values[0]);
+    return inferDtype(values[0] ?? null);
   }
   if (values instanceof Float32Array) {
     return 'float32';

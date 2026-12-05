@@ -486,8 +486,6 @@ export class RNN extends Layer {
     //@cg-expect-error
     return tfc.tidy(() => {
       if (Array.isArray(mask)) {
-        // CG305: An empty mask array supplies no first mask.
-        //@cg-expect-error
         mask = mask[0];
       }
       // CG305: Sequence output preserves the supplied mask or returns no mask for final-state output.
