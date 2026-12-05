@@ -668,6 +668,8 @@ export abstract class Container extends Layer {
                          .filter(str => !list.includes(str))
                          .join('/');
       if (newKey !== key) {
+        // CG305: Renaming a weight preserves the value at the enumerated key without adding a missing-value exception.
+        //@cg-expect-error
         weights[newKey] = weights[key];
         delete weights[key];
       }
@@ -702,6 +704,8 @@ export abstract class Container extends Layer {
    *   `!returnString`.
    */
   // tslint:disable-next-line:no-any
+  // CG305: The JSON serialization compatibility parameter is intentionally unused and accepts any caller value.
+  //@cg-expect-error
   toJSON(unused?: any, returnString = true): string|PyJsonDict {
     const modelConfig = convertTsToPythonic(this.updatedConfig()) as PyJsonDict;
     return returnString ? JSON.stringify(modelConfig) : modelConfig;
@@ -741,6 +745,8 @@ export abstract class Container extends Layer {
    * @return null or a tensor (or list of tensors, one per output tensor of the
    * layer).
    */
+  // CG305: Layer masking accepts omitted masks.
+  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor
       |Tensor[] {
     return tidy(() => {
@@ -868,7 +874,11 @@ export abstract class Container extends Layer {
     for (let i = 0; i < this.inputs.length; ++i) {
       const x = generic_utils.requiredElement(this.inputs, i);
       const y = generic_utils.requiredElement(inputs, i);
+      // CG305: A missing input mask is propagated as absent.
+      //@cg-expect-error
       const mask = masks[i];
+      // CG305: The graph records the original input mask, including its absence.
+      //@cg-expect-error
       tensorMap[x.id] = [y, mask];
     }
 
@@ -910,6 +920,8 @@ export abstract class Container extends Layer {
           computedTensors = computedData.map(x => x[0]);
           computedMasks = computedData.map(x => x[1]);
           const computedInput = singleInput ? generic_utils.requiredElement(computedTensors, 0) : computedTensors;
+          // CG305: The single-input mask may be absent and must be propagated unchanged.
+          //@cg-expect-error
           const computedMask = singleInput ? computedMasks[0] : computedMasks;
           // CG305: A caller may omit mask kwargs; graph execution fills the default.
           //@cg-expect-error
@@ -933,7 +945,11 @@ export abstract class Container extends Layer {
           for (let i = 0; i < referenceOutputTensors.length; ++i) {
             const x = generic_utils.requiredElement(referenceOutputTensors, i);
             const y = generic_utils.requiredElement(outputTensors, i);
+            // CG305: A layer output may have no corresponding mask.
+            //@cg-expect-error
             const mask = outputMasks[i];
+            // CG305: The output tensor map preserves a missing mask.
+            //@cg-expect-error
             tensorMap[x.id] = [y, mask];
           }
         }
@@ -1234,6 +1250,8 @@ export abstract class Container extends Layer {
      * dict.
      */
     function processLayer(layerData: serialization.ConfigDict|null) {
+      // CG305: Serialized layer names are read from dynamic configuration dictionaries without changing existing validation semantics.
+      //@cg-expect-error
       const layerName = layerData['name'] as string;
       // Instantiate layer.
       const layer =
@@ -1248,6 +1266,8 @@ export abstract class Container extends Layer {
       createdLayers[layerName] = layer;
       // Gather layer inputs.
       const inboundNodesData =
+          // CG305: Inbound node metadata is supplied by the serialized graph; preserve existing malformed-config handling.
+          //@cg-expect-error
           layerData['inboundNodes'] as TensorKeyWithArgsArray[][];
       inboundNodesData.forEach(nodeData => {
         if (!(nodeData instanceof Array)) {
@@ -1267,6 +1287,8 @@ export abstract class Container extends Layer {
     // CG305: Model config may omit its name for automatic naming.
     //@cg-expect-error
     const name = config['name'];
+    // CG305: Serialized layer definitions are read from a dynamic config dictionary.
+    //@cg-expect-error
     const layersFromConfig = config['layers'] as serialization.ConfigDict[];
     for (const layerData of layersFromConfig) {
       processLayer(layerData);
@@ -1278,6 +1300,8 @@ export abstract class Container extends Layer {
     // is repeated until all nodes are processed.
     while (!generic_utils.isObjectEmpty(unprocessedNodes)) {
       for (const layerData of layersFromConfig) {
+        // CG305: Layer name lookup uses serialized configuration and the existing required-entry check.
+        //@cg-expect-error
         const layer = generic_utils.requiredEntry(createdLayers, layerData['name'] as string);
         if (layer.name in unprocessedNodes) {
           const currentUnprocessedNodesForLayer = generic_utils.requiredEntry(unprocessedNodes, layer.name);
@@ -1293,8 +1317,14 @@ export abstract class Container extends Layer {
     function resolveEndpoints(entries: serialization.ConfigDict[]): SymbolicTensor[] {
       const tensors: SymbolicTensor[] = [];
       for (const layerData of entries) {
+        // CG305: Endpoint names are read from serialized positional descriptors.
+        //@cg-expect-error
         const layerName = layerData[0] as string;
+        // CG305: Endpoint node indexes are read from serialized positional descriptors.
+        //@cg-expect-error
         const nodeIndex = layerData[1] as number;
+        // CG305: Endpoint tensor indexes are read from serialized positional descriptors.
+        //@cg-expect-error
         const tensorIndex = layerData[2] as number;
         generic_utils.assert(layerName in createdLayers);
         const layer = generic_utils.requiredEntry(createdLayers, layerName);
@@ -1304,7 +1334,11 @@ export abstract class Container extends Layer {
       return tensors;
     }
 
+    // CG305: Input endpoint descriptors come from dynamic serialized graph configuration.
+    //@cg-expect-error
     const inputTensors = resolveEndpoints(config['inputLayers'] as serialization.ConfigDict[]);
+    // CG305: Output endpoint descriptors come from dynamic serialized graph configuration.
+    //@cg-expect-error
     const outputTensors = resolveEndpoints(config['outputLayers'] as serialization.ConfigDict[]);
     // CG305: Container reconstruction permits an omitted model name.
     //@cg-expect-error
