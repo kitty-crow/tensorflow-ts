@@ -109,6 +109,22 @@ export abstract class Merge extends Layer {
           ` Got ${inputShape.length} input(s).`);
     }
 
+    this.validateBatchSizes(inputShape);
+    this.validateBroadcastShapes(inputShape);
+
+    // If the inputs have different ranks, we have to reshape them to make them
+    // broadcastable.
+    const allRanks = inputShape.map(shape => shape.length);
+    if (inputShape.indexOf(null) === -1 &&
+        generic_utils.unique(allRanks).length === 1) {
+      this.reshapeRequired = false;
+    } else {
+      this.reshapeRequired = true;
+    }
+  }
+
+  /** Validate batch sizes before computing broadcast compatibility. */
+  private validateBatchSizes(inputShape: Shape[]): void {
     // Make sure that there is at most one unique batch size among the input
     // shapes.
     let batchSizes: number[] = [];
@@ -127,22 +143,16 @@ export abstract class Merge extends Layer {
           `Can not merge tensors with different batch sizes. ` +
           `Got tensors with shapes: ${JSON.stringify(inputShape)}.`);
     }
+  }
 
+  /** Validate the non-batch dimensions in the original input order. */
+  private validateBroadcastShapes(inputShape: Shape[]): void {
     const firstShape = generic_utils.requiredElement(inputShape, 0);
     let outputShape: Shape = firstShape == null ? null : firstShape.slice(1);
     for (let i = 1; i < inputShape.length; ++i) {
       const input = generic_utils.requiredElement(inputShape, i);
       const shape = input == null ? null : input.slice(1);
       outputShape = this.computeElementwiseOpOutputShape(outputShape, shape);
-    }
-    // If the inputs have different ranks, we have to reshape them to make them
-    // broadcastable.
-    const allRanks = inputShape.map(shape => shape.length);
-    if (inputShape.indexOf(null) === -1 &&
-        generic_utils.unique(allRanks).length === 1) {
-      this.reshapeRequired = false;
-    } else {
-      this.reshapeRequired = true;
     }
   }
 
