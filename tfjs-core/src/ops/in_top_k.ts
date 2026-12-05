@@ -44,25 +44,7 @@ async function inTopKAsync_<T extends Tensor, U extends Tensor>(
   const $predictions = convertToTensor(predictions, 'predictions', 'inTopK');
   const $targets = convertToTensor(targets, 'targets', 'inTopK');
 
-  assert(
-      $predictions.rank > 1,
-      () => 'inTopK() expects the predictions to be of rank 2 or higher, ' +
-          `but got ${$predictions.rank}`);
-  assert(
-      $predictions.rank - 1 === $targets.rank,
-      () => `predictions rank should be 1 larger than ` +
-          `targets rank, but got predictions rank ` +
-          `${$predictions.rank} and targets rank ${$targets.rank}`);
-  assertShapesMatch(
-      $predictions.shape.slice(0, $predictions.shape.length - 1),
-      $targets.shape,
-      `predictions's shape should be align with the targets' shape, ` +
-          'except the last dimension.');
-  const lastDim = requiredNumericEntry($predictions.shape, $predictions.shape.length - 1);
-  assert(
-      k > 0 && k <= lastDim,
-      () => `'k' passed to inTopK() must be > 0 && <= the predictions last ` +
-          `dimension (${lastDim}), but got ${k}`);
+  const lastDim = validateTopKInputs($predictions, $targets, k);
 
   const predictionsVals = await $predictions.data();
   const targetsVals = await $targets.data();
@@ -87,6 +69,31 @@ async function inTopKAsync_<T extends Tensor, U extends Tensor>(
 
   // Output precision has the same shape as targets.
   return tensor(precision, $targets.shape, 'bool') as U;
+}
+
+/** Validate the tensor shapes and return the prediction row width. */
+function validateTopKInputs(predictions: Tensor, targets: Tensor, k: number): number {
+  assert(
+      predictions.rank > 1,
+      () => 'inTopK() expects the predictions to be of rank 2 or higher, ' +
+          `but got ${predictions.rank}`);
+  assert(
+      predictions.rank - 1 === targets.rank,
+      () => `predictions rank should be 1 larger than ` +
+          `targets rank, but got predictions rank ` +
+          `${predictions.rank} and targets rank ${targets.rank}`);
+  assertShapesMatch(
+      predictions.shape.slice(0, predictions.shape.length - 1),
+      targets.shape,
+      `predictions's shape should be align with the targets' shape, ` +
+          'except the last dimension.');
+  const lastDim = requiredNumericEntry(predictions.shape, predictions.shape.length - 1);
+  assert(
+      k > 0 && k <= lastDim,
+      () => `'k' passed to inTopK() must be > 0 && <= the predictions last ` +
+          `dimension (${lastDim}), but got ${k}`);
+
+  return lastDim;
 }
 
 /** Rank one prediction row and test the target using the existing tie order. */
