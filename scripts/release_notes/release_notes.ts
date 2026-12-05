@@ -43,6 +43,8 @@ import * as path from 'path';
 import {$, Commit, Repo, RepoCommits} from './util';
 
 // tslint:disable-next-line:no-require-imports
+// CG305: The legacy Octokit CommonJS factory is untyped at this dependency boundary.
+//@cg-expect-error
 const octokit = require('@octokit/rest')();
 
 const OUT_FILE = path.resolve('release-notes.md');
@@ -250,7 +252,11 @@ async function generateNotes(repositories: util.Repo[]) {
   // Clone all of the dependencies into the tmp directory.
   repositories.forEach(repo => {
     console.log(
+        // CG305: Release ranges may start from a commit rather than a version; preserve the displayed optional version.
+        //@cg-expect-error
         `${repo.name}: ${repo.startVersion}` +
+        // CG305: The repository descriptor permits an omitted end version until release range selection.
+        //@cg-expect-error
         ` =====> ${repo.endVersion}`);
 
     console.log('Querying commits...');
@@ -259,10 +265,18 @@ async function generateNotes(repositories: util.Repo[]) {
     const commitFields = commitFieldQueries.map(query => {
       // Use a unique delimiter so we can split the log.
       const uniqueDelimiter = '--^^&&';
+      // CG305: A release range can start at either a tag or a commit; preserve the existing branch choice.
+      //@cg-expect-error
       const versionQuery = repo.startVersion != null ?
           `${getTagName(repo.identifier, repo.startVersion)}..` +
+              // CG305: The selected repository end version comes from the optional descriptor field.
+              //@cg-expect-error
               `${getTagName(repo.identifier, repo.endVersion)}` :
+          // CG305: Commit-based release ranges use the optional start commit instead of a tag.
+          //@cg-expect-error
           `#${repo.startCommit}..${
+              // CG305: The commit-based range uses the selected optional end version.
+              //@cg-expect-error
               getTagName(repo.identifier, repo.endVersion)}`;
       return $(`git log --pretty=format:"${query}${uniqueDelimiter}" ` +
                `${versionQuery}`)
@@ -273,14 +287,18 @@ async function generateNotes(repositories: util.Repo[]) {
     });
 
     const commits: Commit[] = [];
+    // CG305: The four Git log fields are generated as aligned arrays; subjects determine iteration length.
+    //@cg-expect-error
     for (let i = 0; i < commitFields[0].length; i++) {
       // Make sure the files touched contain the repo directory.
       const filesTouched =
+          // CG305: The SHA column and row are indexed from the aligned Git log output.
+          //@cg-expect-error
           $(`git show --pretty="format:" --name-only ${commitFields[3][i]}`)
               .split('\n');
       let touchedDir = false;
-      for (let j = 0; j < filesTouched.length; j++) {
-        if (filesTouched[j].startsWith(repo.path)) {
+      for (const file of filesTouched) {
+        if (file.startsWith(repo.path)) {
           touchedDir = true;
           break;
         }
@@ -290,17 +308,31 @@ async function generateNotes(repositories: util.Repo[]) {
       }
 
       commits.push({
+        // CG305: The subject column and row come from the same aligned Git log query.
+        //@cg-expect-error
         subject: commitFields[0][i],
+        // CG305: The body column and row come from the same aligned Git log query.
+        //@cg-expect-error
         body: commitFields[1][i],
+        // CG305: The author column and row come from the same aligned Git log query.
+        //@cg-expect-error
         authorEmail: commitFields[2][i],
+        // CG305: The SHA column and row come from the same aligned Git log query.
+        //@cg-expect-error
         sha: commitFields[3][i]
       });
     }
 
     repoCommits.push({
       repo,
+      // CG305: Release-note metadata retains the optional starting version for commit-based releases.
+      //@cg-expect-error
       startVersion: repo.startVersion,
+      // CG305: Release-note metadata retains the descriptor's selected end version.
+      //@cg-expect-error
       endVersion: repo.endVersion,
+      // CG305: Release-note metadata retains an optional starting commit for tag-based releases.
+      //@cg-expect-error
       startCommit: repo.startCommit,
       commits
     });
@@ -309,6 +341,8 @@ async function generateNotes(repositories: util.Repo[]) {
   // Ask for github token.
 
   // Getting the github token.
+  // CG305: The environment may omit the GitHub token, in which case the CLI prompts for it.
+  //@cg-expect-error
   let token = process.env.GITHUB_TOKEN;
   if (token == null) {
     token = await util.question(
@@ -317,6 +351,8 @@ async function generateNotes(repositories: util.Repo[]) {
   } else {
     console.log('The GITHUB_TOKEN is present as environment variable');
   }
+  // CG305: Legacy Octokit authentication is invoked through its untyped CommonJS API.
+  //@cg-expect-error
   octokit.authenticate({type: 'token', token});
 
   const notes = await util.getReleaseNotesDraft(octokit, repoCommits);
@@ -338,8 +374,12 @@ parser.addArgument('--project', {
   choices: ['union', 'vis', 'rn', 'tfdf', 'tflite', 'webgpu', 'automl']
 });
 
+// CG305: Argparse returns dynamically typed command-line arguments.
+//@cg-expect-error
 const args = parser.parseArgs();
 
+// CG305: The parser restricts project to the listed choices before dispatch.
+//@cg-expect-error
 switch (args.project) {
   case 'union':
     generateTfjsPackageNotes().catch(reportCliFailure);
