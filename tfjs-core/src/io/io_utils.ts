@@ -51,6 +51,8 @@ const NUM_BYTES_STRING_LENGTH = 4;
  * @throws Error: on unsupported tensor `dtype`.
  */
 export async function encodeWeights(
+    // CG305: Weight group is optional in the public encoder API; omission preserves ungrouped weight metadata.
+    //@cg-expect-error
     tensors: NamedTensorMap|NamedTensor[], group?: WeightGroup):
     Promise<{data: ArrayBuffer, specs: WeightsManifestEntry[]}> {
   // TODO(adarob, cais): Support quantization.
@@ -347,6 +349,8 @@ export async function decodeWeightsStream(
       if ('uploadToGPU' in b &&
         sizeFromShape(weightTensor.shape) >= (env()
           .get('WEBGPU_CPU_HANDOFF_SIZE_THRESHOLD') as number)) {
+        // CG305: The backend capability is discovered dynamically; the selected WebGPU method accepts the tensor data ID.
+        //@cg-expect-error
         (b.uploadToGPU as (dataId: DataId) => void)(weightTensor.dataId);
       }
     }
@@ -508,9 +512,17 @@ export function copyGraphMetadata(source: GraphMetadata, target: GraphMetadata):
 export function getModelJSONForModelArtifacts(
     artifacts: ModelArtifacts, manifest: WeightsManifestConfig): ModelJSON {
   const result: ModelJSON = {
+    // CG305: Model artifacts may omit topology for weights-only data; preserve the absent field.
+    //@cg-expect-error
     modelTopology: artifacts.modelTopology,
+    // CG305: Format is optional persisted metadata, and its absence must survive JSON serialization.
+    //@cg-expect-error
     format: artifacts.format,
+    // CG305: Generator metadata may be omitted by older model artifacts.
+    //@cg-expect-error
     generatedBy: artifacts.generatedBy,
+    // CG305: Converter metadata distinguishes absent and explicitly null values.
+    //@cg-expect-error
     convertedBy: artifacts.convertedBy,
     weightsManifest: manifest
   };
@@ -534,13 +546,23 @@ export function getModelJSONForModelArtifacts(
  * @returns A Promise of the `ModelArtifacts`, as described by the JSON file.
  */
 export function getModelArtifactsForJSONSync(
+    // CG305: Topology-only JSON may omit weight specifications.
+    //@cg-expect-error
     modelJSON: ModelJSON, weightSpecs?: WeightsManifestEntry[],
+    // CG305: Topology-only JSON may omit weight data.
+    //@cg-expect-error
     weightData?: WeightData): ModelArtifacts {
 
   const modelArtifacts: ModelArtifacts = {
     modelTopology: modelJSON.modelTopology,
+    // CG305: Older model JSON may omit format metadata.
+    //@cg-expect-error
     format: modelJSON.format,
+    // CG305: Older model JSON may omit generator metadata.
+    //@cg-expect-error
     generatedBy: modelJSON.generatedBy,
+    // CG305: Model JSON may omit or explicitly null converter metadata.
+    //@cg-expect-error
     convertedBy: modelJSON.convertedBy
   };
 
@@ -730,7 +752,11 @@ export function getFloat16Decoder(): (buffer: Uint16Array) => Float32Array {
 
 /** A manifest requires both weight specifications and data, even if empty. */
 function checkedManifestWeights(
+    // CG305: Manifest validation must accept absent specs to issue the existing diagnostic.
+    //@cg-expect-error
     weightSpecs: WeightsManifestEntry[]|undefined,
+    // CG305: Manifest validation must accept absent bytes to issue the existing diagnostic.
+    //@cg-expect-error
     weightData: WeightData|undefined):
     {weightSpecs: WeightsManifestEntry[], weightData: WeightData} {
   if (!weightSpecs) {

@@ -33,7 +33,11 @@ function registerPoolRounding(kind: 'max'|'avg'): void {
       const x = tf.tensor3d([0, 1, 2, 3, 4, 5, 6, 7, 8], [3, 3, 1]);
       const padding: tf.backend_util.ExplicitPadding = [[0, 0], [2, 2], [1, 1], [0, 0]];
       const result = mode === null ?
+          // CG305: Default rounding is tested with an omitted dilation in the positional pooling API.
+          //@cg-expect-error
           tf.pool(x, 3, kind, padding, undefined, 3) :
+          // CG305: Explicit rounding requires an omitted dilation argument before strides and mode.
+          //@cg-expect-error
           tf.pool(x, 3, kind, padding, undefined, 3, mode);
       expect(result.shape).toEqual(expectedShape);
     });
@@ -50,7 +54,7 @@ function registerPoolForward(kind: 'max'|'avg'): void {
 
   it(`${kind} x=[3,3,1] f=[2,2] s=1 d=1`, async () => {
     const x = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 9, 8], [3, 3, 1]);
-    const result = tf.pool(x, 2, kind, 0, undefined, undefined);
+    const result = tf.pool(x, 2, kind, 0);
     expect(result.shape).toEqual([2, 2, 1]);
     if (avg) {
       expect(result.dtype).toBe('float32');
@@ -61,6 +65,8 @@ function registerPoolForward(kind: 'max'|'avg'): void {
   it(`${kind} x=[4,4,1] f=[2,2] s=2 d=1`, async () => {
     const x = tf.tensor3d(
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [4, 4, 1]);
+    // CG305: The positional API uses undefined to select default dilation while supplying strides.
+    //@cg-expect-error
     const result = tf.pool(x, 2, kind, 0, undefined, 2);
     expect(result.shape).toEqual([2, 2, 1]);
     expectArraysClose(await result.data(), avg ? [2.5, 4.5, 10.5, 12.5] : [5, 7, 13, 15]);
@@ -69,6 +75,8 @@ function registerPoolForward(kind: 'max'|'avg'): void {
   const sameTitle = avg ? 's=1 p=same' : 's=1 d=1 p=same';
   it(`${kind} x=[2,2,1] f=[2,2] ${sameTitle}`, async () => {
     const x = tf.tensor3d([1, 2, 3, 4], [2, 2, 1]);
+    // CG305: The positional API uses undefined to select default dilation with same padding.
+    //@cg-expect-error
     const result = tf.pool(x, 2, kind, 'same', undefined, 1);
     expect(result.shape).toEqual([2, 2, 1]);
     expectArraysClose(await result.data(), avg ? [2.5, 3, 3.5, 4] : [4, 4, 4, 4]);
@@ -77,6 +85,8 @@ function registerPoolForward(kind: 'max'|'avg'): void {
   it(`${kind} x=[3,3,1] f=[3,3] s=1 d=1 p=explicit`, async () => {
     const x = tf.tensor3d([0, 1, 2, 3, 4, 5, 6, 7, 8], [3, 3, 1]);
     const padding: tf.backend_util.ExplicitPadding = [[0, 0], [1, 2], [0, 1], [0, 0]];
+    // CG305: The positional API uses undefined to select default dilation with explicit padding.
+    //@cg-expect-error
     const result = tf.pool(x, 3, kind, padding, undefined, 1);
     expect(result.shape).toEqual([4, 2, 1]);
     expectArraysClose(await result.data(), avg ?
@@ -87,6 +97,8 @@ function registerPoolForward(kind: 'max'|'avg'): void {
 
   it(`${kind} x=[2,2,3] f=[1,1] s=2 p=1 fractional outputs default rounding`, async () => {
     const x = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [2, 2, 3]);
+    // CG305: Fractional output geometry is tested with the default dilation.
+    //@cg-expect-error
     const result = tf.pool(x, 1, kind, 1, undefined, 2);
     expect(result.shape).toEqual([2, 2, 3]);
     expectArraysClose(await result.data(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);

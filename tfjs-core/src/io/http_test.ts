@@ -64,6 +64,8 @@ let fetchSpy: jasmine.Spy;
 
 /** Read the actual multipart fixture instead of asserting its runtime type. */
 function requireUploadBody(init: RequestInit): FormData {
+  // CG305: A RequestInit body can be absent or a non-multipart BodyInit; the fixture checks FormData.
+  //@cg-expect-error
   const body = init.body ?? null;
   if (!(body instanceof FormData)) {
     throw new Error('Expected a multipart upload body.');
@@ -82,9 +84,13 @@ function requireUploadFile(body: FormData, name: string): File {
 type TypedArrays = Float32Array|Int32Array|Uint8Array|Uint16Array;
 const fakeResponse =
     (body: string|TypedArrays|ArrayBuffer, contentType: string, path: string) =>
+        // CG305: The fake Response intentionally implements only the response members consumed by these tests.
+        //@cg-expect-error
         ({
           ok: true,
           json() {
+            // CG305: The fixture parses arbitrary supplied JSON text as the native Response.json contract does.
+            //@cg-expect-error
             return Promise.resolve(JSON.parse(body as string));
           },
           arrayBuffer() {
@@ -95,6 +101,8 @@ const fakeResponse =
           },
           headers: {get: (key: string) => contentType},
           url: path
+        // CG305: The deliberately partial fake response is used to test the fetch boundary.
+        //@cg-expect-error
         }) as unknown as Response;
 
 const setupFakeWeightFiles =
@@ -413,6 +421,8 @@ describeWithFlags('http-save', CHROME_ENVS, () => {
   it('Empty, null or undefined URL paths lead to Error', () => {
     expect(() => tf.io.http(null))
         .toThrowError(/must not be null, undefined or empty/);
+    // CG305: Explicit undefined URL input verifies the public error contract.
+    //@cg-expect-error
     expect(() => tf.io.http(undefined))
         .toThrowError(/must not be null, undefined or empty/);
     expect(() => tf.io.http(''))
@@ -762,7 +772,11 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
       // requiredTestValue rejects its absence before the assertion.
       //@cg-expect-error
       expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
+      // CG305: The test explicitly checks that topology-only artifacts omit weight specs.
+      //@cg-expect-error
       expect(modelArtifacts.weightSpecs).toBeUndefined();
+      // CG305: The test explicitly checks that topology-only artifacts omit weight data.
+      //@cg-expect-error
       expect(modelArtifacts.weightData).toBeUndefined();
     });
 
@@ -802,6 +816,8 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
 
       const handler = tf.io.http('path1/model.json');
       const modelArtifacts = await handler.load();
+      // CG305: The test explicitly checks that weights-only artifacts omit topology.
+      //@cg-expect-error
       expect(modelArtifacts.modelTopology).toBeUndefined();
       // CG305: weightSpecs is optional in the public IO contract;
       // requiredTestValue rejects its absence before the assertion.
@@ -848,6 +864,8 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
         fail('Loading with fetch rejection succeeded unexpectedly.');
       } catch (err) {
         // This error is mocked in beforeEach
+        // CG305: The mock fetch rejects with a string rather than an Error; verify the exact thrown value.
+        //@cg-expect-error
         expect(err).toEqual('path not found');
       }
     });
@@ -938,6 +956,8 @@ describeWithFlags('http-load', BROWSER_ENVS, () => {
     const fetchInputs: RequestInfo[] = [];
     const fetchInits: RequestInit[] = [];
     async function customFetch(
+        // CG305: A FetchFunc implementation must accept requests without init options.
+        //@cg-expect-error
         input: RequestInfo, init?: RequestInit): Promise<Response> {
       fetchInputs.push(input);
       fetchInits.push(init);

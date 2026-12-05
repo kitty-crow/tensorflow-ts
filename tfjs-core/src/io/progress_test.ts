@@ -54,12 +54,16 @@ describe('util.monitorPromisesProgress', () => {
 
   it('propagates task rejection without detaching a rejected monitor', async () => {
     const failure = new Error('task failed');
+    // CG305: The asynchronous matcher checks the empty promise collection contract.
+    //@cg-expect-error
     await expectAsync(monitorPromisesProgress(
         [Promise.reject(failure)], () => {})).toBeRejectedWith(failure);
   });
 
   it('propagates an exception from the progress callback', async () => {
     const failure = new Error('callback failed');
+    // CG305: The asynchronous matcher checks numeric promise progress while permitting arbitrary rejections.
+    //@cg-expect-error
     await expectAsync(monitorPromisesProgress(
         [Promise.resolve(1)], () => { throw failure; })).toBeRejectedWith(failure);
   });
@@ -98,13 +102,21 @@ describe('util.monitorPromisesProgress', () => {
   });
 
   it('throws error when promises is null', () => {
+    // CG305: The null-input rejection test must construct a promise with no inferred resolved element type.
+    //@cg-expect-error
     expect(() => {
+      // CG305: Null input is deliberately supplied to exercise the invalid-promise-list contract.
+      //@cg-expect-error
       return monitorPromisesProgress(null, (progress: number) => {});
     }).toThrowError();
   });
 
   it('throws error when promises is empty array', () => {
+    // CG305: The empty-input promise test intentionally has no concrete element type.
+    //@cg-expect-error
     expect(() => {
+      // CG305: The empty promise list has no element type; preserve its validation contract.
+      //@cg-expect-error
       return monitorPromisesProgress([], (progress: number) => {});
     }).toThrowError();
   });

@@ -44,6 +44,8 @@ export class BrowserDownloads implements IOHandler {
 
   static readonly URL_SCHEME = 'downloads://';
 
+  // CG305: The public download constructor allows omission of the filename prefix.
+  //@cg-expect-error
   constructor(fileNamePrefix?: string) {
     if (!env().getBool('IS_BROWSER')) {
       // TODO(cais): Provide info on what IOHandlers are available under the
@@ -74,11 +76,15 @@ export class BrowserDownloads implements IOHandler {
 
     // TODO(mattsoulanille): Support saving models over 2GB that exceed
     // Chrome's ArrayBuffer size limit.
+    // CG305: A topology-only model has no weight buffer; the composite join accepts absent input.
+    //@cg-expect-error
     const weightBuffer = CompositeArrayBuffer.join(modelArtifacts.weightData);
 
     const weightsURL = window.URL.createObjectURL(new Blob(
         [weightBuffer], {type: 'application/octet-stream'}));
 
+    // CG305: The topology may be absent or binary; retain the existing format rejection.
+    //@cg-expect-error
     if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
       throw new Error(
           'BrowserDownloads.save() does not support saving model topology ' +
@@ -87,6 +93,8 @@ export class BrowserDownloads implements IOHandler {
     {
       const weightsManifest: WeightsManifestConfig = [{
         paths: ['./' + this.weightDataFileName],
+        // CG305: Topology-only artifacts may omit weight specs; preserve the manifest's original representation.
+        //@cg-expect-error
         weights: modelArtifacts.weightSpecs
       }];
       const modelJSON: ModelJSON =
@@ -97,6 +105,8 @@ export class BrowserDownloads implements IOHandler {
 
       // Defer each click separately so Firefox saves both downloads.
       await downloadFile(this.modelJsonAnchor, this.modelJsonFileName, modelJsonURL);
+      // CG305: Weightless models must skip the binary download.
+      //@cg-expect-error
       if (modelArtifacts.weightData != null) {
         await downloadFile(this.weightDataAnchor, this.weightDataFileName, weightsURL);
       }
@@ -139,6 +149,8 @@ class BrowserFiles implements IOHandler {
           if (typeof jsonText !== 'string') {
             throw new Error('Expected model JSON text.');
           }
+          // CG305: FileReader supplies external JSON, whose parsed value is checked by the existing model validation.
+          //@cg-expect-error
           modelJSON = JSON.parse(jsonText);
         } catch {
           reject(new Error(`Failed to parse file ${

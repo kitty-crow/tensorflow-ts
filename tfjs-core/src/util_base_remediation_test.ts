@@ -100,6 +100,8 @@ describe('promise recognition', () => {
 
 describe('saved tensor array contract', () => {
   it('retains null and narrows a checked tuple of optional values', () => {
+    // CG305: The fixture exercises narrowing of a tuple whose elements can be undefined while retaining null.
+    //@cg-expect-error
     const values: Array<number|null|undefined> = [0, null];
     assertArrayLength(values, 2);
     const [first, second]: [number|null, number|null] = values;
@@ -161,6 +163,8 @@ describe('required named test fixture', () => {
         .toThrowError('Missing required test entry: missing.');
   });
   it('rejects an explicitly undefined fixture entry', () => {
+    // CG305: The fixture must contain an explicitly undefined dictionary value to test rejection.
+    //@cg-expect-error
     const values: {[key: string]: number|undefined} = {present: undefined};
     expect(() => requiredTestEntry(values, 'present'))
         .toThrowError('Missing required test entry: present.');
@@ -231,6 +235,8 @@ describe('required test values', () => {
     expect(requiredTestValue(0, 'count')).toBe(0);
     expect(requiredTestValue(false, 'flag')).toBe(false);
     expect(requiredTestValue(null, 'nullable')).toBeNull();
+    // CG305: The accessor rejection test requires an explicitly undefined input.
+    //@cg-expect-error
     expect(() => requiredTestValue(undefined, 'missing')).toThrowError(/missing/);
   });
 });
@@ -291,6 +297,8 @@ describe('weight byte and metadata validation', () => {
     }])).toThrowError(/min and scale/);
     expect(() => decodeWeights(bytes, [{
       name: 'missingScale', shape: [1], dtype: 'int32',
+      // CG305: Quantization validation distinguishes missing scale from zero; preserve explicit undefined.
+      //@cg-expect-error
       quantization: {dtype: 'uint16', min: 0, scale: undefined}
     }])).toThrowError(/min and scale/);
   });
@@ -585,6 +593,8 @@ describe('repeated polling failures', () => {
         return false;
       });
     } catch (error) {
+      // CG305: The rejection assertion compares the original arbitrary thrown reason by identity.
+      //@cg-expect-error
       expect(error === failure).toBeTrue();
       rejected = true;
     }

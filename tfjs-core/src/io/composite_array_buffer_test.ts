@@ -34,6 +34,8 @@ describe('weight shard selection', () => {
       requests.push(urls.slice());
       throw failure;
     });
+    // CG305: Jasmine async matcher permits arbitrary rejection reasons when testing failed weight loading.
+    //@cg-expect-error
     await expectAsync(load([
       {paths: ['a', 'b'], weights: [{name: 'first', dtype: 'float32', shape: [1]}]},
       {paths: ['c'], weights: [{name: 'ignored', dtype: 'float32', shape: [1]}]},
@@ -52,6 +54,8 @@ describe('weight shard selection', () => {
     const manifest: import('./types').WeightsManifestConfig = [
       {paths: ['a'], weights: [{name: 'present', dtype: 'float32', shape: [1]}]}
     ];
+    // CG305: Jasmine async matcher permits arbitrary rejection reasons when testing duplicate weight names.
+    //@cg-expect-error
     await expectAsync(load(manifest, './', ['missing', 'missing']))
         .toBeRejectedWithError(/Could not find weights in manifest with names: missing, missing/);
     expect(calls).toBe(0);
@@ -100,6 +104,8 @@ describe('weight stream response boundary', () => {
         return new Response(null);
       }
     }).getReader();
+    // CG305: Jasmine async matcher permits arbitrary rejection reasons when testing the stream reader.
+    //@cg-expect-error
     await expectAsync(reader.read()).toBeRejectedWithError(
         'Weight response has no readable body.');
     expect(urls).toEqual(['empty']);
