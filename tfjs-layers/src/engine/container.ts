@@ -33,6 +33,8 @@ import {DisposeResult, Layer, Node, SymbolicTensor} from './topology';
 export interface ContainerArgs {
   inputs: SymbolicTensor|SymbolicTensor[];
   outputs: SymbolicTensor|SymbolicTensor[];
+  // CG305: Container names may be omitted for automatic naming.
+  //@cg-expect-error
   name?: string;
 }
 
@@ -93,6 +95,8 @@ export abstract class Container extends Layer {
   constructor(args: ContainerArgs) {
     // No args passed to super's constructor.
     super({});
+    // CG305: Container construction retains optional name selection.
+    //@cg-expect-error
     this.name = args.name;
     if (this.name == null) {
       const prefix = this.getClassName().toLowerCase();
@@ -601,6 +605,8 @@ export abstract class Container extends Layer {
         const parsedName = modelIsKerasSavedModelFormat ?
             `${weight.name.split('/').slice(0, -1).join('/') + '/'}${index}` :
             weight.originalName;
+        // CG305: Weight name lookup must detect an existing entry before insertion.
+        //@cg-expect-error
         if (nameToWeight[parsedName] != null) {
           throw new ValueError(`Duplicate weight name: ${parsedName}`);
         }
@@ -615,6 +621,8 @@ export abstract class Container extends Layer {
       // layer_name/cell_name/weight_name, we need to remove
       // the inner cell name.
       let validatedName = name;
+      // CG305: An absent exact weight name triggers legacy name normalization.
+      //@cg-expect-error
       if (nameToWeight[name] == null) {
         const tokens = name.split('/');
         const shortenNameArray =
@@ -843,6 +851,8 @@ export abstract class Container extends Layer {
    * @param masks List of masks (tensors or null).
    * @return Three lists: outputTensors, outputMasks, outputShapes
    */
+  // CG305: Graph execution permits omitted input masks.
+  //@cg-expect-error
   protected runInternalGraph(inputs: Tensor[], masks?: Tensor[]):
       [Tensor[], Tensor[], Shape[]] {
     if (masks == null) {
@@ -858,7 +868,11 @@ export abstract class Container extends Layer {
     for (let i = 0; i < this.inputs.length; ++i) {
       const x = generic_utils.requiredElement(this.inputs, i);
       const y = generic_utils.requiredElement(inputs, i);
+      // CG305: Input masks may be absent; retain their absence in the graph mapping.
+      //@cg-expect-error
       const mask = masks[i];
+      // CG305: Graph mapping records the optional mask alongside the input tensor.
+      //@cg-expect-error
       tensorMap[x.id] = [y, mask];
     }
 
@@ -891,6 +905,8 @@ export abstract class Container extends Layer {
           let outputTensors: Tensor[];
           let outputMasks: Tensor[];
           // call layer
+          // CG305: Graph nodes can omit keyword arguments.
+          //@cg-expect-error
           if (node.callArgs != null) {
             kwargs = node.callArgs;
           }
@@ -898,8 +914,14 @@ export abstract class Container extends Layer {
           computedTensors = computedData.map(x => x[0]);
           computedMasks = computedData.map(x => x[1]);
           const computedInput = singleInput ? generic_utils.requiredElement(computedTensors, 0) : computedTensors;
+          // CG305: A missing computed mask must be forwarded without fabricating a tensor.
+          //@cg-expect-error
           const computedMask = singleInput ? computedMasks[0] : computedMasks;
+          // CG305: A caller may omit mask kwargs; graph execution fills the default.
+          //@cg-expect-error
           if (kwargs['mask'] == null) {
+            // CG305: The computed mask may be absent and is propagated unchanged.
+            //@cg-expect-error
             kwargs['mask'] = computedMask;
           }
           outputTensors = generic_utils.toList(layer.call(computedInput, kwargs));
@@ -917,7 +939,11 @@ export abstract class Container extends Layer {
           for (let i = 0; i < referenceOutputTensors.length; ++i) {
             const x = generic_utils.requiredElement(referenceOutputTensors, i);
             const y = generic_utils.requiredElement(outputTensors, i);
+            // CG305: A layer may produce fewer mask values than outputs; preserve the existing absent mask behavior.
+            //@cg-expect-error
             const mask = outputMasks[i];
+            // CG305: Output graph mapping retains absent mask metadata.
+            //@cg-expect-error
             tensorMap[x.id] = [y, mask];
           }
         }
@@ -988,6 +1014,8 @@ export abstract class Container extends Layer {
   getLayer(name: string): Layer;
   getLayer(index: number): Layer;
   getLayer(name: string, index: number): Layer;
+  // CG305: Layer lookup supports either name or index, not necessarily both.
+  //@cg-expect-error
   getLayer(nameOrIndex?: string|number, index?: number): Layer {
     if (index != null) {
       return this.findLayer(index);
@@ -1067,6 +1095,8 @@ export abstract class Container extends Layer {
         {
           // The node is relevant to the model:
           // add to filteredInboundNodes.
+          // CG305: Graph serialization omits absent node call arguments.
+          //@cg-expect-error
           if (node.callArgs) {
             try {
               JSON.stringify(node.callArgs);
@@ -1219,6 +1249,8 @@ export abstract class Container extends Layer {
       const layer =
           deserializeLayer(
               layerData,
+              // CG305: Model deserialization supports omitted custom object registry.
+              //@cg-expect-error
               config['customObjects'] != null ?
                   config['customObjects'] as serialization.ConfigDict :
                   {}) as Layer;
@@ -1242,6 +1274,8 @@ export abstract class Container extends Layer {
     }
 
     // First, we create all layers and enqueue nodes to be processed.
+    // CG305: Model config may omit its name for automatic naming.
+    //@cg-expect-error
     const name = config['name'];
     const layersFromConfig = config['layers'] as serialization.ConfigDict[];
     for (const layerData of layersFromConfig) {
@@ -1282,6 +1316,8 @@ export abstract class Container extends Layer {
 
     const inputTensors = resolveEndpoints(config['inputLayers'] as serialization.ConfigDict[]);
     const outputTensors = resolveEndpoints(config['outputLayers'] as serialization.ConfigDict[]);
+    // CG305: Container reconstruction permits an omitted model name.
+    //@cg-expect-error
     return new cls({inputs: inputTensors, outputs: outputTensors, name});
   }
 

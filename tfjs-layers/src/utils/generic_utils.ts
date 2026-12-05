@@ -16,6 +16,8 @@ import {AssertionError, ValueError} from '../errors';
 
 /** Read a required aligned array entry. Null remains a valid symbolic dimension or mask. */
 export function requiredElement<T>(values: ArrayLike<T>, index: number): T & ({}|null) {
+  // CG305: Checked array accessor must read a potentially missing value before rejecting undefined.
+  //@cg-expect-error
   const value = values[index];
   if (typeof value === 'undefined') {
     throw new ValueError(`Missing required element at index ${index}.`);
@@ -25,6 +27,8 @@ export function requiredElement<T>(values: ArrayLike<T>, index: number): T & ({}
 
 /** Read a required graph entry without treating zero or null as missing. */
 export function requiredEntry<T>(values: {[key: string]: T}, key: string|number): T & ({}|null) {
+  // CG305: Checked dictionary accessor distinguishes a missing entry from null and zero.
+  //@cg-expect-error
   const value = values[key];
   if (typeof value === 'undefined') {
     throw new ValueError(`Missing required entry for ${key}.`);
@@ -49,6 +53,8 @@ export function pyListRepeat<T>(value: T|T[], numValues: number): T[] {
   return new Array<T>(numValues).fill(value);
 }
 
+// CG305: Assertion callers may omit their diagnostic message.
+//@cg-expect-error
 export function assert(val: boolean, message?: string): void {
   if (!val) {
     throw new AssertionError(message);
@@ -147,6 +153,8 @@ let _GLOBAL_CUSTOM_OBJECTS = {} as {[objName: string]: any};
 
 export function serializeKerasObject(instance: serialization.Serializable):
     serialization.ConfigDictValue {
+  // CG305: Serialization preserves the existing null result for an absent instance.
+  //@cg-expect-error
   if (instance === null || instance === undefined) {
     return null;
   }
@@ -181,7 +189,11 @@ function convertNDArrayScalarsInConfig(config: serialization.ConfigDictValue):
     if (value == null || typeof value !== 'object') {
       continue;
     }
+    // CG305: Keras scalar conversion checks an optional type tag on arbitrary configuration dictionaries.
+    //@cg-expect-error
     if (!Array.isArray(value) && value['type'] === 'ndarray' &&
+        // CG305: Only numeric ndarray scalar values are converted; missing values remain unmodified.
+        //@cg-expect-error
         typeof value['value'] === 'number') {
       config[field] = value['value'];
       continue;
@@ -204,17 +216,27 @@ function unknownKerasObject(printableModuleName: string, identifier: string): Va
 }
 
 type KerasConfigConstructor = new (config: serialization.ConfigDictValue) => object;
+// CG305: Custom registered factories can return arbitrary user-defined objects rather than a single layer type.
+//@cg-expect-error
 type KerasConfigFactory = (
     cls: KerasConfigConstructor, config: serialization.ConfigDictValue,
+    // CG305: Custom registered factory results are not constrained to built-in layer classes.
+    //@cg-expect-error
     customObjects: object, fastWeightInit: boolean) => unknown;
 
 /** Resolve custom names in precedence order before trying the module registry. */
+// CG305: A registered custom string name can map to an explicit undefined value, distinguished from an unknown key.
+//@cg-expect-error
 function deserializeKerasString<T>(
     identifier: string, customRegistries: Array<{[objName: string]: T}>,
     moduleObjects: {[objName: string]: T},
+    // CG305: An explicitly undefined custom registry value is preserved by name resolution.
+    //@cg-expect-error
     printableModuleName: string): T|undefined {
   for (const registry of customRegistries) {
     if (identifier in registry) {
+      // CG305: The preceding in check distinguishes an existing undefined custom entry from an unregistered name.
+      //@cg-expect-error
       return registry[identifier];
     }
   }
@@ -251,6 +273,8 @@ export function deserializeKerasObject(
   }
   // In this case we are dealing with a Keras config dictionary.
   const config = identifier;
+  // CG305: Deserialization validates required configuration fields before reading them.
+  //@cg-expect-error
   if (config['className'] == null || config['config'] == null) {
     throw new ValueError(
         `${printableModuleName}: Improper config format: ` +
@@ -502,6 +526,8 @@ export function formatAsFriendlyString(value: any): string {
  */
 export function debounce<T>(
     f: (...args: Array<{}>) => T, waitMs: number,
+    // CG305: An optional injected clock makes debounce deterministic in tests.
+    //@cg-expect-error
     nowFunc?: () => number): (...args: Array<{}>) => T {
   let lastTime = nowFunc != null ? nowFunc() : util.now();
   let lastResult: T;

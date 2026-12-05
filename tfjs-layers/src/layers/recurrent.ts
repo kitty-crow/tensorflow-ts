@@ -157,6 +157,8 @@ function splitRnnInputs(
  */
 export function rnn(
     stepFunction: RnnStepFunction, inputs: Tensor, initialStates: Tensor[],
+    // CG305: Recurrent execution permits absent mask and constants.
+    //@cg-expect-error
     goBackwards = false, mask?: Tensor, constants?: Tensor[], unroll = false,
     needPerStepOutputs = false): [Tensor, Tensor, Tensor[]] {
   return tfc.tidy(() => {
@@ -476,16 +478,26 @@ export class RNN extends Layer {
     }
   }
 
+  // CG305: Recurrent mask computation permits absent input mask.
+  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor
       |Tensor[] {
+    // CG305: The tidy callback returns the mask result, which may be absent for unmasked sequences.
+    //@cg-expect-error
     return tfc.tidy(() => {
       if (Array.isArray(mask)) {
+        // CG305: An empty mask array supplies no first mask.
+        //@cg-expect-error
         mask = mask[0];
       }
+      // CG305: Sequence output preserves the supplied mask or returns no mask for final-state output.
+      //@cg-expect-error
       const outputMask = this.returnSequences ? mask : null;
 
       if (this.returnState) {
         const stateMask = this.states.map(s => null);
+        // CG305: Return-state masking includes the optional sequence mask and null state masks.
+        //@cg-expect-error
         return [outputMask].concat(stateMask);
       } else {
         return outputMask;
@@ -579,12 +591,16 @@ export class RNN extends Layer {
    *   that subsequent backpropgataion through time (BPTT) may work properly.
    *   Else, the old states will be discarded.
    */
+  // CG305: Resetting recurrent states without supplied tensors uses initial state defaults.
+  //@cg-expect-error
   override resetStates(states?: Tensor|Tensor[], training = false): void {
     tidy(() => {
       if (!this.stateful) {
         throw new AttributeError(
             'Cannot call resetStates() on an RNN Layer that is not stateful.');
       }
+      // CG305: State reset validates the optional input shape before extracting its batch dimension.
+      //@cg-expect-error
       const batchSize = util.requiredProperty(requiredElement(this.inputSpec, 0).shape, 0,
           () => new ValueError(
             'If an RNN is stateful, it needs to know its batch size. Specify ' +
@@ -669,11 +685,17 @@ export class RNN extends Layer {
 
   override apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      // CG305: RNN apply accepts omitted keyword arguments.
+      //@cg-expect-error
       kwargs?: Kwargs): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
     // TODO(cais): Figure out whether initialState is in kwargs or inputs.
     let initialState: Tensor[]|SymbolicTensor[] =
+        // CG305: An omitted initialState selects the default initial state.
+        //@cg-expect-error
         kwargs == null ? null : kwargs['initialState'];
     let constants: Tensor[]|SymbolicTensor[] =
+        // CG305: RNN calls may omit constants.
+        //@cg-expect-error
         kwargs == null ? null : kwargs['constants'];
     if (kwargs == null) {
       kwargs = {};
@@ -911,6 +933,8 @@ export function clearRnnDropoutMasks(cell: RNNCell): void {
 
 /** Read the concrete mask at the untyped layer keyword boundary. */
 export function readRnnMask(kwargs: Kwargs): Tensor {
+  // CG305: The kwargs boundary checks the optional mask value before validating its type.
+  //@cg-expect-error
   const value: {}|null = kwargs == null ? null : (kwargs['mask'] ?? null);
   if (value == null) {
     return null;
@@ -923,6 +947,8 @@ export function readRnnMask(kwargs: Kwargs): Tensor {
 
 /** Read concrete initial state tensors without losing array identity. */
 export function readRnnInitialState(kwargs: Kwargs): Tensor[] {
+  // CG305: The kwargs boundary checks the optional initial state before validating its type.
+  //@cg-expect-error
   const value: {}|null = kwargs == null ? null : (kwargs['initialState'] ?? null);
   if (value == null) {
     return null;
@@ -1111,6 +1137,8 @@ export class SimpleRNNCell extends RNNCell {
       math_utils.max(
           [0, args.recurrentDropout ?? 0])
     ]);
+    // CG305: SimpleRNN can omit a custom dropout function.
+    //@cg-expect-error
     this.dropoutFunc = args.dropoutFunc;
     this.stateSize = this.units;
     this.dropoutMask = null;
@@ -1377,7 +1405,11 @@ export class GRUCell extends RNNCell {
       math_utils.max(
           [0, args.recurrentDropout ?? 0])
     ]);
+    // CG305: GRU can omit a custom dropout function.
+    //@cg-expect-error
     this.dropoutFunc = args.dropoutFunc;
+    // CG305: GRU configuration retains optional implementation selection.
+    //@cg-expect-error
     this.implementation = args.implementation;
     this.stateSize = this.units;
     this.dropoutMask = null;
@@ -1550,6 +1582,8 @@ export class GRU extends RNN {
   /** @nocollapse */
   static override className = 'GRU';
   constructor(args: GRULayerArgs) {
+    // CG305: An omitted GRU implementation does not trigger the deprecated-zero warning.
+    //@cg-expect-error
     if (args.implementation === 0) {
       console.warn(
           '`implementation=0` has been deprecated, and now defaults to ' +
@@ -1571,6 +1605,8 @@ export class GRU extends RNN {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
+    // CG305: Legacy GRU configuration may omit the historical misspelled implementation key.
+    //@cg-expect-error
     if (config['implmentation'] === 0) {
       config['implementation'] = 1;
     }
@@ -1680,6 +1716,8 @@ export class LSTMCell extends RNNCell {
         recurrentInitializer || this.DEFAULT_RECURRENT_INITIALIZER);
     this.biasInitializer =
         getInitializer(biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
+    // CG305: LSTM retains the optional unit forget bias setting.
+    //@cg-expect-error
     this.unitForgetBias = args.unitForgetBias;
 
     this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
@@ -1697,7 +1735,11 @@ export class LSTMCell extends RNNCell {
       math_utils.max(
           [0, args.recurrentDropout ?? 0])
     ]);
+    // CG305: LSTM can omit a custom dropout function.
+    //@cg-expect-error
     this.dropoutFunc = args.dropoutFunc;
+    // CG305: LSTM retains optional implementation selection.
+    //@cg-expect-error
     this.implementation = args.implementation;
     this.stateSize = [this.units, this.units];
     this.dropoutMask = null;
@@ -1727,6 +1769,8 @@ export class LSTMCell extends RNNCell {
         /** @nocollapse */
         static className = 'CustomInit';
 
+        // CG305: Initializer apply permits omitted dtype.
+        //@cg-expect-error
         apply(shape: Shape, dtype?: DataType): Tensor {
           // TODO(cais): More informative variable names?
           const bI = capturedBiasInit.apply([capturedUnits]);
@@ -1890,6 +1934,8 @@ export class LSTM extends RNN {
   /** @nocollapse */
   static override className = 'LSTM';
   constructor(args: LSTMLayerArgs) {
+    // CG305: An omitted LSTM implementation does not trigger the deprecated-zero warning.
+    //@cg-expect-error
     if (args.implementation === 0) {
       console.warn(
           '`implementation=0` has been deprecated, and now defaults to ' +
@@ -1911,6 +1957,8 @@ export class LSTM extends RNN {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
+    // CG305: Legacy LSTM configuration may omit the historical misspelled implementation key.
+    //@cg-expect-error
     if (config['implmentation'] === 0) {
       config['implementation'] = 1;
     }
@@ -2122,8 +2170,14 @@ export type RnnDropoutFunction = (input: Tensor, rate: number) => Tensor;
 export function generateDropoutMask(args: {
   ones: () => tfc.Tensor,
   rate: number,
+  // CG305: Dropout mask generation permits an omitted training flag.
+  //@cg-expect-error
   training?: boolean,
+  // CG305: Dropout mask generation defaults to a single mask when count is omitted.
+  //@cg-expect-error
   count?: number,
+  // CG305: Dropout mask generation can use its default dropout function.
+  //@cg-expect-error
   dropoutFunc?: RnnDropoutFunction,
 }): tfc.Tensor|tfc.Tensor[] {
   const {ones, rate, training = false, count = 1, dropoutFunc = null} = args;

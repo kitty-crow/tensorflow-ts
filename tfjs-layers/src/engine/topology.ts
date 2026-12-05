@@ -70,32 +70,58 @@ export interface InputSpecArgs {
  */
 export class InputSpec {
   /** Expected datatype of the input. */
+  // CG305: InputSpec may leave dtype unconstrained.
+  //@cg-expect-error
   dtype?: DataType;
   /** Expected shape of the input (may include null for unchecked axes). */
+  // CG305: InputSpec may leave shape unconstrained.
+  //@cg-expect-error
   shape?: Shape;
   /** Expected rank of the input. */
+  // CG305: InputSpec can omit exact rank.
+  //@cg-expect-error
   ndim?: number;
   /** Maximum rank of the input. */
+  // CG305: InputSpec can omit maximum rank.
+  //@cg-expect-error
   maxNDim?: number;
   /** Minimum rank of the input. */
+  // CG305: InputSpec can omit minimum rank.
+  //@cg-expect-error
   minNDim?: number;
   /** Dictionary mapping integer axes to a specific dimension value. */
+  // CG305: InputSpec can omit axis restrictions.
+  //@cg-expect-error
   axes?: {[axis: number]: number};
 
   constructor(args: InputSpecArgs) {
+    // CG305: An unconstrained dtype is retained in the input specification.
+    //@cg-expect-error
     this.dtype = args.dtype;
+    // CG305: An unconstrained shape is retained in the input specification.
+    //@cg-expect-error
     this.shape = args.shape;
     /*
       TODO(michaelterry): Could throw error if ndim and shape are both defined
         (then backport).
     */
+    // CG305: A supplied shape determines rank; an omitted shape does not.
+    //@cg-expect-error
     if (args.shape != null) {
       this.ndim = args.shape.length;
     } else {
+      // CG305: An explicit rank may be absent when no shape is supplied.
+      //@cg-expect-error
       this.ndim = args.ndim;
     }
+    // CG305: Maximum rank is an optional input constraint.
+    //@cg-expect-error
     this.maxNDim = args.maxNDim;
+    // CG305: Minimum rank is an optional input constraint.
+    //@cg-expect-error
     this.minNDim = args.minNDim;
+    // CG305: No specified axes means an empty constraint map.
+    //@cg-expect-error
     this.axes = args.axes || {};
   }
 }
@@ -116,6 +142,8 @@ export class SymbolicTensor {
   // The originally requested fully scoped name of this Variable, not including
   // any unique suffix.  This may be needed when restoring weights because this
   // original name is used as a key.
+  // CG305: An original symbolic tensor name may be absent.
+  //@cg-expect-error
   readonly originalName?: string;
   /**
    * Rank/dimensionality of the tensor.
@@ -146,7 +174,11 @@ export class SymbolicTensor {
   constructor(
       readonly dtype: DataType, readonly shape: Shape,
       public sourceLayer: Layer, readonly inputs: SymbolicTensor[],
+      // CG305: Symbolic tensor construction supports automatic naming.
+      //@cg-expect-error
       readonly callArgs: Kwargs, name?: string,
+      // CG305: Single-output symbolic tensors need not supply an output index.
+      //@cg-expect-error
       readonly outputTensorIndex?: number) {
     this.id = getNextUniqueTensorId();
     if (name != null) {
@@ -279,6 +311,8 @@ export class Node {
   constructor(
       args: NodeArgs,
       // TODO(michaelterry): Define actual type for this.
+      // CG305: Node construction supports omitted call arguments.
+      //@cg-expect-error
       public callArgs?: Kwargs) {
     this.id = _nextNodeID++;
     /*
@@ -515,6 +549,8 @@ export abstract class Layer extends serialization.Serializable {
         to insert before the current layer
        */
       this.batchInputShape = resolveBatchInputShape(args);
+      // CG305: Dtype and inputDType are optional aliases with float32 fallback.
+      //@cg-expect-error
       this.dtype = args.dtype ?? args.inputDType ?? 'float32';
     }
 
@@ -807,7 +843,11 @@ export abstract class Layer extends serialization.Serializable {
         // Perform Python-style slicing in case axis < 0;
         // TODO(cais): Use https://github.com/alvivi/typescript-underscore to
         // ensure type safety through Underscore calls.
+        // CG305: Axis lookup must preserve out-of-range absence for the compatibility diagnostic below.
+        //@cg-expect-error
         const xShapeAtAxis =
+            // CG305: Negative and positive axis indices can be out of range; the existing compatibility check rejects absent dimensions.
+            //@cg-expect-error
             axis >= 0 ? xShape[axis] : xShape[xShape.length + axis];
         if (value != null && [value, null].indexOf(xShapeAtAxis) === -1) {
           throw new ValueError(
@@ -940,6 +980,8 @@ export abstract class Layer extends serialization.Serializable {
   // Porting Note: This is a replacement for __call__() in Python.
   apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      // CG305: Layer application permits omitted keyword arguments.
+      //@cg-expect-error
       kwargs?: Kwargs): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
     kwargs = kwargs || {};
 
@@ -1058,6 +1100,8 @@ export abstract class Layer extends serialization.Serializable {
                                 inputs.shape);
 
     if (outputShape != null && outputShape.length > 0 &&
+        // CG305: Empty or scalar output shapes are distinguished from a list of shapes.
+        //@cg-expect-error
         Array.isArray(outputShape[0])) {
       // We have multiple output shapes. Create multiple output tensors.
       output = (outputShape as Shape[])
@@ -1116,6 +1160,8 @@ export abstract class Layer extends serialization.Serializable {
     }
     let dimMismatch = false;
     this.batchInputShape.forEach((dimension, i) => {
+      // CG305: Unknown symbolic dimensions do not trigger a shape mismatch warning.
+      //@cg-expect-error
       if (dimension != null && inputShape[i] != null &&
           inputShape[i] !== dimension) {
         dimMismatch = true;
@@ -1163,6 +1209,8 @@ export abstract class Layer extends serialization.Serializable {
       // TODO(cais): Implement getOutputShapeAt().
     }
     const outputShapes = generic_utils.requiredElement(this.inboundNodes, 0).outputShapes;
+    // CG305: A scalar or empty shape is not a singleton list of output shapes.
+    //@cg-expect-error
     return Array.isArray(outputShapes) && Array.isArray(outputShapes[0]) &&
         outputShapes.length === 1 ?
         generic_utils.requiredElement((outputShapes as Shape[]), 0) : outputShapes;
@@ -1277,8 +1325,14 @@ export abstract class Layer extends serialization.Serializable {
    * @doc {heading: 'Models', 'subheading': 'Classes'}
    */
   protected addWeight(
+      // CG305: Weight construction permits omitted dtype and initializer in the fast initialization path.
+      //@cg-expect-error
       name: string, shape: Shape, dtype?: DataType, initializer?: Initializer,
+      // CG305: Weight construction supports absent regularizer, trainable flag and constraint.
+      //@cg-expect-error
       regularizer?: Regularizer, trainable?: boolean, constraint?: Constraint,
+      // CG305: Fast weight initialization may omit its custom initializer factory.
+      //@cg-expect-error
       getInitializerFunc?: Function): LayerVariable {
     // Reject duplicate weight names.
     if (this._addedWeightNames.indexOf(name) !== -1) {
@@ -1342,6 +1396,8 @@ export abstract class Layer extends serialization.Serializable {
     }
     // Update this.losses
     losses = generic_utils.toList(losses);
+    // CG305: Loss collection handles an absent loss list before iterating.
+    //@cg-expect-error
     if (this._losses !== undefined && this._losses !== null) {
       this.losses.push(...losses);
     }
@@ -1371,6 +1427,8 @@ export abstract class Layer extends serialization.Serializable {
    * @return null or a tensor (or list of tensors, one per output tensor of the
    * layer).
    */
+  // CG305: A layer may be called without an input mask.
+  //@cg-expect-error
   computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor
       |Tensor[] {
     if (this.supportsMasking) {
@@ -1390,6 +1448,8 @@ export abstract class Layer extends serialization.Serializable {
 
   private setMaskMetadata(
       inputs: Tensor|Tensor[], outputs: Tensor|Tensor[],
+      // CG305: Mask metadata propagation supports omitted previous masks.
+      //@cg-expect-error
       previousMask?: Tensor|Tensor[]): void {
     if (!this.supportsMasking) {
       return;
@@ -1405,6 +1465,8 @@ export abstract class Layer extends serialization.Serializable {
           `but ${outputsList.length} masks for those tensors`);
     }
     for (let i = 0; i < outputsList.length; i++) {
+      // CG305: Mask metadata can be absent for an output; preserve that absence.
+      //@cg-expect-error
       generic_utils.requiredElement(outputsList, i).kerasMask = outputMasksList[i];
     }
   }

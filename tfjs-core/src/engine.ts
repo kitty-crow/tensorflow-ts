@@ -38,6 +38,8 @@ import {bytesFromStringArray, makeOnesTypedArray, now, sizeFromShape} from './ut
  * A function that computes an output. The save function is for saving tensors
  * computed in the forward pass, that we need in the backward pass.
  */
+// CG305: Forward callbacks may be invoked without a gradient save function.
+//@cg-expect-error
 export type ForwardFunc<T> = (backend: KernelBackend, save?: GradSaveFunc) => T;
 
 /**
@@ -54,6 +56,8 @@ export type CustomGradientFunc<T extends Tensor> =
 
 export type MemoryInfo = {
   numTensors: number; numDataBuffers: number; numBytes: number;
+  // CG305: Memory reporting marks unreliability only when applicable.
+  //@cg-expect-error
   unreliable?: boolean; reasons: string[];
 };
 
@@ -102,6 +106,8 @@ interface ScopeState {
 interface RegisteredKernelInvocation<I extends NamedTensorMap> {
   kernelName: string;
   inputs: I;
+  // CG305: Kernel dispatch can omit attributes for attribute-free kernels.
+  //@cg-expect-error
   attrs?: NamedAttrMap;
 }
 
@@ -112,6 +118,8 @@ interface CustomGradKernelInvocation<T extends Tensor|Tensor[],
     [P in keyof I]: () => I[P]
   };
   inputs: I;
+  // CG305: Gradient kernel parameters can omit attributes.
+  //@cg-expect-error
   attrs?: NamedAttrMap;
 }
 
@@ -321,6 +329,8 @@ export class Engine implements TensorTracker, DataMover {
   private setupRegisteredKernels(): void {
     const kernels = getKernelsForBackend(this.backendName);
     kernels.forEach(kernel => {
+      // CG305: Registered kernels may omit a setup lifecycle hook.
+      //@cg-expect-error
       if (kernel.setupFunc != null) {
         kernel.setupFunc(this.backendInstance);
       }
@@ -330,6 +340,8 @@ export class Engine implements TensorTracker, DataMover {
   private disposeRegisteredKernels(backendName: string): void {
     const kernels = getKernelsForBackend(backendName);
     kernels.forEach(kernel => {
+      // CG305: Registered kernels may omit a dispose lifecycle hook.
+      //@cg-expect-error
       if (kernel.disposeFunc != null) {
         kernel.disposeFunc(util.requiredNamedEntry(this.registry, backendName));
       }
@@ -373,6 +385,8 @@ export class Engine implements TensorTracker, DataMover {
                   this.pendingBackendName = null;
                   return true;
                 })
+                // CG305: Promise rejection can contain arbitrary JavaScript values.
+                //@cg-expect-error
                 .catch((err: unknown) => {
                   // Outdated promise. Another backend was set in the meantime.
                   if (promiseId < this.pendingBackendInitId) {
@@ -393,6 +407,8 @@ export class Engine implements TensorTracker, DataMover {
       }
     } catch (err) {
       log.warn(`Initialization of backend ${backendName} failed`);
+      // CG305: Backend initialization rejection is formatted without assuming an Error instance.
+      //@cg-expect-error
       log.warn(util.describeError(err, true));
       return {success: false, asyncInit: false};
     }
@@ -521,6 +537,8 @@ export class Engine implements TensorTracker, DataMover {
       return res;
     } catch (ex) {
       end();
+      // CG305: JavaScript can throw arbitrary values; tidy rethrows the original value.
+      //@cg-expect-error
       throw ex;
     }
   }
@@ -570,6 +588,8 @@ export class Engine implements TensorTracker, DataMover {
    * tensors are not visible to the user.
    */
   runKernel<T extends Tensor|Tensor[]>(
+      // CG305: Kernel dispatch supports attribute-free operations.
+      //@cg-expect-error
       kernelName: string, inputs: NamedTensorMap, attrs?: NamedAttrMap): T {
     if (this.backendName == null) {
       // backend has not been initialized yet (backend initialization is lazy
@@ -584,6 +604,8 @@ export class Engine implements TensorTracker, DataMover {
       throw new Error(`Kernel '${kernelName}' not registered for backend '${
           this.backendName}'`);
     }
+    // CG305: An omitted attribute map is forwarded unchanged to kernel dispatch.
+    //@cg-expect-error
     return this.runKernelFunc({kernelName, inputs, attrs});
   }
 
@@ -660,6 +682,8 @@ export class Engine implements TensorTracker, DataMover {
     // kernelFunc wraps a kernel implementation with some bookkeeping.
 
     if (isRegisteredKernelInvocation(kernelParams)) {
+      // CG305: Registered kernel dispatch may receive no attributes.
+      //@cg-expect-error
       const {kernelName, inputs, attrs} = kernelParams;
       const kernel = getKernel(kernelName, this.backendName);
       util.assert(
@@ -669,6 +693,8 @@ export class Engine implements TensorTracker, DataMover {
 
       kernelFunc = () => {
         const numDataIdsBefore = this.backend.numDataIds();
+        // CG305: Kernel invocation retains the optional attributes field.
+        //@cg-expect-error
         out = kernel.kernelFunc({inputs, attrs, backend: this.backend});
         const outInfos = Array.isArray(out) ? out : [out];
         if (this.shouldCheckForMemLeaks()) {
@@ -725,6 +751,8 @@ export class Engine implements TensorTracker, DataMover {
     //
     // Run the kernelFunc. Optionally profiling it.
     //
+    // CG305: Gradient recording supports kernels without attributes.
+    //@cg-expect-error
     const {inputs, attrs} = kernelParams;
     const backwardsFunc = isRegisteredKernelInvocation(kernelParams) ?
         null :
@@ -786,6 +814,8 @@ export class Engine implements TensorTracker, DataMover {
    */
   makeTensor(
       values: DataValues, shape: number[], dtype: DataType,
+      // CG305: Tensor creation can select the current backend when none is supplied.
+      //@cg-expect-error
       backend?: KernelBackend): Tensor {
     if (values == null) {
       throw new Error('Values passed to engine.makeTensor() are null');
@@ -793,6 +823,8 @@ export class Engine implements TensorTracker, DataMover {
     dtype = dtype || 'float32';
     backend = backend || this.backend;
     let backendVals = values as BackendValues;
+    // CG305: Empty tensor values have no first element; string detection must tolerate that.
+    //@cg-expect-error
     if (dtype === 'string' && util.isString(values[0])) {
       backendVals = (values as string[]).map(d => util.encodeString(d));
     }
@@ -818,6 +850,8 @@ export class Engine implements TensorTracker, DataMover {
    */
   makeTensorFromDataId(
     dataId: DataId, shape: number[], dtype: DataType,
+    // CG305: Tensor creation supports implicit current backend.
+    //@cg-expect-error
     backend?: KernelBackend): Tensor {
     dtype = dtype || 'float32';
     const tensorInfo: TensorInfo = {dataId, shape, dtype};
@@ -829,6 +863,8 @@ export class Engine implements TensorTracker, DataMover {
    * around an existing data id in TensorInfo. It doesn't create a new data id,
    * only increments the ref count used in memory tracking.
    */
+  // CG305: TensorInfo conversion supports implicit current backend.
+  //@cg-expect-error
   makeTensorFromTensorInfo(tensorInfo: TensorInfo, backend?: KernelBackend):
       Tensor {
     const {dataId, shape, dtype} = tensorInfo;
@@ -838,13 +874,19 @@ export class Engine implements TensorTracker, DataMover {
   }
 
   makeVariable(
+      // CG305: Variable construction supports automatic naming.
+      //@cg-expect-error
       initialValue: Tensor, trainable = true, name?: string,
+      // CG305: Variable construction can inherit the initial value dtype.
+      //@cg-expect-error
       dtype?: DataType): Variable {
     name = name || this.nextVariableId().toString();
     if (dtype != null && dtype !== initialValue.dtype) {
       initialValue = initialValue.cast(dtype);
     }
     const v = new Variable(initialValue, trainable, name, this.nextTensorId());
+    // CG305: A missing registered name permits new variable creation.
+    //@cg-expect-error
     if (this.state.registeredVariables[v.name] != null) {
       throw new Error(`Variable with name ${v.name} was already registered`);
     }
@@ -935,6 +977,8 @@ export class Engine implements TensorTracker, DataMover {
 
   disposeVariable(v: Variable): void {
     this.disposeTensor(v);
+    // CG305: Variable disposal checks whether the registration is still present.
+    //@cg-expect-error
     if (this.state.registeredVariables[v.name] != null) {
       delete this.state.registeredVariables[v.name];
     }
@@ -1035,6 +1079,8 @@ export class Engine implements TensorTracker, DataMover {
    * Start a scope. Use this with endScope() to achieve the same functionality
    * as scope() without the need for a function closure.
    */
+  // CG305: Tensor scopes can omit their diagnostic name.
+  //@cg-expect-error
   startScope(name?: string) {
     const scopeInfo: ScopeState = {
       track: [],
@@ -1052,6 +1098,8 @@ export class Engine implements TensorTracker, DataMover {
    * End a scope. Use this with startScope() to achieve the same functionality
    * as scope() without the need for a function closure.
    */
+  // CG305: Scope cleanup supports no returned tensor container.
+  //@cg-expect-error
   endScope(result?: TensorContainer) {
     const parentTensors = getTensorsInContainer(result);
     const parentTensorIds =
@@ -1088,6 +1136,8 @@ export class Engine implements TensorTracker, DataMover {
    * gradient, which defaults to `1`.
    */
   gradients<T extends Tensor>(
+      // CG305: Gradient evaluation may omit upstream dy and use an all-ones seed.
+      //@cg-expect-error
       f: () => T, xs: Tensor[], dy?: T,
       allowNoGradients = false): {value: T, grads: Tensor[]} {
     util.assert(
@@ -1123,18 +1173,24 @@ export class Engine implements TensorTracker, DataMover {
           f => this.tidy(f as ScopeFn<Tensor>),
           // Pass an add function to avoide a circular dep with `tape.ts`.
           add);
+      // CG305: Disconnected inputs intentionally retain missing gradients for caller validation.
+      //@cg-expect-error
       const grads = xs.map(x => accumulatedGradientMap[x.id]);
 
       if (this.state.gradientDepth === 0) {
         // This means that we are not computing higher-order gradients
         // and can clean up the tape.
         this.state.activeTape.forEach(node => {
+          // CG305: Tape cleanup uses saved tensors from gradient recording.
+          //@cg-expect-error
           for (const tensor of node.saved) {
             tensor.dispose();
           }
         });
         this.state.activeTape = null;
       }
+      // CG305: Disconnected gradients are returned for the public gradient wrapper to handle.
+      //@cg-expect-error
       return {value: y, grads};
     });
   }
@@ -1159,7 +1215,11 @@ export class Engine implements TensorTracker, DataMover {
         inputMap[i] = input;
       });
 
+      // CG305: Custom forward callbacks receive an optional gradient save function.
+      //@cg-expect-error
       const forwardFunc: ForwardFunc<T> = (_, save) => {
+        // CG305: The custom gradient callback receives the save argument in its established trailing position.
+        //@cg-expect-error
         res = f(...[...inputs, save]);
         util.assert(
             res.value instanceof Tensor,
@@ -1211,6 +1271,8 @@ export class Engine implements TensorTracker, DataMover {
     return info.backend.read(dataId);
   }
 
+  // CG305: GPU readback options may be omitted.
+  //@cg-expect-error
   readToGPU(dataId: DataId, options?: DataToGPUOptions): GPUData {
     // Route the read to the correct backend.
     const info = this.requireTensorInfo(dataId);

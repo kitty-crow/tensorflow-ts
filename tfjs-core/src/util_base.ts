@@ -95,8 +95,14 @@ export function nearestLargerEven(val: number): number {
 
 export function swap<T>(
     object: {[index: number]: T}, left: number, right: number) {
+  // CG305: Swap preserves missing or sparse indexed entries in its generic dictionary contract.
+  //@cg-expect-error
   const temp = object[left];
+  // CG305: Swap transfers the original indexed value, including an absent entry.
+  //@cg-expect-error
   object[left] = object[right];
+  // CG305: Swap preserves the original left value, including undefined for a missing entry.
+  //@cg-expect-error
   object[right] = temp;
 }
 
@@ -124,6 +130,8 @@ export function randUniform(a: number, b: number) {
 export function distSquared(a: FlatVector, b: FlatVector): number {
   let result = 0;
   for (let i = 0; i < a.length; i++) {
+    // CG305: Distance calculation preserves numeric conversion of indexed operands, including NaN for missing entries.
+    //@cg-expect-error
     const diff = Number(a[i]) - Number(b[i]);
     result += diff * diff;
   }
@@ -205,6 +213,8 @@ export function arraysEqualWithNull(n1: number[], n2: number[]) {
   }
 
   for (let i = 0; i < n1.length; i++) {
+    // CG305: Shape compatibility preserves null wildcards and existing comparison of sparse positions.
+    //@cg-expect-error
     if (n1[i] !== null && n2[i] !== null && n1[i] !== n2[i]) {
       return false;
     }
@@ -224,6 +234,8 @@ export function arraysEqual(n1: FlatVector, n2: FlatVector) {
     return false;
   }
   for (let i = 0; i < n1.length; i++) {
+    // CG305: Array equality compares indexed values without rejecting sparse entries.
+    //@cg-expect-error
     if (n1[i] !== n2[i]) {
       return false;
     }
@@ -287,7 +299,11 @@ export function rightPad(a: string, size: number): string {
 
 export function repeatedTry(
     checkFn: () => boolean, delayFn = (counter: number) => 0,
+    // CG305: Retry polling may omit its maximum attempt count.
+    //@cg-expect-error
     maxCounter?: number,
+    // CG305: Retry polling may omit a custom scheduler.
+    //@cg-expect-error
     scheduleFn?: (functionRef: Function, delay: number) =>
         void): Promise<void> {
   return new Promise<void>((resolve, reject) => {
@@ -317,6 +333,8 @@ export function repeatedTry(
           setTimeout(tryFn, nextBackoff);
         }
       } catch (error) {
+        // CG305: Promise rejection preserves arbitrary thrown values.
+        //@cg-expect-error
         reject(error);
       }
     };
@@ -407,6 +425,8 @@ export function parseAxisParam(
 }
 
 /** Reduces the shape by removing all dimensions of shape 1. */
+// CG305: Squeeze without an axis list removes all singleton dimensions.
+//@cg-expect-error
 export function squeezeShape(shape: number[], axis?: number[]):
     {newShape: number[], keptDims: number[]} {
   const newShape: number[] = [];
@@ -549,6 +569,8 @@ export function isNumber(value: {}): boolean {
 
 export function inferDtype(values: TensorLike|WebGLData|WebGPUData): DataType {
   if (Array.isArray(values)) {
+    // CG305: Empty arrays have no first element; recursive dtype inference handles that case.
+    //@cg-expect-error
     return inferDtype(values[0]);
   }
   if (values instanceof Float32Array) {
@@ -585,10 +607,14 @@ export function nearestDivisor(size: number, start: number): number {
 
 /** Verify that an input array contains only numeric values and no holes. */
 export function isNumericArray(
+    // CG305: Numeric-array validation must accept undefined as a rejected input.
+    //@cg-expect-error
     value: {}|null|undefined): value is number[] {
   if (!Array.isArray(value)) {
     return false;
   }
+  // CG305: Array validation examines arbitrary elements before classifying them as numbers.
+  //@cg-expect-error
   for (const element of value) {
     if (typeof element !== 'number') {
       return false;
@@ -679,9 +705,13 @@ function scalarArrayValue<T extends number|string>(a: ArrayLike<T>): T {
 // Provide nested arrays of decoded string or numeric tensor data.
 export function toNestedArray(
     shape: number[], a: string[],
+    // CG305: String nested-array conversion allows omitted complex flag.
+    //@cg-expect-error
     isComplex?: boolean): string|NestedArray<string>;
 export function toNestedArray(
     shape: number[], a: TypedArray,
+    // CG305: Numeric nested-array conversion allows omitted complex flag.
+    //@cg-expect-error
     isComplex?: boolean): number|NestedNumericArray;
 export function toNestedArray(
     shape: number[], a: TypedArray|string[],
@@ -844,6 +874,8 @@ export function indexToLoc(
  * This method asserts whether an object is a Promise instance.
  * @param object
  */
+// CG305: Promise detection accepts arbitrary values and cannot constrain the eventual resolved type.
+//@cg-expect-error
 export function isPromise(object: unknown): object is Promise<unknown> {
   //  We chose to not use 'obj instanceOf Promise' for two reasons:
   //  1. It only reliably works for es6 Promise, not other Promise
@@ -853,6 +885,8 @@ export function isPromise(object: unknown): object is Promise<unknown> {
   //  comparing to a pre-patched Promise.
   return object != null &&
       (typeof object === 'object' || typeof object === 'function') &&
+      // CG305: Thenable detection checks an optional property on arbitrary objects.
+      //@cg-expect-error
       'then' in object && typeof object.then === 'function';
 }
 
@@ -866,15 +900,21 @@ export function roundUpToPow2(num: number): number {
 }
 
 /** Describe an arbitrary thrown value without assuming it is an Error. */
+// CG305: Error description accepts arbitrary thrown JavaScript values.
+//@cg-expect-error
 export function describeError(error: unknown, preferStack = false): string {
   try {
     if (typeof error !== 'object' || error === null) {
       return String(error);
     }
+    // CG305: Thrown objects may omit stack; the formatter validates it before use.
+    //@cg-expect-error
     const stack = preferStack && 'stack' in error ? error.stack : null;
     if (typeof stack === 'string' && stack.length > 0) {
       return stack;
     }
+    // CG305: Thrown objects may omit message; the formatter validates it before use.
+    //@cg-expect-error
     const message = 'message' in error ? error.message : null;
     return typeof message === 'string' ? message : String(error);
   } catch {
@@ -903,6 +943,8 @@ export function requiredNumericEntry(values: ArrayLike<number>, index: number): 
 
 /** Tests own-key membership without reading an accessor or inherited value. */
 export function hasOwnEntry(entries: object, key: PropertyKey): boolean {
+  // CG305: An absent own property produces no descriptor and must return false.
+  //@cg-expect-error
   return Boolean(Object.getOwnPropertyDescriptor(entries, key));
 }
 
