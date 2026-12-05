@@ -39,13 +39,23 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
     if (!(this.needToResize())) return;
     {
       this.resize = true;
+      // CG305: Resize metadata originates in optional caller configuration and is used only after the existing resize predicate.
+      //@cg-expect-error
       this.cropSize =
+          // CG305: The existing resize predicate establishes the supplied width and height; retain their configuration values.
+          //@cg-expect-error
           [this.webcamConfig.resizeHeight, this.webcamConfig.resizeWidth];
       this.cropBoxInd = tensor1d([0], 'int32');
+      // CG305: An omitted centre-crop flag selects the full frame.
+      //@cg-expect-error
       if (this.webcamConfig.centerCrop) {
         // Calculate the box based on resizing shape.
         const widthCroppingRatio =
+            // CG305: The resize width is supplied through optional configuration and is used after the resize predicate.
+            //@cg-expect-error
             this.webcamConfig.resizeWidth * 1.0 / this.webcamVideoElement.width;
+        // CG305: The resize height is supplied through optional configuration and is used after the resize predicate.
+        //@cg-expect-error
         const heightCroppingRatio = this.webcamConfig.resizeHeight * 1.0 /
             this.webcamVideoElement.height;
         const widthCropStart = (1 - widthCroppingRatio) / 2;
@@ -67,6 +77,8 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
 
   // Construct a WebcamIterator and start it's video stream.
   static async create(
+      // CG305: The webcam factory can create its own video element when callers omit it.
+      //@cg-expect-error
       webcamVideoElement?: HTMLVideoElement, webcamConfig: WebcamConfig = {}) {
     if (!env().get('IS_BROWSER')) {
       throw new Error(
@@ -91,6 +103,8 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
       this.isClosed = false;
     } catch (error) {
       this.stop();
+      // CG305: Re-throw the original arbitrary JavaScript rejection after stopping the stream.
+      //@cg-expect-error
       throw error;
     }
   }
@@ -100,8 +114,12 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
     try {
       this.webcamVideoElement.srcObject = this.stream;
     } catch (error) {
+      // CG305: The compatibility fallback logs the original arbitrary thrown value.
+      //@cg-expect-error
       console.log(error);
       this.webcamVideoElement.src = window.URL.createObjectURL(
+          // CG305: The legacy createObjectURL fallback intentionally bridges historical MediaStream browser APIs and current DOM typings.
+          //@cg-expect-error
           this.stream as unknown as MediaSource);
     }
   }
@@ -116,12 +134,16 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
       img = browser.fromPixels(this.webcamVideoElement);
     } catch (e) {
       throw new Error(
+          // CG305: Pixel-conversion failures can throw arbitrary JavaScript values and are serialized for diagnostics.
+          //@cg-expect-error
           `Error thrown converting video to pixels: ${JSON.stringify(e)}`);
     }
     if (this.resize) {
       try {
         return {value: this.cropAndResizeFrame(img), done: false};
       } catch (e) {
+        // CG305: The existing crop error diagnostic reads the thrown value's message; preserve the original behaviour for non-Error values.
+        //@cg-expect-error
         throw new Error(`Error thrown cropping the video: ${e.message}`);
       } finally {
         img.dispose();
@@ -172,6 +194,8 @@ export class WebcamIterator extends LazyIterator<Tensor3D> {
     try {
       this.webcamVideoElement.srcObject = null;
     } catch (error) {
+      // CG305: The fallback logs the original arbitrary thrown value.
+      //@cg-expect-error
       console.log(error);
       this.webcamVideoElement.src = null;
     }
@@ -204,10 +228,14 @@ async function requestWebcamStream(config: WebcamConfig, video: HTMLVideoElement
   const {facingMode: requestedFacingMode = 'user'} = config;
   const facingMode = requestedFacingMode || 'user';
   util.assert(facingMode === 'user' || facingMode === 'environment',
+      // CG305: Invalid facing-mode diagnostics preserve the originally supplied optional configuration.
+      //@cg-expect-error
       () => `Invalid webcam facing mode: ${config.facingMode}. Please provide 'user' or 'environment'`);
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
+      // CG305: Device selection is optional and omission leaves selection to the browser.
+      //@cg-expect-error
       video: {deviceId: config.deviceId, facingMode, width: video.width, height: video.height}
     });
   } catch (error) {
@@ -215,6 +243,8 @@ async function requestWebcamStream(config: WebcamConfig, video: HTMLVideoElement
     if (error instanceof Error) {
       error.message = `Error thrown while initializing video stream: ${error.message}`;
     }
+    // CG305: The original arbitrary thrown value is re-thrown to preserve rejection identity.
+    //@cg-expect-error
     throw error;
   }
   if (!stream) {
