@@ -21,7 +21,6 @@
 
 import * as tf from '../index';
 import {requiredTestProperty} from '../test_util';
-import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 
 const modelTopology1: {} = {
   'class_name': 'Sequential',
@@ -105,8 +104,9 @@ function expectSave(result: tf.io.SaveResult, started: Date,
   expectArtifacts(saved);
 }
 
-// These handlers operate on memory, so the same specs also run in Node.
-describeWithFlags('Passthrough Saver', ALL_ENVS, () => {
+// Memory-only handlers need neither a tensor backend nor registered test environments.
+// Plain Jasmine runs the same assertions in browser and standalone Node suites.
+describe('Passthrough Saver', () => {
   it('passes provided arguments through on save', async () => {
     const testStartDate = new Date();
     let savedArtifacts: tf.io.ModelArtifacts = null;
@@ -132,7 +132,7 @@ describeWithFlags('Passthrough Saver', ALL_ENVS, () => {
   });
 });
 
-describeWithFlags('Passthrough Saver Sync', ALL_ENVS, () => {
+describe('Passthrough Saver Sync', () => {
   it('passes provided arguments through on save', () => {
     const testStartDate = new Date();
     let savedArtifacts: tf.io.ModelArtifacts = null;
@@ -158,7 +158,7 @@ describeWithFlags('Passthrough Saver Sync', ALL_ENVS, () => {
   });
 });
 
-describeWithFlags('Passthrough Loader', ALL_ENVS, () => {
+describe('Passthrough Loader', () => {
   it('load topology and weights: legacy signature', async () => {
     const passthroughHandler =
         tf.io.fromMemory(modelTopology1, weightSpecs1, weightData1);
@@ -205,7 +205,7 @@ describeWithFlags('Passthrough Loader', ALL_ENVS, () => {
   });
 });
 
-describeWithFlags('Passthrough Loader Sync', ALL_ENVS, () => {
+describe('Passthrough Loader Sync', () => {
   it('load topology and weights: legacy signature', () => {
     const passthroughHandler =
         tf.io.fromMemorySync(modelTopology1, weightSpecs1, weightData1);
