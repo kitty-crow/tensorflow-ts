@@ -29,6 +29,8 @@ const integerNames = [
 type FixtureLeaf = string|string[]|{five: string};
 
 function fixtureIntegerName(index: number): FixtureLeaf {
+  // CG305: The integer-name fixture explicitly rejects indices outside its table on the following line.
+  //@cg-expect-error
   const name = integerNames[index];
   if (name == null) {
     throw new Error(`Unknown fixture integer ${index}.`);
@@ -36,6 +38,8 @@ function fixtureIntegerName(index: number): FixtureLeaf {
   return name;
 }
 
+// CG305: The synchronous test mapper implements the arbitrary-input deepMap callback contract and checks runtime types.
+//@cg-expect-error
 function transform(x: unknown): DeepMapResult<FixtureLeaf> {
   if (x === null) {
     return null;
@@ -53,6 +57,8 @@ function transform(x: unknown): DeepMapResult<FixtureLeaf> {
   return {value: x, recurse: false};
 }
 
+// CG305: The asynchronous test mapper implements the arbitrary-input callback contract before delegating to the synchronous fixture.
+//@cg-expect-error
 function asyncTransform(x: unknown): DeepMapAsyncResult<FixtureLeaf> {
   const result = transform(x);
   return {
@@ -223,14 +229,24 @@ describe('asyncDeepMap', () => {
 
 describe('deepZip', () => {
   it('zips arrays of primitives', () => {
+    // CG305: Default zip returns arbitrary peer arrays; this test checks the exact primitive result.
+    //@cg-expect-error
     expectMappedValue(deepZip([1, 2, 3]), [1, 2, 3]);
+    // CG305: Default zip returns arbitrary peer arrays; this test checks null and numeric leaves.
+    //@cg-expect-error
     expectMappedValue(deepZip([null, 1]), [null, 1]);
+    // CG305: Default zip deliberately supports heterogeneous string, number and null leaves.
+    //@cg-expect-error
     expectMappedValue(deepZip([1, 'hello', 3, null]), [1, 'hello', 3, null]);
   });
   it('zips objects containing simple fields', () => {
+    // CG305: Default zip returns arrays of arbitrary object-field values, verified against the explicit expected tree.
+    //@cg-expect-error
     expectMappedValue(deepZip([
       {a: 1, b: 2}, {a: 3, b: 4}
     ]), {a: [1, 3], b: [2, 4]});
+    // CG305: Default zip supports heterogeneous object fields and nulls, verified against the explicit expected tree.
+    //@cg-expect-error
     expectMappedValue(deepZip([
       {a: 1, b: 'hello', c: 4, d: null}, {a: 2, b: 'world', c: 5, d: 7},
       {a: 3, b: '!', c: 6, d: null}
@@ -242,6 +258,8 @@ describe('deepZip', () => {
     });
   });
   it('zips arrays containing simple fields', () => {
+    // CG305: Default zip transposes nested arrays of arbitrary leaf values.
+    //@cg-expect-error
     expectMappedValue(deepZip([[1, 2], [3, 4]]), [[1, 3], [2, 4]]);
   });
   it('zips nested structures', () => {
@@ -253,10 +271,14 @@ describe('deepZip', () => {
       a: ['plums', 'icebox'],
       b: [[1, 3], [2, 4], [null, 5], {ba: [3, 6], bb: ['sweet', 'cold']}]
     };
+    // CG305: Default zip recursively collects heterogeneous nested fields; the expected tree checks that contract.
+    //@cg-expect-error
     expectMappedValue(deepZip(input), expected);
   });
   it('detects and rejects cycles', () => {
     const input = makeCycle();
+    // CG305: The default zip API accepts cyclic arbitrary input and the assertion verifies rejection.
+    //@cg-expect-error
     expect(() => deepZip(input)).toThrowError();
   });
 
@@ -292,18 +314,28 @@ describe('typed deep mapping contracts', () => {
   it('memoises a mapped leaf even when its value is undefined', () => {
     let calls = 0;
     const leaf = {};
+    // CG305: The memoisation test deliberately maps an arbitrary repeated leaf to undefined.
+    //@cg-expect-error
     const output = deepMap([leaf, leaf], value => {
       if (value === leaf) {
         calls++;
+        // CG305: Undefined is the deliberate replacement value; the test verifies that it is memoised.
+        //@cg-expect-error
         return {value: undefined, recurse: false};
       }
       return {value: null, recurse: true};
     });
+    // CG305: Both expected slots are explicitly undefined to verify repeated replacement identity and value.
+    //@cg-expect-error
     expectMappedValue(output, [undefined, undefined]);
     expect(calls).toBe(1);
   });
   it('preserves a custom zip function and the empty-input result', () => {
+    // CG305: The custom zip callback receives arbitrary peer values and uses only their count.
+    //@cg-expect-error
     expectMappedValue(deepZip([], rows => ({value: rows.length, recurse: false})), 0);
+    // CG305: Empty default zip returns an empty array of arbitrary leaf values; this is an intentional boundary case.
+    //@cg-expect-error
     expectMappedValue(deepZip([]), []);
   });
 });

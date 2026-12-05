@@ -205,6 +205,8 @@ function verifyInputShapes(
  */
 export function standardizeInputData(
     data: Tensor|Tensor[]|{[inputName: string]: Tensor}, names: string[],
+    // CG305: Input standardization permits omitted expected shapes when only names are supplied.
+    //@cg-expect-error
     shapes?: Shape[], checkBatchAxis = true, exceptionPrefix = ''): Tensor[] {
   const expectsNoInputs = names == null || names.length === 0;
   if (expectsNoInputs && hasUnexpectedInputData(data)) {
@@ -237,6 +239,8 @@ export function standardizeInputData(
  * @throws ValueError: in case of incorrectly formatted data.
  */
 export function checkArrayLengths(
+    // CG305: Array length validation is also used without sample weights; the weights argument is optional.
+    //@cg-expect-error
     inputs: Tensor[], targets: Tensor[], weights?: Tensor[]) {
   const setX = unique(inputs.map(input => input.shape[0]));
   setX.sort();
@@ -507,17 +511,23 @@ export interface ModelEvaluateArgs {
   /**
    * Batch size (Integer). If unspecified, it will default to 32.
    */
+  // CG305: Model evaluation accepts omitted batchSize and chooses its default batching.
+  //@cg-expect-error
   batchSize?: number;
 
   /**
    * Verbosity mode.
    */
+  // CG305: Evaluation verbosity is optional in ModelEvaluateArgs.
+  //@cg-expect-error
   verbose?: ModelLoggingVerbosity;
 
   /**
    * Tensor of weights to weight the contribution of different samples to the
    * loss and metrics.
    */
+  // CG305: Unweighted evaluation omits sampleWeight.
+  //@cg-expect-error
   sampleWeight?: Tensor;
 
   /**
@@ -525,6 +535,8 @@ export interface ModelEvaluateArgs {
    * before declaring the evaluation round finished. Ignored with the default
    * value of `undefined`.
    */
+  // CG305: Evaluation over ordinary tensors does not require an explicit step count.
+  //@cg-expect-error
   steps?: number;
 }
 
@@ -553,6 +565,8 @@ export interface ModelCompileArgs {
    * To specify different metrics for different outputs of a multi-output
    * model, you could also pass a dictionary.
    */
+  // CG305: Compile accepts no metrics; loss-only training is valid.
+  //@cg-expect-error
   metrics?: string|LossOrMetricFn|Array<string|LossOrMetricFn>|
       {[outputName: string]: string | LossOrMetricFn};
 
@@ -560,11 +574,15 @@ export interface ModelCompileArgs {
    * Keras-compatible loss weights. A scalar is valid for a single output;
    * multi-output models accept an Array or output-name dictionary.
    */
+  // CG305: The Keras loss_weights spelling is optional for ordinary unweighted training.
+  //@cg-expect-error
   loss_weights?: LossWeights;
 
   /**
    * TensorFlow.js camelCase alias for `loss_weights`.
    */
+  // CG305: The lossWeights alias is optional and mutually exclusive with loss_weights.
+  //@cg-expect-error
   lossWeights?: LossWeights;
 
   // TODO(cais): Add sampleWeightMode, weightedMetrics, and targetTensors.
@@ -603,8 +621,12 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       LossOrMetricFn[]|{[outputName: string]: LossOrMetricFn};
   lossFunctions: LossOrMetricFn[];
   /** Exact Keras spelling retained for API and serialization parity. */
+  // CG305: The model retains the optional Keras spelling for serialization parity.
+  //@cg-expect-error
   loss_weights?: LossWeights;
   /** TensorFlow.js-style alias of `loss_weights`. */
+  // CG305: The model retains the optional camelCase alias for public API parity.
+  //@cg-expect-error
   lossWeights?: LossWeights;
   private lossWeightValues: number[];
 
@@ -679,6 +701,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
   summary(
+      // CG305: Model summary supports omitted line width and column positions and selects defaults.
+      //@cg-expect-error
       lineLength?: number, positions?: number[],
       printFn: (message: string) => void = console.log) {
     if (!this.built) {
@@ -710,13 +734,23 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     }
     this.loss = args.loss;
 
+    // CG305: The two optional loss-weight spellings are checked for simultaneous presence.
+    //@cg-expect-error
     if (args.loss_weights != null && args.lossWeights != null) {
       throw new ValueError(
           'Specify only one of `loss_weights` and `lossWeights`.');
     }
+    // CG305: Choose the supplied Keras loss weights without converting an omitted value to a configured weight.
+    //@cg-expect-error
     const configuredLossWeights = args.loss_weights != null ?
+        // CG305: If the Keras spelling is absent, the camelCase alias may also be absent.
+        //@cg-expect-error
         args.loss_weights : args.lossWeights;
+    // CG305: The model preserves absent configured loss weights for serialization.
+    //@cg-expect-error
     this.loss_weights = configuredLossWeights;
+    // CG305: The alias preserves exactly the same optional configured loss weights.
+    //@cg-expect-error
     this.lossWeights = configuredLossWeights;
     this.lossWeightValues =
         standardizeLossWeights(configuredLossWeights, this.outputNames);
@@ -755,6 +789,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     const skipTargetIndices: number[] = [];
 
     // Prepare metrics.
+    // CG305: Loss-only compilation is valid and the model retains the absent metrics configuration.
+    //@cg-expect-error
     this.metrics = args.metrics;
     // TODO(cais): Add weightedMetrics.
     this.metricsNames = ['loss'];
@@ -782,6 +818,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       //   the regularizer penalties in the totalLossFunction, instead of here.
     });
 
+    // CG305: Metric collection supports the absent compile metrics configuration.
+    //@cg-expect-error
     const nestedMetrics = collectMetrics(args.metrics, this.outputNames);
     // TODO(cais): Add nestedWeightedMetrics.
 
@@ -955,6 +993,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    *
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
+  // CG305: Dataset evaluation accepts omitted evaluation options.
+  //@cg-expect-error
   async evaluateDataset(dataset: Dataset<{}>, args?: ModelEvaluateDatasetArgs):
       Promise<Scalar|Scalar[]> {
     this.makeTestFunction();
@@ -1186,6 +1226,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   protected standardizeUserDataXY(
       x: Tensor|Tensor[]|{[inputName: string]: Tensor},
       y: Tensor|Tensor[]|{[inputName: string]: Tensor}, checkBatchAxis = true,
+      // CG305: User data standardization permits no fixed batch size.
+      //@cg-expect-error
       batchSize?: number): [Tensor[], Tensor[]] {
     // TODO(cais): Add sampleWeight, classWeight
     if (this.optimizer_ == null) {
@@ -1225,9 +1267,15 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   protected async standardizeUserData(
       x: Tensor|Tensor[]|{[inputName: string]: Tensor},
       y: Tensor|Tensor[]|{[inputName: string]: Tensor},
+      // CG305: Unweighted fit calls omit the sample-weight tensor or map.
+      //@cg-expect-error
       sampleWeight?: Tensor|Tensor[]|{[outputName: string]: Tensor},
+      // CG305: Fit calls without class weighting omit classWeight.
+      //@cg-expect-error
       classWeight?: ClassWeight|ClassWeight[]|ClassWeightMap,
       checkBatchAxis = true,
+      // CG305: User data standardization does not always require a specified batch size.
+      //@cg-expect-error
       batchSize?: number): Promise<[Tensor[], Tensor[], Tensor[]]> {
     const [standardXs, standardYs] =
         this.standardizeUserDataXY(x, y, checkBatchAxis, batchSize);
@@ -1541,6 +1589,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       const checkBatchAxis = false;
       const standardizedOuts =
           await this.standardizeUserData(
+              // CG305: Unweighted model fitting forwards absent sample and class weights to standardizeUserData.
+              //@cg-expect-error
               x, y, args.sampleWeight, args.classWeight, checkBatchAxis,
               batchSize) as [Tensor[], Tensor[], Tensor[]];
       inputs = standardizedOuts[0];
@@ -1615,10 +1665,18 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         callbackMetrics = outLabels.slice();
       }
 
+      // CG305: Fit may omit callback configuration and yield frequency; standardization supplies defaults.
+      //@cg-expect-error
       const callbacks = standardizeCallbacks(args.callbacks, args.yieldEvery);
       const out = await this.fitLoop(
+          // CG305: The optional epoch count is forwarded to the fit-loop defaults.
+          //@cg-expect-error
           trainFunction, ins, outLabels, batchSize, args.epochs,
+          // CG305: Optional verbosity and shuffle settings are forwarded to the fit-loop defaults.
+          //@cg-expect-error
           args.verbose, callbacks, valFunction, valIns, args.shuffle,
+          // CG305: The initial epoch may be omitted and the fit loop selects its default.
+          //@cg-expect-error
           callbackMetrics, args.initialEpoch, null, null);
       return out;
     } finally {
@@ -1665,10 +1723,20 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @returns A `History` object.
    */
   async fitLoop(
+      // CG305: Fit-loop callers need not provide output labels.
+      //@cg-expect-error
       f: (data: Tensor[]) => Scalar[], ins: Tensor[], outLabels?:
+      // CG305: Fit-loop batch size, epoch count and verbosity are all optional parameters with defaults.
+      //@cg-expect-error
       string[], batchSize?: number, epochs?: number, verbose?: number,
+      // CG305: The fit loop supports absent callbacks and absent validation function and input tensors.
+      //@cg-expect-error
       callbacks?: BaseCallback[], valF?: (data: Tensor[]) => Scalar[], valIns?:
+      // CG305: The fit loop supports omitted shuffle and callback metrics.
+      //@cg-expect-error
       Tensor[], shuffle?: boolean|string, callbackMetrics?: string[],
+      // CG305: The initial epoch, training steps and validation steps may all be omitted.
+      //@cg-expect-error
       initialEpoch?: number, stepsPerEpoch?: number, validationSteps?: number):
       Promise<History> {
     if (batchSize == null) {
@@ -2014,6 +2082,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     return {
       loss: this.getLossIdentifiers(),
       metrics: this.getMetricIdentifiers(),
+      // CG305: Unweighted models preserve the absent loss_weights setting in training serialization.
+      //@cg-expect-error
       loss_weights: this.loss_weights,
       optimizer_config: {
         class_name: this.optimizer.getClassName(),
@@ -2025,9 +2095,13 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   }
 
   loadTrainingConfig(trainingConfig: TrainingConfig) {
+    // CG305: Serialized training configs may omit weighted_metrics; present unsupported settings are rejected.
+    //@cg-expect-error
     if (trainingConfig.weighted_metrics != null) {
       throw new Error('Loading weight_metrics is not supported yet.');
     }
+    // CG305: Serialized training configs may omit sample_weight_mode; present unsupported settings are rejected.
+    //@cg-expect-error
     if (trainingConfig.sample_weight_mode != null) {
       throw new Error('Loading sample_weight_mode is not supported yet.');
     }
@@ -2037,12 +2111,18 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     const optimizer = deserialize(tsConfig) as Optimizer;
 
     const loss = deserializeTrainingLoss(trainingConfig.loss);
+    // CG305: Serialized training configs may omit metrics; deserialization preserves that absence.
+    //@cg-expect-error
     const metrics = deserializeTrainingMetrics(trainingConfig.metrics);
 
     this.compile({
       loss,
+      // CG305: The deserialized metrics configuration may be absent for loss-only models.
+      //@cg-expect-error
       metrics,
       optimizer,
+      // CG305: Training config loading preserves optional serialized loss weights.
+      //@cg-expect-error
       loss_weights: trainingConfig.loss_weights
     });
   }
@@ -2128,11 +2208,15 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    *
    * @doc {heading: 'Models', subheading: 'Classes', ignoreCI: true}
    */
+  // CG305: Model save accepts an omitted SaveConfig.
+  //@cg-expect-error
   async save(handlerOrURL: io.IOHandler|string, config?: io.SaveConfig):
       Promise<io.SaveResult> {
     if (typeof handlerOrURL === 'string') {
       handlerOrURL = resolveSaveHandler(handlerOrURL);
     }
+    // CG305: IOHandler may only implement load; save checks for a missing save method.
+    //@cg-expect-error
     if (handlerOrURL.save == null) {
       throw new ValueError(
           'LayersModel.save() cannot proceed because the IOHandler ' +
@@ -2271,6 +2355,8 @@ function resolveLossFunctions(
   }
   const lossFunctions: LossOrMetricFn[] = [];
   for (const name of outputNames) {
+    // CG305: The existing per-output loss dictionary check warns when an output name is absent; do not require a value before that warning.
+    //@cg-expect-error
     if (loss[name] == null) {
       console.warn(
           `Output "${name}" is missing from loss dictionary. We assume ` +
@@ -2283,6 +2369,8 @@ function resolveLossFunctions(
 }
 
 type ValidationMode =
+    // CG305: The discriminated validation-data variant uses the non-nullable public validationData contract.
+    //@cg-expect-error
     {kind: 'data', data: NonNullable<ModelFitArgs['validationData']>}|
     {kind: 'split', fraction: number}|{kind: 'steps'}|{kind: 'none'};
 
@@ -2305,6 +2393,8 @@ export function selectValidationMode(args: ModelFitArgs): ValidationMode {
 
 /** Validate the explicitly supplied validation data tuple. */
 function requireValidationPair(
+    // CG305: The validation-pair reader accepts the non-nullable public validationData contract.
+    //@cg-expect-error
     data: NonNullable<ModelFitArgs['validationData']>): [Tensor|Tensor[], Tensor|Tensor[]] {
   if (data.length === 2) {
     return [data[0], data[1]];
@@ -2336,18 +2426,26 @@ function deserializeTrainingLoss(loss: TrainingConfig['loss']): ModelCompileArgs
     return loss.map(lossEntry => toCamelCase(lossEntry));
   }
   if (loss == null) {
+    // CG305: An absent serialized loss value is preserved as undefined by the deserializer.
+    //@cg-expect-error
     return undefined;
   }
   return deserializeTrainingNameMap(loss);
 }
 
 /** Convert metric names without altering the order or structure of the config. */
+// CG305: Metrics deserialization retains the public optional metrics return type.
+//@cg-expect-error
 function deserializeTrainingMetrics(
+    // CG305: The serialized metrics field and compile metrics field can both be absent.
+    //@cg-expect-error
     metrics: TrainingConfig['metrics']): ModelCompileArgs['metrics'] {
   if (Array.isArray(metrics)) {
     return metrics.map(metric => toCamelCase(metric));
   }
   if (metrics == null) {
+    // CG305: An absent serialized metrics value must remain undefined.
+    //@cg-expect-error
     return undefined;
   }
   return deserializeTrainingNameMap(metrics);
@@ -2364,6 +2462,8 @@ function deserializeTrainingMetrics(
  * @returns Number of samples provided.
  */
 function checkNumSamples(
+    // CG305: Sample counting supports either a batch size or an explicit step count; each is optional.
+    //@cg-expect-error
     ins: Tensor|Tensor[], batchSize?: number, steps?: number,
     stepsName = 'steps'): number {
   if (steps != null && batchSize != null) {

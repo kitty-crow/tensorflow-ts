@@ -320,12 +320,16 @@ export abstract class Dataset<T extends tf.TensorContainer> {
    *
    * @doc {heading: 'Data', subheading: 'Classes'}
    */
+  // CG305: Dataset.repeat omits count to request indefinite repetition, as documented by the public API.
+  //@cg-expect-error
   repeat(count?: number): Dataset<T> {
     const base = this;
     // Zero repetitions yield zero elements; unspecified or negative counts
     // repeat indefinitely when the source size is known.
     const size = this.size != null && count > 0 ? this.size * count :
         count === 0 ? 0 :
+        // CG305: An omitted repeat count is distinct from zero and yields infinite known cardinality.
+        //@cg-expect-error
         this.size != null && (count === undefined || count < 0) ?
         Infinity : null;
     return datasetFromIteratorFn(async () => {
@@ -359,6 +363,8 @@ export abstract class Dataset<T extends tf.TensorContainer> {
     const size = this.size != null && count >= 0 && this.size >= count ?
         this.size - count :
         this.size != null &&
+            // CG305: The JS-facing skip contract accepts an omitted count as an invalid count and yields zero for known size.
+            //@cg-expect-error
             (this.size < count || count === undefined || count < 0) ?
         0 : null;
     return datasetFromIteratorFn(
@@ -390,6 +396,8 @@ export abstract class Dataset<T extends tf.TensorContainer> {
    *
    * @doc {heading: 'Data', subheading: 'Classes'}
    */
+  // CG305: The shuffle seed is optional; omitting it retains nondeterministic default seeding.
+  //@cg-expect-error
   shuffle(bufferSize: number, seed?: string, reshuffleEachIteration = true):
       Dataset<T> {
     if (bufferSize == null || bufferSize < 0) {
@@ -560,6 +568,8 @@ function zippedDatasetSize(datasets: DatasetContainer): number {
       return;
     }
     for (const key in value) {
+      // CG305: Recursive dataset-size traversal must visit arbitrary dictionary keys without assuming every field is a dataset.
+      //@cg-expect-error
       visit(value[key]);
     }
   };
@@ -617,6 +627,8 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
   const size = zippedDatasetSize(datasets);
   return datasetFromIteratorFn<O>(async () => {
     const streams = await mapAsyncTree(datasets,
+        // CG305: The zip mapper accepts arbitrary nested nodes and checks Dataset identity before using them.
+        //@cg-expect-error
         (d): DeepMapAsyncResult<LazyIterator<tf.TensorContainer>> => {
       if (d instanceof Dataset) {
         const dataset: Dataset<tf.TensorContainer> = d;

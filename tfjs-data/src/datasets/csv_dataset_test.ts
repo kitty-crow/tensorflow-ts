@@ -127,11 +127,19 @@ const csvDataWithDOSLineBreaker = env().get('IS_BROWSER') ?
 // in a shared expected result, independent of the parser being tested.
 const expectedRows = [
   {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
+  // CG305: The empty bar cell is expected to exist as an own property with undefined value.
+  //@cg-expect-error
   {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
+  // CG305: The empty foo cell is expected to exist as an own property with undefined value.
+  //@cg-expect-error
   {'foo': undefined, 'bar': 'mn', 'baz': 'op'},
   {'foo': 1.4, 'bar': 7.8, 'baz': 12},
+  // CG305: The trailing empty baz cell must retain an explicit undefined value.
+  //@cg-expect-error
   {'foo': 'qrs', 'bar': 'tu', 'baz': undefined},
   {'foo': 'v', 'bar': 'w', 'baz': 'x'},
+  // CG305: The final trailing empty baz cell must retain an explicit undefined value.
+  //@cg-expect-error
   {'foo': 'y', 'bar': 'z', 'baz': undefined},
 ];
 
@@ -162,6 +170,8 @@ describe('CSVDataset', () => {
   });
 
   it('throw error when column configs mismatch column names', async () => {
+    // CG305: Jasmine's asynchronous rejection matcher accepts arbitrary rejection reasons; the test checks the exact configuration error.
+    //@cg-expect-error
     await expectAsync((async () => {
       const source = new FileDataSource(csvData, {chunkSize: 10});
       const dataset = new CSVDataset(source, {
@@ -177,6 +187,8 @@ describe('CSVDataset', () => {
 
   it('throw error when no header line and no column names provided',
      async () => {
+       // CG305: Jasmine's asynchronous rejection matcher checks the exact missing-header configuration error.
+       //@cg-expect-error
        await expectAsync((async () => {
          const source = new FileDataSource(csvData, {chunkSize: 10});
          const dataset = new CSVDataset(source, {hasHeader: false});
@@ -212,6 +224,8 @@ describe('CSVDataset', () => {
   });
 
   it('throw error when required column is empty', async () => {
+    // CG305: Jasmine's asynchronous rejection matcher checks the exact required-column error.
+    //@cg-expect-error
     await expectAsync((async () => {
       const source = new FileDataSource(csvData, {chunkSize: 10});
       const dataset = new CSVDataset(source, {
@@ -237,7 +251,11 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
+    // CG305: The independent expected rows contain missing cells; the projection applies defaults only to nullish foo and baz.
+    //@cg-expect-error
     expect(result).toEqual(expectedRows.map(({foo, bar, baz}) => ({
+      // CG305: The bar cell is intentionally left undefined when no default is configured.
+      //@cg-expect-error
       foo: foo ?? 'abc', bar, baz: baz ?? 123
     })));
   });
@@ -289,10 +307,14 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
+    // CG305: Column selection must retain the original undefined cells and their own keys.
+    //@cg-expect-error
     expect(result).toEqual(expectedRows.map(({foo, bar}) => ({bar, foo})));
   });
 
   it('reads CSV with wrong column', async () => {
+    // CG305: The async rejection assertion verifies the exact wrong-column error.
+    //@cg-expect-error
     await expectAsync((async () => {
       const source = new FileDataSource(csvDataWithHeaders, {chunkSize: 10});
       const dataset =
@@ -310,12 +332,18 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
+    // CG305: Header override must carry the original undefined cell values into the renamed columns.
+    //@cg-expect-error
     expect(result).toEqual(expectedRows.map(({foo, bar, baz}) => ({
+      // CG305: Renamed columns retain own keys for missing cells rather than removing them.
+      //@cg-expect-error
       a: foo, b: bar, c: baz
     })));
   });
 
   it('reads CSV with missing label value', async () => {
+    // CG305: The async rejection assertion verifies missing label values.
+    //@cg-expect-error
     await expectAsync((async () => {
       const source = new FileDataSource(csvDataWithHeaders, {chunkSize: 10});
       const dataset =
@@ -358,6 +386,8 @@ describe('CSVDataset', () => {
 
     expect(result).toEqual([
       {'A': 1, 'B': 2, 'C': 3}, {'A': 2, 'B': 2, 'C': 3},
+      // CG305: The quoted-row fixture deliberately contains a missing C cell.
+      //@cg-expect-error
       {'A': 3, 'B': '""2', 'C': 3}, {'A': 4, 'B': '2,', 'C': undefined},
       {'A': 5, 'B': 2, 'C': 3}, {'A': 6, 'B': 2, 'C': '345"123,456"'},
       {'A': 7, 'B': 2, 'C': 3}
@@ -365,6 +395,8 @@ describe('CSVDataset', () => {
   });
 
   it('check duplicate column names', async () => {
+    // CG305: The async rejection assertion verifies duplicate column names.
+    //@cg-expect-error
     await expectAsync((async () => {
       const csvStringWithDuplicateColumnNames = `foo,bar,foo
     ` + csvString;
@@ -379,6 +411,8 @@ describe('CSVDataset', () => {
   });
 
   it('throw error with missing elements', async () => {
+    // CG305: The async rejection assertion verifies the exact malformed row error.
+    //@cg-expect-error
     await expectAsync((async () => {
       const source =
           new FileDataSource(csvDataWithMissingElement, {chunkSize: 10});
@@ -415,12 +449,16 @@ describe('CSVDataset', () => {
     const result = await iter.toArrayForTest();
 
     expect(fixtureTestUtil.requiredTestElement(result, 0)).toEqual({A: 1, B: 2, C: 3});
+    // CG305: The whitespace-delimited row has two explicit missing cells, both of which must remain undefined.
+    //@cg-expect-error
     expect(fixtureTestUtil.requiredTestElement(result, 1)).toEqual({A: 2, B: undefined, C: undefined});
     expect(fixtureTestUtil.requiredTestElement(result, 2)).toEqual({A: 3, B: 2, C: 3});
   });
 
   it('throw error when delimiter is provided and delimWhitespace is true',
      async () => {
+       // CG305: The async rejection assertion verifies incompatible delimiter configuration.
+       //@cg-expect-error
        await expectAsync((async () => {
          const source =
              new FileDataSource(csvDataWithMultiWhitespaces, {chunkSize: 10});

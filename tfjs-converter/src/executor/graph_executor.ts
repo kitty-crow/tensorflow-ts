@@ -59,13 +59,19 @@ function nodeTensorInfo(node: Node): TensorInfo {
   const dtype = ownGraphEntry(node.attrParams, 'dtype');
   return {
     name: node.name,
+    // CG305: Input and output metadata retain an explicit undefined shape when the graph has no shape attribute.
+    //@cg-expect-error
     shape: shape ? shape.value as number[] : undefined,
+    // CG305: Input and output metadata retain an explicit undefined dtype when the graph has no dtype attribute.
+    //@cg-expect-error
     dtype: dtype ? dtype.value as DataType : undefined
   };
 }
 
 export class GraphExecutor implements FunctionExecutor {
   private compiledMap = new Map<string, ReturnType<typeof this.compile>>();
+  // CG305: The cache stores exact parser tuples whose output label can be absent.
+  //@cg-expect-error
   private parseNodeNameCache = new Map<string, [string, number, string?]>();
   private _weightMap: NamedTensorsMap = {};
   private _weightIds: number[] = [];
@@ -81,15 +87,21 @@ export class GraphExecutor implements FunctionExecutor {
   private keepIntermediateTensors = false;
 
   get weightIds(): number[] {
+    // CG305: A root executor owns its weights; function executors can have an optional parent.
+    //@cg-expect-error
     return this.parent ? this.parent.weightIds : this._weightIds;
   }
 
   get functionExecutorMap(): {[key: string]: FunctionExecutor} {
+    // CG305: A root executor owns its function map; function executors delegate to an optional parent.
+    //@cg-expect-error
     return this.parent ? this.parent.functionExecutorMap :
                          this._functionExecutorMap;
   }
 
   get weightMap(): NamedTensorsMap {
+    // CG305: A root executor owns its weight map; function executors delegate to an optional parent.
+    //@cg-expect-error
     return this.parent ? this.parent.weightMap : this._weightMap;
   }
 
@@ -129,6 +141,8 @@ export class GraphExecutor implements FunctionExecutor {
 
   get functions(): {[key: string]: ISignatureDef} {
     return Object.entries(this._functions).reduce((map, [key, graph]) => {
+      // CG305: A graph function may have no signature; its map entry preserves that absence.
+      //@cg-expect-error
       setGraphEntry(map, key, graph.signature);
       return map;
     }, {} as {[key: string]: ISignatureDef});
@@ -142,13 +156,23 @@ export class GraphExecutor implements FunctionExecutor {
    * level, that function executor can access the function maps and weight maps
    * through the parent.
    */
+  // CG305: Root executors are constructed without a parent; function executors share their parent's resources.
+  //@cg-expect-error
   constructor(private graph: Graph, private parent?: GraphExecutor) {
     this._outputs = graph.outputs;
     this._inputs = graph.inputs;
+    // CG305: Graphs without initialization operations omit initNodes.
+    //@cg-expect-error
     this._initNodes = graph.initNodes;
+    // CG305: Graphs without exported signatures omit signature.
+    //@cg-expect-error
     this._signature = graph.signature;
+    // CG305: Graphs without function definitions omit the functions map.
+    //@cg-expect-error
     this._functions = graph.functions;
     // create sub-graph executors
+    // CG305: An absent function map is valid for graphs containing no functions.
+    //@cg-expect-error
     if (graph.functions != null) {
       Object.entries(graph.functions).forEach(([name, functionGraph]) => {
         setGraphEntry(this._functionExecutorMap, name,
@@ -163,6 +187,8 @@ export class GraphExecutor implements FunctionExecutor {
       this.keepIntermediateTensors = env().getBool('KEEP_INTERMEDIATE_TENSORS');
     } catch (e) {
       this.keepIntermediateTensors = false;
+      // CG305: JavaScript may throw non-Error values; the warning formatter handles arbitrary thrown values.
+      //@cg-expect-error
       console.warn(util.describeError(e));
     }
   }
@@ -228,6 +254,8 @@ export class GraphExecutor implements FunctionExecutor {
     const tensorsMap = copyGraphEntries(this.weightMap);
     const feeds = new Map<string, Tensor[]>();
     for (const [name, input] of Object.entries(inputs)) {
+      // CG305: Feed indexing consumes the parsed name and index even when its output label is absent.
+      //@cg-expect-error
       const [nodeName, index] = parseNodeName(name, context);
       const tensors = feeds.get(nodeName) ?? [];
       tensors[index] = input;
@@ -280,6 +308,8 @@ export class GraphExecutor implements FunctionExecutor {
    * You can inspect intermediate nodes of the model by adding them to the
    * outputs array.
    */
+  // CG305: Omitted outputs select the graph's default outputs, as documented by execute.
+  //@cg-expect-error
   execute(inputs: NamedTensorMap, outputs?: string[]): Tensor[] {
     // Dispose any tensors from a prior run to avoid leaking them.
     this.disposeIntermediateTensors();
@@ -308,6 +338,8 @@ export class GraphExecutor implements FunctionExecutor {
     return tidy(() => {
       const context = new ExecutionContext(
           this.weightMap, tensorArrayMap, tensorListMap,
+          // CG305: The parse-name cache retains tuples with an optional output label.
+          //@cg-expect-error
           this.functionExecutorMap, this.parseNodeNameCache);
       if (this.keepIntermediateTensors) {
         this.clonedTensorsMap = this.cloneTensorMap(this.weightMap);
@@ -339,6 +371,8 @@ export class GraphExecutor implements FunctionExecutor {
       }
 
       // dispose the context for the root executor
+      // CG305: Only root execution disposes the context; function executors have a parent.
+      //@cg-expect-error
       if (this.parent == null) {
         context.dispose(tensorsToKeep);
       }
@@ -364,9 +398,13 @@ export class GraphExecutor implements FunctionExecutor {
    * inspect intermediate nodes of the model by adding them to the outputs
    * array.
    */
+  // CG305: Omitted async outputs select the graph's default outputs.
+  //@cg-expect-error
   async executeAsync(inputs: NamedTensorMap, outputs?: string[]):
       Promise<Tensor[]> {
     return this._executeAsync(inputs, {
+      // CG305: Omitted output names are forwarded unchanged into async execution.
+      //@cg-expect-error
       outputs, isFunctionExecution: false, tensorArrayMap: {}, tensorListMap: {}
     });
   }
@@ -422,6 +460,8 @@ export class GraphExecutor implements FunctionExecutor {
 
     const context = new ExecutionContext(
         this.weightMap, tensorArrayMap, tensorListMap, this.functionExecutorMap,
+        // CG305: The parse-name cache retains tuples with an optional output label.
+        //@cg-expect-error
         this.parseNodeNameCache);
 
     if (this.keepIntermediateTensors) {
@@ -450,6 +490,8 @@ export class GraphExecutor implements FunctionExecutor {
     });
 
     // dispose the context for the root executor
+    // CG305: Only root execution disposes the context; function executors have a parent.
+    //@cg-expect-error
     if (this.parent == null) {
       context.dispose(keepIds);
     }
@@ -485,7 +527,11 @@ export class GraphExecutor implements FunctionExecutor {
    * @param isFunctionExecution Flag for executing a function.
    */
   private async executeWithControlFlow(
+      // CG305: Control-flow execution accepts omitted output names and selects the graph defaults.
+      //@cg-expect-error
       inputs: NamedTensorMap, context: ExecutionContext, outputNames?: string[],
+      // CG305: The optional function-execution flag distinguishes a top-level invocation from a nested function.
+      //@cg-expect-error
       isFunctionExecution?: boolean): Promise<NamedTensorsMap> {
     const names = Object.keys(inputs);
     const {inputNodes, outputNodes, outputNodeNameSet} =

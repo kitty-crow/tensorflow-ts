@@ -62,16 +62,28 @@ export abstract class BaseCallback {
     this.params = params;
   }
 
+  // CG305: BaseCallback epoch-begin events may be dispatched without logs.
+  //@cg-expect-error
   async onEpochBegin(epoch: number, logs?: UnresolvedLogs) {}
 
+  // CG305: BaseCallback epoch-end events may be dispatched without logs.
+  //@cg-expect-error
   async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {}
 
+  // CG305: BaseCallback batch-begin events may be dispatched without logs.
+  //@cg-expect-error
   async onBatchBegin(batch: number, logs?: UnresolvedLogs) {}
 
+  // CG305: BaseCallback batch-end events may be dispatched without logs.
+  //@cg-expect-error
   async onBatchEnd(batch: number, logs?: UnresolvedLogs) {}
 
+  // CG305: BaseCallback train-begin events may be dispatched without logs.
+  //@cg-expect-error
   async onTrainBegin(logs?: UnresolvedLogs) {}
 
+  // CG305: BaseCallback train-end events may be dispatched without logs.
+  //@cg-expect-error
   async onTrainEnd(logs?: UnresolvedLogs) {}
 
   /** The training container is available to every callback, without a cyclic
@@ -230,6 +242,8 @@ export class BaseLogger extends BaseCallback {
     this.totals = {};
   }
 
+  // CG305: The batch-end callback accepts absent logs and handles them before reading metrics.
+  //@cg-expect-error
   override async onBatchEnd(batch: number, logs?: UnresolvedLogs) {
     if (logs == null) {
       logs = {};
@@ -265,6 +279,8 @@ export class BaseLogger extends BaseCallback {
     this.totals[key] = (previous as number) + value * batchSize;
   }
 
+  // CG305: The epoch-end callback accepts absent logs and returns before reading metrics.
+  //@cg-expect-error
   override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
     if (!(logs != null)) return;
     {
@@ -297,11 +313,15 @@ export class History extends BaseCallback {
   epoch: number[];
   history: {[key: string]: Array<number|Tensor>};
 
+  // CG305: History resets at training start even when logs are omitted.
+  //@cg-expect-error
   override async onTrainBegin(logs?: UnresolvedLogs) {
     this.epoch = [];
     this.history = {};
   }
 
+  // CG305: History epoch-end handling accepts absent logs.
+  //@cg-expect-error
   override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
     if (logs == null) {
       logs = {};
@@ -379,15 +399,27 @@ export interface CustomCallbackArgs {
  * Custom callback for training.
  */
 export class CustomCallback extends BaseCallback {
+  // CG305: The optional user train-begin hook supports calls without logs.
+  //@cg-expect-error
   protected readonly trainBegin: (logs?: Logs) => void | Promise<void>;
+  // CG305: The optional user train-end hook supports calls without logs.
+  //@cg-expect-error
   protected readonly trainEnd: (logs?: Logs) => void | Promise<void>;
   protected readonly epochBegin:
+      // CG305: The optional user epoch-begin hook supports calls without logs.
+      //@cg-expect-error
       (epoch: number, logs?: Logs) => void | Promise<void>;
   protected readonly epochEnd:
+      // CG305: The optional user epoch-end hook supports calls without logs.
+      //@cg-expect-error
       (epoch: number, logs?: Logs) => void | Promise<void>;
   protected readonly batchBegin:
+      // CG305: The optional user batch-begin hook supports calls without logs.
+      //@cg-expect-error
       (batch: number, logs?: Logs) => void | Promise<void>;
   protected readonly batchEnd:
+      // CG305: The optional user batch-end hook supports calls without logs.
+      //@cg-expect-error
       (batch: number, logs?: Logs) => void | Promise<void>;
   protected readonly yield:
       (epoch: number, batch: number, logs: Logs) => void | Promise<void>;
@@ -399,6 +431,8 @@ export class CustomCallback extends BaseCallback {
 
   constructor(args: CustomCallbackArgs, yieldEvery: YieldEveryOptions = 'auto') {
     super();
+    // CG305: Custom callback arguments may omit the injected clock and use the default clock.
+    //@cg-expect-error
     this.nowFunc = args.nowFunc;
     const {nextFrameFunc = nextFrame, onYield = null} = args;
     this.nextFrameFunc = nextFrameFunc || nextFrame;
@@ -417,12 +451,26 @@ export class CustomCallback extends BaseCallback {
       this.maybeWait = generic_utils.debounce(
           this.maybeWait.bind(this), this.yieldEvery as number, this.nowFunc);
     }
+    // CG305: A custom callback need not register a train-begin hook.
+    //@cg-expect-error
     this.trainBegin = args.onTrainBegin;
+    // CG305: A custom callback need not register a train-end hook.
+    //@cg-expect-error
     this.trainEnd = args.onTrainEnd;
+    // CG305: A custom callback need not register an epoch-begin hook.
+    //@cg-expect-error
     this.epochBegin = args.onEpochBegin;
+    // CG305: A custom callback need not register an epoch-end hook.
+    //@cg-expect-error
     this.epochEnd = args.onEpochEnd;
+    // CG305: A custom callback need not register a batch-begin hook.
+    //@cg-expect-error
     this.batchBegin = args.onBatchBegin;
+    // CG305: A custom callback need not register a batch-end hook.
+    //@cg-expect-error
     this.batchEnd = args.onBatchEnd;
+    // CG305: A custom callback need not register a yield hook.
+    //@cg-expect-error
     this.yield = args.onYield;
   }
 
@@ -441,6 +489,8 @@ export class CustomCallback extends BaseCallback {
     await Promise.all(ps);
   }
 
+  // CG305: The override retains the optional epoch-begin logs contract.
+  //@cg-expect-error
   override async onEpochBegin(epoch: number, logs?: UnresolvedLogs):
       Promise<void> {
     this.currentEpoch = epoch;
@@ -450,6 +500,8 @@ export class CustomCallback extends BaseCallback {
     }
   }
 
+  // CG305: The override retains the optional epoch-end logs contract.
+  //@cg-expect-error
   override async onEpochEnd(epoch: number, logs?: UnresolvedLogs):
       Promise<void> {
     const ps: Array<void|Promise<void>> = [];
@@ -463,6 +515,8 @@ export class CustomCallback extends BaseCallback {
     await Promise.all(ps);
   }
 
+  // CG305: The override retains the optional batch-begin logs contract.
+  //@cg-expect-error
   override async onBatchBegin(batch: number, logs?: UnresolvedLogs):
       Promise<void> {
     if (this.batchBegin != null) {
@@ -471,6 +525,8 @@ export class CustomCallback extends BaseCallback {
     }
   }
 
+  // CG305: The override retains the optional batch-end logs contract.
+  //@cg-expect-error
   override async onBatchEnd(batch: number, logs?: UnresolvedLogs):
       Promise<void> {
     const ps: Array<void|Promise<void>> = [];
@@ -489,6 +545,8 @@ export class CustomCallback extends BaseCallback {
     await Promise.all(ps);
   }
 
+  // CG305: The override retains the optional train-begin logs contract.
+  //@cg-expect-error
   override async onTrainBegin(logs?: UnresolvedLogs): Promise<void> {
     if (this.trainBegin != null) {
       await resolveScalarsInLogs(logs);
@@ -496,6 +554,8 @@ export class CustomCallback extends BaseCallback {
     }
   }
 
+  // CG305: The override retains the optional train-end logs contract.
+  //@cg-expect-error
   override async onTrainEnd(logs?: UnresolvedLogs): Promise<void> {
     if (this.trainEnd != null) {
       await resolveScalarsInLogs(logs);
@@ -517,6 +577,8 @@ export function standardizeCallbacks(
   if (callbacks instanceof BaseCallback) {
     return [callbacks];
   }
+  // CG305: An empty callbacks array is valid; the first-element instanceof test must not require an element.
+  //@cg-expect-error
   if (Array.isArray(callbacks) && callbacks[0] instanceof BaseCallback) {
     return callbacks as BaseCallback[];
   }

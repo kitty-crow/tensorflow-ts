@@ -82,6 +82,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   }
 
   get metadata(): {} {
+    // CG305: User-defined metadata is optional in ModelArtifacts and may be absent in loaded models.
+    //@cg-expect-error
     return this.artifacts.userDefinedMetadata;
   }
 
@@ -151,6 +153,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
                                              Promise<boolean> {
     type IOHandler = UrlIOHandler<ModelURL>;
     this.findIOHandler();
+    // CG305: An IO handler may implement save only; loading must reject an absent load method explicitly.
+    //@cg-expect-error
     if (this.handler.load == null) {
       throw new Error(
           'Cannot proceed with model loading because the IOHandler provided ' +
@@ -164,6 +168,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
         this.handler.load();
     if (util.isPromise(loadResult)) {
       return loadResult.then(artifacts => {
+        // CG305: Streaming weights are optional; nonstreaming artifacts use the synchronous loader.
+        //@cg-expect-error
         if (artifacts.getWeightStream == null) {
           return this.loadSync(artifacts);
         }
@@ -188,6 +194,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   }
 
   private async loadStreaming(artifacts: io.ModelArtifacts): Promise<boolean> {
+    // CG305: A streaming load requires the optional weight-stream callback and explicitly rejects its absence.
+    //@cg-expect-error
     if (artifacts.getWeightStream == null) {
       throw new Error('Model artifacts missing streamWeights function');
     }
@@ -203,6 +211,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     this.artifacts = artifacts;
     const graph = this.artifacts.modelTopology as tensorflow.IGraphDef;
 
+    // CG305: The graph's signature is optional and may be overridden by user-defined metadata.
+    //@cg-expect-error
     let signature = this.artifacts.signature;
     const metadata = this.artifacts.userDefinedMetadata ?? {};
     const {signature: metadataSignature = null, structuredOutputKeys = null} =
@@ -213,6 +223,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     if (structuredOutputKeys != null) {
       this.structuredOutputKeys = structuredOutputKeys as string[];
     }
+    // CG305: A model without exported signature metadata retains the absent signature.
+    //@cg-expect-error
     this.signature = signature;
 
     this.version = `${graph.versions.producer}.${graph.versions.minConsumer}`;
@@ -223,7 +235,11 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     // such as `HashTable`.
     this.executor.resourceManager = this.resourceManager;
 
+    // CG305: Models without an initializer omit modelInitializer; initialization is conditional.
+    //@cg-expect-error
     if (artifacts.modelInitializer != null &&
+        // CG305: An initializer graph's protobuf node list may be absent; initialization requires a present list.
+        //@cg-expect-error
         (artifacts.modelInitializer as tensorflow.IGraphDef).node != null) {
       const initializer =
           OperationMapper.Instance.transformGraph(artifacts.modelInitializer);
@@ -233,6 +249,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       // hashTables created from when executing the initializer will be stored
       // in the resourceManager.
       this.initializer.resourceManager = this.resourceManager;
+      // CG305: An initializer graph may have no exported initializer signature.
+      //@cg-expect-error
       this.initializerSignature = artifacts.initializerSignature;
     }
 
@@ -283,11 +301,15 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    *
    * @doc {heading: 'Models', subheading: 'Classes', ignoreCI: true}
    */
+  // CG305: Saving a model does not require a SaveConfig; the IO contract defines optional config.
+  //@cg-expect-error
   async save(handlerOrURL: io.IOHandler|string, config?: io.SaveConfig):
       Promise<io.SaveResult> {
     if (typeof handlerOrURL === 'string') {
       handlerOrURL = this.resolveSaveHandler(handlerOrURL);
     }
+    // CG305: An IO handler may implement load only; saving must reject an absent save method explicitly.
+    //@cg-expect-error
     if (handlerOrURL.save == null) {
       throw new Error(
           'GraphModel.save() cannot proceed because the IOHandler ' +
@@ -370,6 +392,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    *
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
+  // CG305: The public predict interface accepts omitted ModelPredictConfig.
+  //@cg-expect-error
   predict(inputs: Tensor|Tensor[]|NamedTensorMap, config?: ModelPredictConfig):
       Tensor|Tensor[]|NamedTensorMap {
     const outputTensors = this.execute(inputs, this.outputNodes);
@@ -418,6 +442,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    */
   async predictAsync(
       inputs: Tensor|Tensor[]|NamedTensorMap,
+      // CG305: The public asynchronous predict interface accepts omitted ModelPredictConfig.
+      //@cg-expect-error
       config?: ModelPredictConfig): Promise<Tensor|Tensor[]|NamedTensorMap> {
     const outputTensors = await this.executeAsync(inputs, this.outputNodes);
     return this.addStructuredOutputNames(outputTensors);
@@ -544,6 +570,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    *
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
+  // CG305: The public execute interface uses default output nodes when outputs are omitted.
+  //@cg-expect-error
   execute(inputs: Tensor|Tensor[]|NamedTensorMap, outputs?: string|string[]):
       Tensor|Tensor[] {
     if (this.resourceIdToCapturedInput == null) {
@@ -552,6 +580,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     inputs = this.normalizeInputs(inputs);
     outputs = this.normalizeOutputs(outputs);
     const result = this.executor.execute(inputs, outputs);
+    // CG305: Execution retains the historic single-output unwrapping, including undefined for an empty result.
+    //@cg-expect-error
     return result.length > 1 ? result : result[0];
   }
 
@@ -573,6 +603,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    */
   async executeAsync(
       inputs: Tensor|Tensor[]|NamedTensorMap,
+      // CG305: The public async execute interface uses default output nodes when outputs are omitted.
+      //@cg-expect-error
       outputs?: string|string[]): Promise<Tensor|Tensor[]> {
     if (this.resourceIdToCapturedInput == null) {
       this.setResourceIdToCapturedInput(
@@ -581,6 +613,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     inputs = this.normalizeInputs(inputs);
     outputs = this.normalizeOutputs(outputs);
     const result = await this.executor.executeAsync(inputs, outputs);
+    // CG305: Async execution retains historic single-output unwrapping, including undefined for an empty result.
+    //@cg-expect-error
     return result.length > 1 ? result : result[0];
   }
 

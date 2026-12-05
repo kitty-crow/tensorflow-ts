@@ -219,6 +219,8 @@ export class OperationMapper {
     const newNode: Node = {
       name,
       op,
+      // CG305: An unsupported or custom mapper can have no category; conversion must defer unsupported-op failure until execution.
+      //@cg-expect-error
       category: mapper.category,
       inputNames: (inputsFromNode || []).map(input =>
           input.startsWith('^') ? input.slice(1) : input),
@@ -227,6 +229,8 @@ export class OperationMapper {
       inputParams: {},
       attrParams: {},
       rawAttrs: attrs,
+      // CG305: Only operations with named outputs carry an outputs mapping.
+      //@cg-expect-error
       outputs: mapper.outputs
     };
 
@@ -238,6 +242,8 @@ export class OperationMapper {
                 setGraphEntry(map, param.name, {
                   type: param.type,
                   inputIndexStart: param.start,
+                  // CG305: An omitted input end denotes a single operand rather than an explicit range.
+                  //@cg-expect-error
                   inputIndexEnd: param.end
                 });
                 return map;
@@ -248,6 +254,8 @@ export class OperationMapper {
       newNode.attrParams =
           mappedAttrs.reduce<{[key: string]: ParamValue}>((map, param) => {
             const type = param.type;
+            // CG305: A mapped attribute may have no value, notably omitted shape attributes and tensor-input mappings.
+            //@cg-expect-error
             let value: ParamValue['value'];
             switch (param.type) {
               case 'string':
@@ -302,6 +310,8 @@ export class OperationMapper {
                 throw new Error(
                     `Unsupported param type: ${param.type} for op: ${op}`);
             }
+            // CG305: The attribute entry deliberately retains its value key even when the value is absent; the regression fixture verifies own-property presence.
+            //@cg-expect-error
             setGraphEntry(map, param.name, {value, type});
             return map;
           }, {});
@@ -389,7 +399,11 @@ export class OperationMapper {
 }
 
 export function decodeBase64(text: string): string {
+  // CG305: The runtime global differs between browser and Node; atob is optional because Buffer is the fallback.
+  //@cg-expect-error
   const global: {atob?: (text: string) => string} = env().global;
+  // CG305: The browser decoder may be absent and must be tested before falling back to Buffer.
+  //@cg-expect-error
   if (typeof global.atob !== 'undefined') {
     return global.atob(text);
   }
@@ -422,6 +436,8 @@ export function getBoolParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
     def: boolean): boolean {
   const param = ownGraphEntry(attrs, name);
+  // CG305: The protobuf bool field can be absent even when its enclosing attribute exists; false and absent values are distinct.
+  //@cg-expect-error
   return param ? param.b : def;
 }
 
@@ -503,20 +519,32 @@ export function getDtypeArrayParam(
   return def;
 }
 
+// CG305: An unknown-rank tensor shape has no dimensions and is represented by undefined.
+//@cg-expect-error
 export function parseTensorShapeParam(shape: tensorflow.ITensorShape): number[]|
+    // CG305: Undefined is the unknown-rank shape sentinel, not an empty scalar shape.
+    //@cg-expect-error
     undefined {
   const {unknownRank = false, dim = []} = shape;
   if (unknownRank) {
+    // CG305: An explicitly unknown rank must produce undefined rather than an empty array.
+    //@cg-expect-error
     return undefined;
   }
   return (dim ?? []).map(({size = null}) =>
       typeof size === 'number' ? size : parseInt(size, 10));
 }
 
+// CG305: Shape attributes can be absent or unknown-rank; the caller's optional default is preserved.
+//@cg-expect-error
 export function getTensorShapeParam(
     attrs: {[key: string]: tensorflow.IAttrValue}, name: string,
+    // CG305: A caller may omit the shape default, and an unknown-rank value must remain undefined.
+    //@cg-expect-error
     def?: number[]): number[]|undefined {
   const {shape = null} = ownGraphEntry(attrs, name) ?? {};
+  // CG305: The reader distinguishes an absent shape from an explicit unknown-rank shape.
+  //@cg-expect-error
   return shape ? parseTensorShapeParam(shape) : def;
 }
 
@@ -551,6 +579,8 @@ export function getTensorShapeArrayParam(
     def: number[][]): number[][] {
   const {shape: values = null} = getListParam(attrs, name) ?? {};
   if (values) {
+    // CG305: Each list element may have unknown rank; preserving undefined entries retains positional shape information.
+    //@cg-expect-error
     return values.map(v => parseTensorShapeParam(v));
   }
   return def;

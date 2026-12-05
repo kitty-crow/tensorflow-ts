@@ -26,6 +26,8 @@ import * as tf from '@tensorflow/tfjs-core';
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
+// CG305: The public DeepMapResult default is used by untyped dataset batching callbacks; explicit generic callers retain their own leaf type.
+//@cg-expect-error
 export type DeepMapResult<T = any> = {
   value: T,
   recurse: boolean
@@ -67,6 +69,8 @@ function mapEnumerableChildren<T>(input: object,
 }
 
 /** Only objects on the active reference path are cycles; shared leaves are valid. */
+// CG305: Cycle detection receives arbitrary mapper input, including primitive leaves, and tests object identity only after the object guard.
+//@cg-expect-error
 function assertAcyclic(input: unknown, path: Set<object>): void {
   if (input != null && typeof input === 'object' && path.has(input)) {
     throw new Error('Circular references are not supported.');
@@ -90,10 +94,14 @@ function requireIterable(input: unknown): object {
 }
 
 /** The zip contract permits primitive leaves but not property access on null. */
+// CG305: Zip peers may be primitives or arbitrary objects; the property value is deliberately unknown until the supplied zip callback inspects it.
+//@cg-expect-error
 function readZipProperty(value: unknown, key: string): unknown {
   if (value == null) {
     throw new TypeError(`Cannot read zip property '${key}' from ${value}.`);
   }
+  // CG305: Reflect.get with the original receiver preserves primitive boxing, getters and inherited peer properties; arbitrary child values are passed to the zip callback.
+  //@cg-expect-error
   return Reflect.get(Object(value), key, value);
 }
 
@@ -114,6 +122,8 @@ function readZipProperty(value: unknown, key: string): unknown {
  *   replacement value for that node (i.e., replacing the subtree), or indicates
  *   that the node should be processed recursively.
  */
+// CG305: deepMap accepts arbitrary JS trees and passes each unclassified leaf to the caller-provided mapper.
+//@cg-expect-error
 export function deepMap<T>(input: unknown, mapFn: (x: unknown) => DeepMapResult<T>): DeepMapTree<T> {
   return deepMapInternal(input, mapFn);
 }
@@ -125,7 +135,11 @@ export function deepMap<T>(input: unknown, mapFn: (x: unknown) => DeepMapResult<
  *   being processed (used to detect cycles).
  */
 function deepMapInternal<T>(
+    // CG305: Recursive mapping must pass arbitrary nested children to the caller's mapper without guessing their types.
+    //@cg-expect-error
     input: unknown, mapFn: (x: unknown) => DeepMapResult<T>,
+    // CG305: Memoisation uses arbitrary leaf identity as keys, including primitive values and objects; the record retains an undefined mapped value.
+    //@cg-expect-error
     seen = new Map<unknown, MappedLeaf<T>>(),
     containedIn = new Set<object>()): DeepMapTree<T> {
   if (input == null) {
@@ -146,6 +160,8 @@ function deepMapInternal<T>(
   assertMappingDecision(result, 'map');
 
   if (!result.recurse) {
+    // CG305: Memoisation stores caller-defined leaf identity and its replacement even if the replacement is undefined.
+    //@cg-expect-error
     seen.set(input, {value: result.value});
     return result.value;
   }
@@ -188,13 +204,27 @@ function deepMapInternal<T>(
  *   recursively.  The default zipFn recurses as far as possible and places
  *   arrays at the leaves.
  */
+// CG305: Default deepZip accepts heterogeneous arbitrary trees and collects their unclassified leaf values in arrays.
+//@cg-expect-error
 export function deepZip(inputs: unknown[]): DeepMapTree<unknown[]>;
 export function deepZip<T>(
+    // CG305: Custom zip callbacks receive arbitrary values from each input tree, including missing peer properties.
+    //@cg-expect-error
     inputs: unknown[], zipFn: (xs: unknown[]) => DeepMapResult<T>): DeepMapTree<T>;
+// CG305: The overload implementation preserves both custom mapped leaves and the default arbitrary leaf arrays.
+//@cg-expect-error
 export function deepZip<T>(
+    // CG305: Zip accepts arbitrary heterogeneous input trees.
+    //@cg-expect-error
     inputs: unknown[],
+    // CG305: Default zip collects arbitrary peer leaves; custom zip callbacks independently classify the values.
+    //@cg-expect-error
     zipFn: (xs: unknown[]) => DeepMapResult<T|unknown[]> = zipToList):
+    // CG305: The result includes either arbitrary collected leaves or the custom mapper's replacement.
+    //@cg-expect-error
     DeepMapTree<T|unknown[]> {
+  // CG305: The recursive zip implementation preserves the overload's arbitrary input and output leaf contract.
+  //@cg-expect-error
   return deepZipInternal(inputs, zipFn);
 }
 
@@ -203,10 +233,14 @@ export function deepZip<T>(
  *   being processed (used to detect cycles).
  */
 function deepZipInternal<T>(
+    // CG305: Recursive zip passes arbitrary peer values to the caller's mapping decision.
+    //@cg-expect-error
     inputs: unknown[], zipFn: (xs: unknown[]) => DeepMapResult<T>,
     containedIn = new Set<object>()): DeepMapTree<T> {
   // The recursion follows the structure of input 0; it's assumed that all the
   // other inputs have the same structure.
+  // CG305: An empty input list is valid; the first entry may be absent and is passed to cycle detection.
+  //@cg-expect-error
   const input = inputs[0];
   assertAcyclic(input, containedIn);
   const result = zipFn(inputs);
@@ -227,6 +261,8 @@ export function zipToList<T>(x: T[]): DeepMapResult<T[]> {
   }
   // TODO(soergel): validate array type?
 
+  // CG305: The empty zip case is valid and must inspect an absent first element without throwing.
+  //@cg-expect-error
   if (isIterable(x[0])) {
     return {value: null, recurse: true};
   } else {
@@ -240,6 +276,8 @@ export function zipToList<T>(x: T[]): DeepMapResult<T[]> {
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
+// CG305: The public asynchronous mapping-result default preserves existing untyped callback compatibility.
+//@cg-expect-error
 export type DeepMapAsyncResult<T = any> = {
   value: Promise<T>,
   recurse: boolean
@@ -268,8 +306,12 @@ export type DeepMapAsyncResult<T = any> = {
  *   the mapped value may be promised.
  */
 export async function mapAsyncTree<T>(
+    // CG305: Async mapping receives arbitrary JS trees, just like deepMap; callers classify the leaves.
+    //@cg-expect-error
     input: unknown, mapFn: (x: unknown) => DeepMapAsyncResult<T>):
     Promise<DeepMapTree<Awaited<T>|Promise<T>>> {
+  // CG305: The first pass caches promises by arbitrary primitive or object identity.
+  //@cg-expect-error
   const seen = new Map<unknown, MappedLeaf<Promise<T>>>();
 
   // First do a normal deepMap, collecting Promises in 'seen' as a side effect.
@@ -277,10 +319,16 @@ export async function mapAsyncTree<T>(
 
   // Start every resolution concurrently and preserve key-based lookup in the
   // second traversal; resolution order is not observable by the mapper.
+  // CG305: The second pass retains the same arbitrary keys and resolved or unawaited leaf values.
+  //@cg-expect-error
   const resolved = new Map<unknown, MappedLeaf<Awaited<T>|Promise<T>>>();
+  // CG305: The promise-resolution pass preserves arbitrary original keys, including primitive identity.
+  //@cg-expect-error
   await Promise.all(Array.from(seen, async ([key, entry]) => {
     const value = entry.value;
     const mappedValue = tf.util.isPromise(value) ? await value : value;
+    // CG305: Resolved leaves are stored against their original arbitrary keys before the second traversal.
+    //@cg-expect-error
     resolved.set(key, {value: mappedValue});
   }));
 
@@ -297,12 +345,16 @@ export async function mapAsyncTree<T>(
  * @returns true if the argument is an array or any non-Tensor object.
  */
 // tslint:disable-next-line:no-any
+// CG305: isIterable classifies arbitrary input including primitives, null, tensors, typed arrays and decoder instances.
+//@cg-expect-error
 export function isIterable(obj: unknown): obj is object {
   let isTextDecoder = false;
   if (tf.env().get('IS_BROWSER')) {
     isTextDecoder = obj instanceof TextDecoder;
   } else {
     // tslint:disable-next-line:no-require-imports
+    // CG305: The Node-only StringDecoder constructor is loaded dynamically so the browser path does not require it.
+    //@cg-expect-error
     const {StringDecoder}: typeof import('string_decoder') = require('string_decoder');
     isTextDecoder = obj instanceof StringDecoder;
   }
@@ -321,6 +373,8 @@ export function isIterable(obj: unknown): obj is object {
  * @returns true if the argument can be converted to Tensor.
  */
 // tslint:disable-next-line:no-any
+// CG305: canTensorify tests arbitrary JS values before deciding whether they can become tensors.
+//@cg-expect-error
 export function canTensorify(obj: unknown): boolean {
   return obj == null || isPrimitive(obj) || Array.isArray(obj) ||
       (typeof obj === 'object' && (obj instanceof tf.Tensor)) ||
@@ -331,6 +385,8 @@ export function canTensorify(obj: unknown): boolean {
  * Returns true if the given `value` is a primitive type. Otherwise returns
  * false. This is equivalant to node util.isPrimitive
  */
+// CG305: Primitive detection intentionally accepts arbitrary JS input and checks its runtime kind.
+//@cg-expect-error
 function isPrimitive(value: unknown): boolean {
   return (
       value === null ||

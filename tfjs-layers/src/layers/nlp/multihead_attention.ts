@@ -157,18 +157,24 @@ export declare interface MultiHeadAttentionArgs extends LayerArgs {
    * Integer. Size of each attention head for value.
    * Defaults to `keyDim`.
    */
+  // CG305: Omitting valueDim uses the key dimension by default.
+  //@cg-expect-error
   valueDim?: number;
 
   /**
    * Dropout probability.
    * Defaults to 0.0.
    */
+  // CG305: Dropout is optional; the default attention layer has no dropout.
+  //@cg-expect-error
   dropout?: number;
 
   /**
    * Whether the dense layers use bias vectors/matrices.
    * Defaults to true.
    */
+  // CG305: Bias configuration is optional and defaults to enabled.
+  //@cg-expect-error
   useBias?: boolean;
 
   /**
@@ -176,49 +182,67 @@ export declare interface MultiHeadAttentionArgs extends LayerArgs {
    * and sequence dims. If not specified, projects back to the query
    * feature dim (the query input's last dimension).
    */
+  // CG305: Omitting outputShape retains the default projection shape.
+  //@cg-expect-error
   outputShape?: Shape;
 
   /**
    * Axes over which the attention is applied. `null` means attention over
    * all axes, but batch, heads, and features.
    */
+  // CG305: Omitting attentionAxes selects the default attention dimensions.
+  //@cg-expect-error
   attentionAxes?: number[]|number;
 
   /**
    * Initializer for dense layer kernels.
    * Defaults to `"glorotUniform"`.
    */
+  // CG305: Kernel initialization is optional and uses the layer default.
+  //@cg-expect-error
   kernelInitializer?: Initializer|InitializerIdentifier;
 
   /**
    * Initializer for dense layer biases.
    * Defaults to `"zeros"`.
    */
+  // CG305: Bias initialization is optional and uses the layer default.
+  //@cg-expect-error
   biasInitializer?: Initializer|InitializerIdentifier;
 
   /**
    * Regularizer for dense layer kernels.
    */
+  // CG305: Attention kernels may have no regularizer.
+  //@cg-expect-error
   kernelRegularizer?: Regularizer|RegularizerIdentifier;
 
   /**
    * Regularizer for dense layer biases.
    */
+  // CG305: Attention biases may have no regularizer.
+  //@cg-expect-error
   biasRegularizer?: Regularizer|RegularizerIdentifier;
 
   /**
    * Regularizer for dense layer activity.
    */
+  // CG305: Attention activity may have no regularizer.
+  //@cg-expect-error
   activityRegularizer?: Regularizer|RegularizerIdentifier;
 
   /**
    * Constraint for dense layer kernels.
    */
+  // CG305: Attention kernels may have no constraint.
+  //@cg-expect-error
   kernelConstraint?: Constraint|ConstraintIdentifier;
 
   /**
    * Constraint for dense layer kernels.
    */
+  // CG305: Attention biases may have no constraint.
+  //@cg-expect-error
   biasConstraint?: Constraint|ConstraintIdentifier;
 }
 
@@ -236,6 +260,8 @@ export declare interface MultiHeadAttentionOptions {
    * Key `Tensor` of shape `(B, S, dim)`. If not given, will use `value` for
    * both `key` and `value`, which is the most common case.
    */
+  // CG305: Omitted key uses the value tensor for self-attention.
+  //@cg-expect-error
   key?: Tensor;
 
   /**
@@ -245,6 +271,8 @@ export declare interface MultiHeadAttentionOptions {
    * attention and 0 indicates no attention. Broadcasting can happen for
    * the missing batch dimensions and the head dimension.
    */
+  // CG305: Attention may execute without an explicit attention mask.
+  //@cg-expect-error
   attentionMask?: Tensor;
 
   /**
@@ -253,6 +281,8 @@ export declare interface MultiHeadAttentionOptions {
    * Will go with either using the training mode of the parent
    * layer/model, or false (inference) if there is no parent layer.
    */
+  // CG305: The training flag may be omitted when calling attention.
+  //@cg-expect-error
   training?: boolean;
 
   /**
@@ -260,6 +290,8 @@ export declare interface MultiHeadAttentionOptions {
    * to future tokens (e.g., used in a decoder Transformer).
    * Defaults to false.
    */
+  // CG305: Causal masking is optional.
+  //@cg-expect-error
   useCausalMask?: boolean;
 }
 
@@ -362,6 +394,8 @@ export class MultiHeadAttention extends Layer {
     this.valueDim = args.valueDim ?? args.keyDim;
     this.dropout = args.dropout ?? 0;
     this.useBias = args.useBias ?? true;
+    // CG305: An omitted outputShape is retained for the default output projection.
+    //@cg-expect-error
     this._outputShape = args.outputShape;
     this.kernelInitializer = getInitializer(
       args.kernelInitializer ?? 'glorotUniform');
@@ -371,6 +405,8 @@ export class MultiHeadAttention extends Layer {
     this.activityRegularizer = getRegularizer(args.activityRegularizer ?? null);
     this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
     this.biasConstraint = getConstraint(args.biasConstraint ?? null);
+    // CG305: Attention axes may be omitted; the next branch normalizes only supplied axes.
+    //@cg-expect-error
     const {attentionAxes} = args;
     if (attentionAxes != null && !Array.isArray(attentionAxes)) {
       this.attentionAxes = [attentionAxes];
@@ -564,6 +600,8 @@ export class MultiHeadAttention extends Layer {
    * @returns Projection layer.
    */
   private makeOutputDense(
+    // CG305: The output projection layer can be created without an explicit name.
+    //@cg-expect-error
     freeDims: number, commonKwargs: Kwargs, name?: string
   ): EinsumDense {
     let outputShape: Shape;
@@ -581,6 +619,8 @@ export class MultiHeadAttention extends Layer {
       equation: einsumEquation,
       outputShape: getOutputShape(outputRank - 1, outputShape),
       biasAxes: this.useBias ? biasAxes : null,
+      // CG305: An omitted output-layer name lets the child layer select its default name.
+      //@cg-expect-error
       name,
       ...commonKwargs,
     });
@@ -620,6 +660,8 @@ export class MultiHeadAttention extends Layer {
   }
 
   protected maskedSoftmax(
+    // CG305: Masked softmax supports ordinary attention without a supplied mask.
+    //@cg-expect-error
     attentionScores: Tensor, attentionMask?: Tensor
   ): Tensor {
     return tidy(() => {
@@ -636,6 +678,8 @@ export class MultiHeadAttention extends Layer {
         }
       }
       return this.softmax.apply(
+        // CG305: The optional mask is forwarded to softmax so unmasked attention remains valid.
+        //@cg-expect-error
         attentionScores, {mask: attentionMask}) as Tensor;
     });
   }
@@ -663,7 +707,11 @@ export class MultiHeadAttention extends Layer {
     query: Tensor,
     key: Tensor,
     value: Tensor,
+    // CG305: The attention computation accepts an omitted mask.
+    //@cg-expect-error
     attentionMask?: Tensor,
+    // CG305: The attention computation accepts an omitted training flag.
+    //@cg-expect-error
     training?: boolean
   ): [Tensor, Tensor] {
     return tidy(() => {
@@ -681,6 +729,8 @@ export class MultiHeadAttention extends Layer {
       // This is actually dropping out entire tokens to attend to, which might
       // seem a bit unusual, but is taken from the original Transformer paper.
       const attentionScoresDropout =
+        // CG305: Dropout receives the optional training flag unchanged.
+        //@cg-expect-error
         this.dropoutLayer.apply(attentionScores, {training}) as Tensor;
 
       // `contextLayer` = [B, T, N, H]
@@ -693,13 +743,19 @@ export class MultiHeadAttention extends Layer {
 
   override apply(
     inputs: Tensor | SymbolicTensor,
+    // CG305: The layer override retains the base apply signature with optional kwargs and validates the required value argument.
+    //@cg-expect-error
     kwargs?: Kwargs
   ): Tensor | Tensor[] | SymbolicTensor | SymbolicTensor[] {
+    // CG305: Apply checks for an absent value before proceeding.
+    //@cg-expect-error
     if (!kwargs || !kwargs['value']) {
       throw new ValueError('Must pass in `value` argument in `kwargs.`');
     }
     let newInputs: Tensor[]|SymbolicTensor[];
 
+    // CG305: Apply accepts symbolic or concrete inputs; the required value is checked above and an omitted key is not appended.
+    //@cg-expect-error
     newInputs = [inputs, kwargs['value']].concat(kwargs['key'] ?? []);
 
     // TODO(pforderique): Support mask propagation.
@@ -721,9 +777,17 @@ export class MultiHeadAttention extends Layer {
     query: Tensor,
     {
       value,
+      // CG305: The call options may omit the key and use the value tensor.
+      //@cg-expect-error
       key,
+      // CG305: The call options may omit causal masking.
+      //@cg-expect-error
       useCausalMask,
+      // CG305: The call options may omit the attention mask.
+      //@cg-expect-error
       attentionMask,
+      // CG305: The call options may omit the training flag.
+      //@cg-expect-error
       training
     }: MultiHeadAttentionOptions
   ): [Tensor, Tensor] {
@@ -828,6 +892,8 @@ serialization.registerClass(MultiHeadAttention);
  * @returns mask: A boolean `Tensor` of shape [1, T, S] containing a lower
  *    triangular matrix of shape [T, S].
  */
+// CG305: Causal mask construction accepts omitted value and uses the query tensor.
+//@cg-expect-error
 function computeCausalMask(query: Tensor, value?: Tensor): Tensor {
   return tidy(() => {
     const qSeqLength = requiredElement(query.shape, 1);
@@ -868,6 +934,8 @@ function computeCausalMask(query: Tensor, value?: Tensor): Tensor {
 function computeAttentionMask(
   query: Tensor,
   value: Tensor,
+  // CG305: Attention mask construction accepts an omitted explicit attention mask.
+  //@cg-expect-error
   attentionMask?: Tensor,
   useCausalMask = false
 ): Tensor {

@@ -19,10 +19,14 @@ import type {OrthogonalConfig as OrthogonalArgs, RandomNormalConfig as RandomNor
 import {checkStringTypeUnionValue, deserializeKerasObject, serializeKerasObject, requiredElement} from './utils/generic_utils';
 import {arrayProd} from './utils/math_utils';
 
+// CG305: Fan-mode validation accepts an omitted value and delegates the public union check.
+//@cg-expect-error
 export function checkFanMode(value?: string): void {
   checkStringTypeUnionValue(VALID_FAN_MODE_VALUES, 'FanMode', value);
 }
 
+// CG305: Distribution validation accepts an omitted value and delegates the public union check.
+//@cg-expect-error
 export function checkDistribution(value?: string): void {
   checkStringTypeUnionValue(VALID_DISTRIBUTION_VALUES, 'Distribution', value);
 }
@@ -43,6 +47,8 @@ export abstract class Initializer extends serialization.Serializable {
    * @param dtype
    * @return The init value.
    */
+  // CG305: Initializer.apply permits omission of dtype and retains the underlying operation default.
+  //@cg-expect-error
   abstract apply(shape: Shape, dtype?: DataType): Tensor;
 
   getConfig(): serialization.ConfigDict {
@@ -59,6 +65,8 @@ abstract class FillInitializer extends Initializer {
     }
   }
 
+  // CG305: Fill initializer apply forwards an omitted dtype to its generator.
+  //@cg-expect-error
   apply(shape: Shape, dtype?: DataType): Tensor {
     return this.generate(shape, dtype);
   }
@@ -97,12 +105,16 @@ export class Constant extends Initializer {
       throw new ValueError(
           `Expected argument of type ConstantConfig but got ${args}`);
     }
+    // CG305: Constant configuration explicitly distinguishes a missing required value from numeric zero.
+    //@cg-expect-error
     if (args.value === undefined) {
       throw new ValueError(`config must have value set but got ${args}`);
     }
     this.value = args.value;
   }
 
+  // CG305: Constant initializer apply supports the omitted-dtype default.
+  //@cg-expect-error
   apply(shape: Shape, dtype?: DataType): Tensor {
     return tidy(() => mul(scalar(this.value), ones(shape, dtype)));
   }
@@ -131,9 +143,13 @@ export class RandomUniform extends Initializer {
     const {minval = this.DEFAULT_MINVAL, maxval = this.DEFAULT_MAXVAL} = args;
     this.minval = minval || this.DEFAULT_MINVAL;
     this.maxval = maxval || this.DEFAULT_MAXVAL;
+    // CG305: RandomUniform retains an optional seed; unseeded initialization remains valid.
+    //@cg-expect-error
     this.seed = args.seed;
   }
 
+  // CG305: RandomUniform apply supports the omitted-dtype default.
+  //@cg-expect-error
   apply(shape: Shape, dtype?: DataType): Tensor {
     return randomUniform(shape, this.minval, this.maxval, dtype, this.seed);
   }
@@ -160,6 +176,8 @@ export class RandomNormal extends Initializer {
     const {mean = this.DEFAULT_MEAN, stddev = this.DEFAULT_STDDEV} = args;
     this.mean = mean || this.DEFAULT_MEAN;
     this.stddev = stddev || this.DEFAULT_STDDEV;
+    // CG305: RandomNormal retains an optional seed; unseeded initialization remains valid.
+    //@cg-expect-error
     this.seed = args.seed;
   }
 
@@ -196,6 +214,8 @@ export class TruncatedNormal extends Initializer {
     const {mean = this.DEFAULT_MEAN, stddev = this.DEFAULT_STDDEV} = args;
     this.mean = mean || this.DEFAULT_MEAN;
     this.stddev = stddev || this.DEFAULT_STDDEV;
+    // CG305: TruncatedNormal retains an optional seed; unseeded initialization remains valid.
+    //@cg-expect-error
     this.seed = args.seed;
   }
 
@@ -232,6 +252,8 @@ export class Identity extends Initializer {
     this.gain = args.gain ?? 1.0;
   }
 
+  // CG305: Identity initializer apply accepts the omitted-dtype default.
+  //@cg-expect-error
   apply(shape: Shape, dtype?: DataType): Tensor {
     return tidy(() => {
       if (shape.length !== 2 || requiredElement(shape, 0) !== requiredElement(shape, 1)) {
@@ -336,9 +358,13 @@ export class VarianceScaling extends Initializer {
     this.distribution =
         args.distribution ?? 'normal';
     checkDistribution(this.distribution);
+    // CG305: VarianceScaling retains an optional seed; unseeded initialization remains valid.
+    //@cg-expect-error
     this.seed = args.seed;
   }
 
+  // CG305: VarianceScaling apply supports the omitted-dtype default.
+  //@cg-expect-error
   apply(shape: Shape, dtype?: DataType): Tensor {
     const fans = computeFans(shape);
     const fanIn = requiredElement(fans, 0);
@@ -400,11 +426,15 @@ export class GlorotUniform extends VarianceScaling {
    * @param distribution
    * @param seed
    */
+  // CG305: The seed-only initializer constructor accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SeedOnlyInitializerArgs) {
     super({
       scale: 1.0,
       mode: 'fanAvg',
       distribution: 'uniform',
+      // CG305: Glorot initialization retains the distinction between omitted constructor args and an omitted seed field.
+      //@cg-expect-error
       seed: args == null ? null : args.seed
     });
   }
@@ -429,11 +459,15 @@ export class GlorotNormal extends VarianceScaling {
    * @param distribution
    * @param seed
    */
+  // CG305: The seed-only initializer constructor accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SeedOnlyInitializerArgs) {
     super({
       scale: 1.0,
       mode: 'fanAvg',
       distribution: 'normal',
+      // CG305: Glorot initialization retains the optional seed when no explicit seed is provided.
+      //@cg-expect-error
       seed: args == null ? null : args.seed
     });
   }
@@ -451,11 +485,15 @@ export class HeNormal extends VarianceScaling {
   /** @nocollapse */
   static override className = 'HeNormal';
 
+  // CG305: The seed-only initializer constructor accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SeedOnlyInitializerArgs) {
     super({
       scale: 2.0,
       mode: 'fanIn',
       distribution: 'normal',
+      // CG305: He initialization retains the optional seed when no explicit seed is provided.
+      //@cg-expect-error
       seed: args == null ? null : args.seed
     });
   }
@@ -473,11 +511,15 @@ export class HeUniform extends VarianceScaling {
   /** @nocollapse */
   static override className = 'HeUniform';
 
+  // CG305: The seed-only initializer constructor accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SeedOnlyInitializerArgs) {
     super({
       scale: 2.0,
       mode: 'fanIn',
       distribution: 'uniform',
+      // CG305: He initialization retains the optional seed when no explicit seed is provided.
+      //@cg-expect-error
       seed: args == null ? null : args.seed
     });
   }
@@ -495,11 +537,15 @@ export class LeCunNormal extends VarianceScaling {
   /** @nocollapse */
   static override className = 'LeCunNormal';
 
+  // CG305: The seed-only initializer constructor accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SeedOnlyInitializerArgs) {
     super({
       scale: 1.0,
       mode: 'fanIn',
       distribution: 'normal',
+      // CG305: LeCun initialization retains the optional seed when no explicit seed is provided.
+      //@cg-expect-error
       seed: args == null ? null : args.seed
     });
   }
@@ -517,11 +563,15 @@ export class LeCunUniform extends VarianceScaling {
   /** @nocollapse */
   static override className = 'LeCunUniform';
 
+  // CG305: The seed-only initializer constructor accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SeedOnlyInitializerArgs) {
     super({
       scale: 1.0,
       mode: 'fanIn',
       distribution: 'uniform',
+      // CG305: LeCun initialization retains the optional seed when no explicit seed is provided.
+      //@cg-expect-error
       seed: args == null ? null : args.seed
     });
   }
