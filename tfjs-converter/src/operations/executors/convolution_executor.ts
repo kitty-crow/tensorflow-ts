@@ -95,6 +95,123 @@ function fusedConvAndDepthWiseParams(
   };
 }
 
+/** Dispatch fused convolution with the shared graph operand contract. */
+function executeFusedConvolution(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, ops: typeof tfOps): Tensor[] {
+  const {
+    stride,
+    pad,
+    dataFormat,
+    dilations,
+    // CG305: Fused convolution can omit its bias operand.
+    //@cg-expect-error
+    biasArg,
+    // CG305: Fused convolution may omit PReLU weights.
+    //@cg-expect-error
+    preluArg,
+    // CG305: The fused activation is optional.
+    //@cg-expect-error
+    activationFunc,
+    leakyreluAlpha
+  } = fusedConvAndDepthWiseParams(node, tensorMap, context);
+
+  const args = {
+    x: getParamValue('x', node, tensorMap, context) as Tensor3D |
+        Tensor4D,
+    filter: getParamValue('filter', node, tensorMap, context) as
+        Tensor4D,
+    strides: [stride[1], stride[2]] as [number, number],
+    pad: pad as 'valid' | 'same',
+    dataFormat: dataFormat as 'NHWC' | 'NCHW',
+    dilations: [dilations[1], dilations[2]] as [number, number],
+    // CG305: Fused dispatch retains its optional bias field.
+    //@cg-expect-error
+    bias: biasArg,
+    activation: activationFunc as tfOps.fused.Activation,
+    // CG305: Fused dispatch retains its optional PReLU weight field.
+    //@cg-expect-error
+    preluActivationWeights: preluArg,
+    leakyreluAlpha
+  };
+  return node.op === '_FusedConv2D' ?
+      [ops.fused.conv2d(args)] : [ops.fused.depthwiseConv2d(args)];
+}
+
+/** Resolve pooling parameters separately from convolution operands. */
+function executePooling(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, ops: typeof tfOps): Tensor[] {
+  switch (node.op) {
+    case 'AvgPool': {
+      const stride =
+          readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
+      const pad = getParamValue('pad', node, tensorMap, context);
+      const kernelSize =
+          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+
+      return [ops.avgPool(
+          getParamValue('x', node, tensorMap, context) as Tensor3D |
+              Tensor4D,
+          [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
+          pad as 'valid' | 'same')];
+    }
+    case 'MaxPool': {
+      const stride =
+          readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
+      const pad = getParamValue('pad', node, tensorMap, context);
+      const kernelSize =
+          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+
+      return [ops.maxPool(
+          getParamValue('x', node, tensorMap, context) as Tensor3D |
+              Tensor4D,
+          [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
+          pad as 'valid' | 'same')];
+    }
+    case 'MaxPoolWithArgmax': {
+      const stride =
+          readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
+      const pad = getParamValue('pad', node, tensorMap, context);
+      const kernelSize =
+          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+      const includeBatchInIndex =
+          getParamValue('includeBatchInIndex', node, tensorMap, context) as
+          boolean;
+      const {result, indexes} = ops.maxPoolWithArgmax(
+          getParamValue('x', node, tensorMap, context) as Tensor4D,
+          [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
+          pad as 'valid' | 'same', includeBatchInIndex);
+      return [result, indexes];
+    }
+    case 'AvgPool3D': {
+      const stride =
+          readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
+      const pad = getParamValue('pad', node, tensorMap, context);
+      const kernelSize =
+          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
+
+      return [ops.avgPool3d(
+          getParamValue('x', node, tensorMap, context) as Tensor5D,
+          [kernelSize[1], kernelSize[2], kernelSize[3]],
+          [stride[1], stride[2], stride[3]], pad as 'valid' | 'same')];
+    }
+
+    case 'MaxPool3D': {
+      const stride =
+          readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
+      const pad = getParamValue('pad', node, tensorMap, context);
+      const kernelSize =
+          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
+
+      return [ops.maxPool3d(
+          getParamValue('x', node, tensorMap, context) as Tensor5D,
+          [kernelSize[1], kernelSize[2], kernelSize[3]],
+          [stride[1], stride[2], stride[3]], pad as 'valid' | 'same')];
+    }
+    default:
+      throw unsupportedOpError(node.op);
+  }
+}
+
 export const executeOp: InternalOpExecutor =
     (node: Node, tensorMap: NamedTensorsMap,
      context: ExecutionContext, ops: typeof tfOps = tfOps): Tensor[] => {
@@ -130,81 +247,9 @@ export const executeOp: InternalOpExecutor =
               [stride[1], stride[2]], pad as 'valid' | 'same',
               dataFormat as 'NHWC' | 'NCHW', [dilations[1], dilations[2]])];
         }
-        case '_FusedConv2D': {
-          const {
-            stride,
-            pad,
-            dataFormat,
-            dilations,
-            // CG305: Fused convolution can omit its bias operand.
-            //@cg-expect-error
-            biasArg,
-            // CG305: Fused convolution may omit PReLU weights.
-            //@cg-expect-error
-            preluArg,
-            // CG305: The fused activation is optional.
-            //@cg-expect-error
-            activationFunc,
-            leakyreluAlpha
-          } = fusedConvAndDepthWiseParams(node, tensorMap, context);
-
-          return [ops.fused.conv2d({
-            x: getParamValue('x', node, tensorMap, context) as Tensor3D |
-                Tensor4D,
-            filter: getParamValue('filter', node, tensorMap, context) as
-                Tensor4D,
-            strides: [stride[1], stride[2]],
-            pad: pad as 'valid' | 'same',
-            dataFormat: dataFormat as 'NHWC' | 'NCHW',
-            dilations: [dilations[1], dilations[2]],
-            // CG305: Fused dispatch retains its optional bias field.
-            //@cg-expect-error
-            bias: biasArg,
-            activation: activationFunc as tfOps.fused.Activation,
-            // CG305: Fused dispatch retains its optional PReLU weight field.
-            //@cg-expect-error
-            preluActivationWeights: preluArg,
-            leakyreluAlpha
-          })];
-        }
-
-        case 'FusedDepthwiseConv2dNative': {
-          const {
-            stride,
-            pad,
-            dataFormat,
-            dilations,
-            // CG305: Fused convolution can omit its bias operand.
-            //@cg-expect-error
-            biasArg,
-            // CG305: Fused convolution may omit PReLU weights.
-            //@cg-expect-error
-            preluArg,
-            // CG305: The fused activation is optional.
-            //@cg-expect-error
-            activationFunc,
-            leakyreluAlpha,
-          } = fusedConvAndDepthWiseParams(node, tensorMap, context);
-
-          return [ops.fused.depthwiseConv2d({
-            x: getParamValue('x', node, tensorMap, context) as Tensor3D |
-                Tensor4D,
-            filter: getParamValue('filter', node, tensorMap, context) as
-                Tensor4D,
-            strides: [stride[1], stride[2]],
-            pad: pad as 'valid' | 'same',
-            dataFormat: dataFormat as 'NHWC' | 'NCHW',
-            dilations: [dilations[1], dilations[2]],
-            // CG305: Fused dispatch retains its optional bias field.
-            //@cg-expect-error
-            bias: biasArg,
-            activation: activationFunc as tfOps.fused.Activation,
-            // CG305: Fused dispatch retains its optional PReLU weight field.
-            //@cg-expect-error
-            preluActivationWeights: preluArg,
-            leakyreluAlpha
-          })];
-        }
+        case '_FusedConv2D':
+        case 'FusedDepthwiseConv2dNative':
+          return executeFusedConvolution(node, tensorMap, context, ops);
         case 'Conv2DBackpropInput':
         case 'Conv2dTranspose': {
           const shape = getParamValue(
@@ -256,73 +301,12 @@ export const executeOp: InternalOpExecutor =
               dataFormat as 'NDHWC' | 'NCDHW',
               [dilations[1], dilations[2], dilations[3]])];
         }
-        case 'AvgPool': {
-          const stride =
-              readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
-          const pad = getParamValue('pad', node, tensorMap, context);
-          const kernelSize =
-              readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
-
-          return [ops.avgPool(
-              getParamValue('x', node, tensorMap, context) as Tensor3D |
-                  Tensor4D,
-              [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
-              pad as 'valid' | 'same')];
-        }
-        case 'MaxPool': {
-          const stride =
-              readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
-          const pad = getParamValue('pad', node, tensorMap, context);
-          const kernelSize =
-              readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
-
-          return [ops.maxPool(
-              getParamValue('x', node, tensorMap, context) as Tensor3D |
-                  Tensor4D,
-              [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
-              pad as 'valid' | 'same')];
-        }
-        case 'MaxPoolWithArgmax': {
-          const stride =
-              readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
-          const pad = getParamValue('pad', node, tensorMap, context);
-          const kernelSize =
-              readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
-          const includeBatchInIndex =
-              getParamValue('includeBatchInIndex', node, tensorMap, context) as
-              boolean;
-          const {result, indexes} = ops.maxPoolWithArgmax(
-              getParamValue('x', node, tensorMap, context) as Tensor4D,
-              [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
-              pad as 'valid' | 'same', includeBatchInIndex);
-          return [result, indexes];
-        }
-        case 'AvgPool3D': {
-          const stride =
-              readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
-          const pad = getParamValue('pad', node, tensorMap, context);
-          const kernelSize =
-              readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
-
-          return [ops.avgPool3d(
-              getParamValue('x', node, tensorMap, context) as Tensor5D,
-              [kernelSize[1], kernelSize[2], kernelSize[3]],
-              [stride[1], stride[2], stride[3]], pad as 'valid' | 'same')];
-        }
-
-        case 'MaxPool3D': {
-          const stride =
-              readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
-          const pad = getParamValue('pad', node, tensorMap, context);
-          const kernelSize =
-              readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
-
-          return [ops.maxPool3d(
-              getParamValue('x', node, tensorMap, context) as Tensor5D,
-              [kernelSize[1], kernelSize[2], kernelSize[3]],
-              [stride[1], stride[2], stride[3]], pad as 'valid' | 'same')];
-        }
-
+        case 'AvgPool':
+        case 'MaxPool':
+        case 'MaxPoolWithArgmax':
+        case 'AvgPool3D':
+        case 'MaxPool3D':
+          return executePooling(node, tensorMap, context, ops);
         case 'Dilation2D': {
           const strides =
               readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
