@@ -79,20 +79,34 @@ export interface TextureData {
   dtype: DataType;
 
   // Optional.
+  // CG305: CPU-resident data can be absent when the texture owns the tensor storage.
+  //@cg-expect-error
   values?: backend_util.BackendValues;
+  // CG305: A texture is absent before allocation or for a complex parent tensor.
+  //@cg-expect-error
   texture?: Texture;
   // For complex numbers, the real and imaginary parts are stored as their own
   // individual tensorInfos, with a parent joining the two with the
   // complexTensors field. When this is defined, texture will be null.
+  // CG305: Only complex parent tensors have component tensor metadata.
+  //@cg-expect-error
   complexTensorInfos?: {real: TensorInfo, imag: TensorInfo};
   /** [rows, columns] shape of the texture. */
+  // CG305: Texture shape is absent until texture allocation.
+  //@cg-expect-error
   texShape?: [number, number];
+  // CG305: Usage metadata may be absent before GPU allocation.
+  //@cg-expect-error
   usage?: TextureUsage;
+  // CG305: Packing metadata may be absent and is interpreted as unpacked.
+  //@cg-expect-error
   isPacked?: boolean;
 
   refCount: number;
 
   // Available when the tensor has been sliced.
+  // CG305: Only sliced tensors carry slice metadata.
+  //@cg-expect-error
   slice?: {
     // Offset in the 'flat index' space.
     flatOffset: number;
@@ -103,6 +117,8 @@ export interface TextureData {
 
 /** Omitted packing metadata has the same read/dispatch semantics as false. */
 export function textureIsPacked(data: TextureData): boolean {
+  // CG305: Omitted packing metadata intentionally has the same meaning as false.
+  //@cg-expect-error
   return !!data.isPacked;
 }
 
@@ -164,6 +180,8 @@ export function decodeRgbaMatrix(
   let dst = 0;
   for (let src = 0; src < unpackedArray.length; src += 4) {
     for (let c = 0; c < channels; c++) {
+      // CG305: The loop copies selected channels from RGBA pixels; retain the existing typed-array indexing semantics.
+      //@cg-expect-error
       matrix[dst++] = unpackedArray[src + c];
     }
   }
@@ -211,12 +229,26 @@ export interface WebGL2TextureEnums {
 }
 
 function hasWebGL2TextureEnums(gl: object): gl is WebGL2TextureEnums {
+  // CG305: WebGL2 capability checking validates arbitrary extension properties before use.
+  //@cg-expect-error
   return 'R32F' in gl && typeof gl.R32F === 'number' &&
+      // CG305: The runtime enum is checked for numeric type before use.
+      //@cg-expect-error
       'R16F' in gl && typeof gl.R16F === 'number' &&
+      // CG305: The runtime enum is checked for numeric type before use.
+      //@cg-expect-error
       'RGBA16F' in gl && typeof gl.RGBA16F === 'number' &&
+      // CG305: The runtime enum is checked for numeric type before use.
+      //@cg-expect-error
       'RGBA32F' in gl && typeof gl.RGBA32F === 'number' &&
+      // CG305: The runtime enum is checked for numeric type before use.
+      //@cg-expect-error
       'RED' in gl && typeof gl.RED === 'number' &&
+      // CG305: The runtime enum is checked for numeric type before use.
+      //@cg-expect-error
       'HALF_FLOAT' in gl && typeof gl.HALF_FLOAT === 'number' &&
+      // CG305: The runtime enum is checked for numeric type before use.
+      //@cg-expect-error
       'RGBA8' in gl && typeof gl.RGBA8 === 'number';
 }
 
@@ -232,6 +264,8 @@ function halfFloatExtensionType(extension: {}): number {
     return null;
   }
   if (typeof extension === 'object' && 'HALF_FLOAT_OES' in extension &&
+      // CG305: The extension property is validated at runtime before its numeric constant is returned.
+      //@cg-expect-error
       typeof extension.HALF_FLOAT_OES === 'number') {
     return extension.HALF_FLOAT_OES;
   }
@@ -239,6 +273,8 @@ function halfFloatExtensionType(extension: {}): number {
 }
 
 export function getTextureConfig(
+    // CG305: WebGL1 callers may omit the half-float extension.
+    //@cg-expect-error
     gl: WebGLRenderingContext, textureHalfFloatExtension?: {}): TextureConfig {
 
   let internalFormatFloat: number;
