@@ -745,8 +745,6 @@ export abstract class Container extends Layer {
    * @return null or a tensor (or list of tensors, one per output tensor of the
    * layer).
    */
-  // CG305: Layer masking accepts omitted masks.
-  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor
       |Tensor[] {
     return tidy(() => {
