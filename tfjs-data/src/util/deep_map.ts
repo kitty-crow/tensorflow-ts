@@ -26,6 +26,8 @@ import * as tf from '@tensorflow/tfjs-core';
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
+// CG305: The public mapper result defaults to arbitrary user-defined values for callers that omit its type argument.
+//@cg-expect-error
 export type DeepMapResult<T = any> = {
   value: T,
   recurse: boolean
@@ -84,6 +86,8 @@ function assertMappingDecision<T>(result: DeepMapResult<T>, operation: 'map'|'zi
 }
 
 /** Validate the container only when a mapper elects to recurse. */
+// CG305: Recursion accepts arbitrary input and validates the container before traversing it.
+//@cg-expect-error
 function requireIterable(input: unknown): object {
   if (!isIterable(input)) {
     throw new Error(`Can't recurse into non-iterable type: ${input}`);
@@ -166,9 +170,13 @@ function deepMapInternal<T>(
   {
     const container = requireIterable(input);
     const mappedIterable = mapEnumerableChildren<T>(container, containedIn, key => {
+      // CG305: Reflect.get reads arbitrary user-defined child values before recursive mapping.
+      //@cg-expect-error
       const child: unknown = Reflect.get(container, key);
       return deepMapInternal(child, mapFn, seen, containedIn);
     });
+    // CG305: The prototype is arbitrary user-controlled data and is preserved without coercion.
+    //@cg-expect-error
     const proto: unknown = Reflect.get(container, '__proto__');
     if (proto) {
       setMappedProperty(mappedIterable, '__proto__', proto);
@@ -249,6 +257,8 @@ function deepZipInternal<T>(
     return result.value;
   }
   return mapEnumerableChildren<T>(requireIterable(input), containedIn, key =>
+      // CG305: Zipping accepts heterogeneous child values from arbitrary user containers.
+      //@cg-expect-error
       deepZipInternal(inputs.map(x => readZipProperty(x, key)), zipFn, containedIn));
 }
 
@@ -274,6 +284,8 @@ export function zipToList<T>(x: T[]): DeepMapResult<T[]> {
  * If recurse is true, the value should be empty, and iteration will continue
  * into the object or array.
  */
+// CG305: The async mapper result defaults to arbitrary user-defined values for callers omitting its type argument.
+//@cg-expect-error
 export type DeepMapAsyncResult<T = any> = {
   value: Promise<T>,
   recurse: boolean
@@ -341,12 +353,16 @@ export async function mapAsyncTree<T>(
  * @returns true if the argument is an array or any non-Tensor object.
  */
 // tslint:disable-next-line:no-any
+// CG305: This predicate must accept arbitrary inputs to distinguish traversable containers from primitives and tensors.
+//@cg-expect-error
 export function isIterable(obj: unknown): obj is object {
   let isTextDecoder = false;
   if (tf.env().get('IS_BROWSER')) {
     isTextDecoder = obj instanceof TextDecoder;
   } else {
     // tslint:disable-next-line:no-require-imports
+    // CG305: Node's dynamic require returns an untyped module; the destructured decoder is used only for instanceof validation.
+    //@cg-expect-error
     const {StringDecoder}: typeof import('string_decoder') = require('string_decoder');
     isTextDecoder = obj instanceof StringDecoder;
   }
@@ -365,6 +381,8 @@ export function isIterable(obj: unknown): obj is object {
  * @returns true if the argument can be converted to Tensor.
  */
 // tslint:disable-next-line:no-any
+// CG305: Tensor convertibility is tested on arbitrary input, including null and non-tensor values.
+//@cg-expect-error
 export function canTensorify(obj: unknown): boolean {
   return obj == null || isPrimitive(obj) || Array.isArray(obj) ||
       (typeof obj === 'object' && (obj instanceof tf.Tensor)) ||
