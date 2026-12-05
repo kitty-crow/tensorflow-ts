@@ -97,6 +97,12 @@ export class NodeValueImpl implements GraphNode {
     if (value.type != null) {
       return getDtypeParam(rawAttrs, name, defaultValue as DataType);
     }
+    return this.getListAttr(rawAttrs, name, value, defaultValue);
+  }
+
+  /** Decode list representations after scalar attributes have been checked. */
+  private getListAttr(rawAttrs: {[key: string]: tensorflow.IAttrValue}, name: string,
+      value: tensorflow.IAttrValue, defaultValue: AttributeValue): AttributeValue {
     // List attributes are the final supported representation.
     // CG305: List attributes may be absent; return the caller's default in that case.
     //@cg-expect-error

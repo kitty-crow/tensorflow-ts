@@ -315,6 +315,14 @@ export async function loadLayersModelFromIOHandler(
           convertPythonicToTs(modelTopology) as serialization.ConfigDict,
           customObjects, fastWeightInit) as LayersModel;
 
+  restoreModelConfiguration(model, artifacts);
+
+  await restoreModelWeights(model, artifacts, strict);
+  return model;
+}
+
+/** Restore optional training configuration and user metadata before weights. */
+function restoreModelConfiguration(model: LayersModel, artifacts: io.ModelArtifacts): void {
   // CG305: Training configuration is optional in inference-only artifacts.
   //@cg-expect-error
   const trainingConfig = artifacts.trainingConfig as TrainingConfig;
@@ -326,9 +334,6 @@ export async function loadLayersModelFromIOHandler(
   if (artifacts.userDefinedMetadata != null) {
     model.setUserDefinedMetadata(artifacts.userDefinedMetadata);
   }
-
-  await restoreModelWeights(model, artifacts, strict);
-  return model;
 }
 
 /** Restore serialized weights and optimizer state when supplied. */

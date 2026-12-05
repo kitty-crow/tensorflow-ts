@@ -75,19 +75,7 @@ async function inTopKAsync_<T extends Tensor, U extends Tensor>(
   for (let b = 0; b < batch; b++) {
     const offset = b * size;
     const vals = predictionsVals.subarray(offset, offset + size);
-    const valAndInd: Array<{value: number, index: number}> = [];
-    for (let i = 0; i < vals.length; i++) {
-      valAndInd.push({value: requiredNumericEntry(vals, i), index: i});
-    }
-    valAndInd.sort((a, b) => b.value - a.value);
-
-    precision[b] = 0;
-    for (let i = 0; i < k; i++) {
-      if (requiredKernelEntry(valAndInd, i).index === requiredNumericEntry(targetsVals, b)) {
-        precision[b] = 1;
-        break;
-      }
-    }
+    precision[b] = rowContainsTarget(vals, targetsVals, b, k) ? 1 : 0;
   }
 
   if (predictions !== $predictions) {
@@ -99,6 +87,22 @@ async function inTopKAsync_<T extends Tensor, U extends Tensor>(
 
   // Output precision has the same shape as targets.
   return tensor(precision, $targets.shape, 'bool') as U;
+}
+
+/** Rank one prediction row and test the target using the existing tie order. */
+function rowContainsTarget(vals: ArrayLike<number>, targetsVals: ArrayLike<number>, b: number, k: number): boolean {
+  const valAndInd: Array<{value: number, index: number}> = [];
+  for (let i = 0; i < vals.length; i++) {
+    valAndInd.push({value: requiredNumericEntry(vals, i), index: i});
+  }
+  valAndInd.sort((a, b) => b.value - a.value);
+
+  for (let i = 0; i < k; i++) {
+    if (requiredKernelEntry(valAndInd, i).index === requiredNumericEntry(targetsVals, b)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export const inTopKAsync = inTopKAsync_;

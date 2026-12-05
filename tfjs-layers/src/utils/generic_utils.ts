@@ -247,6 +247,26 @@ function deserializeKerasString<T>(
   return fn;
 }
 
+/** Attach the combined custom registry before invoking the custom factory. */
+function attachCustomObjects(config: serialization.ConfigDict, customObjects: typeof _GLOBAL_CUSTOM_OBJECTS): void {
+  // Porting notes: Instead of checking to see whether fromConfig accepts
+  // customObjects, we create a customObjects dictionary and tack it on to
+  // config['config'] as config['config'].customObjects. Objects can use it,
+  // if they want.
+
+  // tslint:disable-next-line:no-any
+  const customObjectsCombined = {} as {[objName: string]: any};
+  for (const key of Object.keys(_GLOBAL_CUSTOM_OBJECTS)) {
+    customObjectsCombined[key] = _GLOBAL_CUSTOM_OBJECTS[key];
+  }
+  for (const key of Object.keys(customObjects)) {
+    customObjectsCombined[key] = customObjects[key];
+  }
+  // Add the customObjects to config
+  const nestedConfig = config['config'] as serialization.ConfigDict;
+  nestedConfig['customObjects'] = customObjectsCombined;
+}
+
 /**
  * Deserialize a saved Keras Object
  * @param identifier either a string ID or a saved Keras dictionary
@@ -298,23 +318,7 @@ export function deserializeKerasObject(
     throw unknownKerasObject(printableModuleName, className);
   }
   if (fromConfig != null) {
-    // Porting notes: Instead of checking to see whether fromConfig accepts
-    // customObjects, we create a customObjects dictionary and tack it on to
-    // config['config'] as config['config'].customObjects. Objects can use it,
-    // if they want.
-
-    // tslint:disable-next-line:no-any
-    const customObjectsCombined = {} as {[objName: string]: any};
-    for (const key of Object.keys(_GLOBAL_CUSTOM_OBJECTS)) {
-      customObjectsCombined[key] = _GLOBAL_CUSTOM_OBJECTS[key];
-    }
-    for (const key of Object.keys(customObjects)) {
-      customObjectsCombined[key] = customObjects[key];
-    }
-    // Add the customObjects to config
-    const nestedConfig = config['config'] as serialization.ConfigDict;
-    nestedConfig['customObjects'] = customObjectsCombined;
-
+    attachCustomObjects(config, customObjects);
   }
 
   // A failing constructor or custom deserializer must not leak its temporary

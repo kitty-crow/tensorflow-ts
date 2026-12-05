@@ -161,20 +161,7 @@ export function backpropagateGradients(
       // Call the gradient function.
       const gradient = util.requiredNamedEntry(inputGradients, inputName);
       const dx = tidy(() => gradient.call(inputGradients));
-      if (dx.dtype !== 'float32') {
-        throw new Error(
-            `Error in gradient for op ${
-                node.kernelName}. The gradient of input ` +
-            `${inputName} must have 'float32' dtype, but has '${dx.dtype}'`);
-      }
-      const x = util.requiredNamedEntry(node.inputs, inputName);
-      if (!util.arraysEqual(dx.shape, x.shape)) {
-        throw new Error(
-            `Error in gradient for op ${
-                node.kernelName}. The gradient of input ` +
-            `'${inputName}' has shape '${dx.shape}', which does not match ` +
-            `the shape of the input '${x.shape}'`);
-      }
+      const x = validateInputGradient(node, inputName, dx);
 
       const curGradient = tensorAccumulatedGradientMap[x.id] ?? null;
       if (curGradient == null) {
@@ -185,4 +172,23 @@ export function backpropagateGradients(
       }
     }
   }
+}
+
+/** Validate the gradient before updating the accumulated gradient map. */
+function validateInputGradient(node: TapeNode, inputName: string, dx: Tensor): Tensor {
+  if (dx.dtype !== 'float32') {
+    throw new Error(
+        `Error in gradient for op ${
+            node.kernelName}. The gradient of input ` +
+        `${inputName} must have 'float32' dtype, but has '${dx.dtype}'`);
+  }
+  const x = util.requiredNamedEntry(node.inputs, inputName);
+  if (!util.arraysEqual(dx.shape, x.shape)) {
+    throw new Error(
+        `Error in gradient for op ${
+            node.kernelName}. The gradient of input ` +
+        `'${inputName}' has shape '${dx.shape}', which does not match ` +
+        `the shape of the input '${x.shape}'`);
+  }
+  return x;
 }
