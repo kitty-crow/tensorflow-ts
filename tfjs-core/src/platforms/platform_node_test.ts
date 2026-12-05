@@ -22,25 +22,26 @@ import * as vm from 'node:vm';
 
 describe('PlatformNode', () => {
   it('fetch should use global.fetch if defined', async () => {
-    const globalFetch = tf.env().global.fetch;
+    const host = tf.env().global as {fetch: typeof fetch};
+    const globalFetch = host.fetch;
+    const response = new Response();
 
-    spyOn(tf.env().global, 'fetch').and.returnValue(() => {});
-
+    spyOn(host, 'fetch').and.returnValue(Promise.resolve(response));
     const platform = new PlatformNode();
 
-    await platform.fetch('test/url', {method: 'GET'});
-
-    expect(tf.env().global.fetch).toHaveBeenCalledWith('test/url', {
+    expect(await platform.fetch('test/url', {method: 'GET'})).toBe(response);
+    expect(host.fetch).toHaveBeenCalledWith('test/url', {
       method: 'GET'
     });
 
-    tf.env().global.fetch = globalFetch;
+    host.fetch = globalFetch;
   });
 
   it('fetch should use node-fetch with tf.env().global.fetch is null',
      async () => {
-       const globalFetch = tf.env().global.fetch;
-       tf.env().global.fetch = null;
+       const host = tf.env().global as {fetch: typeof fetch};
+       const globalFetch = host.fetch;
+       host.fetch = null;
 
        const platform = new PlatformNode();
 
@@ -49,17 +50,19 @@ describe('PlatformNode', () => {
        // Null out the system fetch so we force it to require node-fetch.
        platform_node.resetSystemFetch();
 
-       const testFetch = {fetch: (url: string, init: RequestInit) => () => {}};
+       const response = new Response();
+       const testFetch = {
+         fetch: (url: string, init: RequestInit): Promise<Response> =>
+             Promise.resolve(response)
+       };
 
        // Mock the actual fetch call.
-       spyOn(testFetch, 'fetch').and.returnValue(() => {});
+       spyOn(testFetch, 'fetch').and.returnValue(Promise.resolve(response));
        // Mock the import to override the real require of node-fetch.
        spyOn(platform_node.getNodeFetch, 'importFetch')
-           .and.callFake(
-               () => (url: string, init: RequestInit) =>
-                   testFetch.fetch(url, init));
+           .and.returnValue(testFetch.fetch);
 
-       await platform.fetch('test/url', {method: 'GET'});
+       expect(await platform.fetch('test/url', {method: 'GET'})).toBe(response);
 
        expect(platform_node.getNodeFetch.importFetch).toHaveBeenCalled();
        expect(testFetch.fetch).toHaveBeenCalledWith('test/url', {
@@ -67,7 +70,7 @@ describe('PlatformNode', () => {
        });
 
        platform_node.setSystemFetch(savedFetch);
-       tf.env().global.fetch = globalFetch;
+       host.fetch = globalFetch;
      });
 
   it('now should use process.hrtime', async () => {
