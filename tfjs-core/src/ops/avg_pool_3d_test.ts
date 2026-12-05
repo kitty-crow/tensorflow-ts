@@ -195,8 +195,7 @@ describeWithFlags('avgPool3d', ALL_ENVS, () => {
   });
 
   it('throws when x is not rank 5', async () => {
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor1d([1]);
+    const x: tf.Tensor = tf.tensor1d([1]);
 
     expect(() => tf.avgPool3d(x as tf.Tensor5D, 2, 1, 'valid')).toThrowError();
   });

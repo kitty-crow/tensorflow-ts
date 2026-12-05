@@ -1357,7 +1357,7 @@ describeMathCPUAndWebGL2('GRU Tensor', () => {
           let output = gru.apply(input);
 
           const goldenOutputElementValueFinal =
-              goldenOutputElementValues[goldenOutputElementValues.length - 1];
+              requiredTestElement(goldenOutputElementValues, goldenOutputElementValues.length - 1);
 
           let expectedOutput: Tensor;
           if (returnSequences) {

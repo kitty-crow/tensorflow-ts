@@ -148,10 +148,9 @@ describeWithFlags('maxPoolWithArgmax', ALL_ENVS, () => {
   });
 
   it('throws when x is not rank 4', () => {
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 3, 3]);
+    const x: tf.Tensor = tf.tensor3d([1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 3, 3]);
 
-    expect(() => tf.maxPoolWithArgmax(x, 2, 1, 0)).toThrowError();
+    expect(() => tf.maxPoolWithArgmax(x as tf.Tensor4D, 2, 1, 0)).toThrowError();
   });
 
   it('throws when passed a non-tensor', () => {

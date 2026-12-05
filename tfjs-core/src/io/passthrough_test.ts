@@ -83,19 +83,19 @@ function expectArtifacts(artifacts: tf.io.ModelArtifacts): void {
 }
 
 function expectNoMetadata(artifacts: tf.io.ModelArtifacts): void {
-  expect(artifacts.userDefinedMetadata).toEqual(undefined);
+  expect(artifacts.userDefinedMetadata).toBeUndefined();
 }
 
 function expectTopologyOnly(artifacts: tf.io.ModelArtifacts): void {
   expect(requiredTestProperty(artifacts, 'modelTopology')).toEqual(modelTopology1);
-  expect(artifacts.weightSpecs).toEqual(undefined);
-  expect(artifacts.weightData).toEqual(undefined);
+  expect(artifacts.weightSpecs).toBeUndefined();
+  expect(artifacts.weightData).toBeUndefined();
   expectNoMetadata(artifacts);
 }
 
 function expectSave(result: tf.io.SaveResult, started: Date,
     saved: tf.io.ModelArtifacts): void {
-  expect(result.errors).toEqual(undefined);
+  expect(result.errors).toBeUndefined();
   const info = result.modelArtifactsInfo;
   expect(info.dateSaved.getTime()).toBeGreaterThanOrEqual(started.getTime());
   expect(requiredTestProperty(info, 'modelTopologyBytes')).toEqual(JSON.stringify(modelTopology1).length);
