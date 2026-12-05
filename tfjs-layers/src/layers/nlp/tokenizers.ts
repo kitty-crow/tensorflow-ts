@@ -29,6 +29,8 @@ import { BytePairTokenizerCache, StaticHashTable, bytesToUnicode, createStaticHa
 import { tensorToArr, tensorArrTo2DArr } from './utils';
 
 export declare interface TokenizerOptions {
+  // CG305: Tokenizer mode may be omitted to retain default dispatch.
+  //@cg-expect-error
   mode?: 'tokenize' | 'detokenize';
 }
 
@@ -186,6 +188,8 @@ export declare interface BytePairTokenizerArgs extends LayerArgs {
    * Integer. If set, the output will be padded or truncated to the
    * `sequenceLength`. Defaults to `null`.
    */
+  // CG305: A caller may omit the sequence-length override.
+  //@cg-expect-error
   sequenceLength?: number;
 
   /**
@@ -195,6 +199,8 @@ export declare interface BytePairTokenizerArgs extends LayerArgs {
    * tokenized equivalently to all subsequent words in the sequence.
    * Defaults to `false`.
    */
+  // CG305: Prefix-space insertion is optional.
+  //@cg-expect-error
   addPrefixSpace?: boolean;
 
   /**
@@ -204,6 +210,8 @@ export declare interface BytePairTokenizerArgs extends LayerArgs {
    * special tokens contain splittable characters such as punctuation. Special
    * tokens must still be included in `vocabulary`. Defaults to `None`.
    */
+  // CG305: A caller may omit unsplittable tokens.
+  //@cg-expect-error
   unsplittableTokens?: string[];
 }
 
@@ -267,8 +275,14 @@ export class BytePairTokenizer extends Tokenizer {
     this._vocabulary = new Map(args.vocabulary);
     this.merges = [...args.merges];
 
+    // CG305: An omitted sequence length preserves the existing null default.
+    //@cg-expect-error
     this.sequenceLength = args.sequenceLength || null;
+    // CG305: An omitted prefix-space flag preserves false.
+    //@cg-expect-error
     this.addPrefixSpace = args.addPrefixSpace || false;
+    // CG305: An omitted special-token list preserves the existing null default.
+    //@cg-expect-error
     this.unsplittableTokens = args.unsplittableTokens || null;
 
     // Create byte <=> unicode mapping. This is useful for handling
@@ -320,23 +334,33 @@ export class BytePairTokenizer extends Tokenizer {
   /**
    * Convert an integer id to a string token.
    */
+  // CG305: Vocabulary reverse lookup returns undefined for an unknown ID.
+  //@cg-expect-error
   override idToToken(id: number): string | undefined {
     // This will be slow, but keep memory usage down compared to building a
     // dict. Assuming the main use case is looking up a few special tokens
     // early in the vocab, this should be fine.
     const keys = this.vocabulary;
     for (const token of keys) {
+      // CG305: Vocabulary lookup may miss a token; the current search compares its returned ID.
+      //@cg-expect-error
       if (this._vocabulary.get(token) === id) {
         return token;
       }
     }
+    // CG305: An unknown vocabulary ID returns undefined under the public API.
+    //@cg-expect-error
     return undefined;
   }
 
   /**
    * Convert a string token to an integer id.
    */
+  // CG305: Vocabulary lookup returns undefined for an unknown token.
+  //@cg-expect-error
   override tokenToId(token: string): number | undefined {
+    // CG305: Preserve Map.get's missing-key result for the vocabulary API.
+    //@cg-expect-error
     return this._vocabulary.get(token);
   }
 

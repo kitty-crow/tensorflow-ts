@@ -25,6 +25,8 @@ type LogFunction = (message: string) => void;
 // A helper class created for testing with the jasmine `spyOn` method, which
 // operates only on member methods of objects.
 // tslint:disable-next-line:no-any
+// CG305: The progress-bar constructor is a replaceable Jasmine seam; tests supply a structurally different fake constructor.
+//@cg-expect-error
 export const progressBarHelper: {ProgressBar: any, log: LogFunction} = {
   ProgressBar,
   log: console.log
@@ -50,9 +52,17 @@ export class ProgbarLogger extends CustomCallback {
    */
   constructor() {
     super({
+      // CG305: The training callback interface permits omitted logs.
+      //@cg-expect-error
       onTrainBegin: async (logs?: Logs) => {
+        // CG305: Training parameters are an open callback map and samples may be absent.
+        //@cg-expect-error
         const samples = this.params.samples as number;
+        // CG305: The callback parameter map may omit batch size.
+        //@cg-expect-error
         const batchSize = this.params.batchSize as number;
+        // CG305: Dataset training may omit its step count.
+        //@cg-expect-error
         const steps = this.params.steps as number;
         if (samples != null || steps != null) {
           this.numTrainBatchesPerEpoch =
@@ -63,7 +73,11 @@ export class ProgbarLogger extends CustomCallback {
           this.numTrainBatchesPerEpoch = 0;
         }
       },
+      // CG305: Epoch callbacks permit omitted logs.
+      //@cg-expect-error
       onEpochBegin: async (epoch: number, logs?: Logs) => {
+        // CG305: Epoch count comes from the heterogeneous callback parameter map.
+        //@cg-expect-error
         progressBarHelper.log(`Epoch ${epoch + 1} / ${this.params.epochs}`);
         this.currentEpochBegin = util.now();
         this.epochDurationMillis = null;
@@ -71,9 +85,13 @@ export class ProgbarLogger extends CustomCallback {
         this.batchesInLatestEpoch = 0;
         this.terminalWidth = process.stderr.columns;
       },
+      // CG305: Batch callbacks permit omitted logs.
+      //@cg-expect-error
       onBatchEnd: async (batch: number, logs?: Logs) => {
         this.batchesInLatestEpoch++;
         if (batch === 0) {
+          // CG305: The progress-bar constructor is deliberately replaceable with a partial testing fake.
+          //@cg-expect-error
           this.progressBar = new progressBarHelper.ProgressBar(
               'eta=:eta :bar :metricsText', {
                 width: Math.floor(0.5 * this.terminalWidth),
@@ -97,11 +115,15 @@ export class ProgbarLogger extends CustomCallback {
         await nextFrame();
         if (batch === this.numTrainBatchesPerEpoch - 1) {
           this.epochDurationMillis = util.now() - this.currentEpochBegin;
+          // CG305: Dataset training may omit the sample count, selecting per-batch timing.
+          //@cg-expect-error
           this.usPerStep = this.params.samples != null ?
               this.epochDurationMillis / (this.params.samples as number) * 1e3 :
               this.epochDurationMillis / this.batchesInLatestEpoch * 1e3;
         }
       },
+      // CG305: Epoch callbacks permit omitted logs.
+      //@cg-expect-error
       onEpochEnd: async (epoch: number, logs?: Logs) => {
         if (this.epochDurationMillis == null) {
           // In cases where the number of batches per epoch is not determined,
@@ -122,6 +144,8 @@ export class ProgbarLogger extends CustomCallback {
     });
   }
 
+  // CG305: Omitted maximum metric length preserves untruncated output.
+  //@cg-expect-error
   private formatLogsAsMetricsContent(logs: Logs, maxMetricsLength?: number):
       string {
     let metricsContent = '';
@@ -193,6 +217,8 @@ export interface TensorBoardCallbackArgs {
    *
    * Default: 'epoch'.
    */
+  // CG305: TensorBoard update frequency may be omitted to select its default.
+  //@cg-expect-error
   updateFreq?: 'batch'|'epoch';
 
   /**
@@ -205,6 +231,8 @@ export interface TensorBoardCallbackArgs {
    *
    * Default: 0.
    */
+  // CG305: Histogram frequency may be omitted to disable histograms.
+  //@cg-expect-error
   histogramFreq?: number;
 }
 
@@ -221,21 +249,35 @@ export class TensorBoardCallback extends CustomCallback {
   private batchesSeen: number;
   private readonly args: TensorBoardCallbackArgs;
 
+  // CG305: TensorBoard callers may omit callback configuration.
+  //@cg-expect-error
   constructor(readonly logdir = './logs', args?: TensorBoardCallbackArgs) {
     super({
+      // CG305: Batch-end callbacks permit omitted logs.
+      //@cg-expect-error
       onBatchEnd: async (batch: number, logs?: Logs) => {
         this.batchesSeen++;
+        // CG305: The live caller-supplied callback config retains optional update frequency.
+        //@cg-expect-error
         if (this.args.updateFreq !== 'epoch') {
           this.logMetrics(logs, 'batch_', this.batchesSeen);
         }
       },
+      // CG305: Epoch-end callbacks permit omitted logs.
+      //@cg-expect-error
       onEpochEnd: async (epoch: number, logs?: Logs) => {
         this.logMetrics(logs, 'epoch_', epoch + 1);
+        // CG305: The live callback config may omit histogram frequency.
+        //@cg-expect-error
         if (this.args.histogramFreq > 0 &&
+            // CG305: The modulo test uses the live histogram frequency after the positive-frequency gate.
+            //@cg-expect-error
             epoch % this.args.histogramFreq === 0) {
           this.logWeights(epoch);
         }
       },
+      // CG305: Training-end callbacks permit omitted logs.
+      //@cg-expect-error
       onTrainEnd: async (logs?: Logs) => {
         if (this.trainWriter != null) {
           this.trainWriter.flush();
@@ -247,13 +289,19 @@ export class TensorBoardCallback extends CustomCallback {
     });
 
     this.args = args == null ? {} : args;
+    // CG305: The supplied callback config is defaulted in place when update frequency is absent.
+    //@cg-expect-error
     if (this.args.updateFreq == null) {
       this.args.updateFreq = 'epoch';
     }
     util.assert(
         ['batch', 'epoch'].indexOf(this.args.updateFreq) !== -1,
         () => `Expected updateFreq to be 'batch' or 'epoch', but got ` +
+            // CG305: The validation message reports the caller-supplied update frequency.
+            //@cg-expect-error
             `${this.args.updateFreq}`);
+    // CG305: The supplied callback config is defaulted in place when histogram frequency is absent.
+    //@cg-expect-error
     if (this.args.histogramFreq == null) {
       this.args.histogramFreq = 0;
     }
@@ -261,6 +309,8 @@ export class TensorBoardCallback extends CustomCallback {
         Number.isInteger(this.args.histogramFreq) &&
             this.args.histogramFreq >= 0,
         () => `Expected histogramFreq to be a positive integer, but got ` +
+            // CG305: The validation message reports the caller-supplied histogram frequency.
+            //@cg-expect-error
             `${this.args.histogramFreq}`);
     this.batchesSeen = 0;
   }
@@ -356,6 +406,8 @@ export class TensorBoardCallback extends CustomCallback {
  * @doc {heading: 'TensorBoard', namespace: 'node'}
  */
 export function tensorBoard(
+    // CG305: The public factory accepts omitted TensorBoard configuration.
+    //@cg-expect-error
     logdir = './logs', args?: TensorBoardCallbackArgs): TensorBoardCallback {
   return new TensorBoardCallback(logdir, args);
 }

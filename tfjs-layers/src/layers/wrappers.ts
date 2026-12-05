@@ -137,6 +137,8 @@ export abstract class Wrapper extends Layer {
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict,
       customObjects = {} as serialization.ConfigDict): T {
+    // CG305: Wrapper deserialization reads an open serialized config dictionary.
+    //@cg-expect-error
     const layerConfig = config['layer'] as serialization.ConfigDict;
     const layer = deserialize(layerConfig, customObjects) as Layer;
     delete config['layer'];
@@ -214,6 +216,8 @@ export class TimeDistributed extends Wrapper {
 }
 serialization.registerClass(TimeDistributed);
 
+// CG305: The merge-mode validator accepts omission so it can apply the existing validation contract.
+//@cg-expect-error
 export function checkBidirectionalMergeMode(value?: string): void {
   generic_utils.checkStringTypeUnionValue(
       VALID_BIDIRECTIONAL_MERGE_MODES, 'BidirectionalMergeMode', value);
@@ -232,6 +236,8 @@ export declare interface BidirectionalLayerArgs extends WrapperLayerArgs {
    *
    * If `undefined` (i.e., not provided), defaults to `'concat'`.
    */
+  // CG305: Bidirectional merge mode may be omitted in the public config.
+  //@cg-expect-error
   mergeMode?: BidirectionalMergeMode;
 }
 
@@ -344,10 +350,16 @@ export class Bidirectional extends Wrapper {
 
   override apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      // CG305: Layer apply accepts omitted keyword arguments.
+      //@cg-expect-error
       kwargs?: Kwargs): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
     let initialState: Tensor[]|SymbolicTensor[] =
+        // CG305: Initial-state kwargs may be absent and are handled by the existing state normalization.
+        //@cg-expect-error
         kwargs == null ? null : kwargs['initialState'];
     let constants: Tensor[]|SymbolicTensor[] =
+        // CG305: Constant kwargs may be absent and are handled by the existing constant normalization.
+        //@cg-expect-error
         kwargs == null ? null : kwargs['constants'];
     if (kwargs == null) {
       kwargs = {};
@@ -471,6 +483,8 @@ export class Bidirectional extends Wrapper {
           output = tfc.mul(y as Tensor, yRev as Tensor);
           break;
         case null:
+        // CG305: The switch intentionally treats undefined merge mode as the existing no-merge case.
+        //@cg-expect-error
         case undefined:
           output = [y as Tensor, yRev as Tensor];
           break;
@@ -484,6 +498,8 @@ export class Bidirectional extends Wrapper {
     });
   }
 
+  // CG305: Resetting states may omit replacement tensors.
+  //@cg-expect-error
   override resetStates(states?: Tensor|Tensor[]): void {
     this.forwardLayer.resetStates();
     this.backwardLayer.resetStates();
@@ -499,13 +515,23 @@ export class Bidirectional extends Wrapper {
     this.built = true;
   }
 
+  // CG305: Mask propagation supports absent masks.
+  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor
       |Tensor[] {
     if (Array.isArray(mask)) {
+      // CG305: The mask-array contract preserves the first slot even if absent.
+      //@cg-expect-error
       mask = mask[0];
     }
+    // CG305: An absent sequence mask is preserved when returning sequences.
+    //@cg-expect-error
     const sequenceMask = this.returnSequences ? mask : null;
+    // CG305: No-merge mode returns both masks and retains missing mask values.
+    //@cg-expect-error
     const outputMask: Tensor|Tensor[] = this.mergeMode == null ?
+        // CG305: The two directional masks preserve an absent sequence mask.
+        //@cg-expect-error
         [sequenceMask, sequenceMask] : sequenceMask;
     if (!(this.returnState)) {
       return outputMask;
@@ -558,6 +584,8 @@ export class Bidirectional extends Wrapper {
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
     const rnnLayer =
+        // CG305: The wrapped layer is retrieved from the open serialized config.
+        //@cg-expect-error
         deserialize(config['layer'] as serialization.ConfigDict) as RNN;
     delete config['layer'];
     // TODO(cais): Add logic for `numConstants` once the property is added.

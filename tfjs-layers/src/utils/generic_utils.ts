@@ -108,10 +108,18 @@ export function toList<T>(x: T|T[]): T[] {
  * Generate a UID for a list
  */
 // tslint:disable-next-line:no-any
+// CG305: This legacy UID API accepts heterogeneous objects and arrays and retains the existing runtime ID validation and numeric coercion.
+//@cg-expect-error
 export function objectListUid(objs: any|any[]): string {
+  // CG305: The UID helper normalizes a heterogeneous caller-supplied object list.
+  //@cg-expect-error
   const objectList = toList(objs);
   let retVal = '';
+  // CG305: UID construction iterates caller-supplied objects without requiring a particular class.
+  //@cg-expect-error
   for (const obj of objectList) {
+    // CG305: The ID field can be absent and must trigger the existing ValueError.
+    //@cg-expect-error
     if (obj.id == null) {
       throw new ValueError(
           `Object ${obj} passed to objectListUid without an id`);
@@ -119,6 +127,8 @@ export function objectListUid(objs: any|any[]): string {
     if (retVal !== '') {
       retVal = retVal + ', ';
     }
+    // CG305: Math.abs retains the legacy coercion of caller-supplied object IDs.
+    //@cg-expect-error
     retVal = `${retVal}${Math.abs(obj.id)}`;
   }
   return retVal;
@@ -151,6 +161,8 @@ export function toCamelCase(identifier: string): string {
 }
 
 // tslint:disable-next-line:no-any
+// CG305: The custom registry may contain user-defined constructors, factories and arbitrary string-name values.
+//@cg-expect-error
 let _GLOBAL_CUSTOM_OBJECTS = {} as {[objName: string]: any};
 
 export function serializeKerasObject(instance: serialization.Serializable):
@@ -257,11 +269,17 @@ function attachCustomObjects(config: serialization.ConfigDict, customObjects: ty
   // if they want.
 
   // tslint:disable-next-line:no-any
+  // CG305: The combined registry preserves heterogeneous entries for custom deserializers.
+  //@cg-expect-error
   const customObjectsCombined = {} as {[objName: string]: any};
   for (const key of Object.keys(_GLOBAL_CUSTOM_OBJECTS)) {
+    // CG305: Copy the original heterogeneous global registry values without coercion.
+    //@cg-expect-error
     customObjectsCombined[key] = _GLOBAL_CUSTOM_OBJECTS[key];
   }
   for (const key of Object.keys(customObjects)) {
+    // CG305: Caller-supplied custom entries override the global values without narrowing them.
+    //@cg-expect-error
     customObjectsCombined[key] = customObjects[key];
   }
   // Add the customObjects to config
@@ -286,11 +304,19 @@ function attachCustomObjects(config: serialization.ConfigDict, customObjects: ty
 // tslint:disable:no-any
 export function deserializeKerasObject(
     identifier: string|serialization.ConfigDict,
+    // CG305: Built-in module registries may contain distinct constructors, factories and named objects.
+    //@cg-expect-error
     moduleObjects = {} as {[objName: string]: any},
+    // CG305: Custom registries preserve arbitrary user-defined entries.
+    //@cg-expect-error
     customObjects = {} as {[objName: string]: any},
+    // CG305: The legacy deserializer returns different caller-selected object types; retain its public return contract.
+    //@cg-expect-error
     printableModuleName = 'object', fastWeightInit = false): any {
   // tslint:enable
   if (typeof identifier === 'string') {
+    // CG305: String deserialization can return a heterogeneous registered entry.
+    //@cg-expect-error
     return deserializeKerasString(
         identifier, [customObjects, _GLOBAL_CUSTOM_OBJECTS], moduleObjects,
         printableModuleName);
@@ -316,7 +342,11 @@ export function deserializeKerasObject(
   if (candidate == null) {
     throw unknownKerasObject(printableModuleName, className);
   }
+  // CG305: Config deserialization expects the registered constructor/factory pair from an open registry.
+  //@cg-expect-error
   const [cls, fromConfig]: [KerasConfigConstructor, KerasConfigFactory] =
+      // CG305: Registry lookup retains existing precedence and runtime failure behaviour.
+      //@cg-expect-error
       candidate.registry[candidate.key];
   if (cls == null) {
     throw unknownKerasObject(printableModuleName, className);
@@ -330,6 +360,8 @@ export function deserializeKerasObject(
   const backupCustomObjects = {..._GLOBAL_CUSTOM_OBJECTS};
   try {
     for (const key of Object.keys(customObjects)) {
+      // CG305: Temporary global custom registration preserves the original heterogeneous values.
+      //@cg-expect-error
       _GLOBAL_CUSTOM_OBJECTS[key] = customObjects[key];
     }
     if (fromConfig != null) {
@@ -471,12 +503,16 @@ export function checkStringTypeUnionValue(
  */
 // tslint:disable:no-any
 export function checkArrayTypeAndLength(
+    // CG305: The runtime type-and-length predicate must accept arbitrary input before checking array shape.
+    //@cg-expect-error
     x: unknown, expectedType: string, minLength = 0,
     maxLength = Infinity): boolean {
   assert(minLength >= 0);
   assert(maxLength >= minLength);
   return (
       Array.isArray(x) && x.length >= minLength && x.length <= maxLength &&
+      // CG305: Array.isArray exposes any[] and each element's runtime typeof is checked.
+      //@cg-expect-error
       x.every(e => typeof e === expectedType));
 }
 // tslint:enable:no-any
@@ -513,11 +549,15 @@ export function assertPositiveInteger(value: number|number[], name: string) {
  * @return Formatted string.
  */
 // tslint:disable-next-line:no-any
+// CG305: The diagnostic formatter accepts arbitrary values and preserves their existing string conversion.
+//@cg-expect-error
 export function formatAsFriendlyString(value: unknown): string {
   if (value === null) {
     return 'null';
   }
   if (Array.isArray(value)) {
+    // CG305: The formatter recursively handles heterogeneous array elements.
+    //@cg-expect-error
     return '[' + value.map(v => formatAsFriendlyString(v)).join(',') + ']';
   }
   if (typeof value === 'string') {

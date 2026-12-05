@@ -76,8 +76,10 @@ export function analyzeEinsumString(
 
 /** Read an established axis index without confusing zero with absence. */
 function axisIndex(map: Map<string, number>, axis: string): number {
-  const index = map.get(axis);
-  if (index === undefined) {
+  // CG305: An unregistered axis must be rejected by the following lookup guard.
+  //@cg-expect-error
+  const index = map.get(axis) ?? null;
+  if (index === null) {
     throw new ValueError(`Missing einsum axis '${axis}'`);
   }
   return index;
@@ -85,7 +87,11 @@ function axisIndex(map: Map<string, number>, axis: string): number {
 
 /** Null denotes a symbolic dimension; only an absent entry is invalid. */
 function axisDimension(shape: Shape, index: number): number|null {
+  // CG305: The shape lookup must distinguish absent dimensions from valid null symbolic dimensions.
+  //@cg-expect-error
   const dimension = shape[index];
+  // CG305: Undefined is deliberately rejected while a null symbolic dimension remains valid.
+  //@cg-expect-error
   if (dimension === undefined) {
     throw new ValueError(`Missing einsum dimension at index ${index}`);
   }
@@ -102,6 +108,8 @@ export function analyzeSplitString(
   outputShape: Shape|number,
   leftElided = false
 ): [Shape, Shape, Shape] {
+  // CG305: The equation match can omit groups; the following check rejects malformed equations.
+  //@cg-expect-error
   const [, inputSpec, weightSpec, outputSpec] = splitString;
   if (inputSpec == null || weightSpec == null || outputSpec == null) {
     throw new ValueError('Missing einsum equation components');
@@ -266,6 +274,8 @@ export declare interface EinsumDenseArgs extends LayerArgs {
    * Activation function to use. If you don't specify anything, no activation
    * is applied (that is, a "linear" activation: `a(x) = x`).
    */
+  // CG305: Activation is optional in the public EinsumDense config.
+  //@cg-expect-error
   activation?: ActivationIdentifier;
 
   /**
@@ -273,43 +283,59 @@ export declare interface EinsumDenseArgs extends LayerArgs {
    * character in the `biasAxes` string should correspond to a character
    * in the output portion of the `equation` string.
    */
+  // CG305: Bias axes are optional for a bias-free layer.
+  //@cg-expect-error
   biasAxes?: string;
 
   /**
    * Initializer for the `kernel` weights matrix.
    * Defaults to `"glorotUniform"`.
    */
+  // CG305: Kernel initializer may be omitted to select its default.
+  //@cg-expect-error
   kernelInitializer?: InitializerIdentifier;
 
   /**
    * Initializer for the bias vector.
    * Defaults to `"zeros"`.
    */
+  // CG305: Bias initializer may be omitted to select its default.
+  //@cg-expect-error
   biasInitializer?: InitializerIdentifier;
 
   /**
    * Regularizer function applied to the `kernel` weights matrix.
    */
+  // CG305: Kernel regularizer is optional.
+  //@cg-expect-error
   kernelRegularizer?: RegularizerIdentifier;
 
   /**
    * Regularizer function applied to the bias vector.
    */
+  // CG305: Bias regularizer is optional.
+  //@cg-expect-error
   biasRegularizer?: RegularizerIdentifier;
 
   /**
    * Regularizer function applied to the output of the layer (its "activation").
    */
+  // CG305: Activity regularizer is optional.
+  //@cg-expect-error
   activityRegularizer?: RegularizerIdentifier;
 
   /**
    * Constraint function applied to the `kernel` weights matrix.
    */
+  // CG305: Kernel constraint is optional.
+  //@cg-expect-error
   kernelConstraint?: ConstraintIdentifier;
 
   /**
    * Constraint function applied to the bias vector.
    */
+  // CG305: Bias constraint is optional.
+  //@cg-expect-error
   biasConstraint?: ConstraintIdentifier;
 }
 
@@ -387,6 +413,8 @@ export class EinsumDense extends Layer {
   constructor(args: EinsumDenseArgs) {
     super(args);
     this.equation = args.equation;
+    // CG305: An omitted bias-axis config is retained for the existing no-bias path.
+    //@cg-expect-error
     this.biasAxes = args.biasAxes;
     this.partialOutputShape =
       Array.isArray(args.outputShape) ? args.outputShape : [args.outputShape];

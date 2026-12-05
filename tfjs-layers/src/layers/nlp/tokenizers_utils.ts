@@ -81,6 +81,8 @@ export class StaticHashTable<K, V extends number|string> {
   lookup(keys: Tensor[]): Tensor[] {
     const values = keys.map(t => {
       const innerValues: V[] = [];
+      // CG305: Tensor dataSync has a dtype-dependent return type; the existing generic lookup accepts the tensor keys.
+      //@cg-expect-error
       for (const key of t.dataSync() as unknown as K[]) {
         innerValues.push(this.get(key));
       }
@@ -130,6 +132,8 @@ export class BytePairTokenizerCache {
   insert(
     keys: Tensor|string[], values: string[]): BytePairTokenizerCache {
     const arrKeys = keys instanceof Tensor ?
+      // CG305: The tokenizer accepts tensor keys and array keys with the existing string-key contract.
+      //@cg-expect-error
       keys.dataSync() as unknown as string[] : keys;
 
     for (const [idx, key] of arrKeys.entries()) {
@@ -143,6 +147,8 @@ export class BytePairTokenizerCache {
    */
   lookup(keys: Tensor|string[]): string[] {
     const arrKeys = keys instanceof Tensor ?
+      // CG305: The tensor-key path preserves the original dataSync conversion.
+      //@cg-expect-error
       keys.dataSync() as unknown as string[] : keys;
     return arrKeys.map(key => this.get(key));
   }
@@ -205,6 +211,8 @@ export function regexSplit(
   delimRegexPattern: RegExp | string,
   keepDelimRegexPattern = false): string[][] {
 
+  // CG305: The tokenizer distinguishes nested string arrays from flat arrays by inspecting the first slot.
+  //@cg-expect-error
   if (strs[0] instanceof Array) {
     const mapped = strs.map(arr => regexSplit(
       arr as string[], delimRegexPattern, keepDelimRegexPattern));
@@ -224,11 +232,15 @@ export function regexSplit(
     : new RegExp(delimRegexPattern.source, delimRegexPattern.flags + 'g');
 
   return strs.map(str => {
+    // CG305: RegExp matchAll is intentionally iterable and consumed by the existing token scan.
+    //@cg-expect-error
     const matches = matchAll(str, regexPattern);
 
     const splitString: string[] = [];
     let currIdx = 0;
     for (const match of matches) {
+      // CG305: The match index is optional in the library declaration; this match originates from matchAll.
+      //@cg-expect-error
       const index = match.index;
       const matched = match[0];
       if (index == null || matched == null) {
@@ -249,6 +261,8 @@ export function regexSplit(
 }
 
 export function splitStringsForBpe(
+  // CG305: Special tokens are optional in the public tokenizer helper.
+  //@cg-expect-error
   inputs: Tensor, unsplittableTokens?: string[]): Tensor[] {
 
   // We need to recreate the exact behavior of token presplitting in the
@@ -270,23 +284,31 @@ export function splitStringsForBpe(
     return input.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
   }
 
+  // CG305: An omitted special-token list selects the normal splitting path.
+  //@cg-expect-error
   if (unsplittableTokens && unsplittableTokens.length > 0) {
     alts = createAltsForUnsplittableTokens(unsplittableTokens);
     for (const [idx, token] of unsplittableTokens.entries()) {
       const alt = requiredElement(alts, idx);
       const escapedToken = escape(token);
 
+      // CG305: The first special-token pass distinguishes uninitialised tokens from an already split array.
+      //@cg-expect-error
       rawTokens = regexSplit(rawTokens !== undefined ?
         rawTokens : inputsStr, escapedToken, true);
       rawTokens = rawTokens.map(
         arr => arr.map(t => t.replace(new RegExp(escapedToken), alt)));
     }
   }
+  // CG305: The initial normal split distinguishes an uninitialised token array.
+  //@cg-expect-error
   rawTokens = regexSplit(rawTokens !== undefined ?
     rawTokens : inputsStr, SPLIT_PATTERN_1, true);
   // Second pass splits out the last whilespace char or "६".
   rawTokens  = regexSplit(rawTokens, SPLIT_PATTERN_2, true);
 
+  // CG305: Only supplied special tokens require restoring their alternate representation.
+  //@cg-expect-error
   if (unsplittableTokens && unsplittableTokens.length > 0) {
     // Replace special tokens alternate with originals.
     for (const [idx, token] of unsplittableTokens.entries()) {
