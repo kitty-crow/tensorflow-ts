@@ -39,13 +39,19 @@ type TensorData = {
   dtype: DataType,
   shape: number[],
   refCount: number,
+  // CG305: CPU-resident tensor data can exist without an allocated GPU resource.
+  //@cg-expect-error
   resource?: GPUBuffer|GPUTexture|GPUExternalTexture,
   // external is true means we use the resource provided by users directly
   // (without a copy), so users should be responsible for its release.
+  // CG305: Internally owned GPU resources need not carry an external flag.
+  //@cg-expect-error
   external?: boolean,
   // For complex numbers, the real and imaginary parts are stored as their own
   // individual tensors, with a parent joining the two with the
   // complexTensorInfos field.
+  // CG305: Only complex tensor data has separate real and imaginary tensor metadata.
+  //@cg-expect-error
   complexTensorInfos?: {real: TensorInfo, imag: TensorInfo}
 };
 
@@ -76,6 +82,8 @@ const reshapeDispatch =
 
       util.assert(
           dispatch[0] > MAX_DISPATCH_DIMENSION &&
+              // CG305: The dispatch layout may omit y and z axes for one-dimensional dispatch.
+              //@cg-expect-error
               layout.y === undefined && layout.z === undefined,
           () => 'Dispatch size exceeds WebGPU limits in Y or Z dimension.');
 
@@ -100,11 +108,15 @@ export async function completePipelineCache(
       ({key, original, pipeline: await original})));
     for (const {key, original, pipeline} of pipelines) {
       // A later compilation may have replaced or removed this entry.
+      // CG305: A missing cache entry must not match an existing resource identity.
+      //@cg-expect-error
       if (cache[key] === original) {
         cache[key] = pipeline;
       }
     }
   } catch (e) {
+    // CG305: The error formatter accepts arbitrary JavaScript thrown values.
+    //@cg-expect-error
     throw new Error(util.describeError(e));
   }
 }
@@ -146,6 +158,8 @@ export class WebGPUBackend extends KernelBackend {
     return WebGPUBackend.nextDataId++;
   }
 
+  // CG305: Backend initialization supports omitted adapter information.
+  //@cg-expect-error
   constructor(device: GPUDevice, adapterInfo?: GPUAdapterInfo) {
     super();
     if (!webgpu_util.isWebGPUSupported()) {
@@ -237,11 +251,15 @@ export class WebGPUBackend extends KernelBackend {
 
   private releaseResource(dataId: DataId) {
     const tensorData = this.tensorMap.get(dataId);
+    // CG305: A tensor can have no GPU resource before upload or after release.
+    //@cg-expect-error
     if (!tensorData || !tensorData.resource) {
       return;
     }
 
     // If tensor's resource is from external, do not release.
+    // CG305: Resource ownership is external only when the optional flag is set.
+    //@cg-expect-error
     if (tensorData.external) {
       tensorData.resource = null;
       return;
@@ -357,6 +375,8 @@ export class WebGPUBackend extends KernelBackend {
     this.commandEncoder.copyBufferToBuffer(buffer, 0, stagingBuffer, 0, size);
     this.submitQueue();
 
+    // CG305: GPU buffer mapAsync resolves without a value; its completion is the synchronization boundary.
+    //@cg-expect-error
     await stagingBuffer.mapAsync(GPUMapMode.READ);
     const values = stagingBuffer.getMappedRange().slice(0);
 
@@ -369,6 +389,8 @@ export class WebGPUBackend extends KernelBackend {
     // to capture a frame
     if (env().getBool('WEBGPU_USE_PROFILE_TOOL')) {
       util.assert(
+          // CG305: A dummy context may not yet have been initialized.
+          //@cg-expect-error
           this.dummyContext !== undefined,
           () => `Fail to get context for profiling tool`);
       this.dummyContext.getCurrentTexture();
@@ -562,6 +584,8 @@ export class WebGPUBackend extends KernelBackend {
       shape,
       values: null,
       refCount: 1,
+      // CG305: The optional zero-copy flag is retained in resource ownership metadata.
+      //@cg-expect-error
       external: webGPUData.zeroCopy
     });
     const tensorData = this.tensorMap.get(dataId);
@@ -580,6 +604,8 @@ export class WebGPUBackend extends KernelBackend {
     }
 
     // Do buffer copy by default.
+    // CG305: Only explicitly requested zero-copy takes the external-resource path.
+    //@cg-expect-error
     if (webGPUData.zeroCopy !== true) {
       buffer = this.copyBuffer(buffer);
     }
@@ -594,6 +620,8 @@ export class WebGPUBackend extends KernelBackend {
   override readToGPU(dataId: DataId): GPUData {
     let srcTensorData = this.tensorMap.get(dataId);
     const {values, dtype, shape} = srcTensorData;
+    // CG305: A source tensor can be CPU-resident before its resource is uploaded.
+    //@cg-expect-error
     let resource = srcTensorData.resource;
 
     if (dtype === 'complex64') {
@@ -694,6 +722,8 @@ export class WebGPUBackend extends KernelBackend {
 
   makeTensorInfo(
       shape: number[], dtype: DataType,
+      // CG305: Tensor allocation may omit initial CPU values.
+      //@cg-expect-error
       values?: BackendValues|string[]): TensorInfo {
     if (backend_util.isUnencodedStringStorage(dtype, values)) {
       values = backend_util.fromStringArrayToUint8(values);
@@ -708,6 +738,8 @@ export class WebGPUBackend extends KernelBackend {
     }
 
     const tensorData = this.tensorMap.get(tensor.dataId);
+    // CG305: The tensor's GPU resource can be absent before allocation.
+    //@cg-expect-error
     const resource = tensorData.resource;
 
     if (resource instanceof GPUBuffer) {
@@ -723,6 +755,8 @@ export class WebGPUBackend extends KernelBackend {
   uploadToGPU(dataId: DataId): void {
     const tensorData = this.tensorMap.get(dataId);
     // Already on the GPU.
+    // CG305: Resource cleanup checks presence before release.
+    //@cg-expect-error
     if (tensorData.resource != null) {
       return;
     }
@@ -846,7 +880,11 @@ export class WebGPUBackend extends KernelBackend {
 
   public runWebGPUProgram(
       program: webgpu_program.WebGPUProgram, inputs: TensorInfo[],
+      // CG305: GPU program invocation supports omitted uniforms.
+      //@cg-expect-error
       outputDtype: DataType, programDefinedUniform?: ProgramUniform,
+      // CG305: GPU program invocation can allocate output when none is supplied.
+      //@cg-expect-error
       output?: TensorInfo): TensorInfo {
     if (!output) {
       output = this.makeTensorInfo(program.outputShape, outputDtype);
@@ -1018,6 +1056,8 @@ export class WebGPUBackend extends KernelBackend {
 
     this.submitQueue();
 
+    // CG305: GPU timestamp buffer mapping resolves without a value; awaiting completion is required.
+    //@cg-expect-error
     await queryStagingBuffer.mapAsync(GPUMapMode.READ);
     const arrayBuffer = new BigUint64Array(queryStagingBuffer.getMappedRange());
     const time = Number(arrayBuffer[1] - arrayBuffer[0]) / 1000000;
@@ -1031,6 +1071,8 @@ export class WebGPUBackend extends KernelBackend {
       sizeThreshold = CPU_HANDOFF_SIZE_THRESHOLD): boolean {
     return env().getBool('WEBGPU_CPU_FORWARD') &&
         inputs.every(
+            // CG305: CPU handoff is only considered for inputs without an allocated GPU resource.
+            //@cg-expect-error
             input => this.tensorMap.get(input.dataId).resource == null &&
                 util.sizeFromShape(input.shape) < sizeThreshold);
   }

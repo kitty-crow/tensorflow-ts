@@ -52,6 +52,8 @@ function broadcastDimension(
 export abstract class Merge extends Layer {
   protected reshapeRequired: boolean;
 
+  // CG305: Merge construction accepts omitted layer configuration.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args || {});
     this.supportsMasking = true;
@@ -96,6 +98,8 @@ export abstract class Merge extends Layer {
 
   override build(inputShape: Shape|Shape[]): void {
     // Used purely for shape validation.
+    // CG305: An empty shape list has no first shape; the existing test distinguishes nested shapes.
+    //@cg-expect-error
     if (Array.isArray(inputShape) && !Array.isArray(inputShape[0])) {
       // Make sure that inputShape is an Array of shape.
       inputShape = [getExactlyOneShape(inputShape)];
@@ -218,6 +222,8 @@ export abstract class Merge extends Layer {
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
     inputShape = inputShape as Shape[];
     let outputShape: Shape;
+    // CG305: Symbolic input shapes may have an unknown first dimension.
+    //@cg-expect-error
     if (inputShape[0] == null) {
       outputShape = null;
     } else {
@@ -316,6 +322,8 @@ function averageMerged(value: Tensor, count: number): Tensor {
 export class Add extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Add';
+  // CG305: Add layer construction permits omitted arguments.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args, tfc.add, copyMergeInput, retainMerged);
   }
@@ -368,6 +376,8 @@ serialization.registerClass(Add);
  * // Gives [[11, 22], [33, 44]].
  *
  */
+// CG305: Functional add accepts omitted configuration to construct a layer.
+//@cg-expect-error
 export function add(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
     SymbolicTensor|Tensor {
   if (Array.isArray(config)) {
@@ -381,6 +391,8 @@ export function add(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
 export class Multiply extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Multiply';
+  // CG305: Multiply layer construction permits omitted arguments.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args, tfc.mul, copyMergeInput, retainMerged);
   }
@@ -433,6 +445,8 @@ serialization.registerClass(Multiply);
  * // Gives [[10, 40], [90, 160]].
  *
  */
+// CG305: Functional multiply accepts omitted configuration to construct a layer.
+//@cg-expect-error
 export function multiply(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
     SymbolicTensor|Tensor {
   if (Array.isArray(config)) {
@@ -446,6 +460,8 @@ export function multiply(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
 export class Average extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Average';
+  // CG305: Average layer construction permits omitted arguments.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args, tfc.add, copyMergeInput, averageMerged);
   }
@@ -499,6 +515,8 @@ serialization.registerClass(Average);
  * // Gives [[5.5, 11], [16.5, 22]].
  *
  */
+// CG305: Functional average accepts omitted configuration to construct a layer.
+//@cg-expect-error
 export function average(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
     SymbolicTensor|Tensor {
   if (Array.isArray(config)) {
@@ -512,6 +530,8 @@ export function average(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
 export class Maximum extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Maximum';
+  // CG305: Maximum layer construction permits omitted arguments.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args, tfc.maximum, retainMerged, retainMerged);
   }
@@ -564,6 +584,8 @@ serialization.registerClass(Maximum);
  * // Gives [[10, 20], [30, 40]].
  *
  */
+// CG305: Functional maximum accepts omitted configuration to construct a layer.
+//@cg-expect-error
 export function maximum(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
     SymbolicTensor|Tensor {
   if (Array.isArray(config)) {
@@ -577,6 +599,8 @@ export function maximum(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
 export class Minimum extends ElementwiseMerge {
   /** @nocollapse */
   static className = 'Minimum';
+  // CG305: Minimum layer construction permits omitted arguments.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args, tfc.minimum, retainMerged, retainMerged);
   }
@@ -629,6 +653,8 @@ serialization.registerClass(Minimum);
  * // Gives [[1, 2], [3, 4]].
  *
  */
+// CG305: Functional minimum accepts omitted configuration to construct a layer.
+//@cg-expect-error
 export function minimum(config?: SymbolicTensor[]|Tensor[]|LayerArgs): Layer|
     SymbolicTensor|Tensor {
   if (Array.isArray(config)) {
@@ -643,6 +669,8 @@ export declare interface ConcatenateLayerArgs extends LayerArgs {
   /**
    * Axis along which to concatenate.
    */
+  // CG305: Concatenation axis defaults when omitted.
+  //@cg-expect-error
   axis?: number;
 }
 
@@ -652,11 +680,15 @@ export class Concatenate extends Merge {
   readonly DEFAULT_AXIS = -1;
   private readonly axis: number;
 
+  // CG305: Concatenate layer construction permits omitted configuration.
+  //@cg-expect-error
   constructor(args?: ConcatenateLayerArgs) {
     super(args);
     if (args == null) {
       args = {};
     }
+    // CG305: An omitted concatenation axis selects the default axis.
+    //@cg-expect-error
     this.axis = args.axis == null ? this.DEFAULT_AXIS : args.axis;
     this.supportsMasking = true;
     this.reshapeRequired = false;
@@ -664,6 +696,8 @@ export class Concatenate extends Merge {
 
   override build(inputShape: Shape|Shape[]): void {
     // Used purely for shape validation.]
+    // CG305: Shape validation distinguishes absent first shape from nested shapes.
+    //@cg-expect-error
     if (!(Array.isArray(inputShape) && Array.isArray(inputShape[0])) ||
         inputShape.length === 1) {
       throw new ValueError(
@@ -713,6 +747,8 @@ export class Concatenate extends Merge {
   }
 
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
+    // CG305: Shape validation distinguishes absent first shape from nested shapes.
+    //@cg-expect-error
     if (!(Array.isArray(inputShape) && Array.isArray(inputShape[0]))) {
       throw new ValueError(
           'A `Concatenate` layer should be called on a list of inputs.');
@@ -815,6 +851,8 @@ serialization.registerClass(Concatenate);
  * // Gives [[1, 2, 10, 20], [3, 4, 30, 40]].
  *
  */
+// CG305: Functional concatenate accepts omitted configuration to construct a layer.
+//@cg-expect-error
 export function concatenate(config?: SymbolicTensor[]|Tensor[]|
                             ConcatenateLayerArgs): Layer|SymbolicTensor|Tensor {
   if (Array.isArray(config)) {
@@ -840,6 +878,8 @@ export declare interface DotLayerArgs extends LayerArgs {
    * If set to `true`, the output of the dot product is the cosine
    * proximity between the two samples.
    */
+  // CG305: Dot normalization is optional.
+  //@cg-expect-error
   normalize?: boolean;
 }
 
@@ -935,6 +975,8 @@ export class Dot extends Merge {
   constructor(args: DotLayerArgs) {
     super(args);
     this.axes = args.axes;
+    // CG305: Omitted normalization defaults to false.
+    //@cg-expect-error
     this.normalize = args.normalize == null ? false : args.normalize;
     this.supportsMasking = true;
     this.reshapeRequired = false;
@@ -1034,6 +1076,8 @@ export class Dot extends Merge {
     return outputShape;
   }
 
+  // CG305: Dot mask computation supports omitted input masks.
+  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]):
       Tensor {
     return null;

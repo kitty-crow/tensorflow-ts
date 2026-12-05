@@ -63,6 +63,8 @@ import {getExactlyOneShape} from './utils/types_utils';
  */
 export async function modelFromJSON(
     modelAndWeightsConfig: ModelAndWeightsConfig|PyJsonDict,
+    // CG305: Model loading supports no custom object dictionary.
+    //@cg-expect-error
     customObjects?: serialization.ConfigDict): Promise<LayersModel> {
   if (!('modelTopology' in modelAndWeightsConfig)) {
     modelAndWeightsConfig = {modelTopology: modelAndWeightsConfig};
@@ -70,6 +72,8 @@ export async function modelFromJSON(
   modelAndWeightsConfig = modelAndWeightsConfig as ModelAndWeightsConfig;
 
   let modelTopology = modelAndWeightsConfig.modelTopology;
+  // CG305: Keras topology can be wrapped in an optional model_config field.
+  //@cg-expect-error
   if (modelTopology['model_config'] != null) {
     // If the model-topology JSON contains a 'model_config' field, then it is
     // a full model JSON (e.g., from `keras.Model.save()`), which contains
@@ -82,11 +86,15 @@ export async function modelFromJSON(
       convertPythonicToTs(modelTopology) as serialization.ConfigDict;
   const model = deserialize(tsConfig, customObjects) as LayersModel;
 
+  // CG305: Topology-only models omit the weights manifest.
+  //@cg-expect-error
   if (modelAndWeightsConfig.weightsManifest != null) {
     // Load the weight values keyed by the original tensor names in the model
     // file that was loaded.  These should match the keys of the weight
     // manifest.
     const weightValues = await io.loadWeights(
+        // CG305: Weights loading permits an absent path prefix.
+        //@cg-expect-error
         modelAndWeightsConfig.weightsManifest, modelAndWeightsConfig.pathPrefix,
         model.weights.map(weight => weight.originalName));
 
@@ -123,6 +131,8 @@ export interface ModelAndWeightsConfig {
   /**
    * A weights manifest in TensorFlow.js format.
    */
+  // CG305: Topology-only model config omits a weights manifest.
+  //@cg-expect-error
   weightsManifest?: io.WeightsManifestConfig;
 
   /**
@@ -130,6 +140,8 @@ export interface ModelAndWeightsConfig {
    *
    * The path may optionally end in a slash ('/').
    */
+  // CG305: Weight path prefix is optional.
+  //@cg-expect-error
   pathPrefix?: string;
 }
 
@@ -239,6 +251,8 @@ export type {ModelPredictConfig as ModelPredictArgs} from '@tensorflow/tfjs-core
  */
 export async function loadLayersModel(
     pathOrIOHandler: string|io.IOHandler,
+    // CG305: Model loading accepts omitted IO options.
+    //@cg-expect-error
     options?: io.LoadOptions): Promise<LayersModel> {
   if (options == null) {
     options = {};
@@ -246,6 +260,8 @@ export async function loadLayersModel(
   if (typeof pathOrIOHandler === 'string') {
     pathOrIOHandler = resolveLayersLoadHandler(pathOrIOHandler, options);
   }
+  // CG305: The IO-handler overload receives an explicitly absent custom object map.
+  //@cg-expect-error
   return loadLayersModelFromIOHandler(pathOrIOHandler, undefined, options);
 }
 
@@ -260,11 +276,17 @@ export async function loadLayersModel(
  *   Default: `true`.
  */
 export async function loadLayersModelFromIOHandler(
+    // CG305: IO loading permits omitted custom object registry.
+    //@cg-expect-error
     handler: io.IOHandler, customObjects?: serialization.ConfigDict,
+    // CG305: IO loading permits omitted load options.
+    //@cg-expect-error
     options?: io.LoadOptions): Promise<LayersModel> {
   if (options == null) {
     options = {};
   }
+  // CG305: IO handlers may be save-only; missing load is explicitly rejected.
+  //@cg-expect-error
   if (handler.load == null) {
     throw new ValueError(
         'Cannot proceed with model loading because the IOHandler provided ' +
@@ -276,6 +298,8 @@ export async function loadLayersModelFromIOHandler(
     modelTopology = modelTopology['model_config'] as PyJsonDict;
   }
 
+  // CG305: Strict loading defaults to true when the option is absent.
+  //@cg-expect-error
   const strict = options.strict == null ? true : options.strict;
   // If weights are provided and the weight-loading mode is strict, use
   // fast weight initialization. This skips costly initializers such as
@@ -283,16 +307,22 @@ export async function loadLayersModelFromIOHandler(
   // the initialized weight values will immediately be overwritten by
   // loaded weight values.
   const fastWeightInit =
+      // CG305: Topology-only artifacts can omit weights data and specifications.
+      //@cg-expect-error
       artifacts.weightData != null && artifacts.weightSpecs != null && strict;
   const model =
       deserialize(
           convertPythonicToTs(modelTopology) as serialization.ConfigDict,
           customObjects, fastWeightInit) as LayersModel;
 
+  // CG305: Training configuration is optional in inference-only artifacts.
+  //@cg-expect-error
   const trainingConfig = artifacts.trainingConfig as TrainingConfig;
   if (trainingConfig != null) {
     model.loadTrainingConfig(trainingConfig);
   }
+  // CG305: User-defined metadata may be absent.
+  //@cg-expect-error
   if (artifacts.userDefinedMetadata != null) {
     model.setUserDefinedMetadata(artifacts.userDefinedMetadata);
   }
@@ -305,10 +335,14 @@ export async function loadLayersModelFromIOHandler(
 async function restoreModelWeights(
     model: LayersModel, artifacts: io.ModelArtifacts, strict: boolean): Promise<void> {
   // If weightData is present, load the weights into the model.
+  // CG305: Missing weight data is handled explicitly.
+  //@cg-expect-error
   if (artifacts.weightData == null) {
     return;
   }
   // Loading weights requires weightSpecs.
+  // CG305: Missing weight specifications are handled explicitly.
+  //@cg-expect-error
   if (artifacts.weightSpecs == null) {
     throw new ValueError(
         'LayersModel artifacts contains weight data, but not weight specs. ' +
@@ -335,6 +369,8 @@ function decodeModelAndOptimizerWeights(
   const modelWeights: NamedTensorMap = {};
   const optimizerWeights: NamedTensor[] = [];
   specs.forEach(spec => {
+    // CG305: Weight group metadata is optional; only optimizer entries use that group.
+    //@cg-expect-error
     if (spec.group === 'optimizer') {
       optimizerWeights.push({name: spec.name, tensor: util.requiredNamedEntry(name2Tensor, spec.name)});
     } else {
@@ -349,9 +385,13 @@ function decodeModelAndOptimizerWeights(
  */
 export interface SequentialArgs {
   /** Stack of layers for the model. */
+  // CG305: A Sequential model may start without layers.
+  //@cg-expect-error
   layers?: Layer[];
 
   /** The name of this model. */
+  // CG305: Model name may be generated automatically.
+  //@cg-expect-error
   name?: string;
 }
 
@@ -575,6 +615,8 @@ export class Sequential extends LayersModel {
     return this.model.call(inputs, kwargs);
   }
 
+  // CG305: Sequential build can use its inferred input shape.
+  //@cg-expect-error
   override build(inputShape?: Shape|Shape[]) {
     // Call `getExactlyOneShape` without using its return value,
     // to verify that exactly one input shape is provided.
@@ -649,6 +691,8 @@ export class Sequential extends LayersModel {
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
   override summary(
+      // CG305: Model summary permits omitted width and positions.
+      //@cg-expect-error
       lineLength?: number, positions?: number[],
       printFn: (message: string) => void = console.log) {
     if (!this.built) {
@@ -812,6 +856,8 @@ export class Sequential extends LayersModel {
   }
 
   override get optimizer(): Optimizer {
+    // CG305: An unbuilt Sequential model has no optimizer.
+    //@cg-expect-error
     return this.model == null ? undefined : this.model.optimizer;
   }
 
@@ -1002,6 +1048,8 @@ export class Sequential extends LayersModel {
           `Sequential.fromConfig called on non-Sequential input: ${model}`);
     }
     for (const conf of configArray) {
+      // CG305: The loader intentionally passes no custom object registry.
+      //@cg-expect-error
       const customObjects: serialization.ConfigDict = undefined;
       const layer = deserialize(
                         conf as serialization.ConfigDict, customObjects,

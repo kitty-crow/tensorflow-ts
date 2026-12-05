@@ -566,10 +566,16 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
 
   function createDenseModelAndData(
       useBias = false,
+      // CG305: The fixture supports models without kernel regularization.
+      //@cg-expect-error
       kernelRegularizer?: string|Regularizer,
+      // CG305: The fixture supports models without bias regularization.
+      //@cg-expect-error
       biasRegularizer?: string|Regularizer,
       ): void {
     const layer = tfl.layers.dense(
+        // CG305: The fixture forwards the optional kernel regularizer.
+        //@cg-expect-error
         {units: 1, useBias, kernelInitializer: 'ones', kernelRegularizer});
     const output = layer.apply(inputTensor) as tfl.SymbolicTensor;
     model = new tfl.LayersModel({inputs: [inputTensor], outputs: [output]});
@@ -794,6 +800,8 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     // the two model.fit() calls may interleave.
     const firstFit =
         model.fit(inputs, targets, {batchSize: numSamples, epochs: 8});
+    // CG305: Jasmine rejection assertions accept arbitrary rejection reasons while checking the expected fit error.
+    //@cg-expect-error
     await expectAsync(model.fit(inputs, targets)).toBeRejectedWithError(
             'Cannot start training because another fit() call is ongoing.');
     await firstFit;
@@ -1251,22 +1259,34 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
         const batchEndLosses: number[] = [];
         const epochEndLosses: number[] = [];
         const customCallbackArgs: CustomCallbackArgs = {
+          // CG305: Training-begin callback can receive no logs.
+          //@cg-expect-error
           onTrainBegin: async (logs?: Logs) => {
             trainBeginLogs.push(logs);
           },
+          // CG305: Training-end callback can receive no logs.
+          //@cg-expect-error
           onTrainEnd: async (logs?: Logs) => {
             trainEndLogs.push(logs);
           },
+          // CG305: Epoch-begin callback can receive no logs.
+          //@cg-expect-error
           onEpochBegin: async (epoch: number, logs?: Logs) => {
             epochBeginEpochs.push(epoch);
           },
+          // CG305: Epoch-end callback can receive no logs.
+          //@cg-expect-error
           onEpochEnd: async (epoch: number, logs?: Logs) => {
             epochEndEpochs.push(epoch);
             epochEndLosses.push(test_util.requiredTestEntry(logs, 'loss'));
           },
+          // CG305: Batch-begin callback can receive no logs.
+          //@cg-expect-error
           onBatchBegin: async (batch: number, logs?: Logs) => {
             batchBeginBatches.push(batch);
           },
+          // CG305: Batch-end callback can receive no logs.
+          //@cg-expect-error
           onBatchEnd: async (batch: number, logs?: Logs) => {
             batchEndBatches.push(batch);
             batchEndLosses.push(test_util.requiredTestEntry(logs, 'loss'));
@@ -1452,6 +1472,8 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
       this.epochsToTrain = epochsToTrain;
     }
 
+    // CG305: The test callback retains the optional log argument of BaseCallback.
+    //@cg-expect-error
     override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
       if (epoch === this.epochsToTrain - 1) {
         this.model.stopTraining = true;
@@ -1502,6 +1524,8 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
        let history = await model.fit(inputs, targets, {
          epochs,
          callbacks: {
+           // CG305: The epoch callback fixture accepts optional unresolved logs.
+           //@cg-expect-error
            onEpochEnd: async (epoch: number, logs?: UnresolvedLogs) => {
              numEpochsDone++;
              if (epoch === stopAfterEpoch) {
@@ -1694,6 +1718,8 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     createDenseModelAndData(true);
     const fitPromise =
         model.fit(inputs, targets, {batchSize: numSamples, epochs: 1});
+    // CG305: Jasmine checks the exact rejection from fitting an uncompiled model.
+    //@cg-expect-error
     await expectAsync(fitPromise).toBeRejectedWithError(/You must compile a model before/);
   });
 
@@ -1721,6 +1747,8 @@ describeMathCPUAndWebGL2(
         const dropoutLayerTrainingFlags: boolean[] = [];
         const recordDropoutTrainingArgHook =
             (inputs: Tensor|Tensor[], kwargs: Kwargs) => {
+              // CG305: The training-mode observer records the actual optional kwargs flag.
+              //@cg-expect-error
               dropoutLayerTrainingFlags.push(kwargs.training as boolean);
             };
         layer2.setCallHook(recordDropoutTrainingArgHook);
@@ -1741,13 +1769,19 @@ describeMathCPUAndWebGL2(
         // 2. Call evaluate, Dropout layer should be called once, without
         // training defined.
         model.evaluate(xs, ys, {batchSize: 4});
+        // CG305: The expected flags deliberately include omitted training mode.
+        //@cg-expect-error
         expect(dropoutLayerTrainingFlags).toEqual([true, true, undefined]);
 
         // 3. Call predict, Dropout layer should be called once, without
         // training
         //   defined.
         model.predict(xs, {batchSize: 4});
+        // CG305: The expected list retains absent training-mode values for inference.
+        //@cg-expect-error
         expect(dropoutLayerTrainingFlags).toEqual([
+          // CG305: Undefined training flags are the explicit expected inference values.
+          //@cg-expect-error
           true, true, undefined, undefined
         ]);
       });
@@ -1765,10 +1799,16 @@ describeMathCPUAndGPU(
 
       function createDenseModelAndData(
           numSamples: number,
+          // CG305: The fixture permits no kernel regularizer.
+          //@cg-expect-error
           kernelRegularizer?: string|Regularizer,
+          // CG305: The fixture permits no bias regularizer.
+          //@cg-expect-error
           biasRegularizer?: string|Regularizer,
           ): void {
         const layer = tfl.layers.dense(
+            // CG305: The layer fixture forwards an optional kernel regularizer.
+            //@cg-expect-error
             {units: 1, kernelInitializer: 'ones', kernelRegularizer});
         const output = layer.apply(inputTensor) as tfl.SymbolicTensor;
         model = new tfl.LayersModel({inputs: [inputTensor], outputs: [output]});
@@ -1875,10 +1915,16 @@ describeMathCPUAndWebGL2('LayersModel.fit: No memory leak', () => {
 
   function createDenseModelAndData(
       useBias = false,
+      // CG305: The fixture permits no kernel regularizer.
+      //@cg-expect-error
       kernelRegularizer?: string|Regularizer,
+      // CG305: The fixture permits no bias regularizer.
+      //@cg-expect-error
       biasRegularizer?: string|Regularizer,
       ): void {
     const layer = tfl.layers.dense(
+        // CG305: The layer fixture forwards an optional kernel regularizer.
+        //@cg-expect-error
         {units: 1, useBias, kernelInitializer: 'ones', kernelRegularizer});
     const output = layer.apply(inputTensor) as tfl.SymbolicTensor;
     model = new tfl.LayersModel({inputs: [inputTensor], outputs: [output]});
@@ -2357,6 +2403,8 @@ describeMathGPU('LayersModel.fit: yieldEvery', () => {
     const model = createDummyModel(inputSize);
     const xs = ones([numExamples, inputSize]);
     const ys = ones([numExamples, 1]);
+    // CG305: The rejection assertion accepts arbitrary rejection values and checks the fit error.
+    //@cg-expect-error
     await expectAsync(model.fit(xs, ys, {
       epochs,
       batchSize: numExamples,

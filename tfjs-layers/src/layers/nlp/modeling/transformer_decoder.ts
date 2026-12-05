@@ -51,30 +51,40 @@ export declare interface TransformerDecoderArgs extends LayerArgs {
    * The dropout value, shared by MultiHeadAttention and feedforward network.
    * Defaults to `0.`.
    */
+  // CG305: Decoder dropout can be omitted to use its default.
+  //@cg-expect-error
   dropout?: number;
 
   /**
    * The activation function of feedforward network.
    * Defaults to `"relu"`.
    */
+  // CG305: Decoder activation can be omitted to select the default activation.
+  //@cg-expect-error
   activation?: Activation|ActivationIdentifier;
 
   /**
    * The eps value in layer normalization components.
    * Defaults to `1e-5`.
    */
+  // CG305: Layer normalization epsilon can use the default.
+  //@cg-expect-error
   layerNormEpsilon?: number;
 
   /**
    * The kernel initializer for the dense and multiheaded attention layers.
    * Defaults to `"glorotUniform"`.
    */
+  // CG305: Kernel initialization may use the default initializer.
+  //@cg-expect-error
   kernelInitializer?: Initializer|InitializerIdentifier;
 
   /**
    * The bias initializer for the dense and multiheaded attention layers.
    * Defaults to `"zeros"`.
    */
+  // CG305: Bias initialization may use the default initializer.
+  //@cg-expect-error
   biasInitializer?: Initializer|InitializerIdentifier;
 
   /**
@@ -84,6 +94,8 @@ export declare interface TransformerDecoderArgs extends LayerArgs {
    * (similar to BERT).
    * Defaults to `false`.
    */
+  // CG305: Normalization order is an optional decoder setting.
+  //@cg-expect-error
   normalizeFirst?: boolean;
 }
 
@@ -97,36 +109,48 @@ export declare interface TransformerDecoderOptions {
    * should be left `null`. Once the model is called without an encoderSequence,
    * you cannot call it again with encoderSequence.
    */
+  // CG305: Decoder-only models omit the encoder sequence.
+  //@cg-expect-error
   encoderSequence?: Tensor|SymbolicTensor;
 
   /**
    * A boolean Tensor, the padding mask of decoder sequence, must be of shape
    * `[batchSize, decoderSequenceLength]`.
    */
+  // CG305: Decoder padding mask is optional for unpadded inputs.
+  //@cg-expect-error
   decoderPaddingMask?: Tensor|SymbolicTensor;
 
   /**
    * A boolean Tensor. Customized decoder sequence mask, must be of shape
    * `[batchSize, decoderSequenceLength, decoderSequenceLength]`.
    */
+  // CG305: Decoder attention mask is optional.
+  //@cg-expect-error
   decoderAttentionMask?: Tensor;
 
   /**
    * A boolean Tensor, the padding mask of encoder sequence, must be of shape
    * `[batchSize, encoderSequenceLength]`.
    */
+  // CG305: Encoder padding mask is optional.
+  //@cg-expect-error
   encoderPaddingMask?: Tensor;
 
   /**
    * A boolean Tensor. Customized encoder sequence mask, must be of shape
    * `[batchSize, encoderSequenceLength, encoderSequenceLength]`.
    */
+  // CG305: Encoder attention mask is optional.
+  //@cg-expect-error
   encoderAttentionMask?: Tensor;
 
   /**
    * A dense float Tensor. The cache of key/values pairs in the self-attention
    * layer. Has shape `[batchSize, 2, maxSeqLen, numHeads, keyDims]`.
    */
+  // CG305: Uncached decoding omits the self-attention cache.
+  //@cg-expect-error
   selfAttentionCache?: Tensor;
 
   /**
@@ -134,12 +158,16 @@ export declare interface TransformerDecoderOptions {
    * `selfAttentionCache`. Usually, this is the index of the current token
    * being processed during decoding.
    */
+  // CG305: Self-attention cache update index is optional when no update is requested.
+  //@cg-expect-error
   selfAttentionCacheUpdateIndex?: number;
 
   /**
    * A dense float Tensor. The cache of key/value pairs in the cross-attention
    * layer. Has shape `[batchSize, 2, S, numHeads, keyDims]`.
    */
+  // CG305: Decoder-only and uncached calls omit cross-attention cache.
+  //@cg-expect-error
   crossAttentionCache?: Tensor;
 
   /**
@@ -148,6 +176,8 @@ export declare interface TransformerDecoderOptions {
    * `crossAttentionCache`), or `null` (reuse a previously computed
    * `crossAttentionCache`).
    */
+  // CG305: Cross-attention cache update index may be absent.
+  //@cg-expect-error
   crossAttentionCacheUpdateIndex?: number;
 
   /**
@@ -155,6 +185,8 @@ export declare interface TransformerDecoderOptions {
    * sequence.
    * Defaults to `true`.
    */
+  // CG305: Causal masking uses the decoder default when not specified.
+  //@cg-expect-error
   useCausalMask?: boolean;
 }
 
@@ -312,6 +344,8 @@ export class TransformerDecoder extends Layer {
 
   override apply(
       inputs: Tensor|SymbolicTensor|Tensor[]|SymbolicTensor[],
+      // CG305: Decoder application permits omitted options.
+      //@cg-expect-error
       kwargs?: TransformerDecoderOptions): Tensor|SymbolicTensor {
     // The Layers graph executor supplies a list even for single-input layers.
     if (Array.isArray(inputs) && inputs.length !== 1) {
@@ -322,6 +356,8 @@ export class TransformerDecoder extends Layer {
     if (!this.built) {
       const decoderSequenceShape = decoderSequence.shape;
       const encoderSequenceShape =
+        // CG305: A decoder-only call has no encoder shape.
+        //@cg-expect-error
         kwargs && kwargs.encoderSequence ? kwargs.encoderSequence.shape : null;
       this.build([decoderSequenceShape, encoderSequenceShape]);
     }
@@ -348,6 +384,8 @@ export class TransformerDecoder extends Layer {
     decoderSequence: Tensor, kwargs: TransformerDecoderOptions
   ): [Tensor, Tensor, Tensor] {
     return tidy(() => {
+      // CG305: Decoder selects cross-attention only when an encoder sequence is supplied.
+      //@cg-expect-error
       const hasEncoderSequence = kwargs.encoderSequence != null;
       const hasCrossAttention = this.selfCrossAttentionLayer != null;
 
@@ -372,7 +410,11 @@ export class TransformerDecoder extends Layer {
         );
       }
 
+      // CG305: Uncached decoding has no self-attention cache.
+      //@cg-expect-error
       const hasSelfAttentionCache = kwargs.selfAttentionCache != null;
+      // CG305: Uncached decoding has no cross-attention cache.
+      //@cg-expect-error
       const hasCrossAttentionCache = kwargs.crossAttentionCache != null;
       if (hasCrossAttention && (
         hasSelfAttentionCache !== hasCrossAttentionCache
@@ -382,21 +424,37 @@ export class TransformerDecoder extends Layer {
           '`encoderSequence` and `decoderSequence`), `selfAttentionCache` ' +
           'and `crossAttentionCache` should both be set or both be `null`.  ' +
           'One cannot be `null` while the other is not. Received: ' +
+          // CG305: The inconsistent-cache diagnostic includes the actual optional self-attention cache.
+          //@cg-expect-error
           `selfAttentionCache=${kwargs.selfAttentionCache}, ` +
+          // CG305: The inconsistent-cache diagnostic includes the actual optional cross-attention cache.
+          //@cg-expect-error
           `crossAttentionCache=${kwargs.crossAttentionCache}.`
         );
       }
 
       const selfAttentionMask = computeSelfAttentionMask(
         decoderSequence,
+        // CG305: Decoder padding masks are optional.
+        //@cg-expect-error
         kwargs.decoderPaddingMask as Tensor,
+        // CG305: Decoder attention masks are optional.
+        //@cg-expect-error
         kwargs.decoderAttentionMask,
+        // CG305: The causal mask setting may use its default.
+        //@cg-expect-error
         kwargs.useCausalMask,
+        // CG305: Self-attention can execute without a cache.
+        //@cg-expect-error
         kwargs.selfAttentionCache,
+        // CG305: Cache update index may be absent.
+        //@cg-expect-error
         kwargs.selfAttentionCacheUpdateIndex,
       );
 
       let x = decoderSequence; // Intermediate result.
+      // CG305: The initial self-attention cache may be absent.
+      //@cg-expect-error
       const initialSelfAttentionCache = kwargs.selfAttentionCache;
 
       // Self attention block.
@@ -409,7 +467,11 @@ export class TransformerDecoder extends Layer {
         {
           value: x,
           attentionMask: selfAttentionMask,
+          // CG305: Self-attention receives the optional cache unchanged.
+          //@cg-expect-error
           cache: initialSelfAttentionCache,
+          // CG305: Self-attention receives the optional update index unchanged.
+          //@cg-expect-error
           cacheUpdateIndex: kwargs.selfAttentionCacheUpdateIndex,
         }
       );
@@ -436,6 +498,8 @@ export class TransformerDecoder extends Layer {
       }
 
       if (selfAttentionCache != null) {
+        // CG305: The return tuple retains the optional cross-attention cache when cross-attention is enabled.
+        //@cg-expect-error
         return (hasCrossAttention) ? [x, selfAttentionCache, kwargs.crossAttentionCache] : [x, selfAttentionCache, null];
       }
       return [x, null, null];

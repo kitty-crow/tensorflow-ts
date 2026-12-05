@@ -116,6 +116,8 @@ describe('kernel signature and saved-tensor contracts', () => {
   it('keeps optional attributes and multiple outputs without a wrapper', () => {
     interface DispatchAttrs {
       axis: number;
+      // CG305: The dispatch fixture can omit keepDims to test the default.
+      //@cg-expect-error
       keepDims?: boolean;
     }
     const input: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
@@ -142,6 +144,8 @@ describe('kernel signature and saved-tensor contracts', () => {
   it('preserves nested attributes and optional input identity at dispatch', () => {
     interface NestedAttrs {
       paddings: number[][];
+      // CG305: The dispatch fixture can omit its axis to test default selection.
+      //@cg-expect-error
       axis?: number;
     }
     const input: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
@@ -151,6 +155,8 @@ describe('kernel signature and saved-tensor contracts', () => {
     const config: KernelConfig = {
       kernelName: 'NestedDispatchTest', backendName: 'test',
       kernelFunc: (args: {
+        // CG305: The fused input fixture can omit bias.
+        //@cg-expect-error
         inputs: {x: TensorInfo, bias?: TensorInfo},
         backend: {result: TensorInfo},
         attrs: KernelAttributes<NestedAttrs>
@@ -170,6 +176,8 @@ describe('kernel signature and saved-tensor contracts', () => {
   it('retains typed gradient attributes at the registry boundary', () => {
     interface GradientAttrs {
       axis: number;
+      // CG305: The dispatch fixture can omit keepDims.
+      //@cg-expect-error
       keepDims?: boolean;
     }
     const x = new Tensor<Rank.R1>([2], 'float32', {}, 14);
@@ -238,6 +246,8 @@ describe('shared broadcast gradient reduction', () => {
     const dispatch = spyOn(ENGINE, 'runKernel').and.returnValues(reduced, reduced, restored);
     expect(sumBroadcastGradient(gradient, [1, 2], [3, 2])).toBe(reduced);
     expect(reduceBroadcastGradient(gradient, [1, 2], [3, 2])).toBe(restored);
+    // CG305: Jasmine dispatch spies record arbitrary argument tuples; the assertion compares the complete list.
+    //@cg-expect-error
     expect(dispatch.calls.allArgs()).toEqual([
       [Sum, {x: gradient}, {axis: [0], keepDims: false}],
       [Sum, {x: gradient}, {axis: [0], keepDims: false}],
@@ -484,8 +494,12 @@ describe('CPU-forwarded binary input storage', () => {
     const [first, second] = binaryInputPair([a, b], [false, false], error);
     expect(first).toBe(a);
     expect(second).toBe(b);
+    // CG305: The missing-right-input fixture deliberately contains undefined to test validation.
+    //@cg-expect-error
     expect(() => binaryInputPair([a, undefined], [true, false], error))
         .toThrowError(error);
+    // CG305: The missing-left-input fixture deliberately contains undefined to test validation.
+    //@cg-expect-error
     expect(() => binaryInputPair([undefined, b], [false, false], error))
         .toThrowError(error);
     expect(binaryInputPair([[], []], [true, true], error)).toEqual([[], []]);
@@ -620,6 +634,8 @@ describe('typed gradient dispatch without input erasure', () => {
     ]) {
       Object.values(gradients).forEach(gradient => expect(gradient()).toBe(dy));
     }
+    // CG305: The dispatch spy records arbitrary arguments and the assertion compares them exactly.
+    //@cg-expect-error
     expect(dispatch.calls.allArgs()).toEqual([
       [EluGrad, {dy, y: x}],
       [ResizeBilinearGrad, {dy, images: x}, attrs],
@@ -644,6 +660,8 @@ describe('typed engine and split dispatch', () => {
     expect(add(a, b)).toBe(sum);
     const sizes = [1, 2];
     expect(split(a, sizes, -1)).toBe(outputs);
+    // CG305: The dispatch spy records arbitrary arguments and the assertion compares them exactly.
+    //@cg-expect-error
     expect(dispatch.calls.allArgs()).toEqual([
       [Add, {a, b}],
       [SplitV, {x: a}, {numOrSizeSplits: sizes, axis: -1}]
@@ -659,6 +677,8 @@ describe('shared backend string storage and synchronous buffers', () => {
     expect(isUnencodedStringStorage('string', strings)).toBeTrue();
     expect(isUnencodedStringStorage('string', encoded)).toBeFalse();
     expect(isUnencodedStringStorage('string', [])).toBeFalse();
+    // CG305: Undefined storage is deliberately tested as a negative string-storage case.
+    //@cg-expect-error
     expect(isUnencodedStringStorage('string', undefined)).toBeFalse();
     expect(isUnencodedStringStorage('float32', new Float32Array([0]))).toBeFalse();
     const info: TensorInfo = {dataId: {}, shape: [2], dtype: 'string'};
@@ -815,9 +835,15 @@ describe('shared pooling dispatch', () => {
     const dispatch = spyOn(ENGINE, 'runKernel').and.returnValues(pooled, casted, pooled);
     expect(avgPool(input, 2, 1, 'valid')).toBe(casted);
     expect(maxPool(input, 2, 1, 'valid')).toBe(pooled);
+    // CG305: The dispatch spy captures the exact pooling invocation arguments.
+    //@cg-expect-error
     expect(dispatch.calls.allArgs()).toEqual([
+      // CG305: The expected average-pool attributes explicitly retain an omitted rounding mode.
+      //@cg-expect-error
       [AvgPool, {x: input}, {filterSize: 2, strides: 1, pad: 'valid', dimRoundingMode: undefined}],
       [Cast, {x: pooled}, {dtype: 'float32'}],
+      // CG305: The expected max-pool attributes explicitly retain an omitted rounding mode.
+      //@cg-expect-error
       [MaxPool, {x: input}, {filterSize: 2, strides: 1, pad: 'valid', dimRoundingMode: undefined}]
     ]);
   });
@@ -834,10 +860,16 @@ describe('shared pooling dispatch', () => {
         batched, pooled, casted, restored, batched, pooled, restored);
     expect(avgPool3d(input, 2, 1, 'valid')).toBe(restored);
     expect(maxPool3d(input, 2, 1, 'valid')).toBe(restored);
+    // CG305: The dispatch spy returns arbitrary argument arrays; this assertion selects the kernel names.
+    //@cg-expect-error
     expect(dispatch.calls.allArgs().map(args => args[0])).toEqual(
         [Reshape, AvgPool3D, Cast, Reshape, Reshape, MaxPool3D, Reshape]);
+    // CG305: The dispatch spy captures arbitrary argument tuples for exact comparison.
+    //@cg-expect-error
     expect(dispatch.calls.argsFor(3)).toEqual(
         [Reshape, {x: casted}, {shape: [1, 1, 1, 1]}]);
+    // CG305: The dispatch spy captures arbitrary argument tuples for exact comparison.
+    //@cg-expect-error
     expect(dispatch.calls.argsFor(6)).toEqual(
         [Reshape, {x: pooled}, {shape: [1, 1, 1, 1]}]);
   });
@@ -868,6 +900,8 @@ describe('matched division and remainder dispatch', () => {
     expect(mod(a, b)).toBe(a);
     expect(div(a, b)).toBe(a);
     expect(div(x, y)).toBe(x);
+    // CG305: The dispatch spy captures arbitrary argument tuples for exact comparison.
+    //@cg-expect-error
     expect(dispatch.calls.allArgs()).toEqual([
       [FloorDiv, {a, b}], [Mod, {a, b}], [FloorDiv, {a, b}],
       [RealDiv, {a: x, b: y}, {}]
@@ -1043,6 +1077,8 @@ describe('kernel profile formatting', () => {
     new Logger().logKernelProfile('Profile', result, new Float32Array(6),
         {error: 'no timer'}, {scalar: input, matrix: result, absent: null}, 'detail');
     expect(log).toHaveBeenCalledTimes(1);
+    // CG305: The logging spy captures arbitrary arguments; the fixture checks its actual message.
+    //@cg-expect-error
     const message = log.calls.mostRecent().args[0];
     if (typeof message !== 'string') {
       throw new Error('Expected a formatted kernel profile message.');

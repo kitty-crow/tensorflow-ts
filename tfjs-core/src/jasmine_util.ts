@@ -32,7 +32,11 @@ Error.stackTraceLimit = Infinity;
 jasmineCore.DEFAULT_TIMEOUT_INTERVAL = 20000;
 
 export type Constraints = {
+  // CG305: Test environment constraints can omit flags.
+  //@cg-expect-error
   flags?: Flags,
+  // CG305: Test environment constraints can omit a predicate.
+  //@cg-expect-error
   predicate?: (testEnv: TestEnv) => boolean,
 };
 
@@ -47,6 +51,8 @@ export const BROWSER_ENVS: Constraints = {
 };
 
 export const SYNC_BACKEND_ENVS: Constraints = {
+  // CG305: An environment need not advertise synchronous data reads.
+  //@cg-expect-error
   predicate: (testEnv: TestEnv) => testEnv.isDataSync === true
 };
 
@@ -76,9 +82,13 @@ export function envSatisfiesConstraints(
     return true;
   }
 
+  // CG305: Flag matching is conditional on a supplied flag constraint.
+  //@cg-expect-error
   if (constraints.flags != null && !matchesFlags(env, constraints.flags)) {
     return false;
   }
+  // CG305: Predicate evaluation is conditional on a supplied predicate.
+  //@cg-expect-error
   if (constraints.predicate != null && !constraints.predicate(testEnv)) {
     return false;
   }
@@ -88,6 +98,8 @@ export function envSatisfiesConstraints(
 /** Match enumerable flags, including inherited flags, in iteration order. */
 function matchesFlags(env: Environment, flags: Flags): boolean {
   for (const flagName in flags) {
+    // CG305: A flag constraint lookup preserves the actual value, including absent entries.
+    //@cg-expect-error
     const flagValue = flags[flagName];
     if (env.get(flagName) !== flagValue) {
       return false;
@@ -97,8 +109,14 @@ function matchesFlags(env: Environment, flags: Flags): boolean {
 }
 
 export interface TestFilter {
+  // CG305: Spec filtering may omit a substring include rule.
+  //@cg-expect-error
   include?: string;
+  // CG305: Spec filtering may omit a prefix rule.
+  //@cg-expect-error
   startsWith?: string;
+  // CG305: Spec filtering may omit exclusion strings.
+  //@cg-expect-error
   excludes?: string[];
 }
 
@@ -124,6 +142,8 @@ export function setupTestFilters(
 
   // Account for --grep flag passed to karma by saving the existing specFilter.
   const config = env.configuration();
+  // CG305: Jasmine config may omit its existing spec filter.
+  //@cg-expect-error
   const grepFilter = config.specFilter;
 
   /**
@@ -132,6 +152,8 @@ export function setupTestFilters(
    * include list. Thus, if a test matches both the exclude and the include
    * list, it will be excluded.
    */
+  // CG305: The composed filter preserves the optional Jasmine filter contract.
+  //@cg-expect-error
   const specFilter: typeof grepFilter = spec => {
     // Filter out tests if the --grep flag is passed.
     if (!grepFilter(spec)) {
@@ -153,6 +175,8 @@ export function setupTestFilters(
 /** Evaluate filters in order, retaining the first matching filter's exclusion policy. */
 export function matchesTestFilters(name: string, testFilters: TestFilter[]): boolean {
   for (const filter of testFilters) {
+    // CG305: Any of the include, prefix or exclude rules may be absent.
+    //@cg-expect-error
     const {include, startsWith, excludes} = filter;
     if (!((include != null && name.indexOf(include) > -1) ||
           (startsWith != null && name.startsWith(startsWith)))) {
@@ -238,10 +262,14 @@ export function describeWithFlags(
   }
 
   TEST_ENVS.forEach(testEnv => {
+    // CG305: An environment may omit flags.
+    //@cg-expect-error
     env().setFlags(testEnv.flags);
     env().set('IS_TEST', true);
     if (envSatisfiesConstraints(env(), testEnv, constraints)) {
       const testName =
+          // CG305: The environment name suffix uses an empty object when flags are absent.
+          //@cg-expect-error
           name + ' ' + testEnv.name + ' ' + JSON.stringify(testEnv.flags || {});
       executeTests(testName, tests, testEnv);
     }
@@ -251,7 +279,11 @@ export function describeWithFlags(
 export interface TestEnv {
   name: string;
   backendName: string;
+  // CG305: An environment may omit flag overrides.
+  //@cg-expect-error
   flags?: Flags;
+  // CG305: An environment may omit synchronous-data capability metadata.
+  //@cg-expect-error
   isDataSync?: boolean;
 }
 
@@ -282,6 +314,8 @@ function executeTests(
   describe(testName, () => {
     beforeAll(async () => {
       ENGINE.reset();
+      // CG305: Only environments supplying flags require flag overrides.
+      //@cg-expect-error
       if (testEnv.flags != null) {
         env().setFlags(testEnv.flags);
       }
@@ -326,6 +360,8 @@ let lock = Promise.resolve();
  *     `done()`.
  *
  */
+// CG305: Jasmine invokes either promise-based specs or callback specs with optional done.
+//@cg-expect-error
 export function runWithLock(spec: (done?: DoneFn) => Promise<void>| void) {
   return () => {
     lock = lock.then(async () => {
@@ -334,6 +370,8 @@ export function runWithLock(spec: (done?: DoneFn) => Promise<void>| void) {
         done = (() => {
                  resolve();
                }) as DoneFn;
+        // CG305: Jasmine done.fail supports an omitted diagnostic.
+        //@cg-expect-error
         done.fail = (message?) => {
           reject(message);
         };

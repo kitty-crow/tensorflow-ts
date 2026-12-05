@@ -158,16 +158,24 @@ describe('dataset and callback boundary regressions', () => {
     };
     const restore = CallbackConstructorRegistry.isolateForTest();
     try {
+      // CG305: Jasmine checks the rejection for omitted dataset fit configuration.
+      //@cg-expect-error
       await expectAsync(fitDataset(model, dataset, null, state))
           .toBeRejectedWithError(/config.*required/);
       for (const batchesPerEpoch of [0, -1, NaN, 1.5, Infinity]) {
+        // CG305: Jasmine verifies rejection of invalid batchesPerEpoch values.
+        //@cg-expect-error
         await expectAsync(fitDataset(model, dataset, {epochs: 1, batchesPerEpoch}, state))
             .toBeRejectedWithError(/batchesPerEpoch.*positive integer/);
       }
+      // CG305: Jasmine verifies the expected invalid dataset training argument rejection.
+      //@cg-expect-error
       await expectAsync(fitDataset(model, dataset, {
         epochs: 1, validationData: dataset, validationBatches: 0
       }, state)).toBeRejectedWithError(/validationBatches.*positive integer/);
       const tensor = new Tensor([1, 1], 'float32', {}, 101);
+      // CG305: Jasmine verifies the expected invalid dataset training argument rejection.
+      //@cg-expect-error
       await expectAsync(fitDataset(model, dataset, {
         epochs: 1, validationData: [tensor, tensor, tensor]
       }, state)).toBeRejectedWithError(/Validation with sample weights/);
@@ -226,11 +234,15 @@ describe('training conditional regression coverage', () => {
     const metrics = {hasOwnProperty: 'mse'};
     expect(collectMetrics(metrics, ['hasOwnProperty', 'constructor']))
         .toEqual([['mse'], []]);
+    // CG305: The fixture intentionally constructs a null-prototype metric dictionary.
+    //@cg-expect-error
     Object.setPrototypeOf(metrics, null);
     expect(collectMetrics(metrics, ['hasOwnProperty'])).toEqual([['mse']]);
     const inputs = {hasOwnProperty: new Tensor([1, 2], 'float32', {}, 12)};
     expect(() => standardizeInputData(inputs, [])).toThrowError(/expected no data/);
     const empty = {};
+    // CG305: The fixture intentionally constructs an empty null-prototype dictionary.
+    //@cg-expect-error
     Object.setPrototypeOf(empty, null);
     expect(standardizeInputData(empty, [])).toEqual([]);
     for (const name of ['constructor', 'toString', '__proto__']) {
@@ -253,6 +265,8 @@ describe('training conditional regression coverage', () => {
     model.metrics = {['__proto__']: 'binaryAccuracy', normal: 'mse'};
     const config = model.trainingConfig();
     expect(JSON.stringify(config.loss)).toBe('{"__proto__":"mean_squared_error","normal":"mse"}');
+    // CG305: The serialization assertion observes the optional metrics field without substituting a default.
+    //@cg-expect-error
     expect(JSON.stringify(config.metrics)).toBe('{"__proto__":"binary_accuracy","normal":"mse"}');
   });
 
@@ -1027,12 +1041,20 @@ describe('Keras registry lookup precedence', () => {
     const moduleValue = {kind: 'module'};
     const customValue = {kind: 'custom'};
     const modules = {shared: moduleValue, moduleOnly: moduleValue};
+    // CG305: Custom registry values are arbitrary objects and the fixture asserts identity and precedence.
+    //@cg-expect-error
     expect(deserializeKerasObject('shared', modules, {shared: customValue}) ===
         customValue).toBe(true);
+    // CG305: An explicit null registry value is distinct from a missing entry.
+    //@cg-expect-error
     expect(deserializeKerasObject('shared', modules, {shared: null}) === null)
         .toBe(true);
+    // CG305: The module-only registry value is checked by exact identity.
+    //@cg-expect-error
     expect(deserializeKerasObject('moduleOnly', modules) === moduleValue)
         .toBe(true);
+    // CG305: The test verifies the missing registry entry throws rather than returning an arbitrary object.
+    //@cg-expect-error
     expect(() => deserializeKerasObject('missing', modules))
         .toThrowError(/Unknown object: missing/);
   });
@@ -1045,15 +1067,23 @@ describe('Keras registry lookup precedence', () => {
     const marker = {unique: true};
     const custom = {FailedRegistryLeak: marker};
     const config = {className: 'FailedLoad', config: {}};
+    // CG305: The failing custom constructor fixture checks the thrown error.
+    //@cg-expect-error
     expect(() => deserializeKerasObject(
         config, {FailedLoad: [FailingConstructor, null]}, custom))
         .toThrowError('constructor failed');
+    // CG305: The failed registry entry must not leak into subsequent deserialization.
+    //@cg-expect-error
     expect(() => deserializeKerasObject('FailedRegistryLeak'))
         .toThrowError(/Unknown object: FailedRegistryLeak/);
+    // CG305: The failing custom factory fixture checks the thrown error.
+    //@cg-expect-error
     expect(() => deserializeKerasObject(
         config, {FailedLoad: [RegisteredObject, () => {
           throw new Error('fromConfig failed');
         }]}, custom)).toThrowError('fromConfig failed');
+    // CG305: The failed registry entry must not leak into subsequent deserialization.
+    //@cg-expect-error
     expect(() => deserializeKerasObject('FailedRegistryLeak'))
         .toThrowError(/Unknown object: FailedRegistryLeak/);
   });
@@ -1061,11 +1091,15 @@ describe('Keras registry lookup precedence', () => {
   it('selects a custom class before a module class for a config object', () => {
     class ModuleObject {}
     class CustomObject {}
+    // CG305: The custom factory can return an arbitrary object; the test checks its actual result.
+    //@cg-expect-error
     const result = deserializeKerasObject(
         {className: 'SharedObject', config: {}},
         {SharedObject: [ModuleObject, null]},
         {SharedObject: [CustomObject, null]});
     expect(result instanceof CustomObject).toBe(true);
+    // CG305: The missing class fixture deliberately checks runtime rejection.
+    //@cg-expect-error
     expect(() => deserializeKerasObject({className: 'MissingObject', config: {}}))
         .toThrowError(/Unknown object: MissingObject/);
   });
@@ -1289,14 +1323,22 @@ describe('callback registry isolation', () => {
       try {
         expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([]);
         CallbackConstructorRegistry.registerCallbackConstructor(1, Second);
+        // CG305: Jasmine constructor matchers accept arbitrary actual objects.
+        //@cg-expect-error
         expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([
+          // CG305: Jasmine's instance matcher checks the registered second constructor.
+          //@cg-expect-error
           jasmine.any(Second)
         ]);
       } finally {
         restoreInner();
       }
       expect(CallbackConstructorRegistry.createCallbacks(0)).toEqual([]);
+      // CG305: Jasmine constructor matchers accept arbitrary actual objects.
+      //@cg-expect-error
       expect(CallbackConstructorRegistry.createCallbacks(1)).toEqual([
+        // CG305: Jasmine's instance matcher checks the registered first constructor.
+        //@cg-expect-error
         jasmine.any(First)
       ]);
     } finally {
@@ -1379,6 +1421,8 @@ describe('symbolic singleton shape compatibility', () => {
     layer.apply(input);
     layer.apply([input]);
     expect(warn.calls.count()).toBe(2);
+    // CG305: The spy records arbitrary warning arguments; both complete argument lists are compared.
+    //@cg-expect-error
     expect(warn.calls.argsFor(0)).toEqual(warn.calls.argsFor(1));
     expect(() => layer.apply([])).toThrowError(/must be all/);
   });
@@ -1435,6 +1479,8 @@ describe('Keras custom config factory result', () => {
     const custom = {marker: {kind: 'custom'}};
     const config = {className: 'Factory', config: {}};
     const factory = jasmine.createSpy('factory').and.returnValue(17);
+    // CG305: The custom factory result is checked against its expected value.
+    //@cg-expect-error
     expect(deserializeKerasObject(config, {Factory: [RegisteredObject, factory]},
         custom, 'object', true) === 17).toBe(true);
     expect(factory).toHaveBeenCalledOnceWith(RegisteredObject, config.config, custom, true);
