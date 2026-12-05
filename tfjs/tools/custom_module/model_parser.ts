@@ -104,8 +104,6 @@ export function getOps(
   return getTopologyOps(modelJson.modelTopology, kernelToOp);
 }
 
-// CG305: Graph topology is validated at this boundary before its fields are read.
-//@cg-expect-error
 function getTopologyOps(topology: unknown, kernelToOp: KernelToOps): string[] {
   const results = new Set<string>();
   // CG305: Graph topology is checked as a record before node traversal.
