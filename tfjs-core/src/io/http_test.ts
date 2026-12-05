@@ -64,7 +64,7 @@ let fetchSpy: jasmine.Spy;
 
 /** Read the actual multipart fixture instead of asserting its runtime type. */
 function requireUploadBody(init: RequestInit): FormData {
-  const body = init.body;
+  const body = init.body ?? null;
   if (!(body instanceof FormData)) {
     throw new Error('Expected a multipart upload body.');
   }
@@ -107,7 +107,7 @@ const setupFakeWeightFiles =
      requestInits: {[key: string]: RequestInit}) => {
       fetchSpy = spyOn(tf.env().platform, 'fetch')
                      .and.callFake((path: string, init: RequestInit) => {
-                       const file = fileBufferMap[path];
+                       const file = fileBufferMap[path] ?? null;
                        if (!file) {
                          return Promise.reject('path not found');
                        }

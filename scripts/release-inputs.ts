@@ -52,7 +52,7 @@ export function requireStringArray(value: unknown, description: string): string[
 }
 
 export function requiredEntry<T>(values: readonly T[], index: number, description: string): T {
-  const value = values[index];
+  const value = values[index] ?? null;
   if (value == null) {
     throw new Error(`Missing ${description} at index ${index}`);
   }

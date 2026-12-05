@@ -195,7 +195,7 @@ describe('own dictionary entries', () => {
     expect(hasOwnEntry(entries, 'constructor')).toBeFalse();
     expect(hasOwnEntry(entries, '__proto__')).toBeFalse();
     expect(reads).toBe(0);
-    Object.setPrototypeOf(entries, null);
+    expect(Reflect.setPrototypeOf(entries, null)).toBeTrue();
     expect(hasOwnEntry(entries, 'hasOwnProperty')).toBeTrue();
     expect(hasOwnEntry(entries, 'missing')).toBeFalse();
   });
@@ -458,7 +458,7 @@ describe('isolated IO router registration', () => {
 describe('float32 fused activation scalar conversion', () => {
   it('retains rounding and signed zero through the ordinary typed-array conversion', () => {
     expect(toTypedArray([0.2], 'float32')).toEqual(new Float32Array([0.2]));
-    expect(Object.is(toTypedArray([-0], 'float32')[0], -0)).toBeTrue();
+    expect(Object.is(requiredNumericEntry(toTypedArray([-0], 'float32'), 0), -0)).toBeTrue();
   });
 });
 
@@ -565,7 +565,7 @@ describe('error description for untrusted rejection reasons', () => {
     expect(describeError('failure')).toBe('failure');
     expect(describeError(0)).toBe('0');
     const reason = {};
-    Object.setPrototypeOf(reason, null);
+    expect(Reflect.setPrototypeOf(reason, null)).toBeTrue();
     expect(describeError(reason)).toBe('Unknown error');
   });
 });

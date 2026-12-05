@@ -302,7 +302,7 @@ describeAllEnvs('Dataset', () => {
     // See
     // https://github.com/Microsoft/TypeScript/wiki/%27this%27-in-TypeScript
 
-    class CustomDataset extends tfd.Dataset<{}> {
+    class CustomDataset extends tfd.Dataset<{item: number}> {
       state = {val: 1};
       async iterator() {
         const result = iteratorFromItems([
@@ -890,7 +890,7 @@ describeAllEnvs('Dataset', () => {
   });
 
   it('map dataset preserves null size', async () => {
-    const makeIterator = (): Iterator<number, null> => {
+    const makeIterator = (): Iterator<number, null, void> => {
       let i = -1;
       return {
         next: () =>
