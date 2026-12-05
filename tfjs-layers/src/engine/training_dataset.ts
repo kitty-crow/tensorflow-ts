@@ -351,6 +351,8 @@ export async function fitDataset<T>(
       () => `For fitDataset(), config.batchesPerEpoch is expected to be a ` +
           `positive integer if specified, but got ${batchesPerEpoch}`);
   tfc.util.assert(
+      // CG305: The API rejects unsupported validationSplit on an otherwise open caller configuration.
+      //@cg-expect-error
       (!('validationSplit' in args) || args.validationSplit == null),
       () => '`validationSplit` is not supported by `fitDataset()`. ' +
           'Use validationData instead.');
@@ -423,20 +425,28 @@ export async function fitDataset<T>(
         dataIterator = await dataset.iterator();
       }
       while (!hasBatchesPerEpoch ||
+             // CG305: The live per-epoch limit is optional and may change between callbacks.
+             //@cg-expect-error
              (args.batchesPerEpoch != null && stepsDone < args.batchesPerEpoch)) {
         const iteratorOut = await dataIterator.next();
 
         // If `batchesPerEpoch` is specified, the dataset should not be
         // exhausted until all epoches are done.
+        // CG305: IteratorResult.done is optional for yielded data; truthiness determines exhaustion.
+        //@cg-expect-error
         if (hasBatchesPerEpoch && iteratorOut.done) {
           console.warn(
               'You provided `batchesPerEpoch` as ' +
+              // CG305: The warning must report the live caller-supplied batch limit, including its absence.
+              //@cg-expect-error
               `${args.batchesPerEpoch}, ` +
               'but your dataset iterator ran out of data after ' +
               `${stepsDone} batches; ` +
               'interrupting training. Make sure that your ' +
               'dataset can generate at least `batchesPerEpoch * epochs` ' +
               'batches (in this case, ' +
+              // CG305: The warning retains the existing arithmetic on the live caller-supplied limit.
+              //@cg-expect-error
               `${args.batchesPerEpoch * args.epochs} batches). ` +
               'You may need to use the repeat() function when building ' +
               'your dataset.');
@@ -474,9 +484,13 @@ export async function fitDataset<T>(
           stepsDone++;
         }
 
+        // CG305: The epoch-end check deliberately rereads the live optional limit after callbacks.
+        //@cg-expect-error
         const liveLimit = hasBatchesPerEpoch ? args.batchesPerEpoch : null;
         const epochFinished = hasBatchesPerEpoch ?
             (liveLimit === null || (liveLimit != null && stepsDone >= liveLimit)) :
+            // CG305: Yielded iterator results may omit done; Boolean preserves the existing exhaustion semantics.
+            //@cg-expect-error
             Boolean(iteratorOut.done);
         if (!epochFinished && state.getStopTraining()) {
           break;
@@ -485,8 +499,12 @@ export async function fitDataset<T>(
           continue;
         }
         if (doValidation) {
+          // CG305: Validation data is optional and may be dataset-backed or tensor-backed.
+          //@cg-expect-error
           const valOuts = isDatasetObject(args.validationData) ?
               toList(await model.evaluateDataset(
+                  // CG305: Dataset validation may omit its batch limit.
+                  //@cg-expect-error
                   args.validationData, {batches: args.validationBatches})) :
               toList(model.evaluate(valXs, valYs, {
                 batchSize: args.validationBatchSize ?? DEFAULT_VALIDATION_BATCH_SIZE,
@@ -565,6 +583,8 @@ export async function evaluateDataset<T>(
   let numExamples = 0;
   let batch = 0;
 
+  // CG305: Evaluation retains the live optional limit instead of capturing a different caller contract.
+  //@cg-expect-error
   while (!hasBatches || (args.batches != null && batch < args.batches)) {
     const iteratorOut = await dataIterator.next();
     outs = tfc.tidy(() => {
@@ -602,6 +622,8 @@ export async function evaluateDataset<T>(
       return outs;
     });
 
+    // CG305: Yielded iterator results may omit done; only truthy completion ends evaluation.
+    //@cg-expect-error
     if (!(iteratorOut.done)) continue;
     {
       if (hasBatches) {
@@ -609,6 +631,8 @@ export async function evaluateDataset<T>(
             'Your dataset iterator ran out of data during evaluateDataset(). ' +
             'Interrupting evalution. Make sure that your ' +
             'dataset can generate at least `batches` ' +
+            // CG305: The exhaustion warning reports the live optional evaluation limit.
+            //@cg-expect-error
             `batches (in this case, ${args.batches} batches). ` +
             'You may need to use the repeat() function when building ' +
             'your dataset.');

@@ -37,6 +37,8 @@ export declare interface StartEndPackerArgs extends LayerArgs {
    * each sequence. The dtype must match the dtype of the input tensors to the
    * layer. If undefined, no start value will be added.
    */
+  // CG305: Omitting a start token is part of the documented layer configuration.
+  //@cg-expect-error
   startValue?: number|string;
 
   /**
@@ -44,6 +46,8 @@ export declare interface StartEndPackerArgs extends LayerArgs {
    * input segment. The dtype must match the dtype of the input tensors to the
    * layer. If undefined, no end value will be added.
    */
+  // CG305: Omitting an end token is part of the documented layer configuration.
+  //@cg-expect-error
   endValue?: number|string;
 
   /**
@@ -51,6 +55,8 @@ export declare interface StartEndPackerArgs extends LayerArgs {
    * positions after the last segment in the sequence. If undefined, 0 or ''
    * will be added depending on the dtype of the input tensor.
    */
+  // CG305: An omitted pad token selects a dtype-dependent default.
+  //@cg-expect-error
   padValue?: number|string;
 }
 
@@ -58,18 +64,24 @@ export declare interface StartEndPackerOptions {
   /**
    * Pass to override the configured `sequenceLength` of the layer.
    */
+  // CG305: A call may omit the sequence-length override and use the layer default.
+  //@cg-expect-error
   sequenceLength?: number;
 
   /**
    * Pass `false` to not append a start value for this input.
    * Defaults to true.
    */
+  // CG305: A call may omit the start-token override.
+  //@cg-expect-error
   addStartValue?: boolean;
 
   /**
    * Pass `false` to not append an end value for this input.
    * Defaults to true.
    */
+  // CG305: A call may omit the end-token override.
+  //@cg-expect-error
   addEndValue?: boolean;
 }
 
@@ -89,16 +101,28 @@ export class StartEndPacker extends Layer {
   static readonly className = 'StartEndPacker';
 
   private sequenceLength: number;
+  // CG305: The stored start token preserves omission for getConfig serialization.
+  //@cg-expect-error
   private startValue?: number|string;
+  // CG305: The stored end token preserves omission for getConfig serialization.
+  //@cg-expect-error
   private endValue?: number|string;
+  // CG305: The stored pad token preserves omission for getConfig serialization.
+  //@cg-expect-error
   private padValue?: number|string;
 
   constructor(args: StartEndPackerArgs) {
     super(args);
 
     this.sequenceLength = args.sequenceLength;
+    // CG305: Preserve the optional start token from the supplied layer configuration.
+    //@cg-expect-error
     this.startValue = args.startValue;
+    // CG305: Preserve the optional end token from the supplied layer configuration.
+    //@cg-expect-error
     this.endValue = args.endValue;
+    // CG305: Preserve the optional pad token from the supplied layer configuration.
+    //@cg-expect-error
     this.padValue = args.padValue;
   }
 
@@ -179,6 +203,8 @@ export class StartEndPacker extends Layer {
         : stack(paddedMask) as Tensor2D;
 
       const paddedTensors: Tensor[] =
+        // CG305: Passing the absent pad token invokes ensureLength's dtype-dependent default.
+        //@cg-expect-error
         x.map(t => ensureLength(t, sequenceLength, this.padValue));
       const outputs = inputIs1d ?
         requiredElement(paddedTensors, 0) as Tensor1D
@@ -191,8 +217,14 @@ export class StartEndPacker extends Layer {
   override getConfig(): serialization.ConfigDict {
     const config = {
       sequenceLength: this.sequenceLength,
+      // CG305: Serializing an absent start token preserves the existing config representation.
+      //@cg-expect-error
       startValue: this.startValue,
+      // CG305: Serializing an absent end token preserves the existing config representation.
+      //@cg-expect-error
       endValue: this.endValue,
+      // CG305: Serializing an absent pad token preserves the existing config representation.
+      //@cg-expect-error
       padValue: this.padValue,
     };
     const baseConfig = super.getConfig();

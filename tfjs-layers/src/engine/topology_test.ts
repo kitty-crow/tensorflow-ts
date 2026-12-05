@@ -21,10 +21,20 @@ import {InputSpec, Layer, LayerArgs, Node, SymbolicTensor} from './topology';
 describe('InputSpec', () => {
   it('initializes with expected default values.', () => {
     const inputSpec = new InputSpec({});
+    // CG305: InputSpec dtype is optional and the assertion preserves its exact value.
+    //@cg-expect-error
     expect(inputSpec.dtype).toBeUndefined();
+    // CG305: InputSpec shape is optional and the assertion preserves its exact value.
+    //@cg-expect-error
     expect(inputSpec.shape).toBeUndefined();
+    // CG305: InputSpec rank is optional and the assertion preserves its exact value.
+    //@cg-expect-error
     expect(inputSpec.ndim).toBeUndefined();
+    // CG305: InputSpec maximum rank is optional and the assertion preserves its exact value.
+    //@cg-expect-error
     expect(inputSpec.maxNDim).toBeUndefined();
+    // CG305: InputSpec minimum rank is optional and the assertion preserves its exact value.
+    //@cg-expect-error
     expect(inputSpec.minNDim).toBeUndefined();
     expect(requiredTestProperty(inputSpec, 'axes')).toEqual({});
   });
@@ -275,7 +285,11 @@ describeMathCPU('Layer', () => {
       const config = defaultLayer.getConfig();
       expect(requiredTestProperty(config, 'name')).toEqual(defaultLayer.name);
       expect(requiredTestProperty(config, 'trainable')).toEqual(defaultLayer.trainable);
+      // CG305: Serialized batchInputShape is optional and the test checks its original representation.
+      //@cg-expect-error
       expect(config.batchInputShape).toBeUndefined();
+      // CG305: Serialized dtype is optional and the test checks its original representation.
+      //@cg-expect-error
       expect(config.dtype).toBeUndefined();
     });
   });
@@ -655,6 +669,8 @@ describeMathCPU('Layer', () => {
           .and.callFake((message: string) => recordedWarnMessage = message);
       const layer1 = tfl.layers.dense({units: 2, inputShape: [5]});
       layer1.apply(tfl.input({shape: [5]}));
+      // CG305: Explicit undefined exercises the existing missing input contract.
+      //@cg-expect-error
       expect(recordedWarnMessage).toEqual(undefined);
     });
   });

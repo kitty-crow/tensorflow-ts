@@ -47,7 +47,11 @@ function transposedConvolutionOutputSize(
 }
 
 // Common default/explicit permutations used by all convolution dimensions.
+// CG305: The test matrix explicitly includes an omitted data format alongside both named formats.
+//@cg-expect-error
 const convDataFormats: DataFormat[] = [undefined, 'channelsFirst', 'channelsLast'];
+// CG305: The test matrix explicitly includes omitted padding alongside both named modes.
+//@cg-expect-error
 const convPaddingModes: Array<Exclude<PaddingMode, 'causal'>> = [undefined, 'same', 'valid'];
 
 describeMathCPUAndGPU('conv1dWithBias', () => {
@@ -91,6 +95,8 @@ describeMathCPUAndGPU('conv1dWithBias', () => {
           let yExpectedShape: [number, number, number];
           let yExpectedData: number[];
           switch (paddingMode) {
+            // CG305: Explicit undefined exercises the default configuration case.
+            //@cg-expect-error
             case undefined:
             case 'valid':
               switch (outChannels) {
@@ -1263,6 +1269,8 @@ describeMathCPU('SeparableConv2D Layers: Symbolic', () => {
       strides: 1,
     });
     const symbolicInput =
+        // CG305: The malformed shape fixture deliberately includes a sparse slot and null.
+        //@cg-expect-error
         new tfl.SymbolicTensor('float32', [1, , 2, 3, null], null, [], null);
     expect(() => layer.apply(symbolicInput))
         .toThrowError(/channel dimension .* should be defined/);

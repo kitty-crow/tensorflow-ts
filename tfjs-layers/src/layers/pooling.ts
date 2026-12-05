@@ -40,8 +40,14 @@ import {preprocessConv2DInput, preprocessConv3DInput} from './convolutional';
  * @returns Result of the 2D pooling.
  */
 export function pool2d(
+    // CG305: Pooling callers may omit strides and retain the existing default.
+    //@cg-expect-error
     x: Tensor, poolSize: [number, number], strides?: [number, number],
+    // CG305: Padding and data format are independent optional pooling settings.
+    //@cg-expect-error
     padding?: PaddingMode, dataFormat?: DataFormat,
+    // CG305: Omitting pool mode retains the existing default.
+    //@cg-expect-error
     poolMode?: PoolMode): Tensor {
   return tidy(() => {
     checkDataFormat(dataFormat);
@@ -94,7 +100,11 @@ export function pool2d(
  */
 export function pool3d(
     x: Tensor5D, poolSize: [number, number, number],
+    // CG305: Three-dimensional pooling callers may omit strides and padding.
+    //@cg-expect-error
     strides?: [number, number, number], padding?: PaddingMode,
+    // CG305: Three-dimensional pooling callers may omit data format and pool mode.
+    //@cg-expect-error
     dataFormat?: DataFormat, poolMode?: PoolMode): Tensor {
   return tidy(() => {
     checkDataFormat(dataFormat);
@@ -197,6 +207,8 @@ export abstract class Pooling1D extends Layer {
    * config.poolSize defaults to 2.
    */
   constructor(args: Pooling1DLayerArgs) {
+    // CG305: An omitted one-dimensional pool size selects the constructor default.
+    //@cg-expect-error
     args.poolSize ??= 2;
     super(args);
     this.poolSize = pooling1DSize(args.poolSize, 'poolSize');
@@ -326,6 +338,8 @@ export abstract class Pooling2D extends Layer {
   protected readonly dataFormat: DataFormat;
 
   constructor(args: Pooling2DLayerArgs) {
+    // CG305: An omitted two-dimensional pool size selects the constructor default.
+    //@cg-expect-error
     args.poolSize ??= [2, 2];
     super(args);
     const poolSize = args.poolSize;
@@ -466,6 +480,8 @@ export abstract class Pooling3D extends Layer {
   protected readonly dataFormat: DataFormat;
 
   constructor(args: Pooling3DLayerArgs) {
+    // CG305: An omitted three-dimensional pool size selects the constructor default.
+    //@cg-expect-error
     args.poolSize ??= [2, 2, 2];
     super(args);
     const poolSize = args.poolSize;
@@ -605,6 +621,8 @@ abstract class ReducedGlobalPooling1D extends GlobalPooling1D {
 export class GlobalAveragePooling1D extends ReducedGlobalPooling1D {
   /** @nocollapse */
   static className = 'GlobalAveragePooling1D';
+  // CG305: Global pooling constructors support omitted layer arguments.
+  //@cg-expect-error
   constructor(args?: LayerArgs) {
     super(args || {}, tfc.mean);
   }

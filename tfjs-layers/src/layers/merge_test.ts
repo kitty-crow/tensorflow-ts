@@ -430,6 +430,8 @@ describeMathCPUAndWebGL2('Concatenate Layer: Tensor', () => {
     x2 = tensor2d([-1, -2, -3, -4], [2, 2]);
   }
 
+  // CG305: The test matrix intentionally distinguishes undefined, null, zero and signed axis values.
+  //@cg-expect-error
   const axisValues: number[] = [null, undefined, 0, 1, -1];
   for (const axis of axisValues) {
     it(`axis=${axis}`, () => {

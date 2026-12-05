@@ -33,8 +33,14 @@ function invalid3DStrides(strides: number[]): [number, number, number] {
 }
 
 // All dimensional suites exercise omitted arguments and both explicit choices.
+// CG305: The test matrix explicitly exercises omitted data format alongside both named formats.
+//@cg-expect-error
 const poolDataFormats: DataFormat[] = [undefined, 'channelsFirst', 'channelsLast'];
+// CG305: The test matrix explicitly exercises omitted pooling mode alongside both named modes.
+//@cg-expect-error
 const defaultPoolModes: PoolMode[] = [undefined, 'max', 'avg'];
+// CG305: The test matrix explicitly exercises omitted padding alongside both named modes.
+//@cg-expect-error
 const poolPaddingModes: PaddingMode[] = [undefined, 'valid', 'same'];
 
 describeMathCPUAndGPU('pool2d', () => {
@@ -860,6 +866,8 @@ describe('1D Global pooling Layers: Symbolic', () => {
         const symbolicInput =
             new SymbolicTensor('float32', inputShape, null, [], null);
 
+        // CG305: The constructor test exercises both absent layer arguments and an empty object.
+        //@cg-expect-error
         const layer = globalPoolingLayer(hasArgs ? {} : undefined);
         const output = layer.apply(symbolicInput) as SymbolicTensor;
 

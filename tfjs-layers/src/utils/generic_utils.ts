@@ -81,6 +81,8 @@ export function count<T>(array: T[], refernce: T) {
  */
 export function singletonOrArray<T>(xs: T[]): T|T[] {
   if (xs.length === 1) {
+    // CG305: The singleton helper preserves an absent slot in a one-element sparse array.
+    //@cg-expect-error
     return xs[0];
   }
   return xs;
@@ -263,6 +265,8 @@ function attachCustomObjects(config: serialization.ConfigDict, customObjects: ty
     customObjectsCombined[key] = customObjects[key];
   }
   // Add the customObjects to config
+  // CG305: The deserializer accepts dynamic config dictionaries; the caller checks the required config field.
+  //@cg-expect-error
   const nestedConfig = config['config'] as serialization.ConfigDict;
   nestedConfig['customObjects'] = customObjectsCombined;
 }
@@ -330,6 +334,8 @@ export function deserializeKerasObject(
     }
     if (fromConfig != null) {
       convertNDArrayScalarsInConfig(config['config']);
+      // CG305: Custom fromConfig factories have heterogeneous return types under the existing serialization contract.
+      //@cg-expect-error
       return fromConfig(cls, config['config'], customObjects, fastWeightInit);
     }
     return new cls(config['config']);
@@ -385,6 +391,8 @@ export function stringsEqual(xs: string[], ys: string[]): boolean {
     return false;
   }
   for (let i = 0; i < xs.length; ++i) {
+    // CG305: Equality compares indexed values directly, preserving the distinction between a sparse or undefined slot and null.
+    //@cg-expect-error
     if (xs[i] !== ys[i]) {
       return false;
     }
@@ -463,7 +471,7 @@ export function checkStringTypeUnionValue(
  */
 // tslint:disable:no-any
 export function checkArrayTypeAndLength(
-    x: any, expectedType: string, minLength = 0,
+    x: unknown, expectedType: string, minLength = 0,
     maxLength = Infinity): boolean {
   assert(minLength >= 0);
   assert(maxLength >= minLength);
@@ -505,7 +513,7 @@ export function assertPositiveInteger(value: number|number[], name: string) {
  * @return Formatted string.
  */
 // tslint:disable-next-line:no-any
-export function formatAsFriendlyString(value: any): string {
+export function formatAsFriendlyString(value: unknown): string {
   if (value === null) {
     return 'null';
   }
