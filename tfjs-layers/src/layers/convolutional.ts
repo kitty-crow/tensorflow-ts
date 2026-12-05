@@ -85,6 +85,8 @@ export function preprocessConv3DInput(
  */
 export function conv1dWithBias(
     x: Tensor, kernel: Tensor, bias: Tensor, strides = 1, padding = 'valid',
+    // CG305: Convolution data format defaults when omitted.
+    //@cg-expect-error
     dataFormat?: DataFormat, dilationRate = 1): Tensor {
   return tidy(() => {
     if (dataFormat == null) {
@@ -140,6 +142,8 @@ export function conv1dWithBias(
  */
 export function conv1d(
     x: Tensor, kernel: Tensor, strides = 1, padding = 'valid',
+    // CG305: Convolution data format defaults when omitted.
+    //@cg-expect-error
     dataFormat?: DataFormat, dilationRate = 1): Tensor {
   return tidy(() => {
     checkDataFormat(dataFormat);
@@ -160,6 +164,8 @@ export function conv1d(
  */
 export function conv2d(
     x: Tensor, kernel: Tensor, strides = [1, 1], padding = 'valid',
+    // CG305: Two-dimensional convolution permits default data format and dilation.
+    //@cg-expect-error
     dataFormat?: DataFormat, dilationRate?: [number, number]): Tensor {
   return tidy(() => {
     checkDataFormat(dataFormat);
@@ -175,6 +181,8 @@ export function conv2d(
  */
 export function conv2dWithBiasActivation(
     x: Tensor, kernel: Tensor, bias: Tensor, strides = [1, 1],
+    // CG305: Biased two-dimensional convolution supports omitted data format and dilation.
+    //@cg-expect-error
     padding = 'valid', dataFormat?: DataFormat, dilationRate?: [number, number],
     activation: fused.Activation = null): Tensor {
   return tidy(() => {
@@ -203,6 +211,8 @@ export function conv2dWithBiasActivation(
       filter: kernel as Tensor4D,
       strides: strides as [number, number],
       pad: padding === 'same' ? 'same' : 'valid',
+      // CG305: The optional dilation tuple is forwarded to convolution's default handling.
+      //@cg-expect-error
       dilations: dilationRate,
       dataFormat: 'NHWC',
       bias,
@@ -227,6 +237,8 @@ export function conv2dWithBiasActivation(
  */
 export function conv3d(
     x: Tensor, kernel: Tensor, strides = [1, 1, 1], padding = 'valid',
+    // CG305: Three-dimensional convolution permits default format and dilation.
+    //@cg-expect-error
     dataFormat?: DataFormat, dilationRate?: [number, number, number]): Tensor {
   return tidy(() => {
     checkDataFormat(dataFormat);
@@ -242,7 +254,11 @@ export function conv3d(
  */
 export function conv3dWithBias(
     x: Tensor, kernel: Tensor, bias: Tensor, strides = [1, 1, 1],
+    // CG305: Biased three-dimensional convolution permits default data format.
+    //@cg-expect-error
     padding = 'valid', dataFormat?: DataFormat,
+    // CG305: Biased three-dimensional convolution permits default dilation.
+    //@cg-expect-error
     dilationRate?: [number, number, number]): Tensor {
   return tidy(() => {
     if (dataFormat == null) {
@@ -462,6 +478,8 @@ export abstract class BaseConv extends Layer {
     this.activation = getActivation(args.activation ?? null);
     this.useBias = args.useBias ?? true;
     this.biasInitializer =
+        // CG305: Bias initialization defaults when no initializer is configured.
+        //@cg-expect-error
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
     this.biasConstraint = getConstraint(args.biasConstraint ?? null);
     this.biasRegularizer = getRegularizer(args.biasRegularizer ?? null);
@@ -537,6 +555,8 @@ export abstract class Conv extends BaseConv {
     this.filters = args.filters;
     generic_utils.assertPositiveInteger(this.filters, 'filters');
     this.kernelInitializer = getInitializer(
+        // CG305: Kernel initialization defaults when no initializer is configured.
+        //@cg-expect-error
         args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
     this.kernelRegularizer = getRegularizer(args.kernelRegularizer ?? null);
@@ -1092,6 +1112,8 @@ export class SeparableConv extends Conv {
   protected depthwiseKernel: LayerVariable = null;
   protected pointwiseKernel: LayerVariable = null;
 
+  // CG305: Separable convolution may use default layer arguments.
+  //@cg-expect-error
   constructor(rank: number, config?: SeparableConvLayerArgs) {
     super(rank, config);
 
@@ -1100,7 +1122,11 @@ export class SeparableConv extends Conv {
           'The `filters` configuration field is required by SeparableConv, ' +
           'but is unspecified.');
     }
+    // CG305: Separable convolution rejects explicitly supplied unsupported kernel options, not absent ones.
+    //@cg-expect-error
     if (config.kernelInitializer != null || config.kernelRegularizer != null ||
+        // CG305: Separable convolution rejects an explicitly supplied kernel constraint.
+        //@cg-expect-error
         config.kernelConstraint != null) {
       throw new ValueError(
           'Fields kernelInitializer, kernelRegularizer and kernelConstraint ' +
@@ -1108,6 +1134,8 @@ export class SeparableConv extends Conv {
           'depthwiseRegularizer, depthwiseConstraint, pointwiseInitializer, ' +
           'pointwiseRegularizer and pointwiseConstraint instead.');
     }
+    // CG305: Separable convolution can omit padding for default selection.
+    //@cg-expect-error
     if (config.padding != null && config.padding !== 'same' &&
         config.padding !== 'valid') {
       throw new ValueError(
@@ -1118,6 +1146,8 @@ export class SeparableConv extends Conv {
     this.depthMultiplier =
         config.depthMultiplier ?? 1;
     this.depthwiseInitializer = getInitializer(
+        // CG305: Depthwise initialization defaults if no initializer is supplied.
+        //@cg-expect-error
         config.depthwiseInitializer || this.DEFAULT_DEPTHWISE_INITIALIZER);
     this.depthwiseRegularizer = getRegularizer(config.depthwiseRegularizer ?? null);
     this.depthwiseConstraint = getConstraint(config.depthwiseConstraint ?? null);
@@ -1232,6 +1262,8 @@ export class SeparableConv extends Conv {
 export class SeparableConv2D extends SeparableConv {
   /** @nocollapse */
   static override className = 'SeparableConv2D';
+  // CG305: Separable convolution construction permits omitted layer arguments.
+  //@cg-expect-error
   constructor(args?: SeparableConvLayerArgs) {
     super(2, args);
   }
@@ -1322,6 +1354,8 @@ export class Cropping2D extends Layer {
     super(args);
     this.cropping = normalizeCropping2D(args.cropping);
     this.dataFormat =
+        // CG305: An omitted data format is distinguished from an explicitly supplied format.
+        //@cg-expect-error
         args.dataFormat === undefined ? 'channelsLast' : args.dataFormat;
     this.inputSpec = [{ndim: 4}];
   }

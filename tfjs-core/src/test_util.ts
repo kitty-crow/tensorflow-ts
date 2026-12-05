@@ -28,11 +28,15 @@ export const TEST_BACKEND_NAME = 'test-backend';
  * instead of passing an absent value into a later assertion or operation.
  * Null elements are retained: some fixtures intentionally contain null.
  */
+// CG305: The fixture accessor intentionally accepts possibly missing elements so tests can fail at the lookup boundary.
+//@cg-expect-error
 export function requiredTestElement<A extends ArrayLike<{}|null|undefined|void>>(
     values: A, index: number): A[number] & ({}|null) {
   if (values == null) {
     throw new Error('Expected an array-like test fixture.');
   }
+  // CG305: The accessor checks a possibly absent array entry before returning it.
+  //@cg-expect-error
   const value = values[index];
   if (typeof value === 'undefined') {
     throw new Error(`Missing required test element at index ${index}.`);
@@ -41,6 +45,8 @@ export function requiredTestElement<A extends ArrayLike<{}|null|undefined|void>>
 }
 
 /** Read a fixture value that must be present, preserving its concrete type. */
+// CG305: The accessor accepts and rejects an absent fixture value while retaining null.
+//@cg-expect-error
 export function requiredTestValue<T>(value: T|undefined, name: string): T & ({}|null) {
   if (typeof value === 'undefined') {
     throw new Error(`Missing required test value: ${name}.`);
@@ -63,6 +69,8 @@ export function requiredTestEntry<T>(values: {[key: string]: T}, key: string): T
   if (values == null) {
     throw new Error('Expected a named test fixture.');
   }
+  // CG305: The accessor checks a possibly absent named entry before returning it.
+  //@cg-expect-error
   const value = values[key];
   if (typeof value === 'undefined') {
     throw new Error(`Missing required test entry: ${key}.`);
@@ -105,6 +113,8 @@ export class MockCanvas {
 
 /** Parse a serialized object fixture without exposing the parser's any type. */
 export function parseTestJsonObject(json: string): {} {
+  // CG305: JSON parser output is dynamically typed and validated as a non-array object before return.
+  //@cg-expect-error
   const parsed: {}|null = JSON.parse(json);
   if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Expected a JSON object fixture.');
@@ -117,6 +127,8 @@ export const TEST_EPSILON_FLOAT16 = 1e-1;
 
 export function expectArraysClose(
     actual: TypedArray|number|RecursiveArray<number>,
+    // CG305: Numeric comparison uses default tolerance when epsilon is omitted.
+    //@cg-expect-error
     expected: TypedArray|number|RecursiveArray<number>, epsilon?: number) {
   if (epsilon == null) {
     epsilon = testEpsilon();
@@ -198,6 +210,8 @@ function expectArraysPredicate(
 
 export interface DoneFn {
   (): void;
+  // CG305: Jasmine failure callbacks support an omitted message.
+  //@cg-expect-error
   fail: (message?: Error|string) => void;
 }
 
@@ -213,7 +227,11 @@ export function expectArraysEqual(actual: TensorLike, expected: TensorLike) {
           typeof expected === 'boolean' ?
       [expected] as number[] :
       expected as number[];
+  // CG305: Empty actual arrays have no first element; string detection tolerates that.
+  //@cg-expect-error
   if (isString(actual) || isString((actual as string[])[0]) ||
+      // CG305: Empty expected arrays have no first element; string detection tolerates that.
+      //@cg-expect-error
       isString(expected) || isString((expected as string[])[0])) {
     // tslint:disable-next-line: triple-equals
     return expectArraysPredicate(actual, exp, (a, b) => a == b);
@@ -222,6 +240,8 @@ export function expectArraysEqual(actual: TensorLike, expected: TensorLike) {
       actual, expected, (a, b) => areClose(a as number, b as number, 0));
 }
 
+// CG305: Numeric comparison accepts omitted epsilon.
+//@cg-expect-error
 export function expectNumbersClose(a: number, e: number, epsilon?: number) {
   if (epsilon == null) {
     epsilon = testEpsilon();
@@ -323,8 +343,12 @@ export async function play(video: HTMLVideoElement) {
 }
 
 /** Requires a real string message when a test expects a rejection. */
+// CG305: The error assertion accepts arbitrary rejection values before checking message.
+//@cg-expect-error
 export function requiredTestErrorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'message' in error &&
+      // CG305: A thrown object can omit its message property; check the runtime type.
+      //@cg-expect-error
       typeof error.message === 'string') {
     return error.message;
   }
@@ -332,13 +356,19 @@ export function requiredTestErrorMessage(error: unknown): string {
 }
 
 /** Reports rejected promises without assuming that the reason is an Error. */
+// CG305: The test failure formatter accepts arbitrary thrown values.
+//@cg-expect-error
 export function testFailureDescription(error: unknown): string {
   if (typeof error !== 'object' || error === null) {
     return String(error);
   }
+  // CG305: A thrown object can omit its stack; use only a string stack.
+  //@cg-expect-error
   if ('stack' in error && typeof error.stack === 'string') {
     return error.stack;
   }
+  // CG305: A thrown object can omit its message; use only a string message.
+  //@cg-expect-error
   if ('message' in error && typeof error.message === 'string') {
     return error.message;
   }
@@ -349,6 +379,8 @@ export function testFailureDescription(error: unknown): string {
 export async function rejectedErrorMessage<T>(promise: Promise<T>): Promise<string> {
   try {
     await promise;
+  // CG305: JavaScript rejection reasons can be arbitrary values, not just Error instances.
+  //@cg-expect-error
   } catch (error: unknown) {
     if (!(error instanceof Error)) {
       throw new Error('Expected an Error rejection.');

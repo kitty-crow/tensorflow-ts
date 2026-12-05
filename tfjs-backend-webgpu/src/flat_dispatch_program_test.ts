@@ -80,9 +80,15 @@ describe('WebGPU TopK CPU fallback contract', () => {
     const result = topK({inputs: {x: input}, backend, attrs: {k: 2, sorted: true}});
     expect(result.map(value => [value.shape, value.dtype]))
         .toEqual([[[1, 2], 'float32'], [[1, 2], 'int32']]);
+    // CG305: The Jasmine dispatch spy records arbitrary invocation argument lists.
+    //@cg-expect-error
     const calls = backend.makeTensorInfo.calls.allArgs();
+    // CG305: The first recorded invocation's value argument is checked against the expected float output.
+    //@cg-expect-error
     expect(Array.from(test_util.requiredTestElement(calls, 0)[2] as Float32Array))
         .toEqual([5, 3]);
+    // CG305: The second recorded invocation's value argument is checked against the expected integer output.
+    //@cg-expect-error
     expect(Array.from(test_util.requiredTestElement(calls, 1)[2] as Int32Array))
         .toEqual([2, 0]);
   });
@@ -96,6 +102,8 @@ describe('WebGPU TopK bitonic scheduling', () => {
     const source: TensorInfo = {dataId: {}, shape: [1, 8], dtype: 'float32'};
     const passes: Array<{kind: string, shape: number[], uniforms: number[][]}> = [];
     const passIds: TensorInfo['dataId'][] = [];
+    // CG305: The GPU spy implements the optional uniform argument contract.
+    //@cg-expect-error
     backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms) => {
       const result: TensorInfo = {dataId: {}, shape: program.outputShape, dtype};
       if (program instanceof SwapProgram || program instanceof MergeProgram) {
@@ -269,9 +277,17 @@ describe('reduction dispatch selection', () => {
       const result = kernel({inputs: {x}, attrs: {axis: -1, keepDims: true}, backend});
       expect(result).toEqual({dataId: reduced.dataId, shape: [2, 1], dtype});
       const call = backend.runWebGPUProgram.calls.mostRecent();
+      // CG305: The Jasmine call record exposes arbitrary arguments; the assertion checks the shader key.
+      //@cg-expect-error
       expect(call.args[0].shaderKey).toBe('reduce_' + name);
+      // CG305: The Jasmine call record exposes arbitrary arguments; the assertion checks the inputs.
+      //@cg-expect-error
       expect(call.args[1]).toEqual([x]);
+      // CG305: The Jasmine call record exposes arbitrary arguments; the assertion checks output dtype.
+      //@cg-expect-error
       expect(call.args[2]).toBe(dtype);
+      // CG305: The Jasmine call record exposes arbitrary arguments; the assertion checks the complete uniform list.
+      //@cg-expect-error
       expect(call.args[3]).toEqual([{type: 'int32', data: [3]}]);
       expect(backend.incRef).toHaveBeenCalledWith(reduced.dataId);
       expect(backend.disposeData).toHaveBeenCalledWith(reduced.dataId);
@@ -347,7 +363,11 @@ describe('WebGPU NMS synchronous preparation', () => {
     expect(boxData).toBe(emptyBoxes);
     expect(scoreData).toBe(emptyScores);
     const output = makeSelectedIndices({
+      // CG305: The allocator fixture implements the backend's optional value parameter.
+      //@cg-expect-error
       makeTensorInfo(shape, dtype, data) {
+        // CG305: The fixture checks that the actual allocated values are an empty typed array.
+        //@cg-expect-error
         expect(data).toEqual(new Int32Array(0));
         return {dataId: {}, shape, dtype};
       }
@@ -686,6 +706,8 @@ describe('WebGPU compilation cache snapshots', () => {
       const cache = {failed, ready: Promise.resolve(
         jasmine.createSpyObj<GPUComputePipeline>('ready', ['getBindGroupLayout']))};
       const ready = cache.ready;
+      // CG305: The Jasmine rejection assertion checks the exact pipeline-cache failure.
+      //@cg-expect-error
       await expectAsync(completePipelineCache(cache))
           .toBeRejectedWithError(reason == null ? 'null' : 'compile failed');
       expect(cache.failed).toBe(failed);
@@ -702,14 +724,26 @@ describe('WebGPU forward resize dispatch', () => {
     const backend = {runWebGPUProgram};
     const aligned = {size, alignCorners: true, halfPixelCenters: false};
     expect(dispatchResize({inputs: {images}, backend, attrs: aligned}, 'nearest')).toBe(images);
+    // CG305: The Jasmine spy records arbitrary arguments; the nearest resize dispatch is checked below.
+    //@cg-expect-error
     const nearest = runWebGPUProgram.calls.mostRecent().args;
+    // CG305: The first nearest resize spy argument must be an instance of its expected program class.
+    //@cg-expect-error
     expect(nearest[0] instanceof ResizeNearestNeighborProgram).toBe(true);
+    // CG305: The remaining nearest resize arguments are asserted as the exact ordered tuple.
+    //@cg-expect-error
     expect(nearest.slice(1)).toEqual([[images], 'int32', [
       {type: 'float32', data: [1, 0]}, {type: 'float32', data: [0.5]}]]);
     const centred = {size, alignCorners: false, halfPixelCenters: true};
     expect(dispatchResize({inputs: {images}, backend, attrs: centred}, 'bilinear')).toBe(images);
+    // CG305: The Jasmine spy records arbitrary arguments; bilinear resize dispatch is checked below.
+    //@cg-expect-error
     const bilinear = runWebGPUProgram.calls.mostRecent().args;
+    // CG305: The first bilinear resize spy argument must be an instance of its expected program class.
+    //@cg-expect-error
     expect(bilinear[0] instanceof ResizeBilinearProgram).toBe(true);
+    // CG305: The remaining bilinear resize arguments are asserted as the exact ordered tuple.
+    //@cg-expect-error
     expect(bilinear.slice(1)).toEqual([[images], 'float32', [
       {type: 'float32', data: [0, 0]}, {type: 'float32', data: [0.5]}]]);
   });

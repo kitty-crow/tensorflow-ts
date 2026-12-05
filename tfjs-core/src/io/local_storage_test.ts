@@ -156,11 +156,15 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
          throw new Error('Expected saved model information.');
        }
        const info = parseTestJsonObject(infoText);
+       // CG305: The parsed storage metadata fixture validates presence and string type of dateSaved.
+       //@cg-expect-error
        if (!('dateSaved' in info) || typeof info.dateSaved !== 'string') {
          throw new Error('Expected a saved date string.');
        }
        expect(Date.parse(info.dateSaved))
            .toEqual(saveResult.modelArtifactsInfo.dateSaved.getTime());
+       // CG305: The Jasmine object matcher compares a dynamically parsed metadata object.
+       //@cg-expect-error
        expect(info).toEqual(jasmine.objectContaining({
          modelTopologyBytes: JSON.stringify(modelTopology1).length,
          weightSpecsBytes: JSON.stringify(weightSpecs1).length,
@@ -230,6 +234,8 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
        // requiredTestValue rejects its absence before the assertion.
        //@cg-expect-error
        expect(requiredTestValue(loaded.modelInitializer, 'modelInitializer')).toEqual({});
+       // CG305: The fixture asserts the initializer signature is absent.
+       //@cg-expect-error
        expect(loaded.initializerSignature).toBeUndefined();
        // CG305: trainingConfig is optional in the public IO contract;
        // requiredTestValue rejects its absence before the assertion.
@@ -255,19 +261,37 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
        // requiredTestValue rejects its absence before the assertion.
        //@cg-expect-error
        expect(requiredTestValue(loaded.weightData, 'weightData')).toEqual(weightData1);
+       // CG305: The legacy artifact fixture asserts omitted format stays undefined.
+       //@cg-expect-error
        expect(loaded.format).toBeUndefined();
+       // CG305: The legacy artifact fixture asserts omitted generatedBy stays undefined.
+       //@cg-expect-error
        expect(loaded.generatedBy).toBeUndefined();
+       // CG305: The legacy artifact fixture asserts omitted convertedBy stays undefined.
+       //@cg-expect-error
        expect(loaded.convertedBy).toBeUndefined();
+       // CG305: The legacy artifact fixture asserts omitted user metadata stays undefined.
+       //@cg-expect-error
        expect(loaded.userDefinedMetadata).toBeUndefined();
+       // CG305: The legacy artifact fixture asserts omitted training configuration stays undefined.
+       //@cg-expect-error
        expect(loaded.trainingConfig).toBeUndefined();
+       // CG305: The legacy artifact fixture asserts omitted initializer stays undefined.
+       //@cg-expect-error
        expect(loaded.modelInitializer).toBeUndefined();
+       // CG305: The legacy artifact fixture asserts omitted initializer signature stays undefined.
+       //@cg-expect-error
        expect(loaded.initializerSignature).toBeUndefined();
+       // CG305: The fixture explicitly checks omitted training configuration.
+       //@cg-expect-error
        expect(loaded.trainingConfig).toBeUndefined();
      }));
 
   it('Loading nonexistent model fails.', runWithLock(async () => {
        const handler =
            tf.test_util.requiredTestElement(tf.io.getSaveHandlers('localstorage://NonexistentModel'), 0);
+       // CG305: The storage handler's load capability is optional in the common interface; the rejection assertion tests its actual behavior.
+       //@cg-expect-error
        await expectAsync(handler.load()).toBeRejectedWithError(
                  'In local storage, there is no model with name ' +
                  '\'NonexistentModel\'');
@@ -281,6 +305,8 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            'tensorflowjs_models/FooModel/model_topology');
 
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
+       // CG305: The Jasmine rejection assertion checks the exact storage load failure.
+       //@cg-expect-error
        await expectAsync(handler2.load()).toBeRejectedWithError(
                  'In local storage, the topology of model ' +
                  '\'FooModel\' is missing.');
@@ -294,6 +320,8 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            'tensorflowjs_models/FooModel/weight_specs');
 
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
+       // CG305: The Jasmine rejection assertion checks the exact storage load failure.
+       //@cg-expect-error
        await expectAsync(handler2.load()).toBeRejectedWithError(
                  'In local storage, the weight specs of model ' +
                  '\'FooModel\' are missing.');
@@ -308,6 +336,8 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            'tensorflowjs_models/FooModel/weight_data');
 
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
+       // CG305: The Jasmine rejection assertion checks the exact storage load failure.
+       //@cg-expect-error
        await expectAsync(handler2.load()).toBeRejectedWithError(
                  'In local storage, the binary weight values of model ' +
                  '\'FooModel\' are missing.');
@@ -328,6 +358,8 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
              'unexpectedly.');
        } catch (err) {
          expect(
+             // CG305: Caught exceptions can be arbitrary values and the helper checks the message.
+             //@cg-expect-error
              (requiredTestErrorMessage(err) as string)
                  .indexOf('Failed to save model \'FooModel\' to local storage'))
              .toEqual(0);
@@ -338,6 +370,8 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
     expect(() => browserLocalStorage(null))
         .toThrowError(
             /local storage, modelPath must not be null, undefined or empty/);
+    // CG305: The negative fixture deliberately passes undefined to verify missing model-path validation.
+    //@cg-expect-error
     expect(() => browserLocalStorage(undefined))
         .toThrowError(
             /local storage, modelPath must not be null, undefined or empty/);

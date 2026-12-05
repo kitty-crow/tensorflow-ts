@@ -784,6 +784,15 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       this.feedLossFns.push(requiredElement(this.lossFunctions, i));
     }
 
+    this.configureCompileMetrics(args);
+
+    // Porting Notes: Given the imperative backend of tfjs-core,
+    //   there is no need for constructing the symbolic graph and placeholders.
+    this.collectedTrainableWeights = this.trainableWeights;
+  }
+
+  /** Configure the loss reporting and requested metrics in their existing order. */
+  private configureCompileMetrics(args: ModelCompileArgs): void {
     // TODO(cais): Add logic for output masks.
     // TODO(cais): Add logic for sample weights.
     const skipTargetIndices: number[] = [];
@@ -886,10 +895,6 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         // TODO(cais): Call handleMetrics with weights.
       }
     });
-
-    // Porting Notes: Given the imperative backend of tfjs-core,
-    //   there is no need for constructing the symbolic graph and placeholders.
-    this.collectedTrainableWeights = this.trainableWeights;
   }
 
   /**

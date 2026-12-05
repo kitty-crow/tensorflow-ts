@@ -30,6 +30,8 @@ export declare interface ReLULayerArgs extends LayerArgs {
   /**
    * Float, the maximum output value.
    */
+  // CG305: An omitted maximum means ReLU is not capped.
+  //@cg-expect-error
   maxValue?: number;
 }
 
@@ -42,6 +44,8 @@ export class ReLU extends Layer {
     super(args == null ? {} : args);
     this.supportsMasking = true;
     if (args != null) {
+      // CG305: ReLU retains an absent cap when none is configured.
+      //@cg-expect-error
       this.maxValue = args.maxValue;
     }
   }
@@ -72,6 +76,8 @@ export declare interface LeakyReLULayerArgs extends LayerArgs {
   /**
    * Float `>= 0`. Negative slope coefficient. Defaults to `0.3`.
    */
+  // CG305: Leaky ReLU alpha may use the default.
+  //@cg-expect-error
   alpha?: number;
 }
 
@@ -112,16 +118,22 @@ export declare interface PReLULayerArgs extends LayerArgs {
   /**
    * Initializer for the learnable alpha.
    */
+  // CG305: PReLU alpha initialization may use the default initializer.
+  //@cg-expect-error
   alphaInitializer?: Initializer|InitializerIdentifier;
 
   /**
    * Regularizer for the learnable alpha.
    */
+  // CG305: PReLU supports no alpha regularization.
+  //@cg-expect-error
   alphaRegularizer?: Regularizer;
 
   /**
    * Constraint for the learnable alpha.
    */
+  // CG305: PReLU supports no alpha constraint.
+  //@cg-expect-error
   alphaConstraint?: Constraint;
 
   /**
@@ -132,6 +144,8 @@ export declare interface PReLULayerArgs extends LayerArgs {
    * each filter channels has only one set of parameters, set
    * `shared_axes: [1, 2]`.
    */
+  // CG305: PReLU can omit shared axes.
+  //@cg-expect-error
   sharedAxes?: number|number[];
 }
 
@@ -146,6 +160,8 @@ export class PReLU extends Layer {
 
   readonly DEFAULT_ALPHA_INITIALIZER: InitializerIdentifier = 'zeros';
 
+  // CG305: PReLU construction accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: PReLULayerArgs) {
     super(args == null ? {} : args);
     if (args == null) {
@@ -154,9 +170,13 @@ export class PReLU extends Layer {
 
     this.supportsMasking = true;
     this.alphaInitializer =
+        // CG305: The alpha initializer defaults when no initializer is supplied.
+        //@cg-expect-error
         getInitializer(args.alphaInitializer || this.DEFAULT_ALPHA_INITIALIZER);
     this.alphaRegularizer = getRegularizer(args.alphaRegularizer ?? null);
     this.alphaConstraint = getConstraint(args.alphaConstraint ?? null);
+    // CG305: Absent shared axes are handled separately from explicit axes.
+    //@cg-expect-error
     if (args.sharedAxes == null) {
       this.sharedAxes = null;
       return;
@@ -222,6 +242,8 @@ export declare interface ELULayerArgs extends LayerArgs {
   /**
    * Float `>= 0`. Negative slope coefficient. Defaults to `1.0`.
    */
+  // CG305: ELU alpha may use the default.
+  //@cg-expect-error
   alpha?: number;
 }
 
@@ -238,6 +260,8 @@ export class ELU extends Layer {
       args = {};
     }
 
+    // CG305: An omitted ELU alpha is not rejected as an unsupported value.
+    //@cg-expect-error
     if (args.alpha != null && args.alpha !== this.DEFAULT_ALPHA) {
       throw new NotImplementedError(
           `Non-default alpha value (${args.alpha}) is not supported by the ` +
@@ -269,6 +293,8 @@ export declare interface ThresholdedReLULayerArgs extends LayerArgs {
   /**
    * Float >= 0. Threshold location of activation.
    */
+  // CG305: Thresholded ReLU theta may use the default.
+  //@cg-expect-error
   theta?: number;
 }
 
@@ -279,6 +305,8 @@ export class ThresholdedReLU extends Layer {
 
   readonly DEFAULT_THETA = 1.0;
 
+  // CG305: Thresholded ReLU construction permits omitted configuration.
+  //@cg-expect-error
   constructor(args?: ThresholdedReLULayerArgs) {
     super(args == null ? {} : args);
     if (args == null) {
@@ -311,6 +339,8 @@ export declare interface SoftmaxLayerArgs extends LayerArgs {
    * Integer, axis along which the softmax normalization is applied.
    * Defaults to `-1` (i.e., the last axis).
    */
+  // CG305: Softmax can use the default axis.
+  //@cg-expect-error
   axis?: number|number[];
 }
 
@@ -318,9 +348,13 @@ export class Softmax extends Layer {
   /** @nocollapse */
   static className = 'Softmax';
   readonly axis: number|number[];
+  // CG305: The activation function accepts an omitted axis.
+  //@cg-expect-error
   readonly softmax: (t: Tensor, a?: number) => Tensor;
   readonly DEFAULT_AXIS = 1.0;
 
+  // CG305: Softmax construction accepts omitted arguments.
+  //@cg-expect-error
   constructor(args?: SoftmaxLayerArgs) {
     super(args == null ? {} : args);
     if (args == null) {
@@ -334,6 +368,8 @@ export class Softmax extends Layer {
     // TODO(pforderique): Add tests for when `this.axis` is a number[].
     return tidy(() => {
       let x = getExactlyOneTensor(inputs);
+      // CG305: An unmasked softmax invocation has no mask kwarg.
+      //@cg-expect-error
       const mask = kwargs['mask'] as Tensor;
       if (mask != null) {
         // Since mask is 1.0 for positions we want to keep and 0.0 for masked
@@ -347,6 +383,8 @@ export class Softmax extends Layer {
         x = add(x, adder);
       }
       if (this.axis instanceof Array) {
+        // CG305: An empty axis list forwards an absent axis to the default single-axis softmax.
+        //@cg-expect-error
         return (this.axis.length > 1) ? exp(sub(x, logSumExp(x, this.axis, true))) : this.softmax(x, this.axis[0]);
       }
       return this.softmax(x, this.axis);

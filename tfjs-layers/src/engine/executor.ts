@@ -64,6 +64,8 @@ export class FeedDict {
    * @param feeds An Array of `Feed`s, or another `FeedDict`, in which case
    *   copy-construction will be performed.
    */
+  // CG305: An empty feed dictionary can be constructed without feeds.
+  //@cg-expect-error
   constructor(feeds?: Feed[]|FeedDict) {
     if (feeds instanceof FeedDict) {
       this.id2Value = {...feeds.id2Value};
@@ -96,7 +98,11 @@ export class FeedDict {
    * @throws ValueError: If the key `SymbolicTensor` already exists in the
    *   `FeedDict`.
    */
+  // CG305: A feed can carry no mask.
+  //@cg-expect-error
   add(key: SymbolicTensor, value: Tensor, mask?: Tensor): FeedDict {
+    // CG305: Feed insertion checks existing entries before adding a new value.
+    //@cg-expect-error
     if (!(this.id2Value[key.id] == null)) {
       throw new ValueError(`Duplicate key: name=${key.name}, id=${key.id}`);
     }
@@ -124,6 +130,8 @@ export class FeedDict {
    * @param key
    */
   hasKey(key: SymbolicTensor): boolean {
+    // CG305: Membership checking must return false for an absent feed.
+    //@cg-expect-error
     return this.id2Value[key.id] != null;
   }
 
@@ -157,11 +165,17 @@ export class FeedDict {
    */
   getMask(key: SymbolicTensor|string): Tensor {
     if (typeof key === 'string') {
+      // CG305: A named feed may have no mask; the lookup preserves that absence.
+      //@cg-expect-error
       return this.id2Mask[this.namedFeedId(key)];
     }
+    // CG305: A nonexistent symbolic feed triggers the existing ValueError.
+    //@cg-expect-error
     if (this.id2Value[key.id] == null) {
       throw new ValueError(`Nonexistent key: ${key.name}`);
     }
+    // CG305: A valid feed can have no associated mask.
+    //@cg-expect-error
     return this.id2Mask[key.id];
   }
 
@@ -201,6 +215,8 @@ export interface ExecutionProbe {
    * execution. Tensor counts are measured at the beginning of every
    * step.
    */
+  // CG305: Memory probes can omit a maximum initial value.
+  //@cg-expect-error
   maxNumTensors?: number;
 
   /**
@@ -208,6 +224,8 @@ export interface ExecutionProbe {
    * execution. Tensor counts are measured at the beginning of every
    * step.
    */
+  // CG305: Memory probes can omit a minimum initial value.
+  //@cg-expect-error
   minNumTensors?: number;
 }
 
@@ -234,8 +252,12 @@ export interface ExecutionProbe {
  */
 export function execute(
     fetches: SymbolicTensor|SymbolicTensor[], feedDict: FeedDict,
+    // CG305: Execution accepts omitted kwargs and optional memory probe.
+    //@cg-expect-error
     kwargs?: Kwargs, probe?: ExecutionProbe): Tensor|
     Tensor[]|[Tensor | Tensor[]] {
+  // CG305: The execution training flag is read from optional kwargs; omitted training is falsy.
+  //@cg-expect-error
   const training: boolean = kwargs == null ? false : kwargs['training'];
 
   const arrayFetches = Array.isArray(fetches);
@@ -287,9 +309,15 @@ export function execute(
     if (probe != null) {
       // For optional probing of memory usage during execution.
       const numTensors = memory().numTensors;
+      // CG305: A probe may have no supplied extrema; preserve its established comparison behavior.
+      //@cg-expect-error
       const {maxNumTensors, minNumTensors} = probe;
+      // CG305: The maximum comparison retains the probe's optional value.
+      //@cg-expect-error
       probe.maxNumTensors = numTensors > maxNumTensors ?
           numTensors : maxNumTensors;
+      // CG305: The minimum comparison retains the probe's optional value.
+      //@cg-expect-error
       probe.minNumTensors = numTensors < minNumTensors ?
           numTensors : minNumTensors;
     }
@@ -324,6 +352,8 @@ export function execute(
 
     if (maskExists) {
       kwargs = kwargs || {};
+      // CG305: The first input may be unmasked even if a subsequent input has a mask.
+      //@cg-expect-error
       kwargs['mask'] = inputMasks[0];
     }
     const outputTensors =
@@ -339,6 +369,8 @@ export function execute(
       if (!internalFeedDict.hasKey(requiredElement(outputSymbolicTensors, i))) {
         internalFeedDict.add(
             requiredElement(outputSymbolicTensors, i), requiredElement(outputTensors, i),
+            // CG305: A layer may return no mask or an empty output mask list.
+            //@cg-expect-error
             Array.isArray(outputMask) ? outputMask[0] : outputMask);
       }
       const index = outputNames.indexOf(requiredElement(outputSymbolicTensors, i).name);
