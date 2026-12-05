@@ -137,79 +137,47 @@ function executeFusedConvolution(node: Node, tensorMap: NamedTensorsMap,
       [ops.fused.conv2d(args)] : [ops.fused.depthwiseConv2d(args)];
 }
 
-/** Resolve pooling parameters separately from convolution operands. */
-function executePooling(node: Node, tensorMap: NamedTensorsMap,
+/** Pooling uses identical spatial parameters for average and maximum reductions. */
+function executePool2D(node: Node, tensorMap: NamedTensorsMap,
     context: ExecutionContext, ops: typeof tfOps): Tensor[] {
-  switch (node.op) {
-    case 'AvgPool': {
-      const stride =
-          readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
-      const pad = getParamValue('pad', node, tensorMap, context);
-      const kernelSize =
-          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+  const stride = readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
+  const pad = getParamValue('pad', node, tensorMap, context);
+  const kernelSize = readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+  const x = getParamValue('x', node, tensorMap, context) as Tensor3D|Tensor4D;
+  const size: [number, number] = [kernelSize[1], kernelSize[2]];
+  const strides: [number, number] = [stride[1], stride[2]];
+  return node.op === 'AvgPool' ?
+      [ops.avgPool(x, size, strides, pad as 'valid'|'same')] :
+      [ops.maxPool(x, size, strides, pad as 'valid'|'same')];
+}
 
-      return [ops.avgPool(
-          getParamValue('x', node, tensorMap, context) as Tensor3D |
-              Tensor4D,
-          [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
-          pad as 'valid' | 'same')];
-    }
-    case 'MaxPool': {
-      const stride =
-          readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
-      const pad = getParamValue('pad', node, tensorMap, context);
-      const kernelSize =
-          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+/** The 3D reduction uses three spatial dimensions, excluding batch and channels. */
+function executePool3D(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, ops: typeof tfOps): Tensor[] {
+  const stride = readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
+  const pad = getParamValue('pad', node, tensorMap, context);
+  const kernelSize = readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
+  const x = getParamValue('x', node, tensorMap, context) as Tensor5D;
+  const size: [number, number, number] = [kernelSize[1], kernelSize[2], kernelSize[3]];
+  const strides: [number, number, number] = [stride[1], stride[2], stride[3]];
+  return node.op === 'AvgPool3D' ?
+      [ops.avgPool3d(x, size, strides, pad as 'valid'|'same')] :
+      [ops.maxPool3d(x, size, strides, pad as 'valid'|'same')];
+}
 
-      return [ops.maxPool(
-          getParamValue('x', node, tensorMap, context) as Tensor3D |
-              Tensor4D,
-          [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
-          pad as 'valid' | 'same')];
-    }
-    case 'MaxPoolWithArgmax': {
-      const stride =
-          readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
-      const pad = getParamValue('pad', node, tensorMap, context);
-      const kernelSize =
-          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
-      const includeBatchInIndex =
-          getParamValue('includeBatchInIndex', node, tensorMap, context) as
-          boolean;
-      const {result, indexes} = ops.maxPoolWithArgmax(
-          getParamValue('x', node, tensorMap, context) as Tensor4D,
-          [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
-          pad as 'valid' | 'same', includeBatchInIndex);
-      return [result, indexes];
-    }
-    case 'AvgPool3D': {
-      const stride =
-          readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
-      const pad = getParamValue('pad', node, tensorMap, context);
-      const kernelSize =
-          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
-
-      return [ops.avgPool3d(
-          getParamValue('x', node, tensorMap, context) as Tensor5D,
-          [kernelSize[1], kernelSize[2], kernelSize[3]],
-          [stride[1], stride[2], stride[3]], pad as 'valid' | 'same')];
-    }
-
-    case 'MaxPool3D': {
-      const stride =
-          readSpatialVector(getParamValue('strides', node, tensorMap, context), 5);
-      const pad = getParamValue('pad', node, tensorMap, context);
-      const kernelSize =
-          readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 5);
-
-      return [ops.maxPool3d(
-          getParamValue('x', node, tensorMap, context) as Tensor5D,
-          [kernelSize[1], kernelSize[2], kernelSize[3]],
-          [stride[1], stride[2], stride[3]], pad as 'valid' | 'same')];
-    }
-    default:
-      throw unsupportedOpError(node.op);
-  }
+/** Argmax pooling also returns indexes and has a separate batch-index option. */
+function executePoolWithArgmax(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext, ops: typeof tfOps): Tensor[] {
+  const stride = readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
+  const pad = getParamValue('pad', node, tensorMap, context);
+  const kernelSize = readSpatialVector(getParamValue('kernelSize', node, tensorMap, context), 4);
+  const includeBatchInIndex =
+      getParamValue('includeBatchInIndex', node, tensorMap, context) as boolean;
+  const {result, indexes} = ops.maxPoolWithArgmax(
+      getParamValue('x', node, tensorMap, context) as Tensor4D,
+      [kernelSize[1], kernelSize[2]], [stride[1], stride[2]],
+      pad as 'valid'|'same', includeBatchInIndex);
+  return [result, indexes];
 }
 
 export const executeOp: InternalOpExecutor =
@@ -303,10 +271,12 @@ export const executeOp: InternalOpExecutor =
         }
         case 'AvgPool':
         case 'MaxPool':
+          return executePool2D(node, tensorMap, context, ops);
         case 'MaxPoolWithArgmax':
+          return executePoolWithArgmax(node, tensorMap, context, ops);
         case 'AvgPool3D':
         case 'MaxPool3D':
-          return executePooling(node, tensorMap, context, ops);
+          return executePool3D(node, tensorMap, context, ops);
         case 'Dilation2D': {
           const strides =
               readSpatialVector(getParamValue('strides', node, tensorMap, context), 4);
