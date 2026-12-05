@@ -108,18 +108,10 @@ export function toList<T>(x: T|T[]): T[] {
  * Generate a UID for a list
  */
 // tslint:disable-next-line:no-any
-// CG305: This legacy UID API accepts heterogeneous objects and arrays and retains the existing runtime ID validation and numeric coercion.
-//@cg-expect-error
 export function objectListUid(objs: any|any[]): string {
-  // CG305: The UID helper normalizes a heterogeneous caller-supplied object list.
-  //@cg-expect-error
   const objectList = toList(objs);
   let retVal = '';
-  // CG305: UID construction iterates caller-supplied objects without requiring a particular class.
-  //@cg-expect-error
   for (const obj of objectList) {
-    // CG305: The ID field can be absent and must trigger the existing ValueError.
-    //@cg-expect-error
     if (obj.id == null) {
       throw new ValueError(
           `Object ${obj} passed to objectListUid without an id`);
@@ -127,8 +119,6 @@ export function objectListUid(objs: any|any[]): string {
     if (retVal !== '') {
       retVal = retVal + ', ';
     }
-    // CG305: Math.abs retains the legacy coercion of caller-supplied object IDs.
-    //@cg-expect-error
     retVal = `${retVal}${Math.abs(obj.id)}`;
   }
   return retVal;

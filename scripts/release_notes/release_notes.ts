@@ -41,6 +41,7 @@ import * as fs from 'fs';
 import * as util from './util';
 import * as path from 'path';
 import {$, Commit, Repo, RepoCommits} from './util';
+import {requiredEntry} from '../release-inputs';
 
 // tslint:disable-next-line:no-require-imports
 // CG305: The legacy Octokit CommonJS factory is untyped at this dependency boundary.
@@ -109,7 +110,7 @@ async function askUserForVersions(validVersions: string[], packageName: string):
     console.log(RED_TERMINAL_COLOR, `Unknown start version: ${startVersion}`);
     process.exit(1);
   }
-  const defaultVersion = validVersions[validVersions.length - 1];
+  const defaultVersion = requiredEntry(validVersions, validVersions.length - 1, 'release end version');
   let endVersion = await util.question(
       `Enter the end version (leave empty for ${defaultVersion}): `);
   if (endVersion === '') {
@@ -287,13 +288,9 @@ async function generateNotes(repositories: util.Repo[]) {
     });
 
     const commits: Commit[] = [];
-    // CG305: The four Git log fields are generated as aligned arrays; subjects determine iteration length.
-    //@cg-expect-error
     for (let i = 0; i < commitFields[0].length; i++) {
       // Make sure the files touched contain the repo directory.
       const filesTouched =
-          // CG305: The SHA column and row are indexed from the aligned Git log output.
-          //@cg-expect-error
           $(`git show --pretty="format:" --name-only ${commitFields[3][i]}`)
               .split('\n');
       let touchedDir = false;
@@ -308,17 +305,9 @@ async function generateNotes(repositories: util.Repo[]) {
       }
 
       commits.push({
-        // CG305: The subject column and row come from the same aligned Git log query.
-        //@cg-expect-error
         subject: commitFields[0][i],
-        // CG305: The body column and row come from the same aligned Git log query.
-        //@cg-expect-error
         body: commitFields[1][i],
-        // CG305: The author column and row come from the same aligned Git log query.
-        //@cg-expect-error
         authorEmail: commitFields[2][i],
-        // CG305: The SHA column and row come from the same aligned Git log query.
-        //@cg-expect-error
         sha: commitFields[3][i]
       });
     }
