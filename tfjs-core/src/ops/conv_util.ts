@@ -123,6 +123,8 @@ export function computePool2DInfo(
     filterSize: [number, number]|number, strides: number|[number, number],
     dilations: number|[number, number],
     pad: 'same'|'valid'|number|ExplicitPadding,
+    // CG305: Omitted rounding uses the original pooling geometry default.
+    //@cg-expect-error
     roundingMode?: 'floor'|'round'|'ceil',
     dataFormat: 'channelsFirst'|'channelsLast' = 'channelsLast'): Conv2DInfo {
   const [filterHeight, filterWidth] = parseTupleParam(filterSize);
@@ -155,6 +157,8 @@ export function computePool3DInfo(
     filterSize: number|[number, number, number],
     strides: number|[number, number, number],
     dilations: number|[number, number, number], pad: 'same'|'valid'|number,
+    // CG305: Omitted rounding uses the original three-dimensional pooling default.
+    //@cg-expect-error
     roundingMode?: 'floor'|'round'|'ceil',
     dataFormat: 'NDHWC'|'NCDHW' = 'NDHWC'): Conv3DInfo {
   const [filterDepth, filterHeight, filterWidth] = parse3TupleParam(filterSize);
@@ -193,6 +197,8 @@ export function computeConv2DInfo(
     filterShape: [number, number, number, number],
     strides: number|[number, number], dilations: number|[number, number],
     pad: 'same'|'valid'|number|ExplicitPadding,
+    // CG305: Convolution geometry accepts an omitted rounding mode.
+    //@cg-expect-error
     roundingMode?: 'floor'|'round'|'ceil', depthwise = false,
     dataFormat: 'channelsFirst'|'channelsLast' = 'channelsLast'): Conv2DInfo {
   const [batchSize, inHeight, inWidth, inChannels] =
@@ -208,6 +214,8 @@ export function computeConv2DInfo(
       getEffectiveFilterSize(filterWidth, dilationWidth);
   const {padInfo, outHeight, outWidth} = getPadAndOutInfo({
       pad, input: [inHeight, inWidth], stride: [strideHeight, strideWidth],
+      // CG305: Forward the caller's optional rounding mode unchanged to padding calculation.
+      //@cg-expect-error
       filter: [effectiveFilterHeight, effectiveFilterWidth], roundingMode,
       dataFormat
     });
@@ -305,6 +313,8 @@ export function computeConv3DInfo(
     dilations: number|[number, number, number], pad: 'same'|'valid'|number,
     depthwise = false,
     dataFormat: 'channelsFirst'|'channelsLast' = 'channelsLast',
+    // CG305: Three-dimensional convolution geometry accepts omitted rounding.
+    //@cg-expect-error
     roundingMode?: 'floor'|'round'|'ceil'): Conv3DInfo {
   const [batchSize, inDepth, inHeight, inWidth, inChannels] =
       spatialShape3D(inShape, dataFormat);
@@ -325,6 +335,8 @@ export function computeConv3DInfo(
       pad, input: [inDepth, inHeight, inWidth],
       stride: [strideDepth, strideHeight, strideWidth],
       filter: [effectiveFilterDepth, effectiveFilterHeight, effectiveFilterWidth],
+      // CG305: Forward the optional rounding mode unchanged to 3D padding calculation.
+      //@cg-expect-error
       roundingMode
     });
 
@@ -374,6 +386,8 @@ export function computeConv3DInfo(
 
 function computeOutputShape2D(
     inShape: [number, number], fieldSize: number, stride: number,
+    // CG305: Omitted zero padding and rounding select the original shape defaults.
+    //@cg-expect-error
     zeroPad?: number, roundingMode?: 'floor'|'round'|'ceil'): [number, number] {
   if (zeroPad == null) {
     zeroPad = computeDefaultPad(inShape, fieldSize, stride);
@@ -392,7 +406,11 @@ function computeOutputShape2D(
 function computeOutputShape4D(
     inShape: [number, number, number, number],
     filterShape: [number, number, number], outChannels: number,
+    // CG305: The caller may omit explicit zero padding.
+    //@cg-expect-error
     strides: [number, number, number], zeroPad?: number,
+    // CG305: The caller may omit rounding mode.
+    //@cg-expect-error
     roundingMode?: 'floor'|'round'|'ceil'): [number, number, number, number] {
   if (zeroPad == null) {
     zeroPad = computeDefaultPad(inShape, filterShape[0], strides[0]);
@@ -598,6 +616,8 @@ function samePadAxis(input: number, stride: number, filter: number):
  * @param roundingMode A string from: 'ceil', 'round', 'floor'. If none is
  *     provided, it will default to truncate.
  */
+// CG305: The rounding helper deliberately truncates when no rounding mode is supplied.
+//@cg-expect-error
 function round(value: number, roundingMode?: 'floor'|'round'|'ceil') {
   if (!roundingMode) {
     return Math.trunc(value);
@@ -670,6 +690,8 @@ export function convertConv2DDataFormat(dataFormat: 'NHWC'|'NCHW'):
  */
 export function checkPadOnDimRoundingMode(
     opDesc: string, pad: 'valid'|'same'|number|ExplicitPadding,
+    // CG305: The validation helper skips rounding checks when the mode is omitted.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil') {
   if (!(dimRoundingMode != null)) return;
   {

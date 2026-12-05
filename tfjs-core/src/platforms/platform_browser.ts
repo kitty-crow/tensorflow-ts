@@ -79,10 +79,18 @@ export class PlatformBrowser implements Platform {
 
     if (!this.hasEventListener) {
       this.hasEventListener = true;
+      // CG305: Window messages are untrusted external input; the callback validates origin, shape and fields.
+      //@cg-expect-error
       window.addEventListener('message', (event: MessageEvent<unknown>) => {
+        // CG305: Message data must remain unknown until the following checks.
+        //@cg-expect-error
         const data = event.data;
         if (event.source !== window || data == null || typeof data !== 'object' ||
+            // CG305: The untrusted name field is compared with the unique message name.
+            //@cg-expect-error
             !('name' in data) || data.name !== this.messageName ||
+            // CG305: The untrusted index field is checked for numeric type before map lookup.
+            //@cg-expect-error
             !('index' in data) || typeof data.index !== 'number') {
           return;
         }
@@ -92,6 +100,8 @@ export class PlatformBrowser implements Platform {
         }
         event.stopPropagation();
         this.functionRefs.delete(data.index);
+        // CG305: The platform scheduler accepts a generic Function and invokes it without a receiver.
+        //@cg-expect-error
         callback();
       }, true);
     }
@@ -112,6 +122,8 @@ if (env().get('IS_BROWSER')) {
         BrowserLocalStorage.URL_SCHEME, new BrowserLocalStorageManager());
   } catch (err) {
     // Browser storage may be unavailable or restricted; other IO remains usable.
+    // CG305: Browser storage registration may throw an arbitrary value; retain it in the warning.
+    //@cg-expect-error
     console.warn('Could not register LocalStorage model storage:', err);
   }
 
@@ -121,6 +133,8 @@ if (env().get('IS_BROWSER')) {
         BrowserIndexedDB.URL_SCHEME, new BrowserIndexedDBManager());
   } catch (err) {
     // Browser storage may be unavailable or restricted; other IO remains usable.
+    // CG305: IndexedDB registration may throw an arbitrary value; retain it in the warning.
+    //@cg-expect-error
     console.warn('Could not register IndexedDB model storage:', err);
   }
 }

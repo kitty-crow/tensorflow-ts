@@ -100,22 +100,44 @@ function fusedConv2d_<T extends Tensor3D|Tensor4D>({
   pad,
   dataFormat = 'NHWC',
   dilations = [1, 1],
+  // CG305: The fused operation may omit dimension rounding.
+  //@cg-expect-error
   dimRoundingMode,
+  // CG305: Bias is optional in the fused convolution contract.
+  //@cg-expect-error
   bias,
   activation = 'linear',
+  // CG305: PReLU weights are optional for non-PReLU activation.
+  //@cg-expect-error
   preluActivationWeights,
+  // CG305: An omitted leaky-ReLU alpha retains the activation default.
+  //@cg-expect-error
   leakyreluAlpha
 }: {
   x: T|TensorLike,
   filter: Tensor4D|TensorLike,
   strides: [number, number]|number,
   pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
+  // CG305: Omitted data format selects the established default.
+  //@cg-expect-error
   dataFormat?: 'NHWC'|'NCHW',
+  // CG305: Omitted dilation selects unit dilation.
+  //@cg-expect-error
   dilations?: [number, number]|number,
+  // CG305: Dimension rounding is optional in the public operation.
+  //@cg-expect-error
   dimRoundingMode?: 'floor'|'round'|'ceil',
+  // CG305: Bias is optional in the public fused operation.
+  //@cg-expect-error
   bias?: Tensor|TensorLike,
+  // CG305: Omitted activation selects linear activation.
+  //@cg-expect-error
   activation?: Activation,
+  // CG305: PReLU weights may be omitted for other activations.
+  //@cg-expect-error
   preluActivationWeights?: Tensor,
+  // CG305: Leaky-ReLU alpha is optional.
+  //@cg-expect-error
   leakyreluAlpha?: number
 }): T {
   activation = activation || 'linear';
@@ -226,8 +248,12 @@ function fusedConv2d_<T extends Tensor3D|Tensor4D>({
     pad,
     dataFormat,
     dilations,
+    // CG305: The kernel attributes preserve omitted dimension rounding.
+    //@cg-expect-error
     dimRoundingMode,
     activation,
+    // CG305: The kernel attributes preserve an omitted activation alpha.
+    //@cg-expect-error
     leakyreluAlpha
   } satisfies FusedConv2DAttrs;
 

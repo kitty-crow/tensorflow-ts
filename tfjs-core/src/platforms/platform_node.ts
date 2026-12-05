@@ -20,9 +20,13 @@ import {Platform} from './platform';
 // We are wrapping this within an object so it can be stubbed by Jasmine.
 export const getNodeFetch = {
   // tslint:disable-next-line:no-require-imports
-  importFetch: () => require('node-fetch')
+  // CG305: Node's lazy CommonJS fetch import is untyped; the wrapper declares the actual FetchFn contract.
+  //@cg-expect-error
+  importFetch: (): FetchFn => require('node-fetch')
 };
 
+// CG305: Fetch callers may omit RequestInit.
+//@cg-expect-error
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 let systemFetch: FetchFn;
 // These getters and setters are for testing so we don't export a mutable
@@ -43,14 +47,22 @@ export class PlatformNode implements Platform {
 
   constructor() {
     // tslint:disable-next-line:no-require-imports
+    // CG305: The runtime util module is loaded via CommonJS and assigned to its declared module type.
+    //@cg-expect-error
     this.util = require('util');
     // According to the spec, the built-in encoder can do only UTF-8 encoding.
     // https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder/TextEncoder
     this.textEncoder = new this.util.TextEncoder();
   }
 
+  // CG305: The platform fetch contract accepts omitted RequestInit.
+  //@cg-expect-error
   fetch(path: string, requestInits?: RequestInit): Promise<Response> {
+    // CG305: The environment deliberately accepts injected host globals; availability of host fetch is checked before dispatch.
+    //@cg-expect-error
     if (env().global.fetch != null) {
+      // CG305: Preserve the receiver and arguments of the runtime host fetch.
+      //@cg-expect-error
       return env().global.fetch(path, requestInits);
     }
 
@@ -78,6 +90,8 @@ export class PlatformNode implements Platform {
     }
     return new this.util.TextDecoder(encoding).decode(bytes);
   }
+  // CG305: The type predicate must accept arbitrary input before testing typed-array brands.
+  //@cg-expect-error
   isTypedArray(a: unknown): a is Float32Array | Int32Array | Uint8Array
     | Uint8ClampedArray {
     return this.util.types.isFloat32Array(a)

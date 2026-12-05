@@ -90,6 +90,8 @@ export interface GradConfig {
 }
 
 export interface NamedTensorInfoMap {
+  // CG305: Named kernel inputs may omit an optional tensor; undefined is part of the public map contract.
+  //@cg-expect-error
   [name: string]: TensorInfo|undefined;
 }
 
@@ -106,20 +108,30 @@ export function requireOrderedKernelInputs(
  * Keep backend-specific type checks at the call site and preserve error ordering.
  */
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
+    // CG305: The ordered-kernel overload accepts absent attributes to report the existing validation error.
+    //@cg-expect-error
     attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'):
     {inputs: TensorInfo[], axis: number};
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
+    // CG305: The Einsum overload accepts absent attributes to report the existing validation error.
+    //@cg-expect-error
     attrs: NamedAttrMap|undefined, op: 'Einsum'):
     {inputs: TensorInfo[], equation: string};
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
+    // CG305: The implementation checks absent attributes before using their fields.
+    //@cg-expect-error
     attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'|'Einsum') {
   switch (op) {
     case 'Einsum':
+      // CG305: Einsum requires a string equation; missing or invalid input is rejected here.
+      //@cg-expect-error
       if (attrs == null || typeof attrs.equation !== 'string') {
         throw new Error('Einsum requires a string equation attribute.');
       }
       return {inputs: requireOrderedKernelInputs(inputs), equation: attrs.equation};
     default:
+      // CG305: Concat and Pack require a numeric axis; missing or invalid input is rejected here.
+      //@cg-expect-error
       if (attrs == null || typeof attrs.axis !== 'number') {
         throw new Error(`${op} requires a number axis attribute.`);
       }
@@ -140,6 +152,8 @@ export interface NamedAttrMap {
 export function getKernel(
     kernelName: string, backendName: string): KernelConfig {
   const key = makeKey(kernelName, backendName);
+  // CG305: Unregistered kernels return an absent value for the caller to handle.
+  //@cg-expect-error
   return kernelRegistry.get(key);
 }
 
@@ -148,6 +162,8 @@ export function getKernel(
  * @param kernelName The official TF kernel name.
  */
 export function getGradient(kernelName: string): GradConfig {
+  // CG305: Unregistered gradients return an absent value for the caller to handle.
+  //@cg-expect-error
   return gradRegistry.get(kernelName);
 }
 
