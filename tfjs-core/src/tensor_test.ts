@@ -55,6 +55,8 @@ describeWithFlags('tensor', ALL_ENVS, () => {
     expect(t.shape).toEqual([3]);
 
     // tslint:disable-next-line:no-any
+    // CG305: A malformed four-element shape deliberately bypasses the rank-three static contract to test runtime validation.
+    //@cg-expect-error
     expect(() => tf.tensor3d([1, 2], [1, 2, 3, 5] as any)).toThrowError();
 
     const t4 = tf.tensor4d([1, 2, 3, 4], [1, 2, 1, 2]);
@@ -290,11 +292,15 @@ describeWithFlags('tensor', ALL_ENVS, () => {
 
   it('tf.tensor1d() from number[][], shape mismatch', () => {
     // tslint:disable-next-line:no-any
+    // CG305: A nested numeric array is intentionally passed to the rank-one API to test shape rejection.
+    //@cg-expect-error
     expect(() => tf.tensor1d([[1], [2], [3]] as any)).toThrowError();
   });
 
   it('tf.tensor1d() from string[][], shape mismatch', () => {
     // tslint:disable-next-line:no-any
+    // CG305: A nested string array is intentionally passed to the rank-one API to test shape rejection.
+    //@cg-expect-error
     expect(() => tf.tensor1d([['a'], ['b'], ['c']] as any)).toThrowError();
   });
 
@@ -332,6 +338,8 @@ describeWithFlags('tensor', ALL_ENVS, () => {
 
   it('tf.tensor2d() requires shape to be of length 2', () => {
     // tslint:disable-next-line:no-any
+    // CG305: An invalid rank-one shape must reach rank-two runtime validation.
+    //@cg-expect-error
     const shape: any = [4];
     expect(() => tf.tensor2d([1, 2, 3, 4], shape)).toThrowError();
   });
@@ -409,6 +417,8 @@ describeWithFlags('tensor', ALL_ENVS, () => {
 
   it('tf.tensor3d() requires shape to be of length 3', () => {
     // tslint:disable-next-line:no-any
+    // CG305: An invalid rank-two shape must reach rank-three runtime validation.
+    //@cg-expect-error
     const shape: any = [4, 1];
     expect(() => tf.tensor3d([1, 2, 3, 4], shape)).toThrowError();
   });
@@ -477,6 +487,8 @@ describeWithFlags('tensor', ALL_ENVS, () => {
 
   it('tf.tensor4d() requires shape to be of length 4', () => {
     // tslint:disable-next-line:no-any
+    // CG305: An invalid rank-two shape must reach rank-four runtime validation.
+    //@cg-expect-error
     const shape: any = [4, 1];
     expect(() => tf.tensor4d([1, 2, 3, 4], shape)).toThrowError();
   });
@@ -976,6 +988,8 @@ describeWithFlags('tensor', ALL_ENVS, () => {
 
   it('scalar from encoded string, but value is not uint8array', async () => {
     // tslint:disable-next-line:no-any
+    // CG305: The invalid encoded string buffer intentionally bypasses the scalar input type.
+    //@cg-expect-error
     expect(() => tf.scalar(new Float32Array([1, 2, 3]) as any)).toThrowError();
   });
 
@@ -1204,6 +1218,8 @@ describeWithFlags('tensor', ALL_ENVS, () => {
 
   it('reshape throws when passed a non-tensor', () => {
     // tslint:disable-next-line:no-any
+    // CG305: A non-tensor object intentionally exercises runtime reshape argument validation.
+    //@cg-expect-error
     expect(() => tf.reshape({} as any, []))
         .toThrowError(/Argument 'x' passed to 'reshape' must be a Tensor/);
   });
@@ -2242,8 +2258,12 @@ describeWithFlags('x instanceof Tensor', ALL_ENVS, () => {
 
   it('x: undefined or null, fails', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The test explicitly checks that an undefined input does not satisfy instanceof Tensor.
+    //@cg-expect-error
     expect((undefined as any) instanceof Tensor).toBe(false);
     // tslint:disable-next-line:no-any
+    // CG305: The test explicitly checks that a null input does not satisfy instanceof Tensor.
+    //@cg-expect-error
     expect((null as any) instanceof Tensor).toBe(false);
   });
 });
