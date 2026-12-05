@@ -78,7 +78,7 @@ describe('recursive mapping contracts without a tensor backend', () => {
       completion.push(value);
       return value;
     });
-    const result = await mapAsyncTree([1, 2, 1], value => {
+    const result = await mapAsyncTree<string>([1, 2, 1], value => {
       if (Array.isArray(value)) {
         return {value: null, recurse: true};
       }
@@ -92,7 +92,7 @@ describe('recursive mapping contracts without a tensor backend', () => {
     const first = new Promise<number>(() => {});
     const failure = new Error('second mapping failed');
     let visited = 0;
-    const result = mapAsyncTree([1, 2], value => {
+    const result = mapAsyncTree<number>([1, 2], value => {
       if (Array.isArray(value)) {
         return {value: null, recurse: true};
       }
@@ -116,7 +116,7 @@ describe('recursive mapping contracts without a tensor backend', () => {
     expect(result.length).toBe(3);
     expect(0 in result).toBe(false);
     expect(1 in result).toBe(false);
-    expect(result[2]).toBe(6);
+    expect(test_util.requiredTestElement(result, 2)).toBe(6);
 
     class RecordWithPrototype {
       own = 1;

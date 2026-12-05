@@ -123,6 +123,18 @@ const csvDataWithDOSLineBreaker = env().get('IS_BROWSER') ?
     new Blob([csvWithDOSLineBreaker]) :
     Buffer.from(csvWithDOSLineBreaker);
 
+// The source has four empty cells. Keep their own keys and undefined values
+// in a shared expected result, independent of the parser being tested.
+const expectedRows = [
+  {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
+  {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
+  {'foo': undefined, 'bar': 'mn', 'baz': 'op'},
+  {'foo': 1.4, 'bar': 7.8, 'baz': 12},
+  {'foo': 'qrs', 'bar': 'tu', 'baz': undefined},
+  {'foo': 'v', 'bar': 'w', 'baz': 'x'},
+  {'foo': 'y', 'bar': 'z', 'baz': undefined},
+];
+
 describe('CSVDataset', () => {
   it('produces a stream of dicts containing UTF8-decoded csv data',
      async () => {
@@ -135,15 +147,7 @@ describe('CSVDataset', () => {
        const iter = await dataset.iterator();
        const result = await iter.toArrayForTest();
 
-       expect(result).toEqual([
-         {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
-         {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
-         {'foo': undefined, 'bar': 'mn', 'baz': 'op'},
-         {'foo': 1.4, 'bar': 7.8, 'baz': 12},
-         {'foo': 'qrs', 'bar': 'tu', 'baz': undefined},
-         {'foo': 'v', 'bar': 'w', 'baz': 'x'},
-         {'foo': 'y', 'bar': 'z', 'baz': undefined},
-       ]);
+       expect(result).toEqual(expectedRows);
      });
 
   it('reads CSV column headers when requested', async () => {
@@ -154,15 +158,7 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
-    expect(result).toEqual([
-      {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
-      {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
-      {'foo': undefined, 'bar': 'mn', 'baz': 'op'},
-      {'foo': 1.4, 'bar': 7.8, 'baz': 12},
-      {'foo': 'qrs', 'bar': 'tu', 'baz': undefined},
-      {'foo': 'v', 'bar': 'w', 'baz': 'x'},
-      {'foo': 'y', 'bar': 'z', 'baz': undefined},
-    ]);
+    expect(result).toEqual(expectedRows);
   });
 
   it('throw error when column configs mismatch column names', async () => {
@@ -195,15 +191,7 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
-    expect(result).toEqual([
-      {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
-      {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
-      {'foo': undefined, 'bar': 'mn', 'baz': 'op'},
-      {'foo': 1.4, 'bar': 7.8, 'baz': 12},
-      {'foo': 'qrs', 'bar': 'tu', 'baz': undefined},
-      {'foo': 'v', 'bar': 'w', 'baz': 'x'},
-      {'foo': 'y', 'bar': 'z', 'baz': undefined},
-    ]);
+    expect(result).toEqual(expectedRows);
   });
 
   it('emits rows in order despite async requests', async () => {
@@ -249,15 +237,9 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
-    expect(result).toEqual([
-      {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
-      {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
-      {'foo': 'abc', 'bar': 'mn', 'baz': 'op'},
-      {'foo': 1.4, 'bar': 7.8, 'baz': 12},
-      {'foo': 'qrs', 'bar': 'tu', 'baz': 123},
-      {'foo': 'v', 'bar': 'w', 'baz': 'x'},
-      {'foo': 'y', 'bar': 'z', 'baz': 123},
-    ]);
+    expect(result).toEqual(expectedRows.map(({foo, bar, baz}) => ({
+      foo: foo ?? 'abc', bar, baz: baz ?? 123
+    })));
   });
 
   it('provide delimiter through parameter', async () => {
@@ -307,15 +289,7 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
-    expect(result).toEqual([
-      {'bar': 'cd', 'foo': 'ab'},
-      {'bar': undefined, 'foo': 'ghi'},
-      {'bar': 'mn', 'foo': undefined},
-      {'bar': 7.8, 'foo': 1.4},
-      {'bar': 'tu', 'foo': 'qrs'},
-      {'bar': 'w', 'foo': 'v'},
-      {'bar': 'z', 'foo': 'y'},
-    ]);
+    expect(result).toEqual(expectedRows.map(({foo, bar}) => ({bar, foo})));
   });
 
   it('reads CSV with wrong column', async () => {
@@ -336,15 +310,9 @@ describe('CSVDataset', () => {
     const iter = await dataset.iterator();
     const result = await iter.toArrayForTest();
 
-    expect(result).toEqual([
-      {'a': 'ab', 'b': 'cd', 'c': 'ef'},
-      {'a': 'ghi', 'b': undefined, 'c': 'jkl'},
-      {'a': undefined, 'b': 'mn', 'c': 'op'},
-      {'a': 1.4, 'b': 7.8, 'c': 12},
-      {'a': 'qrs', 'b': 'tu', 'c': undefined},
-      {'a': 'v', 'b': 'w', 'c': 'x'},
-      {'a': 'y', 'b': 'z', 'c': undefined},
-    ]);
+    expect(result).toEqual(expectedRows.map(({foo, bar, baz}) => ({
+      a: foo, b: bar, c: baz
+    })));
   });
 
   it('reads CSV with missing label value', async () => {
@@ -486,15 +454,6 @@ describe('CSVDataset', () => {
     const iter = await datasetAfterAdd.iterator();
     const result = await iter.toArrayForTest();
 
-    expect(result).toEqual([
-      {'foo': 'ab', 'bar': 'cd', 'baz': 'ef'},
-      {'foo': 'ghi', 'bar': undefined, 'baz': 'jkl'},
-      {'foo': undefined, 'bar': 'mn', 'baz': 'op'},
-      {'foo': 1.4, 'bar': 7.8, 'baz': 12},
-      {'foo': 'qrs', 'bar': 'tu', 'baz': undefined},
-      {'foo': 'v', 'bar': 'w', 'baz': 'x'},
-      {'foo': 'y', 'bar': 'z', 'baz': undefined},
-      {'foo': '1', 'bar': '2', 'baz': '3'},  // This is the added entry.
-    ]);
+    expect(result).toEqual([...expectedRows, {'foo': '1', 'bar': '2', 'baz': '3'}]);
   });
 });

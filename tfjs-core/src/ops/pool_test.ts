@@ -20,7 +20,7 @@ import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose} from '../test_util';
 
 /** Run the same four rounding cases for max and average pooling. */
-function registerExplicitPaddingRoundingCases(kind: 'max'|'avg'): void {
+function registerPoolRounding(kind: 'max'|'avg'): void {
   const cases: Array<['floor'|'round'|'ceil'|null, [number, number, number]]> = [
     [null, [2, 1, 1]],
     ['floor', [2, 1, 1]],
@@ -118,7 +118,7 @@ describeWithFlags('pool', ALL_ENVS, () => {
     expectArraysClose(await result.data(), [5, 5, 8, 8, 8, 8, 8, 8]);
   });
 
-  registerExplicitPaddingRoundingCases('max');
+  registerPoolRounding('max');
 
   it('max x=[2,2,3] f=[1,1] s=2 p=1 fractional outputs default rounding',
     async () => {
@@ -214,7 +214,7 @@ describeWithFlags('pool', ALL_ENVS, () => {
         await result.data(), [2.5, 3, 4, 4.5, 5.5, 6, 7, 7.5]);
   });
 
-  registerExplicitPaddingRoundingCases('avg');
+  registerPoolRounding('avg');
 
   it('avg x=[2,2,3] f=[1,1] s=2 p=1 fractional outputs default rounding',
     async () => {

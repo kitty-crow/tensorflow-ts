@@ -20,8 +20,8 @@
  */
 
 import * as tf from '../index';
-import {requiredTestValue} from '../test_util';
-import {BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
+import {requiredTestProperty} from '../test_util';
+import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 
 const modelTopology1: {} = {
   'class_name': 'Sequential',
@@ -76,7 +76,37 @@ const artifacts1: tf.io.ModelArtifacts = {
   weightData: weightData1,
 };
 
-describeWithFlags('Passthrough Saver', BROWSER_ENVS, () => {
+/** Both in-memory loader forms must retain the same supplied artifacts. */
+function expectArtifacts(artifacts: tf.io.ModelArtifacts): void {
+  expect(requiredTestProperty(artifacts, 'modelTopology')).toEqual(modelTopology1);
+  expect(requiredTestProperty(artifacts, 'weightSpecs')).toEqual(weightSpecs1);
+  expect(requiredTestProperty(artifacts, 'weightData')).toEqual(weightData1);
+}
+
+function expectNoMetadata(artifacts: tf.io.ModelArtifacts): void {
+  expect(artifacts.userDefinedMetadata).toEqual(undefined);
+}
+
+function expectTopologyOnly(artifacts: tf.io.ModelArtifacts): void {
+  expect(requiredTestProperty(artifacts, 'modelTopology')).toEqual(modelTopology1);
+  expect(artifacts.weightSpecs).toEqual(undefined);
+  expect(artifacts.weightData).toEqual(undefined);
+  expectNoMetadata(artifacts);
+}
+
+function expectSave(result: tf.io.SaveResult, started: Date,
+    saved: tf.io.ModelArtifacts): void {
+  expect(result.errors).toEqual(undefined);
+  const info = result.modelArtifactsInfo;
+  expect(info.dateSaved.getTime()).toBeGreaterThanOrEqual(started.getTime());
+  expect(requiredTestProperty(info, 'modelTopologyBytes')).toEqual(JSON.stringify(modelTopology1).length);
+  expect(requiredTestProperty(info, 'weightSpecsBytes')).toEqual(JSON.stringify(weightSpecs1).length);
+  expect(requiredTestProperty(info, 'weightDataBytes')).toEqual(16);
+  expectArtifacts(saved);
+}
+
+// These handlers operate on memory, so the same specs also run in Node.
+describeWithFlags('Passthrough Saver', ALL_ENVS, () => {
   it('passes provided arguments through on save', async () => {
     const testStartDate = new Date();
     let savedArtifacts: tf.io.ModelArtifacts = null;
@@ -98,41 +128,11 @@ describeWithFlags('Passthrough Saver', BROWSER_ENVS, () => {
     const saveTrigger = tf.io.withSaveHandler(saveHandler);
     const saveResult = await saveTrigger.save(artifacts1);
 
-    expect(saveResult.errors).toEqual(undefined);
-    const artifactsInfo = saveResult.modelArtifactsInfo;
-    expect(artifactsInfo.dateSaved.getTime())
-        .toBeGreaterThanOrEqual(testStartDate.getTime());
-    // CG305: modelTopologyBytes is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
-        .toEqual(JSON.stringify(modelTopology1).length);
-    // CG305: weightSpecsBytes is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
-        .toEqual(JSON.stringify(weightSpecs1).length);
-    // CG305: weightDataBytes is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes')).toEqual(16);
-
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(savedArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(savedArtifacts.weightData, 'weightData')).toEqual(weightData1);
+    expectSave(saveResult, testStartDate, savedArtifacts);
   });
 });
 
-describeWithFlags('Passthrough Saver Sync', BROWSER_ENVS, () => {
+describeWithFlags('Passthrough Saver Sync', ALL_ENVS, () => {
   it('passes provided arguments through on save', () => {
     const testStartDate = new Date();
     let savedArtifacts: tf.io.ModelArtifacts = null;
@@ -154,58 +154,17 @@ describeWithFlags('Passthrough Saver Sync', BROWSER_ENVS, () => {
     const saveTrigger = tf.io.withSaveHandlerSync(saveHandler);
     const saveResult = saveTrigger.save(artifacts1);
 
-    expect(saveResult.errors).toEqual(undefined);
-    const artifactsInfo = saveResult.modelArtifactsInfo;
-    expect(artifactsInfo.dateSaved.getTime())
-        .toBeGreaterThanOrEqual(testStartDate.getTime());
-    // CG305: modelTopologyBytes is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
-        .toEqual(JSON.stringify(modelTopology1).length);
-    // CG305: weightSpecsBytes is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
-        .toEqual(JSON.stringify(weightSpecs1).length);
-    // CG305: weightDataBytes is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes')).toEqual(16);
-
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(savedArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(savedArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(savedArtifacts.weightData, 'weightData')).toEqual(weightData1);
+    expectSave(saveResult, testStartDate, savedArtifacts);
   });
 });
 
-describeWithFlags('Passthrough Loader', BROWSER_ENVS, () => {
+describeWithFlags('Passthrough Loader', ALL_ENVS, () => {
   it('load topology and weights: legacy signature', async () => {
     const passthroughHandler =
         tf.io.fromMemory(modelTopology1, weightSpecs1, weightData1);
     const modelArtifacts = await passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightData, 'weightData')).toEqual(weightData1);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectArtifacts(modelArtifacts);
+    expectNoMetadata(modelArtifacts);
   });
 
   it('load topology and weights', async () => {
@@ -215,44 +174,21 @@ describeWithFlags('Passthrough Loader', BROWSER_ENVS, () => {
       weightData: weightData1
     });
     const modelArtifacts = await passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightData, 'weightData')).toEqual(weightData1);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectArtifacts(modelArtifacts);
+    expectNoMetadata(modelArtifacts);
   });
 
   it('load model topology only: legacy signature', async () => {
     const passthroughHandler = tf.io.fromMemory(modelTopology1);
     const modelArtifacts = await passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(modelArtifacts.weightSpecs).toEqual(undefined);
-    expect(modelArtifacts.weightData).toEqual(undefined);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectTopologyOnly(modelArtifacts);
   });
 
   it('load model topology only', async () => {
     const passthroughHandler =
         tf.io.fromMemory({modelTopology: modelTopology1});
     const modelArtifacts = await passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(modelArtifacts.weightSpecs).toEqual(undefined);
-    expect(modelArtifacts.weightData).toEqual(undefined);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectTopologyOnly(modelArtifacts);
   });
 
   it('load topology, weights, and user-defined metadata', async () => {
@@ -264,43 +200,18 @@ describeWithFlags('Passthrough Loader', BROWSER_ENVS, () => {
       userDefinedMetadata
     });
     const modelArtifacts = await passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightData, 'weightData')).toEqual(weightData1);
-    // CG305: userDefinedMetadata is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.userDefinedMetadata, 'userDefinedMetadata')).toEqual(userDefinedMetadata);
+    expectArtifacts(modelArtifacts);
+    expect(requiredTestProperty(modelArtifacts, 'userDefinedMetadata')).toEqual(userDefinedMetadata);
   });
 });
 
-describeWithFlags('Passthrough Loader Sync', BROWSER_ENVS, () => {
+describeWithFlags('Passthrough Loader Sync', ALL_ENVS, () => {
   it('load topology and weights: legacy signature', () => {
     const passthroughHandler =
         tf.io.fromMemorySync(modelTopology1, weightSpecs1, weightData1);
     const modelArtifacts = passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightData, 'weightData')).toEqual(weightData1);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectArtifacts(modelArtifacts);
+    expectNoMetadata(modelArtifacts);
   });
 
   it('load topology and weights', () => {
@@ -310,44 +221,21 @@ describeWithFlags('Passthrough Loader Sync', BROWSER_ENVS, () => {
       weightData: weightData1
     });
     const modelArtifacts = passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightData, 'weightData')).toEqual(weightData1);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectArtifacts(modelArtifacts);
+    expectNoMetadata(modelArtifacts);
   });
 
   it('load model topology only: legacy signature', () => {
     const passthroughHandler = tf.io.fromMemorySync(modelTopology1);
     const modelArtifacts = passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(modelArtifacts.weightSpecs).toEqual(undefined);
-    expect(modelArtifacts.weightData).toEqual(undefined);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectTopologyOnly(modelArtifacts);
   });
 
   it('load model topology only', () => {
     const passthroughHandler =
         tf.io.fromMemorySync({modelTopology: modelTopology1});
     const modelArtifacts = passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(modelArtifacts.weightSpecs).toEqual(undefined);
-    expect(modelArtifacts.weightData).toEqual(undefined);
-    expect(modelArtifacts.userDefinedMetadata).toEqual(undefined);
+    expectTopologyOnly(modelArtifacts);
   });
 
   it('load topology, weights, and user-defined metadata', () => {
@@ -359,21 +247,7 @@ describeWithFlags('Passthrough Loader Sync', BROWSER_ENVS, () => {
       userDefinedMetadata
     });
     const modelArtifacts = passthroughHandler.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-    // CG305: weightData is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.weightData, 'weightData')).toEqual(weightData1);
-    // CG305: userDefinedMetadata is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(modelArtifacts.userDefinedMetadata, 'userDefinedMetadata')).toEqual(userDefinedMetadata);
+    expectArtifacts(modelArtifacts);
+    expect(requiredTestProperty(modelArtifacts, 'userDefinedMetadata')).toEqual(userDefinedMetadata);
   });
 });

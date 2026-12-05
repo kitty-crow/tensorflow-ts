@@ -19,7 +19,7 @@ import {backend_util, NamedTensorMap} from '@tensorflow/tfjs-core';
 
 import {ownGraphEntry, setGraphEntry} from '../data/graph_entries';
 import {NamedTensorsMap} from '../data/types';
-import {parseNodeName} from '../operations/executors/utils';
+import {graphNodeName} from '../operations/executors/utils';
 import {Graph, Node} from '../operations/types';
 
 /** Read a graph-analysis entry that must have been established earlier. */
@@ -76,11 +76,11 @@ export function getExecutionSubgraph(
   // needed to compute those outputs.
   const seen = new Set<string>();
   const inputNodeNames =
-      new Set(Object.keys(inputs).map((name) => parseNodeName(name)[0]));
+      new Set(Object.keys(inputs).map((name) => graphNodeName(name)));
 
   initNodes = initNodes || [];
   const initNodeNames =
-      new Set(initNodes.map((node) => parseNodeName(node.name)[0]));
+      new Set(initNodes.map((node) => graphNodeName(node.name)));
 
   const frontier = [...outputs];
   while (frontier.length > 0) {
@@ -127,7 +127,7 @@ export function topologicalNodes(
     graph: Graph, executionInfo: ExecutionInfo): Node[] {
   const {usedNodes, inputs} = executionInfo;
   const inputNodes = Object.keys(inputs)
-                         .map(name => parseNodeName(name)[0])
+                         .map(name => graphNodeName(name))
                          .map(name => requiredGraphEntry(graph.nodes, name));
   const initNodes = graph.initNodes || [];
 

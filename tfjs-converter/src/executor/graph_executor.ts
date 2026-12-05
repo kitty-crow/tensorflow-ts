@@ -20,7 +20,7 @@ import {DataType, env, keep, NamedTensorMap, Tensor, tidy, util} from '@tensorfl
 import {ISignatureDef, ITensorInfo} from '../data/compiled_api';
 import {copyGraphEntries, ownGraphEntry, setGraphEntry} from '../data/graph_entries';
 import {NamedTensorsMap, TensorArrayMap, TensorInfo, TensorListMap} from '../data/types';
-import {getNodeNameAndIndex, getParamValue, getTensor, getTensorsForCurrentContext, parseNodeName} from '../operations/executors/utils';
+import {getNodeNameAndIndex, getParamValue, getTensor, getTensorsForCurrentContext, graphNodeName, parseNodeName} from '../operations/executors/utils';
 import {executeOp} from '../operations/operation_executor';
 import {Graph, Node} from '../operations/types';
 
@@ -28,11 +28,6 @@ import {ExecutionContext, ExecutionContextInfo} from './execution_context';
 import {getExecutionSubgraph, getNodeLiveUntilMap, topologicalNodes, isControlFlow} from './model_analysis';
 import {ResourceManager} from './resource_manager';
 import {FunctionExecutor} from './types';
-
-/** Execution schedules depend on the node identity, not the optional output label. */
-function graphNodeName(name: string): string {
-  return parseNodeName(name)[0];
-}
 
 interface NodeWithContexts {
   contexts: ExecutionContextInfo[];

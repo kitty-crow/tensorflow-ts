@@ -153,6 +153,11 @@ function getNodeNameWithContextId(name: string, contextId: string = ''): string 
   return !!contextId ? `${name}-${contextId}` : name;
 }
 
+/** The graph's node identity excludes the output index and optional label. */
+export function graphNodeName(name: string): string {
+  return parseNodeName(name)[0];
+}
+
 export function parseNodeName(
     name: string, context?: ExecutionContext): [string, number, string?] {
   if (name === '') {

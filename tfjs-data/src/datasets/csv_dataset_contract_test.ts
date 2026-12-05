@@ -19,6 +19,9 @@
 import {FileDataSource} from '../sources/file_data_source';
 import {CSVDataset} from './csv_dataset';
 
+// Exercise the full CSV decoding fixtures in isolated validation as well.
+import './csv_dataset_test';
+
 function source(text: string): FileDataSource {
   return new FileDataSource(new TextEncoder().encode(text), {chunkSize: 7});
 }

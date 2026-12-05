@@ -17,6 +17,7 @@
 
 // Initialise the real platform for standalone Jasmine execution.
 import '../base_side_effects';
+import './passthrough_test';
 
 import {ModelStoreManagerRegistry, moveModel} from './model_management';
 import {getModelArtifactsForJSONSync, getModelArtifactsInfoForJSON, getModelJSONForModelArtifacts} from './io_utils';
