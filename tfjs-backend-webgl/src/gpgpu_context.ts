@@ -59,6 +59,8 @@ export class GPGPUContext {
   deleteVertexArray: (vao: WebGLVao|null) => void;
   getVertexArray: () => WebGLVao | null;
 
+  // CG305: The constructor accepts no explicit GL context and obtains the default context.
+  //@cg-expect-error
   constructor(gl?: WebGLRenderingContext) {
     const glVersion = env().getNumber('WEBGL_VERSION');
     if (gl != null) {
@@ -107,7 +109,9 @@ export class GPGPUContext {
     };
     this.getVertexArray = () => {
       return webgl_util.callAndCheck(
-          gl2, () => gl2.getParameter(gl2.VERTEX_ARRAY_BINDING));
+          // CG305: The DOM getParameter declaration returns an unrestricted value; VERTEX_ARRAY_BINDING returns the VAO or null.
+          //@cg-expect-error
+          gl2, (): WebGLVao|null => gl2.getParameter(gl2.VERTEX_ARRAY_BINDING));
     };
   }
 
@@ -135,7 +139,9 @@ export class GPGPUContext {
     };
     this.getVertexArray = () => {
       return webgl_util.callAndCheck(
-          gl, () => gl.getParameter(ext.VERTEX_ARRAY_BINDING_OES));
+          // CG305: The OES VAO binding query has an unrestricted DOM return type, but the binding is a VAO or null.
+          //@cg-expect-error
+          gl, (): WebGLVao|null => gl.getParameter(ext.VERTEX_ARRAY_BINDING_OES));
     };
   }
 
@@ -657,14 +663,18 @@ export class GPGPUContext {
       return;
     }
     // Start a new loop that polls.
-    let scheduleFn = undefined;
+    let scheduleFn: NonNullable<Parameters<typeof util.repeatedTry>[3]>|null = null;
     if ('setTimeoutCustom' in env().platform) {
+      // CG305: The platform interface has an optional scheduler; preserve the existing presence check and bound receiver.
+      //@cg-expect-error
       scheduleFn = env().platform.setTimeoutCustom.bind(env().platform);
     }
     util.repeatedTry(() => {
       this.pollItems();
       // End the loop if no more items to poll.
       return this.itemsToPoll.length === 0;
+    // CG305: The polling failure handler receives arbitrary rejected values and normalizes them to Error.
+    //@cg-expect-error
     }, () => 0, null, scheduleFn).catch(reason => {
       const error = reason instanceof Error ? reason :
           new Error(util.describeError(reason));

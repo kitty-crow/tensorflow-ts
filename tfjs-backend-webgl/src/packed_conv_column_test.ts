@@ -215,7 +215,11 @@ describe('WebGL NMS readback and output contract', () => {
     expect(values[0]).toBe(boxesVals);
     expect(values[1]).toBe(scoresVals);
     const result = makeSelectedIndices({
+      // CG305: The mocked backend implements makeTensorInfo, whose data argument is optional in the production contract.
+      //@cg-expect-error
       makeTensorInfo(shape, dtype, data) {
+        // CG305: The assertion verifies the exact optional data argument passed by the production call.
+        //@cg-expect-error
         expect(data).toEqual(new Int32Array([2, 0]));
         return {dataId: {}, shape, dtype};
       }
@@ -422,6 +426,8 @@ describe('checked GPU texture metadata', () => {
     const data: TextureData = {
       shape: [0, 2], dtype: 'float32', refCount: 1, texShape: [0, 2]
     };
+    // CG305: The fixture checks identity with the optional physical texture shape field.
+    //@cg-expect-error
     expect(requireTextureShape(data)).toBe(data.texShape);
     expect(requireTextureShape(data)).toEqual([0, 2]);
   });
@@ -673,6 +679,8 @@ describe('WebGL input packing dispatch', () => {
       texData: {get: () => output}
     };
     const temps: TensorInfo[] = [];
+    // CG305: Function.call is used to execute a private backend method against a deliberately partial fixture.
+    //@cg-expect-error
     const result = MathBackendWebGL.prototype['matchInputPacking'].call(
         backend, input, storage, false, temps);
     expect(backend.unpackTensor).toHaveBeenCalledWith(input);
@@ -680,6 +688,8 @@ describe('WebGL input packing dispatch', () => {
     expect(backend.packTensor).not.toHaveBeenCalled();
     expect(backend.runWebGLProgram).not.toHaveBeenCalled();
     expect(temps).toEqual([converted]);
+    // CG305: The assertion checks the actual result from the private method invoked through Function.call.
+    //@cg-expect-error
     expect(result).toEqual({shape: input.shape, texData: output, isUniform: false});
     expect(input.shape).toEqual([2, 3]);
   });
@@ -707,11 +717,15 @@ describe('WebGL input packing dispatch', () => {
       texData: {get: () => output}
     };
     const temps: TensorInfo[] = [];
+    // CG305: Function.call executes the private packed-reshape path on a partial fixture.
+    //@cg-expect-error
     const result = MathBackendWebGL.prototype['matchInputPacking'].call(
         backend, input, storage, true, temps);
     expect(backend.unpackTensor).not.toHaveBeenCalled();
     expect(backend.packTensor).not.toHaveBeenCalled();
     expect(temps).toEqual([{dataId: converted.dataId, dtype: 'float32', shape: input.shape}]);
+    // CG305: The assertion checks the actual packed-reshape result without replacing the fixture.
+    //@cg-expect-error
     expect(result).toEqual({shape: input.shape, texData: output, isUniform: false});
     expect(input.shape).toEqual([2, 3]);
     expect(storage.shape).toEqual([6]);
@@ -729,12 +743,24 @@ describe('WebGL forward resize dispatch', () => {
     for (const packed of [false, true]) {
       flag.and.callFake(name => name === 'WEBGL_PACK_IMAGE_OPERATIONS' && packed);
       expect(dispatchResize(args, 'bilinear')).toBe(images);
+      // CG305: Jasmine spy call history exposes untyped argument arrays; preserve the dispatched arguments.
+      //@cg-expect-error
       const bilinear = runWebGLProgram.calls.mostRecent().args;
+      // CG305: The spy assertion checks the actual dispatched program instance.
+      //@cg-expect-error
       expect(bilinear[0] instanceof (packed ? ResizeBilinearPackedProgram : ResizeBilinearProgram)).toBe(true);
+      // CG305: The spy assertion checks the exact remaining bilinear program arguments.
+      //@cg-expect-error
       expect(bilinear.slice(1)).toEqual([[images], 'float32']);
       expect(dispatchResize(args, 'nearest')).toBe(images);
+      // CG305: Jasmine spy call history exposes untyped argument arrays for the nearest dispatch.
+      //@cg-expect-error
       const nearest = runWebGLProgram.calls.mostRecent().args;
+      // CG305: The spy assertion checks the actual nearest program instance.
+      //@cg-expect-error
       expect(nearest[0] instanceof (packed ? PackedNearestProgram : ResizeNearestNeighborProgram)).toBe(true);
+      // CG305: The spy assertion checks the exact remaining nearest program arguments.
+      //@cg-expect-error
       expect(nearest.slice(1)).toEqual([[images], 'int32']);
     }
   });

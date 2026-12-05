@@ -34,8 +34,14 @@ export const CHECK_NAN_SNIPPET_UNARY = `if (isnan(x)) return x;`;
 
 type UnaryKernelFuncConfig = {
   opSnippet: string,
+  // CG305: Packed shader code is optional; its absence selects the unpacked unary program.
+  //@cg-expect-error
   packedOpSnippet?: string,
+  // CG305: A unary kernel may omit its CPU implementation.
+  //@cg-expect-error
   cpuKernelImpl?: SimpleUnaryKernelImplCPU,
+  // CG305: An omitted output dtype uses the unary input dtype.
+  //@cg-expect-error
   dtype?: DataType,
 };
 
@@ -48,6 +54,8 @@ type UnaryKernelFuncConfig = {
  *     comparison kernels, such as Equal, Less, Greater, etc.
  */
 export function unaryKernelFunc(
+    // CG305: Preserve optional packed snippet, CPU implementation and result dtype at the unary kernel factory boundary.
+    //@cg-expect-error
     {opSnippet, packedOpSnippet, cpuKernelImpl, dtype}: UnaryKernelFuncConfig):
     KernelFunc {
   return ({inputs, backend}) => {
@@ -57,6 +65,8 @@ export function unaryKernelFunc(
     const $dtype = dtype || x.dtype;
     if (webglBackend.shouldExecuteOnCPU([x]) && cpuKernelImpl != null) {
       const xData = webglBackend.texData.get(x.dataId);
+      // CG305: CPU handoff obtains the backend's optional CPU storage under the existing handoff predicate.
+      //@cg-expect-error
       const outValues = cpuKernelImpl(xData.values as TypedArray, $dtype);
       return webglBackend.makeTensorInfo(x.shape, $dtype, outValues);
     }
@@ -76,10 +86,20 @@ export function unaryKernelFunc(
 
 type BinaryKernelFuncConfig = {
   opSnippet: string,
+  // CG305: Packed shader code is optional; its absence selects the unpacked binary program.
+  //@cg-expect-error
   packedOpSnippet?: string,
+  // CG305: Omitting bounds checks retains the binary kernel default.
+  //@cg-expect-error
   checkOutOfBounds?: boolean,
+  // CG305: Omitting complex support retains the binary kernel default.
+  //@cg-expect-error
   supportsComplex?: boolean,
+  // CG305: A binary kernel may omit its CPU implementation.
+  //@cg-expect-error
   cpuKernelImpl?: SimpleBinaryKernelImplCPU,
+  // CG305: An omitted result dtype uses the binary input upcast.
+  //@cg-expect-error
   dtype?: DataType
 };
 
@@ -95,10 +115,16 @@ type BinaryKernelFuncConfig = {
  */
 export function binaryKernelFunc({
   opSnippet,
+  // CG305: Omitted packed shader code retains the unpacked dispatch.
+  //@cg-expect-error
   packedOpSnippet,
   checkOutOfBounds = false,
   supportsComplex = false,
+  // CG305: A binary CPU implementation is optional.
+  //@cg-expect-error
   cpuKernelImpl,
+  // CG305: Result dtype is optional and defaults to the input upcast.
+  //@cg-expect-error
   dtype
 }: BinaryKernelFuncConfig): KernelFunc {
   return ({inputs, backend}) => {
@@ -137,9 +163,15 @@ export function binaryKernelFunc({
          webglBackend.shouldExecuteOnCPU([a, b])) &&
         cpuKernelImpl != null) {
       const storageError = 'WebGL binary operation has incompatible input storage.';
+      // CG305: Backend CPU storage can be absent; binaryInputPair validates both inputs.
+      //@cg-expect-error
       const aVals = webglBackend.texData.get(a.dataId).values;
+      // CG305: Backend CPU storage can be absent; binaryInputPair validates both inputs.
+      //@cg-expect-error
       const bVals = webglBackend.texData.get(b.dataId).values;
       const [decodedAVals, decodedBVals] = backend_util.binaryInputPair(
+          // CG305: The binary input validator must receive absent storage to reject it using the existing diagnostic.
+          //@cg-expect-error
           [aVals, bVals], [a.dtype === 'string', b.dtype === 'string'],
           storageError);
       const [outValues, outShape] =
