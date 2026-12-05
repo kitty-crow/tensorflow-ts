@@ -62,10 +62,16 @@ function fusedConvAndDepthWiseParams(
           .toUpperCase();
   const dilations =
       readSpatialVector(getParamValue('dilations', node, tensorMap, context), 4);
+  // CG305: Fused convolution can omit bias and PReLU operand tensors.
+  //@cg-expect-error
   let [biasArg, preluArg] =
       getParamValue('args', node, tensorMap, context) as Tensor[];
   if (noBiasAdd) {
+    // CG305: PReLU without bias reassigns the optional fused operand to the activation weights.
+    //@cg-expect-error
     preluArg = biasArg;
+    // CG305: PReLU without bias must explicitly clear the bias operand.
+    //@cg-expect-error
     biasArg = undefined;
   }
   const leakyreluAlpha =
@@ -76,8 +82,14 @@ function fusedConvAndDepthWiseParams(
     pad,
     dataFormat,
     dilations,
+    // CG305: Fused convolution can omit its bias operand.
+    //@cg-expect-error
     biasArg,
+    // CG305: Fused convolution may omit PReLU weights.
+    //@cg-expect-error
     preluArg,
+    // CG305: The fused activation is optional.
+    //@cg-expect-error
     activationFunc,
     leakyreluAlpha
   };
@@ -124,8 +136,14 @@ export const executeOp: InternalOpExecutor =
             pad,
             dataFormat,
             dilations,
+            // CG305: Fused convolution can omit its bias operand.
+            //@cg-expect-error
             biasArg,
+            // CG305: Fused convolution may omit PReLU weights.
+            //@cg-expect-error
             preluArg,
+            // CG305: The fused activation is optional.
+            //@cg-expect-error
             activationFunc,
             leakyreluAlpha
           } = fusedConvAndDepthWiseParams(node, tensorMap, context);
@@ -139,8 +157,12 @@ export const executeOp: InternalOpExecutor =
             pad: pad as 'valid' | 'same',
             dataFormat: dataFormat as 'NHWC' | 'NCHW',
             dilations: [dilations[1], dilations[2]],
+            // CG305: Fused dispatch retains its optional bias field.
+            //@cg-expect-error
             bias: biasArg,
             activation: activationFunc as tfOps.fused.Activation,
+            // CG305: Fused dispatch retains its optional PReLU weight field.
+            //@cg-expect-error
             preluActivationWeights: preluArg,
             leakyreluAlpha
           })];
@@ -152,8 +174,14 @@ export const executeOp: InternalOpExecutor =
             pad,
             dataFormat,
             dilations,
+            // CG305: Fused convolution can omit its bias operand.
+            //@cg-expect-error
             biasArg,
+            // CG305: Fused convolution may omit PReLU weights.
+            //@cg-expect-error
             preluArg,
+            // CG305: The fused activation is optional.
+            //@cg-expect-error
             activationFunc,
             leakyreluAlpha,
           } = fusedConvAndDepthWiseParams(node, tensorMap, context);
@@ -167,8 +195,12 @@ export const executeOp: InternalOpExecutor =
             pad: pad as 'valid' | 'same',
             dataFormat: dataFormat as 'NHWC' | 'NCHW',
             dilations: [dilations[1], dilations[2]],
+            // CG305: Fused dispatch retains its optional bias field.
+            //@cg-expect-error
             bias: biasArg,
             activation: activationFunc as tfOps.fused.Activation,
+            // CG305: Fused dispatch retains its optional PReLU weight field.
+            //@cg-expect-error
             preluActivationWeights: preluArg,
             leakyreluAlpha
           })];

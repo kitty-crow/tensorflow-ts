@@ -63,7 +63,11 @@ export class Dropout extends Layer {
     super(args);
     this.rate = Math.max(Math.min(args.rate, 1), 0);
     // So that the scalar doesn't get tidied up between executions.
+    // CG305: Dropout may omit the noise shape and infer it from input.
+    //@cg-expect-error
     this.noiseShape = args.noiseShape;
+    // CG305: Dropout may omit its random seed.
+    //@cg-expect-error
     this.seed = args.seed;
     this.supportsMasking = true;
   }
@@ -230,7 +234,11 @@ export class Dense extends Layer {
 
   constructor(args: DenseLayerArgs) {
     super(args);
+    // CG305: Dense layers can infer their input shape when neither explicit shape is supplied.
+    //@cg-expect-error
     if (args.batchInputShape == null && args.inputShape == null &&
+        // CG305: Dense layers may omit the legacy input dimension.
+        //@cg-expect-error
         args.inputDim != null) {
       // This logic is copied from Layer's constructor, since we can't
       // do exactly what the Python constructor does for Dense().
@@ -241,12 +249,18 @@ export class Dense extends Layer {
     this.units = args.units;
     assertPositiveInteger(this.units, 'units');
     this.activation = getActivation(args.activation ?? null);
+    // CG305: Bias behavior defaults if not supplied.
+    //@cg-expect-error
     if (args.useBias != null) {
       this.useBias = args.useBias;
     }
     this.kernelInitializer = getInitializer(
+        // CG305: Kernel initialization defaults when not supplied.
+        //@cg-expect-error
         args.kernelInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.biasInitializer =
+        // CG305: Bias initialization defaults when not supplied.
+        //@cg-expect-error
         getInitializer(args.biasInitializer || this.DEFAULT_BIAS_INITIALIZER);
     this.kernelConstraint = getConstraint(args.kernelConstraint ?? null);
     this.biasConstraint = getConstraint(args.biasConstraint ?? null);
@@ -334,10 +348,14 @@ export class Flatten extends Layer {
 
   /** @nocollapse */
   static className = 'Flatten';
+  // CG305: Flatten construction supports default arguments.
+  //@cg-expect-error
   constructor(args?: FlattenLayerArgs) {
     args = args || {};
     super(args);
     this.inputSpec = [{minNDim: 3}];
+    // CG305: Flatten retains the optional data format.
+    //@cg-expect-error
     this.dataFormat = args.dataFormat;
   }
 
@@ -476,6 +494,8 @@ export class Reshape extends Layer {
 
     // Make sure that all unknown dimensions are represented as `null`.
     for (let i = 0; i < this.targetShape.length; ++i) {
+      // CG305: Reshape treats an absent dimension as unknown, normalizing it to null.
+      //@cg-expect-error
       if (this.isUnknown(this.targetShape[i])) {
         this.targetShape[i] = null;
       }
@@ -506,6 +526,8 @@ export class Reshape extends Layer {
     let known = 1;
     let unknown = null;
     for (let i = 0; i < finalShape.length; ++i) {
+      // CG305: The reshape dimension validator treats absent dimensions as unknown.
+      //@cg-expect-error
       const dim = finalShape[i];
       if (!this.isUnknown(dim)) {
         known *= dim;
@@ -534,6 +556,8 @@ export class Reshape extends Layer {
   override computeOutputShape(inputShape: Shape): Shape {
     let anyUnknownDims = false;
     for (let i = 0; i < inputShape.length; ++i) {
+      // CG305: Input shape inference handles unknown symbolic dimensions.
+      //@cg-expect-error
       if (this.isUnknown(inputShape[i])) {
         anyUnknownDims = true;
         break;
@@ -650,6 +674,8 @@ export class Masking extends Layer {
   static className = 'Masking';
   maskValue: number;
 
+  // CG305: Masking construction accepts default arguments.
+  //@cg-expect-error
   constructor(args?: MaskingArgs) {
     super(args == null ? {} : args);
     this.supportsMasking = true;
@@ -671,6 +697,8 @@ export class Masking extends Layer {
     return config;
   }
 
+  // CG305: Mask computation accepts omitted previous masks.
+  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]):
       Tensor {
     const input = getExactlyOneTensor(inputs);

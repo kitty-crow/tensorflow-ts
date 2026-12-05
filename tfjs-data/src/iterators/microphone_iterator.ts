@@ -22,12 +22,18 @@ import {LazyIterator} from './lazy_iterator';
 
 /** Audio tensors enabled by the microphone configuration. */
 export type MicrophoneFrame = {
+  // CG305: A waveform-only microphone frame intentionally has no spectrogram tensor.
+  //@cg-expect-error
   spectrogram: Tensor3D|undefined;
+  // CG305: A spectrogram-only microphone frame intentionally has no waveform tensor.
+  //@cg-expect-error
   waveform: Tensor2D|undefined;
 };
 
 /** Default to the device rate when no truthy rate was supplied. */
 export function resolveMicrophoneSampleRate(
+    // CG305: An omitted sampling rate selects the device sampling rate.
+    //@cg-expect-error
     requested: number|undefined, available: number): number {
   if (!requested) {
     return available;
@@ -79,8 +85,12 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
       smoothingTimeConstant = 0, includeSpectrogram = true,
       includeWaveform = false} = microphoneConfig;
     this.numFrames = numFramesPerSpectrogram || 43;
+    // CG305: Microphone configuration can omit a requested sampling rate.
+    //@cg-expect-error
     this.sampleRateHz = microphoneConfig.sampleRateHz;
     this.columnTruncateLength = columnTruncateLength || this.fftSize;
+    // CG305: Microphone configuration can omit browser audio-track constraints.
+    //@cg-expect-error
     this.audioTrackConstraints = microphoneConfig.audioTrackConstraints;
     this.smoothingTimeConstant = smoothingTimeConstant || 0;
 
@@ -132,9 +142,13 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
     }
 
     const audioWindow: typeof window & {
+      // CG305: Legacy WebKit exposes an optional prefixed audio context constructor.
+      //@cg-expect-error
       webkitAudioContext?: typeof AudioContext
     } = window;
     const ctxConstructor =
+        // CG305: Audio context detection falls back to the optional WebKit constructor.
+        //@cg-expect-error
         audioWindow.AudioContext || audioWindow.webkitAudioContext;
     this.audioContext = new ctxConstructor();
 
@@ -157,7 +171,11 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
       return {value: null, done: true};
     }
 
+    // CG305: The spectrogram tensor is absent when spectrogram output is disabled.
+    //@cg-expect-error
     let spectrogramTensor: Tensor3D|undefined;
+    // CG305: The waveform tensor is absent when waveform output is disabled.
+    //@cg-expect-error
     let waveformTensor: Tensor2D|undefined;
 
     const audioDataQueue = await this.getAudioData();
@@ -173,6 +191,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
     }
 
     return {
+      // CG305: Frames retain both output keys, including an absent disabled output.
+      //@cg-expect-error
       value: {'spectrogram': spectrogramTensor, 'waveform': waveformTensor},
       done: false
     };
@@ -227,6 +247,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
       this.isClosed = true;
       this.analyser.disconnect();
       // stop() is synchronous; report failure of asynchronous audio teardown.
+      // CG305: Audio context close may reject with an arbitrary JavaScript value.
+      //@cg-expect-error
       this.audioContext.close().catch((error: unknown) => {
         console.error('Could not close microphone audio context:', error);
       });

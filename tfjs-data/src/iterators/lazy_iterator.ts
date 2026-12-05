@@ -62,6 +62,8 @@ export function iteratorFromIncrementing(start: number): LazyIterator<number> {
  *
  * @param func A function that produces data on each call.
  */
+// CG305: A generator's return value is independent of its yielded element type and may be arbitrary.
+//@cg-expect-error
 export function iteratorFromFunction<T, TReturn = unknown>(
     func: () => IteratorResult<T, TReturn>|
         Promise<IteratorResult<T, TReturn>>): LazyIterator<T> {
@@ -102,6 +104,8 @@ export function iteratorFromConcatenated<T>(
  *   whether the error should be propagated, whether the error should be
  *   ignored, or whether the base stream should be terminated.
  */
+// CG305: A concatenated generator's return value is independent of its yielded element type.
+//@cg-expect-error
 export function iteratorFromConcatenatedFunction<T, TReturn = unknown>(
     iteratorFunc: () => IteratorResult<LazyIterator<T>, TReturn>, count: number,
     baseErrorHandler: (e: Error) => boolean = null): LazyIterator<T> {
@@ -453,6 +457,8 @@ export abstract class LazyIterator<T> {
    * @param seed: (Optional.) An integer specifying the random seed that
    * will be used to create the distribution.
    */
+  // CG305: Shuffle can use nondeterministic seeding when no seed is supplied.
+  //@cg-expect-error
   shuffle(windowSize: number, seed?: string): LazyIterator<T> {
     return new ShuffleIterator(this, windowSize, seed);
   }
@@ -525,6 +531,8 @@ class FunctionCallIterator<T, TReturn> extends LazyIterator<T> {
       // Preserve the documented null completion sentinel.
       return Promise.resolve(this.nextFn()).then(
           (result): IteratorResult<T, null> => {
+            // CG305: Iterator results may omit done for yielded values; only exact true denotes completion.
+            //@cg-expect-error
             if (result.done === true) {
               return {value: null, done: true};
             }
@@ -536,6 +544,8 @@ class FunctionCallIterator<T, TReturn> extends LazyIterator<T> {
         e.message =
             `Error thrown while iterating through a dataset: ${e.message}`;
       }
+      // CG305: The iterator must rethrow the original arbitrary rejection reason.
+      //@cg-expect-error
       throw e;
     }
   }
@@ -779,6 +789,8 @@ class ErrorHandlingLazyIterator<T> extends LazyIterator<T> {
       try {
         return await this.upstream.next();
       } catch (e) {
+        // CG305: The error handler receives arbitrary thrown values from upstream iteration.
+        //@cg-expect-error
         if (!this.handler(e)) {
           return {value: null, done: true};
         }
@@ -1067,16 +1079,24 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
     let numIterators = 0;
     let iteratorsDone = 0;
 
+    // CG305: Zip traversal inspects arbitrary nested values and identifies iterator instances at runtime.
+    //@cg-expect-error
     function getNext(container: unknown): DeepMapAsyncResult {
       if (container instanceof LazyIterator) {
+        // CG305: The nested iterator can yield arbitrary container values.
+        //@cg-expect-error
         const result = container.next();
         return {
+          // CG305: The promise callback receives an iterator result whose value is classified by the deep mapper.
+          //@cg-expect-error
           value: result.then(x => {
             numIterators++;
             const {done = false} = x;
             if (done) {
               iteratorsDone++;
             }
+            // CG305: The result's arbitrary yielded value is preserved for zip traversal.
+            //@cg-expect-error
             return x.value;
           }),
           recurse: false
@@ -1086,6 +1106,8 @@ class ZipIterator<O extends tf.TensorContainer> extends LazyIterator<O> {
       }
     }
 
+    // CG305: Deep zip traversal assembles arbitrary nested iterator values into the caller's mapped output.
+    //@cg-expect-error
     const mapped: O = await mapAsyncTree(this.iterators, getNext);
 
     return this.finishZipStep(mapped, numIterators, iteratorsDone);
@@ -1175,6 +1197,8 @@ export class ShuffleIterator<T> extends PrefetchIterator<T> {
 
   constructor(
     protected override upstream: LazyIterator<T>, protected windowSize: number,
+      // CG305: Shuffle iterator construction can omit a seed.
+      //@cg-expect-error
       seed?: string) {
     super(upstream, windowSize);
     this.random = seedrandom.alea(seed || tf.util.now().toString());

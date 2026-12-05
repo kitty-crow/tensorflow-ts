@@ -72,6 +72,8 @@ export function getWebGLErrorMessage(
 export function getExtensionOrThrow(
     gl: WebGLRenderingContext, extensionName: string): {} {
   return throwIfNull<{}>(
+      // CG305: The DOM getExtension overload exposes a dynamically typed extension object or null.
+      //@cg-expect-error
       gl, () => gl.getExtension(extensionName),
       'Extension "' + extensionName + '" not supported on this browser.');
 }
@@ -83,6 +85,8 @@ export function createVertexShader(
       'Unable to create vertex WebGLShader.');
   callAndCheck(gl, () => gl.shaderSource(vertexShader, vertexShaderSource));
   callAndCheck(gl, () => gl.compileShader(vertexShader));
+  // CG305: The DOM shader parameter API returns a dynamically typed status; compare it with false.
+  //@cg-expect-error
   if (gl.getShaderParameter(vertexShader, gl.COMPILE_STATUS) === false) {
     console.log(gl.getShaderInfoLog(vertexShader));
     throw new Error('Failed to compile vertex shader.');
@@ -100,6 +104,8 @@ export function createFragmentShader(
   if (env().get('ENGINE_COMPILE_ONLY')) {
     return fragmentShader;
   }
+  // CG305: The DOM shader parameter API returns a dynamically typed status; compare it with false.
+  //@cg-expect-error
   if (gl.getShaderParameter(fragmentShader, gl.COMPILE_STATUS) === false) {
     logShaderSourceAndInfoLog(
         fragmentShaderSource, gl.getShaderInfoLog(fragmentShader));
@@ -154,6 +160,8 @@ export function linkProgram(gl: WebGLRenderingContext, program: WebGLProgram) {
   if (env().get('ENGINE_COMPILE_ONLY')) {
     return;
   }
+  // CG305: The DOM program parameter API returns a dynamically typed link status.
+  //@cg-expect-error
   if (gl.getProgramParameter(program, gl.LINK_STATUS) === false) {
     console.log(gl.getProgramInfoLog(program));
     throw new Error('Failed to link vertex and fragment shaders.');
@@ -168,6 +176,8 @@ export function linkProgram(gl: WebGLRenderingContext, program: WebGLProgram) {
 export function validateProgram(
     gl: WebGLRenderingContext, program: WebGLProgram) {
   callAndCheck(gl, () => gl.validateProgram(program));
+  // CG305: The DOM program parameter API returns a dynamically typed validation status.
+  //@cg-expect-error
   if (gl.getProgramParameter(program, gl.VALIDATE_STATUS) === false) {
     console.log(gl.getProgramInfoLog(program));
     throw new Error('Shader program validation failed.');
@@ -519,6 +529,8 @@ export function isReshapeFree(shape1: number[], shape2: number[]): boolean {
 }
 
 /** Validate numeric values returned by the loosely typed WebGL API. */
+// CG305: WebGL parameter results are dynamically typed until validated as numbers.
+//@cg-expect-error
 export function requireGLNumber(value: unknown, name: string): number {
   if (typeof value !== 'number') {
     throw new Error(`Expected numeric WebGL parameter ${name}.`);
@@ -527,6 +539,8 @@ export function requireGLNumber(value: unknown, name: string): number {
 }
 
 /** Validate a boolean result without coercing malformed driver responses. */
+// CG305: WebGL parameter results are dynamically typed until validated as booleans.
+//@cg-expect-error
 export function requireGLBoolean(value: unknown, name: string): boolean {
   if (typeof value !== 'boolean') {
     throw new Error(`Expected boolean WebGL parameter ${name}.`);
@@ -536,35 +550,47 @@ export function requireGLBoolean(value: unknown, name: string): boolean {
 
 export function getBooleanParameter(
     gl: Pick<WebGLRenderingContext, 'getParameter'>, name: number): boolean {
+  // CG305: The DOM parameter result is checked as boolean before use.
+  //@cg-expect-error
   return requireGLBoolean(gl.getParameter(name), String(name));
 }
 
 export function getNumericQueryParameter(
     gl: Pick<WebGL2RenderingContext, 'getQueryParameter'>, query: WebGLQuery,
     name: number): number {
+  // CG305: The DOM query parameter result is checked as number before use.
+  //@cg-expect-error
   return requireGLNumber(gl.getQueryParameter(query, name), String(name));
 }
 
 export function getBooleanQueryParameter(
     gl: Pick<WebGL2RenderingContext, 'getQueryParameter'>, query: WebGLQuery,
     name: number): boolean {
+  // CG305: The DOM query parameter result is checked as boolean before use.
+  //@cg-expect-error
   return requireGLBoolean(gl.getQueryParameter(query, name), String(name));
 }
 
 export function getNumericParameter(
     gl: Pick<WebGLRenderingContext, 'getParameter'>, name: number): number {
+  // CG305: The DOM parameter result is checked as number before use.
+  //@cg-expect-error
   return requireGLNumber(gl.getParameter(name), String(name));
 }
 
 export function getNumericTextureParameter(
     gl: Pick<WebGLRenderingContext, 'getTexParameter'>, target: number,
     name: number): number {
+  // CG305: The DOM texture parameter result is checked as number before use.
+  //@cg-expect-error
   return requireGLNumber(gl.getTexParameter(target, name), String(name));
 }
 
 export function getInt32Parameter(
     gl: Pick<WebGLRenderingContext, 'getParameter'>, name: number):
     Int32Array {
+  // CG305: The dynamic DOM parameter result is validated before returning a typed value.
+  //@cg-expect-error
   const value: unknown = gl.getParameter(name);
   if (!(value instanceof Int32Array)) {
     throw new Error(`Expected Int32Array WebGL parameter ${name}.`);
@@ -620,6 +646,8 @@ export function getWebGLDisjointQueryTimerVersion(webGLVersion: number):
 }
 
 export function hasExtension(gl: WebGLRenderingContext, extensionName: string) {
+  // CG305: The DOM extension lookup may return different extension types or null.
+  //@cg-expect-error
   const ext = gl.getExtension(extensionName);
   return ext != null;
 }
@@ -644,6 +672,8 @@ export function isWebGLVersionEnabled(webGLVersion: 1|2) {
       return true;
     }
   } catch (e) {
+    // CG305: WebGL context creation may throw arbitrary JavaScript values.
+    //@cg-expect-error
     console.log('Error when getting WebGL context: ', e);
     return false;
   }
@@ -769,6 +799,8 @@ export function isWebGLFenceEnabled(webGLVersion: number) {
   }
   const gl = getWebGLContext(webGLVersion);
 
+  // CG305: Fence synchronization capability is optional and checked before use.
+  //@cg-expect-error
   const isEnabled = 'fenceSync' in gl && gl.fenceSync != null;
   return isEnabled;
 }

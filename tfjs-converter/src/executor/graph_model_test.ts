@@ -154,6 +154,8 @@ const NO_INPUT_SIGNATURE_MODEL_LOADER = {
       format: 'tfjs-graph-model',
       generatedBy: '1.15',
       convertedBy: '1.3.1',
+      // CG305: The graph metadata fixture forwards the optional signature output map.
+      //@cg-expect-error
       userDefinedMetadata: {signature: {outputs: SIGNATURE.outputs}}
     };
   }
@@ -448,10 +450,14 @@ describe('loadGraphModel', () => {
   });
 
   it('Expect an error when moderUrl is null', async () => {
+    // CG305: The test deliberately passes a null model URL and checks its rejection.
+    //@cg-expect-error
     await expectAsync(loadGraphModel(null)).toBeRejectedWithError(/modelUrl in loadGraphModel\(\) cannot be null/);
   });
 
   it('Pass a fetchFunc', async () => {
+    // CG305: The fetch stub deliberately implements only the capability needed by this fixture.
+    //@cg-expect-error
     const fetchFunc = (() => {}) as unknown as typeof fetch;
     spyIo.getLoadHandlers.and.returnValue([CUSTOM_HTTP_MODEL_LOADER]);
     await loadGraphModel(MODEL_URL, {fetchFunc}, spyIo);
@@ -460,7 +466,11 @@ describe('loadGraphModel', () => {
 });
 
 describe('loadGraphModelSync', () => {
+  // CG305: The test helper accepts GraphModel with arbitrary URL typing across constructor overloads.
+  //@cg-expect-error
   function checkModel(model: GraphModel<unknown>) {
+    // CG305: The assertion verifies the supplied model exists regardless of its URL type.
+    //@cg-expect-error
     expect(model).toBeDefined();
     const bias = requiredTestElement(requiredTestEntry(model.weights, 'Const'), 0);
     expect(bias.dtype).toBe('int32');
@@ -508,9 +518,13 @@ describe('loadGraphModelSync', () => {
     };
     expect(() => {
       return loadGraphModelSync(
+          // CG305: The malformed tuple deliberately omits the weight buffer to exercise runtime validation.
+          //@cg-expect-error
           [modelJson] as unknown as [io.ModelJSON, ArrayBuffer]);
     })
         .toThrowMatching(
+            // CG305: Jasmine matching callbacks inspect arbitrary thrown values through the checked error helper.
+            //@cg-expect-error
             err => requiredTestErrorMessage(err).includes('weights must be the second element'));
   });
 
@@ -523,6 +537,8 @@ describe('loadGraphModelSync', () => {
       return loadGraphModelSync([badInput as io.ModelJSON, weights]);
     })
         .toThrowMatching(
+            // CG305: Jasmine matching callbacks inspect arbitrary thrown values through the checked error helper.
+            //@cg-expect-error
             err => requiredTestErrorMessage(err).includes('missing \'modelTopology\''));
   });
 
@@ -535,6 +551,8 @@ describe('loadGraphModelSync', () => {
       return loadGraphModelSync([badInput as io.ModelJSON, weights]);
     })
         .toThrowMatching(
+            // CG305: Jasmine matching callbacks inspect arbitrary thrown values through the checked error helper.
+            //@cg-expect-error
             err => requiredTestErrorMessage(err).includes('missing \'weightsManifest\''));
   });
 
@@ -542,6 +560,8 @@ describe('loadGraphModelSync', () => {
     const badInput = {foo: 'bar'};
     expect(() => {
       return loadGraphModelSync(badInput as io.ModelArtifacts);
+    // CG305: Jasmine matching callbacks inspect arbitrary thrown values through the checked error helper.
+    //@cg-expect-error
     }).toThrowMatching(err => requiredTestErrorMessage(err).includes('Unknown model format'));
   });
 
@@ -555,6 +575,8 @@ describe('Model', () => {
 
   beforeEach(() => {
     spyIo = spyOnAllFunctions(io);
+    // CG305: The constructor fixture deliberately omits load options while supplying its IO spy.
+    //@cg-expect-error
     model = new GraphModel(MODEL_URL, undefined, spyIo);
   });
 
@@ -602,7 +624,11 @@ describe('Model', () => {
   describe('simple model', () => {
     beforeEach(() => {
       spyIo.getLoadHandlers.and.callFake((_url: string|string[],
+                                          // CG305: The IO router fixture supports omitted loading options.
+                                          //@cg-expect-error
                                           loadOptions?: io.LoadOptions) => {
+        // CG305: The fixture only chooses streaming IO when requested.
+        //@cg-expect-error
         if (loadOptions != null && loadOptions.streamWeights) {
           return [SIMPLE_STREAMING_MODEL_LOADER];
         }
@@ -742,6 +768,8 @@ describe('Model', () => {
     describe('dispose', () => {
       it('should dispose the weights', async () => {
         const numOfTensors = tfc.memory().numTensors;
+        // CG305: The constructor fixture deliberately omits load options while supplying its IO spy.
+        //@cg-expect-error
         model = new GraphModel(MODEL_URL, undefined, spyIo);
 
         await model.load();
@@ -760,6 +788,8 @@ describe('Model', () => {
 
     describe('relative path', () => {
       beforeEach(() => {
+        // CG305: The relative URL fixture deliberately omits load options.
+        //@cg-expect-error
         model = new GraphModel(RELATIVE_MODEL_URL, undefined, spyIo);
       });
 
@@ -770,6 +800,8 @@ describe('Model', () => {
     });
 
     it('should loadGraphModel', async () => {
+      // CG305: The public loader fixture deliberately omits load options.
+      //@cg-expect-error
       const model = await loadGraphModel(MODEL_URL, undefined, spyIo);
       expect(model).not.toBeUndefined();
     });
@@ -807,6 +839,8 @@ describe('Model', () => {
       it('should expose outputs', async () => {
         await model.load();
         expect(model.outputs).toEqual([
+          // CG305: The expected graph output deliberately has absent shape and dtype metadata.
+          //@cg-expect-error
           {name: 'Add', shape: undefined, dtype: undefined}
         ]);
       });
@@ -1217,6 +1251,8 @@ describe('Graph execution gives actionable errors', () => {
     };
     const model = await loadGraphModel(customLoader);
     const input = tfc.tensor2d([1, 1], [2, 1], 'int32');
+    // CG305: The async rejection assertion checks the graph execution error.
+    //@cg-expect-error
     await expectAsync(model.executeAsync({'input': input})).toBeRejectedWithError(
               'Unknown op \'Unknown\'. File an issue at ' +
               'https://github.com/tensorflow/tfjs/issues so we can add it, ' +

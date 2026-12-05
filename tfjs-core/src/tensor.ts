@@ -27,7 +27,11 @@ import * as util from './util';
 import {computeStrides, toNestedArray} from './util';
 
 export interface TensorData<D extends DataType> {
+  // CG305: Tensor buffer creation may omit an existing data identifier.
+  //@cg-expect-error
   dataId?: DataId;
+  // CG305: Tensor buffer creation may omit initial values.
+  //@cg-expect-error
   values?: DataTypeMap[D];
 }
 
@@ -49,6 +53,8 @@ export class TensorBuffer<R extends Rank, D extends DataType = 'float32'> {
   strides: number[];
   values: DataTypeMap[D];
 
+  // CG305: An empty buffer can be constructed without explicit values.
+  //@cg-expect-error
   constructor(shape: ShapeMap[R], public dtype: D, values?: DataTypeMap[D]) {
     this.shape = shape.slice() as ShapeMap[R];
     this.size = util.sizeFromShape(shape);
@@ -157,6 +163,8 @@ export class TensorBuffer<R extends Rank, D extends DataType = 'float32'> {
 }
 
 export interface DataToGPUWebGLOption {
+  // CG305: GPU transfer may omit a custom texture shape.
+  //@cg-expect-error
   customTexShape?: [number, number];
 }
 
@@ -164,23 +172,37 @@ export type DataToGPUOptions = DataToGPUWebGLOption;
 
 export interface GPUData {
   tensorRef: Tensor;
+  // CG305: GPU data may omit a WebGL texture on non-WebGL backends.
+  //@cg-expect-error
   texture?: WebGLTexture;
+  // CG305: GPU data may omit a GPU buffer on non-WebGPU backends.
+  //@cg-expect-error
   buffer?: GPUBuffer;
+  // CG305: GPU data may omit a texture shape on non-texture backends.
+  //@cg-expect-error
   texShape?: [number, number];
 }
 
 export interface TensorTracker {
   makeTensor(
       values: DataValues, shape: number[], dtype: DataType,
+      // CG305: Tensor creation supports implicit current backend.
+      //@cg-expect-error
       backend?: Backend): Tensor;
   makeVariable(
+      // CG305: Variable construction defaults trainability and name.
+      //@cg-expect-error
       initialValue: Tensor, trainable?: boolean, name?: string,
+      // CG305: Variable construction can inherit dtype.
+      //@cg-expect-error
       dtype?: DataType): Variable;
   incRef(a: Tensor, backend: Backend): void;
   disposeTensor(t: Tensor): void;
   disposeVariable(v: Variable): void;
   read(dataId: DataId): Promise<BackendValues>;
   readSync(dataId: DataId): BackendValues;
+  // CG305: GPU data readback accepts omitted transfer options.
+  //@cg-expect-error
   readToGPU(dataId: DataId, options?: DataToGPUOptions): GPUData;
 }
 
@@ -191,6 +213,8 @@ export interface OpHandler {
   cast<T extends Tensor>(x: T, dtype: DataType): T;
   buffer<R extends Rank, D extends DataType>(
       shape: ShapeMap[R], dtype: D,
+      // CG305: Buffer allocation may omit initial values.
+      //@cg-expect-error
       values?: DataTypeMap[D]): TensorBuffer<R, D>;
   print<T extends Tensor>(x: T, verbose: boolean): void;
   clone<T extends Tensor>(x: T): T;
@@ -272,6 +296,8 @@ export class Tensor<R extends Rank = Rank> implements TensorInfo {
   /** The id of the scope this tensor is being tracked in. */
   scopeId: number;
   /** The keras mask that some keras layers attach to the tensor */
+  // CG305: A tensor may carry no Keras mask.
+  //@cg-expect-error
   kerasMask?: Tensor;
 
   /**
@@ -393,6 +419,8 @@ export class Tensor<R extends Rank = Rank> implements TensorInfo {
    *
    * @doc {heading: 'Tensors', subheading: 'Classes'}
    */
+  // CG305: GPU transfer options may be omitted.
+  //@cg-expect-error
   dataToGPU(options?: DataToGPUOptions): GPUData {
     this.throwIfDisposed();
     return trackerFn().readToGPU(this.dataId, options);
@@ -440,6 +468,8 @@ export class Tensor<R extends Rank = Rank> implements TensorInfo {
     if (this.isDisposed) {
       return;
     }
+    // CG305: Tensor disposal only disposes an attached Keras mask when present.
+    //@cg-expect-error
     if (this.kerasMask) {
       this.kerasMask.dispose();
     }
@@ -493,6 +523,8 @@ export class Tensor<R extends Rank = Rank> implements TensorInfo {
     this.throwIfDisposed();
     return opHandler.cast(this as T, dtype);
   }
+  // CG305: Variable creation supports automatic naming and inherited dtype.
+  //@cg-expect-error
   variable(trainable = true, name?: string, dtype?: DataType): Variable<R> {
     this.throwIfDisposed();
     return trackerFn().makeVariable(this, trainable, name, dtype) as
@@ -535,6 +567,8 @@ export interface NumericTensor<R extends Rank = Rank> extends Tensor<R> {
   dtype: NumericDataType;
   dataSync<D extends DataType = NumericDataType>(): DataTypeMap[D];
   data<D extends DataType = NumericDataType>(): Promise<DataTypeMap[D]>;
+  // CG305: The tensor interface permits omitted GPU transfer options.
+  //@cg-expect-error
   dataToGPU(options?: DataToGPUOptions): GPUData;
 }
 

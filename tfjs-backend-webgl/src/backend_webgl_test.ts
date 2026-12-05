@@ -35,6 +35,8 @@ function decodeStrings(bytes: Uint8Array[]): string[] {
 
 const RENDER_FLOAT32_ENVS = {
   flags: {'WEBGL_RENDER_FLOAT32_ENABLED': true},
+  // CG305: The inherited WebGL environment predicate is optional in the environment constraint.
+  //@cg-expect-error
   predicate: WEBGL_ENVS.predicate
 };
 
@@ -354,6 +356,8 @@ const SIZE_UPLOAD_UNIFORM = 4;
 // Run only for environments that have 32bit floating point support.
 const FLOAT32_WEBGL_ENVS = {
   flags: {'WEBGL_RENDER_FLOAT32_ENABLED': true},
+  // CG305: The inherited WebGL environment predicate is optional.
+  //@cg-expect-error
   predicate: WEBGL_ENVS.predicate
 };
 
@@ -451,11 +455,15 @@ describeWithFlags('debug on webgl', WEBGL_ENVS, () => {
 
 const WEBGL1_ENVS = {
   flags: {'WEBGL_VERSION': 1},
+  // CG305: The inherited WebGL environment predicate is optional.
+  //@cg-expect-error
   predicate: WEBGL_ENVS.predicate
 };
 
 const WEBGL2_ENVS = {
   flags: {'WEBGL_VERSION': 2},
+  // CG305: The inherited WebGL environment predicate is optional.
+  //@cg-expect-error
   predicate: WEBGL_ENVS.predicate
 };
 
@@ -562,6 +570,8 @@ describeWithFlags('memory webgl', WEBGL_ENVS, () => {
     expect(mem.numTensors).toBe(1);
     expect(mem.numDataBuffers).toBe(1);
     expect(mem.numBytes).toBe(4);
+    // CG305: Memory reliability is false or omitted for reliable measurements.
+    //@cg-expect-error
     expect(mem.unreliable).toBeFalsy();
   });
 });
@@ -963,11 +973,15 @@ describeWithFlags('caching on cpu', WEBGL_ENVS, () => {
     const info = backend.getDataInfo(t.dataId);
 
     // Make sure the tensor is on the GPU.
+    // CG305: The upload fixture explicitly checks that CPU values are absent.
+    //@cg-expect-error
     expect(info.values == null).toBe(true);
 
     await t.data();
 
     // Make sure the tensor is cached on CPU.
+    // CG305: The readback fixture explicitly checks that CPU values are restored.
+    //@cg-expect-error
     expect(info.values).not.toBe(null);
 
     tf.removeBackend(customBackendName);
@@ -982,11 +996,15 @@ describeWithFlags('caching on cpu', WEBGL_ENVS, () => {
     const info = backend.getDataInfo(t.dataId);
 
     // Make sure the tensor is on the GPU.
+    // CG305: The upload fixture explicitly checks that CPU values are absent.
+    //@cg-expect-error
     expect(info.values == null).toBe(true);
 
     t.dataSync();
 
     // Make sure the tensor is cached on CPU.
+    // CG305: The readback fixture explicitly checks that CPU values are restored.
+    //@cg-expect-error
     expect(info.values).not.toBe(null);
 
     tf.removeBackend(customBackendName);

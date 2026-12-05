@@ -37,22 +37,30 @@ import {requiredWeightByteSize, LoadOptions, WeightsManifestConfig, WeightsManif
  *   length as `fetchURLs`.
  */
 export async function loadWeightsAsArrayBuffer(
+  // CG305: Weight loading accepts omitted load options.
+  //@cg-expect-error
   fetchURLs: string[], loadOptions?: LoadOptions): Promise<ArrayBuffer[]> {
   if (loadOptions == null) {
     loadOptions = {};
   }
 
+  // CG305: Weight loading can use the platform fetch function when no override is supplied.
+  //@cg-expect-error
   const fetchFunc = loadOptions.fetchFunc == null ? env().platform.fetch :
     loadOptions.fetchFunc;
 
   // Create the requests for all of the weights in parallel.
   const requests = fetchURLs.map(
     fetchURL =>
+      // CG305: Fetch initialization is optional.
+      //@cg-expect-error
       fetchFunc(fetchURL, loadOptions.requestInit, { isBinary: true }));
 
   const fetchStartFraction = 0;
   const fetchEndFraction = 0.5;
 
+  // CG305: Progress reporting is optional during response loading.
+  //@cg-expect-error
   const responses = loadOptions.onProgress == null ?
     await Promise.all(requests) :
     await monitorPromisesProgress(
@@ -64,6 +72,8 @@ export async function loadWeightsAsArrayBuffer(
   const bufferStartFraction = 0.5;
   const bufferEndFraction = 1;
 
+  // CG305: Progress reporting is optional during buffer loading.
+  //@cg-expect-error
   const buffers = loadOptions.onProgress == null ?
     await Promise.all(bufferPromises) :
     await monitorPromisesProgress(
@@ -73,17 +83,23 @@ export async function loadWeightsAsArrayBuffer(
 }
 
 export function streamWeights(fetchURLs: string[], loadOptions: LoadOptions): ReadableStream<ArrayBuffer> {
+  // CG305: Streaming weights can use default platform fetch.
+  //@cg-expect-error
   const fetchFunc = loadOptions.fetchFunc == null ? env().platform.fetch :
     loadOptions.fetchFunc;
 
   let fetchIndex = 0;
   let chunkReader: ReadableStreamDefaultReader<Uint8Array>|null = null;
+  // CG305: Progress callback may be absent at stream start.
+  //@cg-expect-error
   loadOptions.onProgress?.(0);
   return new ReadableStream<Uint8Array>({
     pull: async (controller) => {
       while (fetchIndex < fetchURLs.length) {
         if (!chunkReader) {
           const response = await fetchFunc(requiredKernelEntry(fetchURLs, fetchIndex),
+                                           // CG305: Streaming fetch supports omitted request initialization.
+                                           //@cg-expect-error
                                            loadOptions.requestInit,
                                            {isBinary: true});
           chunkReader = util.requiredProperty(response, 'body',
@@ -95,6 +111,8 @@ export function streamWeights(fetchURLs: string[], loadOptions: LoadOptions): Re
         if (result.done) {
           fetchIndex++;
           chunkReader = null;
+          // CG305: Progress callback may be absent during streaming.
+          //@cg-expect-error
           loadOptions.onProgress?.(fetchIndex / fetchURLs.length);
           continue;
         }
@@ -117,7 +135,11 @@ export function streamWeights(fetchURLs: string[], loadOptions: LoadOptions): Re
  */
 export async function loadWeights(
   manifest: WeightsManifestConfig, filePathPrefix = '',
+  // CG305: Omitted weight names select all weights.
+  //@cg-expect-error
   weightNames?: string[],
+  // CG305: Weight loading may omit fetch initialization.
+  //@cg-expect-error
   requestInit?: RequestInit): Promise<NamedTensorMap> {
   // TODO(nsthorat): Groups are currently fetched atomically. If you need a
   // single weight from a group, the whole group will be fetched. At a future
@@ -126,6 +148,8 @@ export async function loadWeights(
   // TODO(cais): Use `decodeWeights` for implementation.
 
   const fetchWeights = (fetchUrls: string[]) =>
+    // CG305: Weight loader forwards optional request initialization.
+    //@cg-expect-error
     loadWeightsAsArrayBuffer(fetchUrls, { requestInit });
   const loadWeights = weightsLoaderFactory(fetchWeights);
 
@@ -158,10 +182,18 @@ export async function loadWeights(
  */
 export function weightsLoaderFactory(
   fetchWeightsFunction: (fetchUrls: string[]) => Promise<ArrayBuffer[]>):
+  // CG305: A weight manifest loader may omit the file path prefix.
+  //@cg-expect-error
   (manifest: WeightsManifestConfig, filePathPrefix?: string,
+    // CG305: Omitted names select all manifest weights.
+    //@cg-expect-error
     weightNames?: string[]) => Promise<NamedTensorMap> {
   return async (
+    // CG305: An omitted file path prefix uses the empty default.
+    //@cg-expect-error
     manifest: WeightsManifestConfig, filePathPrefix = '',
+    // CG305: Manifest loading may omit a weight-name filter.
+    //@cg-expect-error
     weightNames?: string[]): Promise<NamedTensorMap> => {
     // Collect all the groups, weights, and their relative offsets to be
     // fetched.

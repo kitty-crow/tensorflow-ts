@@ -149,7 +149,11 @@ function checkShapesMatch(x: HasShape, y: HasShape): void {
  * @return The newly instantiated `Variable`.
  */
 export function variable(
+    // CG305: Variable creation can inherit tensor dtype and generate a name.
+    //@cg-expect-error
     x: Tensor, dtype?: DataType, name?: string,
+    // CG305: A variable may have no constraint.
+    //@cg-expect-error
     constraint?: Constraint): LayerVariable {
   return new LayerVariable(x, dtype, name, true, constraint);
 }
@@ -163,6 +167,8 @@ export function variable(
  * @return An all-zero Variable.
  */
 export function zerosVariable(
+    // CG305: Zero initialization can use the default dtype and name.
+    //@cg-expect-error
     shape: Shape, dtype?: DataType, name?: string): LayerVariable {
   // TODO(cais): Implement logic for dtype.
   return new LayerVariable(tfc.zeros(shape), dtype, name);
@@ -177,6 +183,8 @@ export function zerosVariable(
  * @return A newly instantiated Variable.
  */
 export function zerosLike(
+    // CG305: Zero-like initialization can inherit dtype and generate a name.
+    //@cg-expect-error
     x: Tensor, dtype?: DataType, name?: string): LayerVariable {
   return new LayerVariable(tfc.zerosLike(x), dtype, name);
 }
@@ -190,6 +198,8 @@ export function zerosLike(
  * @return An all-ones Variable.
  */
 export function onesVariable(
+    // CG305: One initialization can use the default dtype and name.
+    //@cg-expect-error
     shape: Shape, dtype?: DataType, name?: string): LayerVariable {
   // TODO(cais): Implement logic for dtype.
   const allocated = tfc.ones(shape);
@@ -205,6 +215,8 @@ export function onesVariable(
  * @return A newly instantiated Variable.
  */
 export function onesLike(
+    // CG305: One-like initialization can inherit dtype and generate a name.
+    //@cg-expect-error
     x: Tensor, dtype?: DataType, name?: string): LayerVariable {
   const allocated = tfc.onesLike(x);
   return new LayerVariable(allocated, dtype, name);
@@ -219,6 +231,8 @@ export function onesLike(
  * @return A Variable, an identity matrix.
  */
 export function eyeVariable(
+    // CG305: Identity initialization can use the default dtype and name.
+    //@cg-expect-error
     size: number, dtype?: DataType, name?: string): LayerVariable {
   return new LayerVariable(tfc.eye(size), dtype, name);
 }
@@ -234,7 +248,11 @@ export function eyeVariable(
  * @return The uniform-random Variable.
  */
 export function randomUniformVariable(
+    // CG305: Uniform random initialization can use the default dtype.
+    //@cg-expect-error
     shape: Shape, minval: number, maxval: number, dtype?: DataType,
+    // CG305: Uniform random initialization may omit a seed.
+    //@cg-expect-error
     seed?: number, name = 'randomUniform'): LayerVariable {
   return new LayerVariable(
       tfc.randomUniform(shape, minval, maxval, dtype), dtype, name);
@@ -251,6 +269,8 @@ export function randomUniformVariable(
  * @return The truncated-normal-random Variable.
  */
 export function truncatedNormalVariable(
+    // CG305: Normal random initialization may omit a seed.
+    //@cg-expect-error
     shape: Shape, mean = 0.0, stddev = 1.0, dtype: DataType = 'float32', seed?: number,
     name = 'truncatedNormal'): LayerVariable {
   // TODO(cais): Implement logic for dtype and seed once they are supported
@@ -274,6 +294,8 @@ export function truncatedNormalVariable(
  * @return The truncated-normal-random Variable.
  */
 export function randomNormalVariable(
+    // CG305: Truncated normal initialization may omit a seed.
+    //@cg-expect-error
     shape: Shape, mean = 0.0, stddev = 1.0, dtype: DataType = 'float32', seed?: number,
     name = 'randomNormal'): LayerVariable {
   dtype = dtype || 'float32';

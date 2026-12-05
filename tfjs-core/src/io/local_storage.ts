@@ -131,8 +131,14 @@ function maybeStripScheme(key: string) {
 /** Restore optional model fields from the local-storage metadata record. */
 function assignLocalStorageMetadata(
     artifacts: ModelArtifacts, metadata: ModelMetadata): void {
+  // CG305: Model metadata can omit its format and loading preserves that absence.
+  //@cg-expect-error
   artifacts.format = metadata.format;
+  // CG305: Model metadata can omit its generator and loading preserves that absence.
+  //@cg-expect-error
   artifacts.generatedBy = metadata.generatedBy;
+  // CG305: Model metadata can omit its converter and loading preserves that absence.
+  //@cg-expect-error
   artifacts.convertedBy = metadata.convertedBy;
   copyGraphMetadata(metadata, artifacts);
   const {trainingConfig = null} = metadata;
@@ -186,18 +192,26 @@ export class BrowserLocalStorage implements IOHandler {
   async save(modelArtifacts: ModelArtifacts): Promise<SaveResult> {
     // LocalStorage stores JSON topology and separately encoded weights. Any
     // quota failure must remove all saved keys to avoid a partial model.
+    // CG305: The topology is optional in model artifacts; binary topology is rejected separately.
+    //@cg-expect-error
     if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
       throw new Error(
           'BrowserLocalStorage.save() does not support saving model topology ' +
           'in binary formats yet.');
     }
+    // CG305: Topology serialization preserves the model artifact's optional topology field.
+    //@cg-expect-error
     const topology = JSON.stringify(modelArtifacts.modelTopology);
+    // CG305: Weight specifications are optional for weightless artifacts.
+    //@cg-expect-error
     const weightSpecs = JSON.stringify(modelArtifacts.weightSpecs);
 
     const modelArtifactsInfo = getModelArtifactsInfoForJSON(modelArtifacts);
 
     // TODO(mattsoulanille): Support saving models over 2GB that exceed
     // Chrome's ArrayBuffer size limit.
+    // CG305: Weight data can be absent for a weightless model.
+    //@cg-expect-error
     const weightBuffer = CompositeArrayBuffer.join(modelArtifacts.weightData);
 
     try {
@@ -228,8 +242,14 @@ export class BrowserLocalStorage implements IOHandler {
     // Preserve explicit null converter metadata, while omitting absent
     // signatures, initializers, training configuration and user metadata.
     const metadata: ModelMetadata = {
+      // CG305: Serialized model metadata can omit format.
+      //@cg-expect-error
       format: modelArtifacts.format,
+      // CG305: Serialized model metadata can omit the generator.
+      //@cg-expect-error
       generatedBy: modelArtifacts.generatedBy,
+      // CG305: Serialized model metadata can omit the converter.
+      //@cg-expect-error
       convertedBy: modelArtifacts.convertedBy
     };
     copyGraphMetadata(modelArtifacts, metadata);

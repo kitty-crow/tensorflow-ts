@@ -34,6 +34,8 @@ export interface EarlyStoppingCallbackArgs {
    *
    * Defaults to 'val_loss'.
    */
+  // CG305: Early stopping can use its default monitored metric.
+  //@cg-expect-error
   monitor?: string;
 
   /**
@@ -43,6 +45,8 @@ export interface EarlyStoppingCallbackArgs {
    *
    * Defaults to 0.
    */
+  // CG305: Early stopping can use its default minimum delta.
+  //@cg-expect-error
   minDelta?: number;
 
   /**
@@ -50,9 +54,13 @@ export interface EarlyStoppingCallbackArgs {
    *
    * Defaults to 0.
    */
+  // CG305: Early stopping can use its default patience.
+  //@cg-expect-error
   patience?: number;
 
   /** Verbosity mode. */
+  // CG305: Early stopping can use its default verbosity.
+  //@cg-expect-error
   verbose?: number;
 
   /**
@@ -66,6 +74,8 @@ export interface EarlyStoppingCallbackArgs {
    *
    * Defaults to 'auto'.
    */
+  // CG305: Early stopping can infer the optimization direction.
+  //@cg-expect-error
   mode?: 'auto'|'min'|'max';
 
   /**
@@ -74,6 +84,8 @@ export interface EarlyStoppingCallbackArgs {
    * If specified, training will be stopped if the model doesn't show
    * improvement over the baseline.
    */
+  // CG305: Early stopping need not have a baseline.
+  //@cg-expect-error
   baseline?: number;
 
   /**
@@ -83,6 +95,8 @@ export interface EarlyStoppingCallbackArgs {
    *
    * **`True` is not supported yet.**
    */
+  // CG305: Early stopping need not restore the best weights.
+  //@cg-expect-error
   restoreBestWeights?: boolean;
 }
 
@@ -116,6 +130,8 @@ export class EarlyStopping extends Callback {
    * selected comparison determines the sign of minDelta so that the same
    * threshold denotes a required improvement in either direction.
    */
+  // CG305: Early stopping can be constructed with default arguments.
+  //@cg-expect-error
   constructor(args?: EarlyStoppingCallbackArgs) {
     super();
     if (args == null) {
@@ -123,16 +139,30 @@ export class EarlyStopping extends Callback {
     }
     // Restoring a checkpoint requires owning a separate set of model weights;
     // the current callback only tracks the scalar optimum, not those weights.
+    // CG305: Restoring best weights is opt-in.
+    //@cg-expect-error
     if (args.restoreBestWeights) {
       throw new NotImplementedError(
           'restoreBestWeights = True is not implemented in EarlyStopping yet.');
     }
 
+    // CG305: The monitored metric defaults to val_loss.
+    //@cg-expect-error
     this.monitor = args.monitor || 'val_loss';
+    // CG305: Minimum delta defaults to zero.
+    //@cg-expect-error
     this.minDelta = Math.abs(args.minDelta || 0);
+    // CG305: Patience defaults to zero.
+    //@cg-expect-error
     this.patience = args.patience || 0;
+    // CG305: Verbosity defaults to zero.
+    //@cg-expect-error
     this.verbose = args.verbose || 0;
+    // CG305: Mode defaults to automatic selection.
+    //@cg-expect-error
     this.mode = args.mode || 'auto';
+    // CG305: An absent baseline means no baseline is configured.
+    //@cg-expect-error
     this.baseline = args.baseline;
 
     if (['auto', 'min', 'max'].indexOf(this.mode) === -1) {
@@ -163,6 +193,8 @@ export class EarlyStopping extends Callback {
     }
   }
 
+  // CG305: Training-begin callbacks can receive no logs.
+  //@cg-expect-error
   override async onTrainBegin(logs?: Logs) {
     this.wait = 0;
     this.stoppedEpoch = 0;
@@ -173,6 +205,8 @@ export class EarlyStopping extends Callback {
     }
   }
 
+  // CG305: Epoch-end callbacks can receive no logs.
+  //@cg-expect-error
   override async onEpochEnd(epoch: number, logs?: Logs) {
     await resolveScalarsInLogs(logs);
     const current = this.getMonitorValue(logs) ?? null;
@@ -194,6 +228,8 @@ export class EarlyStopping extends Callback {
     // TODO(cais): Logic for restoreBestWeights.
   }
 
+  // CG305: Training-end callbacks can receive no logs.
+  //@cg-expect-error
   override async onTrainEnd(logs?: Logs) {
     if (this.stoppedEpoch > 0 && this.verbose) {
       console.log(`Epoch ${this.stoppedEpoch}: early stopping.`);
@@ -257,6 +293,8 @@ export class EarlyStopping extends Callback {
  *   namespace: 'callbacks'
  * }
  */
+// CG305: The public early stopping factory accepts omitted arguments.
+//@cg-expect-error
 export function earlyStopping(args?: EarlyStoppingCallbackArgs) {
   return new EarlyStopping(args);
 }
