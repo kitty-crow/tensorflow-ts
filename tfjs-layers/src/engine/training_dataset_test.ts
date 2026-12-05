@@ -348,6 +348,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          epochs,
          validationData: [valXs, valYs],
          callbacks: {
+           // CG305: The callback contract permits missing logs; the test requires them before checking metrics.
+           //@cg-expect-error
            onEpochEnd: async (epoch, logs) => {
              epochEndValLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_loss'));
              epochEndValAccs.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_acc'));
@@ -424,6 +426,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          epochs,
          validationData: [valXs, valYs],
          callbacks: {
+           // CG305: The callback contract permits missing logs; the test requires them before checking metrics.
+           //@cg-expect-error
            onEpochEnd: async (epoch, logs) => {
              epochEndValLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_loss'));
              epochEndValAccs.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_acc'));
@@ -487,6 +491,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
     await model.fitDataset(dataset, {
       epochs,
       callbacks: {
+        // CG305: Callback logs are optional in the public signature and are checked before recording them.
+        //@cg-expect-error
         onEpochEnd: async (epoch, logs) => {
           trainLogs.push(requiredTestValue(logs, 'logs'));
         }
@@ -523,6 +529,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       constructor() {
         super({
           onTrainBegin: async () => {
+            // CG305: Callback parameters are heterogeneous and the following test checks that steps is numeric.
+            //@cg-expect-error
             const steps = this.params.steps;
             if (typeof steps !== 'number') {
               throw new Error('Expected a numeric step count.');
@@ -568,6 +576,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       constructor() {
         super({
           onTrainBegin: async () => {
+            // CG305: Callback parameters are heterogeneous and the following test checks that steps is numeric.
+            //@cg-expect-error
             const steps = this.params.steps;
             if (typeof steps !== 'number') {
               throw new Error('Expected a numeric step count.');
@@ -705,6 +715,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          validationData: valDataset,
          validationBatches: batchesPerEpoch * epochs,
          callbacks: {
+           // CG305: The callback contract permits missing logs; the test requires them before checking metrics.
+           //@cg-expect-error
            onEpochEnd: async (epoch, logs) => {
              epochEndValLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_loss'));
              epochEndValAccs.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_acc'));
@@ -796,6 +808,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          epochs,
          validationData: valDataset,
          callbacks: {
+           // CG305: The callback contract permits missing logs; the test requires them before checking metrics.
+           //@cg-expect-error
            onEpochEnd: async (epoch, logs) => {
              epochEndValLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_loss'));
              epochEndValAccs.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'val_acc'));
@@ -994,6 +1008,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
            onEpochBegin: async (epoch) => {
              epochBeginEpochs.push(epoch);
            },
+           // CG305: Epoch logs are optional at the callback boundary and are checked before extracting the loss.
+           //@cg-expect-error
            onEpochEnd: async (epoch, logs) => {
              epochEndEpochs.push(epoch);
              epochEndLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'loss'));
@@ -1002,6 +1018,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
            onBatchBegin: async (batch) => {
              batchBeginBatches.push(batch);
            },
+           // CG305: Batch logs are optional at the callback boundary and are checked before extracting the loss.
+           //@cg-expect-error
            onBatchEnd: async (batch, logs) => {
              batchEndBatches.push(batch);
              batchEndLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'loss'));
@@ -1091,6 +1109,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
            onEpochBegin: async (epoch) => {
              epochBeginEpochs.push(epoch);
            },
+           // CG305: Epoch logs are optional at the callback boundary and are checked before extracting the loss.
+           //@cg-expect-error
            onEpochEnd: async (epoch, logs) => {
              epochEndEpochs.push(epoch);
              epochEndLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'loss'));
@@ -1099,6 +1119,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
            onBatchBegin: async (batch) => {
              batchBeginBatches.push(batch);
            },
+           // CG305: Batch logs are optional at the callback boundary and are checked before extracting the loss.
+           //@cg-expect-error
            onBatchEnd: async (batch, logs) => {
              batchEndBatches.push(batch);
              batchEndLosses.push(requiredTestEntry(requiredTestValue(logs, 'logs'), 'loss'));
@@ -1767,6 +1789,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       yTensorsFunc
     });
 
+    // CG305: Jasmine's async rejection matcher accepts arbitrary rejection values; this test requires the specific error.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, {batchesPerEpoch, epochs})).toBeRejectedWithError(
             'The feature data generated by the dataset lacks the required ' +
             `input key '${input2.name}'.`);
@@ -1807,6 +1831,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       yTensorsFunc
     });
 
+    // CG305: Jasmine's async rejection matcher accepts arbitrary rejection values; this test requires the specific error.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, {epochs})).toBeRejectedWithError(
             'The feature data generated by the dataset lacks the required ' +
             `input key '${input2.name}'.`);
@@ -2374,6 +2400,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
          yTensorsFunc
        });
 
+       // CG305: Jasmine's async rejection matcher accepts arbitrary rejection values; this test requires the specific error.
+       //@cg-expect-error
        await expectAsync(model.fitDataset(dataset, {batchesPerEpoch, epochs})).toBeRejectedWithError(
                'The feature data generated by the dataset lacks the required ' +
                `output key '${requiredTestElement(model.outputNames, 1)}'.`);
@@ -2422,6 +2450,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       yTensorsFunc
     });
 
+    // CG305: Jasmine's async rejection matcher accepts arbitrary rejection values; this test requires the specific error.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, {epochs})).toBeRejectedWithError(
             'The feature data generated by the dataset lacks the required ' +
             `output key '${requiredTestElement(model.outputNames, 1)}'.`);
@@ -2731,6 +2761,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       numBatches,
     });
 
+    // CG305: Jasmine's async rejection matcher accepts arbitrary rejection values; this test requires the specific error.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, {epochs})).toBeRejectedWithError('The model needs to be compiled before being used.');
   });
 
@@ -2757,6 +2789,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
     });
     // Do a burn-in call to account for initialization of cached
     // tensors (for the memory-leak check below).
+    // CG305: Jasmine's async matcher supports arbitrary rejection values while the test checks the failing fit.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, {
         batchesPerEpoch,
         epochs,
@@ -2783,6 +2817,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
     });
 
     const args = {epochs: 1, batchesPerEpoch: 2, validationSplit: 0.25};
+    // CG305: Jasmine's async rejection matcher accepts arbitrary rejection values; this test requires the validation error.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, args))
         .toBeRejectedWithError(/.*validationSplit.*not supported.*validationData/);
   });
@@ -2913,6 +2949,8 @@ describeMathCPUAndGPU('LayersModel.fitDataset', () => {
       xTensorsFunc,
       yTensorsFunc,
     });
+    // CG305: Jasmine's async matcher supports arbitrary rejection values while the test checks the failing fit.
+    //@cg-expect-error
     await expectAsync(model.fitDataset(dataset, {
       epochs,
       yieldEvery: 'never',
