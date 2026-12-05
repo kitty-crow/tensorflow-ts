@@ -110,6 +110,8 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     fakeAnchorCount = 0;
     fakeAnchors = [new FakeHTMLAnchorElement(), new FakeHTMLAnchorElement()];
     spyOn(document, 'createElement').and.callFake((tag: string) => {
+      // CG305: The fake DOM anchor intentionally implements only the members used by the download tests; the spy substitutes it for HTMLElement.
+      //@cg-expect-error
       return fakeAnchors[fakeAnchorCount++] as unknown as HTMLElement;
     });
   });
@@ -118,7 +120,7 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     const testStartDate = new Date();
     const downloadTrigger = requiredTestElement(tf.io.getSaveHandlers('downloads://test-model'), 0);
     const saveResult = await downloadTrigger.save(artifacts1);
-    expect(saveResult.errors).toEqual(undefined);
+    expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
         .toBeGreaterThanOrEqual(testStartDate.getTime());
@@ -168,7 +170,7 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     const testStartDate = new Date();
     const downloadTrigger = browserDownloads('downloads://test-model');
     const saveResult = await downloadTrigger.save(artifacts1);
-    expect(saveResult.errors).toEqual(undefined);
+    expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
         .toBeGreaterThanOrEqual(testStartDate.getTime());
@@ -216,7 +218,7 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     const testStartDate = new Date();
     const downloadTrigger = browserDownloads();
     const saveResult = await downloadTrigger.save(artifacts1);
-    expect(saveResult.errors).toEqual(undefined);
+    expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
         .toBeGreaterThanOrEqual(testStartDate.getTime());
@@ -265,7 +267,7 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
       modelTopology: modelTopology1,
     };
     const saveResult = await downloadTrigger.save(modelTopologyOnlyArtifacts);
-    expect(saveResult.errors).toEqual(undefined);
+    expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
         .toBeGreaterThanOrEqual(testStartDate.getTime());
@@ -290,7 +292,7 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     expect(jsonAnchor.download).toEqual('model.json');
     expect(jsonAnchor.clicked).toEqual(1);
     // The weight file should not have been downloaded.
-    expect(weightDataAnchor.download).toEqual(undefined);
+    expect(weightDataAnchor.download).toBeUndefined();
     expect(weightDataAnchor.clicked).toEqual(0);
 
     // Verify the content of the JSON file.
@@ -593,7 +595,7 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
     // requiredTestValue rejects its absence before the assertion.
     //@cg-expect-error
     expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    expect(modelArtifacts.weightSpecs).toEqual(undefined);
+    expect(modelArtifacts.weightSpecs).toBeUndefined();
   });
 
   it('Mismatch in number of paths and number of files', async () => {
