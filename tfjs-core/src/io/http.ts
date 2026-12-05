@@ -32,6 +32,49 @@ import {loadWeightsAsArrayBuffer, streamWeights} from './weights_loader';
 
 export const OCTET_STREAM_MIME_TYPE = 'application/octet-stream';
 export const JSON_TYPE = 'application/json';
+function selectHttpFetch(loadOptions: LoadOptions) {
+  // CG305: A custom fetch implementation is optional.
+  //@cg-expect-error
+  if (loadOptions.fetchFunc != null) {
+    assert(
+        typeof loadOptions.fetchFunc === 'function',
+        () => 'Must pass a function that matches the signature of ' +
+            '`fetch` (see ' +
+            'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)');
+    return loadOptions.fetchFunc;
+  }
+  return env().platform.fetch;
+}
+
+function validateHttpPath(path: string) {
+  assert(
+      path != null && path.length > 0,
+      () => 'URL path for http must not be null, undefined or ' +
+          'empty.');
+
+  if (Array.isArray(path)) {
+    assert(
+        path.length === 2,
+        () => 'URL paths for http must have a length of 2, ' +
+            `(actual length is ${path.length}).`);
+  }
+}
+
+function validateRequestInit(loadOptions: LoadOptions) {
+  // CG305: The request options may omit fetch initialization.
+  //@cg-expect-error
+  if (loadOptions.requestInit != null &&
+      // CG305: The body field is optional; a supplied body is rejected for loading.
+      //@cg-expect-error
+      loadOptions.requestInit.body != null) {
+    throw new Error(
+        'requestInit is expected to have no pre-existing body, but has one.');
+  }
+  // CG305: HTTP loading uses empty request initialization when none is supplied.
+  //@cg-expect-error
+  return loadOptions.requestInit || {};
+}
+
 export class HTTPRequest implements IOHandler {
   protected readonly path: string;
   protected readonly requestInit: RequestInit;
@@ -61,44 +104,10 @@ export class HTTPRequest implements IOHandler {
     //@cg-expect-error
     this.weightUrlConverter = loadOptions.weightUrlConverter;
 
-    // CG305: A custom fetch implementation is optional.
-    //@cg-expect-error
-    if (loadOptions.fetchFunc != null) {
-      assert(
-          typeof loadOptions.fetchFunc === 'function',
-          () => 'Must pass a function that matches the signature of ' +
-              '`fetch` (see ' +
-              'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)');
-      this.fetch = loadOptions.fetchFunc;
-    } else {
-      this.fetch = env().platform.fetch;
-    }
-
-    assert(
-        path != null && path.length > 0,
-        () => 'URL path for http must not be null, undefined or ' +
-            'empty.');
-
-    if (Array.isArray(path)) {
-      assert(
-          path.length === 2,
-          () => 'URL paths for http must have a length of 2, ' +
-              `(actual length is ${path.length}).`);
-    }
+    this.fetch = selectHttpFetch(loadOptions);
+    validateHttpPath(path);
     this.path = path;
-
-    // CG305: The request options may omit fetch initialization.
-    //@cg-expect-error
-    if (loadOptions.requestInit != null &&
-        // CG305: The body field is optional; a supplied body is rejected for loading.
-        //@cg-expect-error
-        loadOptions.requestInit.body != null) {
-      throw new Error(
-          'requestInit is expected to have no pre-existing body, but has one.');
-    }
-    // CG305: HTTP loading uses empty request initialization when none is supplied.
-    //@cg-expect-error
-    this.requestInit = loadOptions.requestInit || {};
+    this.requestInit = validateRequestInit(loadOptions);
     this.loadOptions = loadOptions;
   }
 
