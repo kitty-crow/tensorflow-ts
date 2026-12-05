@@ -494,9 +494,7 @@ export class Reshape extends Layer {
 
     // Make sure that all unknown dimensions are represented as `null`.
     for (let i = 0; i < this.targetShape.length; ++i) {
-      // CG305: Reshape treats an absent dimension as unknown, normalizing it to null.
-      //@cg-expect-error
-      if (this.isUnknown(this.targetShape[i])) {
+      if (this.isUnknown(this.targetShape[i] ?? null)) {
         this.targetShape[i] = null;
       }
     }
@@ -524,30 +522,28 @@ export class Reshape extends Layer {
     const errorMsg = 'Total size of new array must be unchanged.';
     const finalShape = outputShape.slice();
     let known = 1;
-    let unknown = null;
+    let unknownIndex: number|null = null;
     for (let i = 0; i < finalShape.length; ++i) {
-      // CG305: The reshape dimension validator treats absent dimensions as unknown.
-      //@cg-expect-error
-      const dim = finalShape[i];
+      const dim = finalShape[i] ?? null;
       if (!this.isUnknown(dim)) {
         known *= dim;
         continue;
       }
-      if (unknown !== null) {
+      if (unknownIndex !== null) {
         throw new ValueError('Can only specifiy one unknown dimension.');
       }
-      unknown = i;
+      unknownIndex = i;
     }
 
     const originalSize = arrayProd(inputShape);
-    if (unknown === null && originalSize !== known) {
+    if (unknownIndex === null && originalSize !== known) {
       throw new ValueError(errorMsg);
     }
-    if (unknown !== null && (known === 0 || originalSize % known !== 0)) {
+    if (unknownIndex !== null && (known === 0 || originalSize % known !== 0)) {
       throw new ValueError(errorMsg);
     }
-    if (unknown !== null) {
-      finalShape[unknown] = originalSize / known;
+    if (unknownIndex !== null) {
+      finalShape[unknownIndex] = originalSize / known;
     }
 
     return finalShape;
@@ -556,9 +552,7 @@ export class Reshape extends Layer {
   override computeOutputShape(inputShape: Shape): Shape {
     let anyUnknownDims = false;
     for (let i = 0; i < inputShape.length; ++i) {
-      // CG305: Input shape inference handles unknown symbolic dimensions.
-      //@cg-expect-error
-      if (this.isUnknown(inputShape[i])) {
+      if (this.isUnknown(inputShape[i] ?? null)) {
         anyUnknownDims = true;
         break;
       }

@@ -841,43 +841,43 @@ export abstract class Layer extends serialization.Serializable {
   /** Check axis and shape constraints after rank and dtype validation. */
   private assertInputShape(x: Tensor|SymbolicTensor, inputIndex: number,
       expectedShape: Shape, specifiedAxes: {[axis: number]: number}): void {
-  // Check specific shape axes, with no iteration for missing axes.
-  const xShape = x.shape;
-  const axes = specifiedAxes ?? {};
-  for (const key in axes) {
-    const axis = Number(key);
-    const value = axes[key] ?? null;
-    // Perform Python-style slicing in case axis < 0;
-    // TODO(cais): Use https://github.com/alvivi/typescript-underscore to
-    // ensure type safety through Underscore calls.
-    // CG305: Axis lookup must preserve out-of-range absence for the compatibility diagnostic below.
-    //@cg-expect-error
-    const xShapeAtAxis =
-        // CG305: Negative and positive axis indices can be out of range; the existing compatibility check rejects absent dimensions.
-        //@cg-expect-error
-        axis >= 0 ? xShape[axis] : xShape[xShape.length + axis];
-    if (value != null && [value, null].indexOf(xShapeAtAxis) === -1) {
-      throw new ValueError(
-          `Input ${inputIndex} is incompatible with layer ` +
-          `${this.name}: expected axis ${axis} of input shape to ` +
-          `have value ${value} but got shape ${xShape}.`);
+    // Check specific shape axes, with no iteration for missing axes.
+    const xShape = x.shape;
+    const axes = specifiedAxes ?? {};
+    for (const key in axes) {
+      const axis = Number(key);
+      const value = axes[key] ?? null;
+      // Perform Python-style slicing in case axis < 0;
+      // TODO(cais): Use https://github.com/alvivi/typescript-underscore to
+      // ensure type safety through Underscore calls.
+      // CG305: Axis lookup must preserve out-of-range absence for the compatibility diagnostic below.
+      //@cg-expect-error
+      const xShapeAtAxis =
+          // CG305: Negative and positive axis indices can be out of range; the existing compatibility check rejects absent dimensions.
+          //@cg-expect-error
+          axis >= 0 ? xShape[axis] : xShape[xShape.length + axis];
+      if (value != null && [value, null].indexOf(xShapeAtAxis) === -1) {
+        throw new ValueError(
+            `Input ${inputIndex} is incompatible with layer ` +
+            `${this.name}: expected axis ${axis} of input shape to ` +
+            `have value ${value} but got shape ${xShape}.`);
+      }
     }
-  }
 
-  // Check shape.
-  if (expectedShape == null) return;
-  {
-    for (let i = 0; i < expectedShape.length; ++i) {
-      const specDim = expectedShape[i] ?? null;
-      const dim = x.shape[i] ?? null;
-      if ((specDim != null && dim != null) && (specDim !== dim)) {
-          throw new ValueError(
-              `Input ${inputIndex} is incompatible with layer ` +
-              `${this.name}: expected shape=${expectedShape}, ` +
-              `found shape=${x.shape}.`);
-        }
+    // Check shape.
+    if (expectedShape == null) return;
+    {
+      for (let i = 0; i < expectedShape.length; ++i) {
+        const specDim = expectedShape[i] ?? null;
+        const dim = x.shape[i] ?? null;
+        if ((specDim != null && dim != null) && (specDim !== dim)) {
+            throw new ValueError(
+                `Input ${inputIndex} is incompatible with layer ` +
+                `${this.name}: expected shape=${expectedShape}, ` +
+                `found shape=${x.shape}.`);
+          }
+      }
     }
-  }
   }
 
   /**

@@ -114,10 +114,11 @@ describe('toList', () => {
 });
 
 describe('toSnakeCase', () => {
-  for (const [inputString, expectedOutput] of [
+  const cases: Array<[string, string]> = [
            ['', ''], ['A', 'a'], ['AA', 'aa'], ['AAA', 'aaa'], ['AAa', 'a_aa'],
            ['AA0', 'a_a0'], ['aB', 'a_b'], ['aBC', 'a_bc'], ['aBc', 'a_bc'],
-           ['_', 'private_'], ['a', 'a'], ['_a', 'private_a']]) {
+           ['_', 'private_'], ['a', 'a'], ['_a', 'private_a']];
+  for (const [inputString, expectedOutput] of cases) {
     it('creates expected output', () => {
       expect(utils.toSnakeCase(inputString)).toEqual(expectedOutput);
     });
@@ -125,9 +126,10 @@ describe('toSnakeCase', () => {
 });
 
 describe('toCamelCase', () => {
-  for (const [inputString, expectedOutput] of [
+  const cases: Array<[string, string]> = [
            ['', ''], ['A', 'A'], ['aa', 'aa'], ['a_a', 'aA'], ['a_aa', 'aAa'],
-           ['aAa', 'aAa']]) {
+           ['aAa', 'aAa']];
+  for (const [inputString, expectedOutput] of cases) {
     it('creates expected output', () => {
       expect(utils.toCamelCase(inputString)).toEqual(expectedOutput);
     });
@@ -276,7 +278,7 @@ describe('debouce', () => {
     const timestamps = [0, 1, 11, 12];
     let counter = 0;
     const nowFunc =
-        jasmine.createSpy('now').and.callFake(() => timestamps[counter++]);
+        jasmine.createSpy('now').and.callFake(() => utils.requiredElement(timestamps, counter++));
     let numCalls = 0;
     const f = () => numCalls++;
     const waitMs = 10;
@@ -295,7 +297,7 @@ describe('debouce', () => {
     const timestamps = [0, 2, 4, 6, 8, 10];
     let counter = 0;
     const nowFunc =
-        jasmine.createSpy('now').and.callFake(() => timestamps[counter++]);
+        jasmine.createSpy('now').and.callFake(() => utils.requiredElement(timestamps, counter++));
 
     let numCalls = 0;
     const f = () => numCalls++;

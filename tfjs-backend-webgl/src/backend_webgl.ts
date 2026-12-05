@@ -1066,7 +1066,7 @@ export class MathBackendWebGL extends KernelBackend {
         // error trying to upload a small value.
         const debugFlag = env().getBool('DEBUG');
         env().set('DEBUG', false);
-        const underflowCheckValue = this.abs(scalar(1e-8)).dataSync()[0];
+        const underflowCheckValue = this.abs(scalar(1e-8)).dataSync()[0] ?? 0;
         env().set('DEBUG', debugFlag);
         return underflowCheckValue > 0 ? 32 : 16;
       });
@@ -1328,9 +1328,9 @@ function float32ToTypedArray<D extends NumericDataType>(
   if (dtype === 'int32' || dtype === 'bool') {
     const result = (dtype === 'int32') ? new Int32Array(a.length) :
                                          new Uint8Array(a.length);
-    for (let i = 0; i < result.length; ++i) {
-      result[i] = Math.round(a[i]);
-    }
+    a.forEach((value, i) => {
+      result[i] = Math.round(value);
+    });
     return result as tf.DataTypeMap[D];
   } else {
     throw new Error(`Unknown dtype ${dtype}`);

@@ -46,7 +46,7 @@ import {maximumGradConfig} from './gradients/Maximum_grad';
 import {Tensor} from './tensor';
 import {Logger} from './profiler';
 import {getTensorsInContainer} from './tensor_util';
-import {getFilteredNodesXToY, TapeNode} from './tape';
+import {backpropagateGradients, getFilteredNodesXToY, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
 import {TensorInfo} from './tensor_info';
 import {complexComponentViews, requiredComplexParts, retainComplexComponent, retainTensorInfo} from './backends/complex_util';
@@ -1087,5 +1087,28 @@ describe('kernel profile formatting', () => {
     expect(message).toContain('scalar: 0D  matrix: 2D 2,3 ');
     expect(message).not.toContain('absent:');
     expect(message).toContain('%cdetail');
+  });
+});
+
+describe('gradient accumulation validation', () => {
+  it('rejects incompatible dtype and shape before changing the accumulated map', () => {
+    const x = new Tensor<Rank.R1>([2], 'float32', {}, 301);
+    const y = new Tensor<Rank.R1>([2], 'float32', {}, 302);
+    const dy = new Tensor<Rank.R1>([2], 'float32', {}, 303);
+    const wrongDtype = new Tensor<Rank.R1>([2], 'int32', {}, 304);
+    const wrongShape = new Tensor<Rank.R1>([1], 'float32', {}, 305);
+    const gradients: {[id: number]: Tensor} = {[y.id]: dy};
+    const node: TapeNode = {
+      id: 1, kernelName: 'CheckedGradient', inputs: {x}, outputs: [y],
+      gradient: () => ({x: () => dy})
+    };
+    expect(() => backpropagateGradients(gradients, [node], () => wrongDtype, add))
+        .toThrowError(/must have 'float32' dtype/);
+    expect(gradients).toEqual({[y.id]: dy});
+    expect(() => backpropagateGradients(gradients, [node], () => wrongShape, add))
+        .toThrowError(/does not match the shape of the input/);
+    expect(gradients).toEqual({[y.id]: dy});
+    backpropagateGradients(gradients, [node], () => dy, add);
+    expect(gradients).toEqual({[y.id]: dy, [x.id]: dy});
   });
 });
