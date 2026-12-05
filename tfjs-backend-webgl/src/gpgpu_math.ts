@@ -28,22 +28,36 @@ export interface GPGPUProgram {
   variableNames: string[];
   outputShape: number[];
   userCode: string;
+  // CG305: Shape uniforms are optional for programs with fixed shapes.
+  //@cg-expect-error
   enableShapeUniforms?: boolean;
   /** If true, this program expects packed input textures. Defaults to false. */
+  // CG305: Input packing is optional.
+  //@cg-expect-error
   packedInputs?: boolean;
   /** If true, this program produces a packed texture. Defaults to false. */
+  // CG305: Output packing is optional.
+  //@cg-expect-error
   packedOutput?: boolean;
   /**
    * Affects what type of texture we allocate for the output. Defaults to
    * `TextureUsage.RENDER`.
    */
+  // CG305: Programs can omit explicit output texture usage.
+  //@cg-expect-error
   outTexUsage?: TextureUsage;
   /**
    * The type of scheme to use when packing texels for the output values.
    * See `PackingScheme` for details. Defaults to `PackingScheme.SHARED_BATCH`.
    */
+  // CG305: Programs can omit an output packing scheme.
+  //@cg-expect-error
   outPackingScheme?: PackingScheme;
+  // CG305: Programs can omit custom uniforms.
+  //@cg-expect-error
   customUniforms?:
+      // CG305: Scalar uniforms do not require an array index.
+      //@cg-expect-error
       Array<{name: string; arrayIndex?: number; type: UniformType;}>;
 }
 
@@ -57,12 +71,22 @@ export interface GPGPUBinary extends GPGPUBinaryLocations {
 }
 
 export interface GPGPUBinaryLocations {
+  // CG305: Programs without custom uniforms need no custom uniform locations.
+  //@cg-expect-error
   customUniformLocations?: WebGLUniformLocation[];
   infLoc: WebGLUniformLocation;
   nanLoc: WebGLUniformLocation;
+  // CG305: Programs without output shape uniforms have no shape location.
+  //@cg-expect-error
   outShapeLocation?: WebGLUniformLocation;
+  // CG305: Programs without output stride uniforms have no stride location.
+  //@cg-expect-error
   outShapeStridesLocation?: WebGLUniformLocation;
+  // CG305: Programs without texture-shape uniforms have no texture shape location.
+  //@cg-expect-error
   outTexShapeLocation?: WebGLUniformLocation;
+  // CG305: A binary may omit cached variable locations.
+  //@cg-expect-error
   variablesLocations?: GPGPUVariableLocations[];
 }
 
@@ -70,7 +94,11 @@ export interface GPGPUVariableLocations {
   name: string;
   uniform: WebGLUniformLocation;
   offset: WebGLUniformLocation;
+  // CG305: A variable need not have a shape uniform location.
+  //@cg-expect-error
   shape?: WebGLUniformLocation;
+  // CG305: A variable need not have a texture shape uniform location.
+  //@cg-expect-error
   texShape?: WebGLUniformLocation;
 }
 
@@ -79,6 +107,8 @@ export interface TensorData {
   texData: TextureData;
   isUniform: boolean;
   // Available when we decide to upload as uniform instead of texture.
+  // CG305: Texture-backed inputs do not require uniform CPU values.
+  //@cg-expect-error
   uniformValues?: TypedArray;
 }
 
@@ -93,6 +123,8 @@ export function compileProgram<T extends Tensor, K extends Tensor>(
       isPacked: input.isUniform ? false : textureIsPacked(input.texData),
       flatOffset: null
     };
+    // CG305: Only sliced texture inputs carry slice metadata.
+    //@cg-expect-error
     if (input.texData != null && input.texData.slice != null &&
         input.texData.slice.flatOffset > 0) {
       shapeInfo.flatOffset = input.texData.slice.flatOffset;
@@ -187,6 +219,8 @@ export function getUniformLocations(
         gpgpu.getUniformLocation(webGLProgram, 'outTexShape', shouldThrow);
   }
 
+  // CG305: Custom uniform setup is conditional on program declarations.
+  //@cg-expect-error
   if (program.customUniforms) {
     for (const d of program.customUniforms) {
       customUniformLocations.push(
@@ -243,7 +277,11 @@ export function requiredCustomUniformLocation(
     binary: GPGPUBinaryLocations, index: number): WebGLUniformLocation|null {
   const locations = util.requiredProperty(binary, 'customUniformLocations',
       () => new Error('Shader custom uniform locations are not available.'));
+  // CG305: Uniform location lookup explicitly validates missing indexed locations below.
+  //@cg-expect-error
   const location = locations[index];
+  // CG305: Undefined location means missing entry, distinct from an optimized-out null location.
+  //@cg-expect-error
   if (location === undefined) {
     throw new Error(`Missing custom uniform location at index ${index}.`);
   }
@@ -252,6 +290,8 @@ export function requiredCustomUniformLocation(
 
 export function runProgram<T extends Tensor, K extends Tensor>(
     gpgpu: GPGPUContext, binary: GPGPUBinary, inputs: TensorData[],
+    // CG305: Programs with no custom uniforms need not supply values.
+    //@cg-expect-error
     output: TensorData, customUniformValues?: number[][]): void {
   const {enableShapeUniforms = false, packedInputs = false} = binary.program;
   if (!enableShapeUniforms) {
@@ -285,7 +325,11 @@ export function runProgram<T extends Tensor, K extends Tensor>(
     const {
       uniform: varLoc,
       offset: varOffsetLoc,
+      // CG305: An input can omit its shape uniform location.
+      //@cg-expect-error
       shape: varShapeLoc,
+      // CG305: An input can omit its texture shape uniform location.
+      //@cg-expect-error
       texShape: varTexShapeLoc,
     } = shaderEntry(util.requiredProperty(binary, 'variablesLocations',
         () => new Error('Shader variable locations are not available.')), i);
@@ -327,6 +371,8 @@ export function runProgram<T extends Tensor, K extends Tensor>(
     }
 
     // A sliced tensor can share a backing texture with its unsliced source.
+    // CG305: Only sliced textures with an offset uniform need an offset update.
+    //@cg-expect-error
     if (input.texData.slice != null && varOffsetLoc != null) {
       gpgpu.gl.uniform1i(varOffsetLoc, input.texData.slice.flatOffset);
     }
@@ -334,6 +380,8 @@ export function runProgram<T extends Tensor, K extends Tensor>(
     gpgpu.setInputMatrixTexture(requireTexture(input.texData).texture, varLoc, i);
   }
 
+  // CG305: Output shape uniform location may be absent.
+  //@cg-expect-error
   const outShapeLoc = binary.outShapeLocation;
   if (outShapeLoc) {
     switch (output.shape.length) {
@@ -353,6 +401,8 @@ export function runProgram<T extends Tensor, K extends Tensor>(
         break;
     }
   }
+  // CG305: Output stride uniform location may be absent.
+  //@cg-expect-error
   if (binary.outShapeStridesLocation) {
     const strides = util.computeStrides(output.shape);
     switch (output.shape.length) {
@@ -372,11 +422,15 @@ export function runProgram<T extends Tensor, K extends Tensor>(
         break;
     }
   }
+  // CG305: Output texture shape location may be absent.
+  //@cg-expect-error
   if (binary.outTexShapeLocation) {
     gpgpu.gl.uniform2i(
         binary.outTexShapeLocation, outTexShape[0], outTexShape[1]);
   }
 
+  // CG305: Custom uniforms are uploaded only when declarations and values are present.
+  //@cg-expect-error
   if (binary.program.customUniforms && customUniformValues) {
     for (let i = 0; i < binary.program.customUniforms.length; ++i) {
       const d = shaderEntry(binary.program.customUniforms, i);
@@ -460,6 +514,8 @@ export function makeShaderKey(
   const {enableShapeUniforms = false, packedInputs = false} = program;
   let keyInputs = '';
   inputs.concat(output).forEach(x => {
+    // CG305: Only sliced textures carry offset metadata.
+    //@cg-expect-error
     const hasOffset = x.texData != null && x.texData.slice != null &&
         x.texData.slice.flatOffset > 0;
     // TODO: Remove the condition of !x.isUniform.

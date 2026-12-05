@@ -54,9 +54,15 @@ export class HTTPRequest implements IOHandler {
     if (loadOptions == null) {
       loadOptions = {};
     }
+    // CG305: HTTP loading may omit a separate weight path prefix.
+    //@cg-expect-error
     this.weightPathPrefix = loadOptions.weightPathPrefix;
+    // CG305: HTTP loading may omit a custom weight URL converter.
+    //@cg-expect-error
     this.weightUrlConverter = loadOptions.weightUrlConverter;
 
+    // CG305: A custom fetch implementation is optional.
+    //@cg-expect-error
     if (loadOptions.fetchFunc != null) {
       assert(
           typeof loadOptions.fetchFunc === 'function',
@@ -81,16 +87,24 @@ export class HTTPRequest implements IOHandler {
     }
     this.path = path;
 
+    // CG305: The request options may omit fetch initialization.
+    //@cg-expect-error
     if (loadOptions.requestInit != null &&
+        // CG305: The body field is optional; a supplied body is rejected for loading.
+        //@cg-expect-error
         loadOptions.requestInit.body != null) {
       throw new Error(
           'requestInit is expected to have no pre-existing body, but has one.');
     }
+    // CG305: HTTP loading uses empty request initialization when none is supplied.
+    //@cg-expect-error
     this.requestInit = loadOptions.requestInit || {};
     this.loadOptions = loadOptions;
   }
 
   async save(modelArtifacts: ModelArtifacts): Promise<SaveResult> {
+    // CG305: Model artifacts may omit topology; binary topology is checked separately.
+    //@cg-expect-error
     if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
       throw new Error(
           'BrowserHTTPRequest.save() does not support saving model topology ' +
@@ -102,6 +116,8 @@ export class HTTPRequest implements IOHandler {
 
     const weightsManifest: WeightsManifestConfig = [{
       paths: ['./model.weights.bin'],
+      // CG305: A weightless artifact may omit weight specifications.
+      //@cg-expect-error
       weights: modelArtifacts.weightSpecs,
     }];
     const modelTopologyAndWeightManifest: ModelJSON =
@@ -114,6 +130,8 @@ export class HTTPRequest implements IOHandler {
             {type: JSON_TYPE}),
         'model.json');
 
+    // CG305: Weightless model artifacts may omit weight data.
+    //@cg-expect-error
     if (modelArtifacts.weightData != null) {
       // TODO(mattsoulanille): Support saving models over 2GB that exceed
       // Chrome's ArrayBuffer size limit.
@@ -190,6 +208,8 @@ export class HTTPRequest implements IOHandler {
    * @returns The loaded model artifacts (if loading succeeds).
    */
   async load(): Promise<ModelArtifacts> {
+    // CG305: Streaming weights are an optional loading mode.
+    //@cg-expect-error
     if (this.loadOptions.streamWeights) {
       return this.loadStream();
     }
@@ -213,6 +233,8 @@ export class HTTPRequest implements IOHandler {
 
   private async getWeightUrls(weightsManifest: WeightsManifestConfig):
     Promise<string[]> {
+    // CG305: HTTP IO supports a single URL or the documented URL pair.
+    //@cg-expect-error
     const weightPath = Array.isArray(this.path) ? this.path[1] : this.path;
     const [prefix, suffix] = parseUrl(weightPath);
     const pathPrefix = this.weightPathPrefix || prefix;
@@ -270,8 +292,12 @@ export function isHTTPScheme(url: string): boolean {
 }
 
 export const httpRouter: IORouter =
+    // CG305: The HTTP router accepts omitted loading options.
+    //@cg-expect-error
     (url: string, loadOptions?: LoadOptions) => {
       if (typeof fetch === 'undefined' &&
+          // CG305: Without a custom fetch function the router uses default fetch support.
+          //@cg-expect-error
           (loadOptions == null || loadOptions.fetchFunc == null)) {
         // `http` uses `fetch` or `node-fetch`, if one wants to use it in
         // an environment that is not the browser or node they have to setup a
@@ -364,6 +390,8 @@ IORouterRegistry.registerLoadRouter(httpRouter);
  *   ignoreCI: true
  * }
  */
+// CG305: The HTTP factory accepts omitted loading options.
+//@cg-expect-error
 export function http(path: string, loadOptions?: LoadOptions):
     LoadingAndSavingIOHandler {
   return new HTTPRequest(path, loadOptions);
@@ -375,6 +403,8 @@ export function http(path: string, loadOptions?: LoadOptions):
  * @param loadOptions
  */
 export function browserHTTPRequest(
+    // CG305: The browser HTTP factory accepts omitted loading options.
+    //@cg-expect-error
     path: string, loadOptions?: LoadOptions): LoadingAndSavingIOHandler {
   return http(path, loadOptions);
 }

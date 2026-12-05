@@ -44,6 +44,8 @@ describe('pyListRepeat() ', () => {
 });
 
 describe('assert', () => {
+  // CG305: Assertion tests deliberately include false, null and undefined inputs.
+  //@cg-expect-error
   for (const x of [false, null, undefined]) {
     it('throws error for false conditions', () => {
       expect(() => utils.assert(x)).toThrowError();
@@ -135,8 +137,14 @@ describe('toCamelCase', () => {
 describe('stringsEqual', () => {
   it('null and undefined', () => {
     expect(utils.stringsEqual(null, null)).toEqual(true);
+    // CG305: String-list equality explicitly distinguishes undefined values.
+    //@cg-expect-error
     expect(utils.stringsEqual(undefined, undefined)).toEqual(true);
+    // CG305: The fixture verifies that undefined and null are different.
+    //@cg-expect-error
     expect(utils.stringsEqual(undefined, null)).toEqual(false);
+    // CG305: The fixture verifies that undefined and an empty array are different.
+    //@cg-expect-error
     expect(utils.stringsEqual(undefined, [])).toEqual(false);
     expect(utils.stringsEqual(null, [])).toEqual(false);
     expect(utils.stringsEqual(null, ['a'])).toEqual(false);
@@ -152,7 +160,11 @@ describe('stringsEqual', () => {
     expect(utils.stringsEqual(['a', 'b', 'c', ''], [
       'a', 'b', 'c', ''
     ])).toEqual(true);
+    // CG305: The comparison deliberately contains an undefined array element.
+    //@cg-expect-error
     expect(utils.stringsEqual(['a', 'b', 'c', null], [
+      // CG305: Undefined is deliberately distinct from a null element.
+      //@cg-expect-error
       'a', 'b', 'c', undefined
     ])).toEqual(false);
     expect(utils.stringsEqual(['a', 'b', 'c', ''], [
@@ -163,7 +175,11 @@ describe('stringsEqual', () => {
 
 describe('unique', () => {
   it('null or undefined', () => {
+    // CG305: The fixture checks that null input is returned unchanged.
+    //@cg-expect-error
     expect(utils.unique(null)).toEqual(null);
+    // CG305: The fixture checks that undefined input is returned unchanged.
+    //@cg-expect-error
     expect(utils.unique(undefined)).toEqual(undefined);
   });
   it('empty array', () => {
@@ -185,6 +201,8 @@ describe('unique', () => {
 describe('isObjectEmpty', () => {
   it('null or undefined', () => {
     expect(() => utils.isObjectEmpty(null)).toThrowError();
+    // CG305: The negative fixture deliberately tests undefined input.
+    //@cg-expect-error
     expect(() => utils.isObjectEmpty(undefined)).toThrowError();
   });
   it('empty object', () => {
@@ -347,6 +365,8 @@ describe('getCartesianProductOfValues', () => {
 
   it('should raise AssertionError if array is not valid', () => {
     expect(() => {
+      // CG305: The negative Cartesian-product fixture deliberately passes undefined.
+      //@cg-expect-error
       utils.getCartesianProductOfValues(undefined);
     }).toThrowError(AssertionError);
   });

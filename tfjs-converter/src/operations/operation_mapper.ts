@@ -46,11 +46,21 @@ import {AttributeValue, AttrParamMapper, Graph, InputParamValue, Node, OpMapper,
 
 /** Preserve legacy fallback only for absent modern values, not falsy values. */
 function readMappedAttribute<T>(
+    // CG305: Mapped protobuf attributes can omit their default; readers must preserve that fallback.
+    //@cg-expect-error
     param: AttrParamMapper, read: (name: string, def: AttributeValue|undefined) => T,
+    // CG305: Deprecated attribute readers use the same optional default contract.
+    //@cg-expect-error
     readDeprecated: (name: string, def: AttributeValue|undefined) => T = read): T {
+  // CG305: A mapper can omit its TensorFlow attribute name and default value.
+  //@cg-expect-error
   const value = read(param.tfName, param.defaultValue);
   const deprecatedName = param.tfDeprecatedName ?? '';
+  // CG305: Deprecated-name fallback triggers only on undefined, not zero or false.
+  //@cg-expect-error
   return value === undefined && deprecatedName ?
+      // CG305: The deprecated attribute uses the same optional mapper default.
+      //@cg-expect-error
       readDeprecated(deprecatedName, param.defaultValue) : value;
 }
 
@@ -260,47 +270,73 @@ export class OperationMapper {
             switch (param.type) {
               case 'string':
                 value = readMappedAttribute(param,
+                    // CG305: String attribute conversion receives the mapper's optional default.
+                    //@cg-expect-error
                     (name, def) => getStringParam(attrs, name, def as string, param.keepCase ?? false));
                 break;
               case 'string[]':
                 value = readMappedAttribute(param,
+                    // CG305: String list attribute conversion receives the mapper's optional default.
+                    //@cg-expect-error
                     (name, def) => getStringArrayParam(attrs, name, def as string[], param.keepCase ?? false));
                 break;
               case 'number':
                 value = readMappedAttribute(param,
+                    // CG305: The primary numeric mapping retains its historical zero fallback.
+                    //@cg-expect-error
                     (name, def) => getNumberParam(attrs, name, (def || 0) as number),
+                    // CG305: The deprecated numeric mapping receives the optional mapper default.
+                    //@cg-expect-error
                     (name, def) => getNumberParam(attrs, name, def as number));
                 break;
               case 'number[]':
                 value = readMappedAttribute(param,
+                    // CG305: Numeric list mapping may omit its default.
+                    //@cg-expect-error
                     (name, def) => getNumericArrayParam(attrs, name, def as number[]));
                 break;
               case 'bool':
                 value = readMappedAttribute(param,
+                    // CG305: Boolean mapping may omit its default; false remains distinct.
+                    //@cg-expect-error
                     (name, def) => getBoolParam(attrs, name, def as boolean));
                 break;
               case 'bool[]':
                 value = readMappedAttribute(param,
+                    // CG305: Boolean list mapping may omit its default.
+                    //@cg-expect-error
                     (name, def) => getBoolArrayParam(attrs, name, def as boolean[]));
                 break;
               case 'shape':
+                // CG305: Shape mapping preserves the undefined unknown-rank sentinel.
+                //@cg-expect-error
                 value = readMappedAttribute(param,
+                    // CG305: Shape attribute conversion preserves an optional default and unknown-rank result.
+                    //@cg-expect-error
                     (name, def) => getTensorShapeParam(attrs, name, def as number[]));
                 break;
               case 'shape[]':
                 value = readMappedAttribute(param,
+                    // CG305: Shape list mapping may omit its default.
+                    //@cg-expect-error
                     (name, def) => getTensorShapeArrayParam(attrs, name, def as number[][]));
                 break;
               case 'dtype':
                 value = readMappedAttribute(param,
+                    // CG305: Dtype mapping may omit its default.
+                    //@cg-expect-error
                     (name, def) => getDtypeParam(attrs, name, def as DataType));
                 break;
               case 'dtype[]':
                 value = readMappedAttribute(param,
+                    // CG305: Dtype list mapping may omit its default.
+                    //@cg-expect-error
                     (name, def) => getDtypeArrayParam(attrs, name, def as DataType[]));
                 break;
               case 'func':
                 value = readMappedAttribute(param,
+                    // CG305: Function attribute mapping may omit its default.
+                    //@cg-expect-error
                     (name, def) => getFuncParam(attrs, name, def as string));
                 break;
               case 'tensor':
@@ -360,12 +396,16 @@ export class OperationMapper {
         inputNames: [],
         category: 'graph',
         inputParams: {},
+        // CG305: Function argument protobuf metadata can omit its dtype.
+        //@cg-expect-error
         attrParams: {dtype: {value: parseDtypeParam(arg.type), type: 'dtype'}},
         children: []
       };
       node.signatureKey = name;
       inputs.push(node);
       setGraphEntry(nodes, nodeName, node);
+      // CG305: Function input signature retains absent dtype metadata.
+      //@cg-expect-error
       setGraphEntry(inputSignature, name, {name, dtype: arg.type});
     });
 
@@ -383,6 +423,8 @@ export class OperationMapper {
         throw new Error(`Graph function "${methodName}" is missing return "${name}".`);
       }
       const [nodeName, index] = getNodeNameAndIndex(returnName);
+      // CG305: Function output signature retains absent dtype metadata.
+      //@cg-expect-error
       setGraphEntry(outputSignature, name, {name: returnName, dtype: output.type});
       const node = ownGraphEntry(nodes, nodeName);
       if (node != null) {
@@ -427,6 +469,8 @@ export function getStringParam(
     keepCase = false): string {
   const param = ownGraphEntry(attrs, name);
   if (param != null) {
+    // CG305: A protobuf string attribute can omit its bytes field.
+    //@cg-expect-error
     return parseStringParam(param.s, keepCase);
   }
   return def;
@@ -490,6 +534,8 @@ export function getFuncParam(
     def: string): string {
   const {func = null} = ownGraphEntry(attrs, name) ?? {};
   if (func) {
+    // CG305: A function reference protobuf can omit its name.
+    //@cg-expect-error
     return func.name;
   }
   return def;

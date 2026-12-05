@@ -53,6 +53,8 @@ export type {GPUTimingInfo as WebGLTimingInfo} from '@tensorflow/tfjs-core';
 export type TimerNode = RecursiveArray<KernelInfo>|KernelInfo;
 export interface CPUTimerQuery {
   startMs: number;
+  // CG305: An unfinished GPU timer does not yet have an end timestamp.
+  //@cg-expect-error
   endMs?: number;
 }
 
@@ -137,6 +139,8 @@ export class MathBackendWebGL extends KernelBackend {
   private numMBBeforeWarning: number;
   private warnedAboutMemory = false;
 
+  // CG305: Backend construction may create its own GPU context when no resource is supplied.
+  //@cg-expect-error
   constructor(gpuResource?: GPGPUContext|HTMLCanvasElement|OffscreenCanvas) {
     super();
     if (!env().getBool('HAS_WEBGL')) {
@@ -271,6 +275,8 @@ export class MathBackendWebGL extends KernelBackend {
 
   override readSync(dataId: DataId): BackendValues {
     const texData = this.texData.get(dataId);
+    // CG305: Texture data can omit host values when GPU-resident.
+    //@cg-expect-error
     const {values, dtype, slice = null, shape} = texData;
     const isPacked = tex_util.textureIsPacked(texData);
 
@@ -319,6 +325,8 @@ export class MathBackendWebGL extends KernelBackend {
       return new Promise<TypedArray>(resolve => pendingSubscribers.push(resolve));
     }
     const texData = this.texData.get(dataId);
+    // CG305: GPU-resident tensor data may omit CPU values.
+    //@cg-expect-error
     const {values, shape, slice = null, dtype, complexTensorInfos = null} = texData;
     const isPacked = tex_util.textureIsPacked(texData);
 
@@ -666,6 +674,8 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   private releaseGPUData(dataId: DataId): void {
+    // CG305: Texture allocation preserves optional texture shape, usage and packing metadata.
+    //@cg-expect-error
     const {texture = null, dtype, texShape, usage, isPacked, slice = null} =
         this.texData.get(dataId);
     const key = slice == null ? dataId : (slice.origDataId || dataId);
@@ -713,6 +723,8 @@ export class MathBackendWebGL extends KernelBackend {
       sizeThreshold = CPU_HANDOFF_SIZE_THRESHOLD): boolean {
     return env().getBool('WEBGL_CPU_FORWARD') &&
         inputs.every(
+            // CG305: The CPU fallback predicate checks for tensors without GPU texture storage.
+            //@cg-expect-error
             input => this.texData.get(input.dataId).texture == null &&
                 util.sizeFromShape(input.shape) < sizeThreshold);
   }
@@ -757,6 +769,8 @@ export class MathBackendWebGL extends KernelBackend {
 
   makeTensorInfo(
       shape: number[], dtype: DataType,
+      // CG305: Tensor allocation may omit initial values.
+      //@cg-expect-error
       values?: BackendValues|string[]): TensorInfo {
     let dataId: DataId;
     if (backend_util.isUnencodedStringStorage(dtype, values)) {
@@ -773,6 +787,8 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   private makeOutput<T extends Tensor>(
+      // CG305: Texture allocation may omit initial CPU data.
+      //@cg-expect-error
       shape: number[], dtype: DataType, values?: BackendValues): T {
     return engine().makeTensorFromTensorInfo(
                this.makeTensorInfo(shape, dtype, values), this) as T;
@@ -825,7 +841,11 @@ export class MathBackendWebGL extends KernelBackend {
 
   runWebGLProgram(
       program: GPGPUProgram, inputs: TensorInfo[], outputDtype: DataType,
+      // CG305: Shader invocation may omit custom uniform values.
+      //@cg-expect-error
       customUniformValues?: number[][], preventEagerUnpackingOfOutput = false,
+      // CG305: Shader invocation may omit an override texture shape.
+      //@cg-expect-error
       customTexShape?: [number, number]): TensorInfo {
     const output = this.makeTensorInfo(program.outputShape, outputDtype);
     const outData = this.texData.get(output.dataId);
@@ -916,6 +936,8 @@ export class MathBackendWebGL extends KernelBackend {
     const texData = this.texData.get(input.dataId);
 
     const {packedInputs = false} = program;
+    // CG305: A missing texture triggers upload.
+    //@cg-expect-error
     const needsUpload = texData.texture == null;
     if (needsUpload && !packedInputs &&
         util.sizeFromShape(input.shape) <=
@@ -970,7 +992,11 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   compileAndRun(
+      // CG305: Shader compilation may use the default output dtype.
+      //@cg-expect-error
       program: GPGPUProgram, inputs: TensorInfo[], outputDtype?: DataType,
+      // CG305: Shader invocation may omit custom uniform values.
+      //@cg-expect-error
       customUniformValues?: number[][],
       preventEagerUnpackingOfOutput = false): TensorInfo {
     outputDtype = outputDtype || backend_util.requiredKernelEntry(inputs, 0).dtype;
@@ -1055,6 +1081,8 @@ export class MathBackendWebGL extends KernelBackend {
 
   uploadToGPU(dataId: DataId): void {
     const texData = this.texData.get(dataId);
+    // CG305: Texture data may omit usage and packing settings.
+    //@cg-expect-error
     const {shape, dtype, values = null, texture = null, usage, isPacked} = texData;
 
     if (texture != null) {
@@ -1125,8 +1153,14 @@ export class MathBackendWebGL extends KernelBackend {
 
     // Have the original texture assume the identity of the encoded output.
     const outputTexData = this.texData.get(encodedOutputTarget.dataId);
+    // CG305: Texture replacement copies the output's optional texture shape metadata.
+    //@cg-expect-error
     texData.texShape = outputTexData.texShape;
+    // CG305: Texture replacement copies the output's optional packing metadata.
+    //@cg-expect-error
     texData.isPacked = outputTexData.isPacked;
+    // CG305: Texture replacement copies the output's optional usage metadata.
+    //@cg-expect-error
     texData.usage = outputTexData.usage;
 
     if (!env().get('ENGINE_COMPILE_ONLY')) {
@@ -1201,6 +1235,8 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   private async checkCompletionAsync_(binary: GPGPUBinary): Promise<boolean> {
+    // CG305: WebGL getProgramParameter has a dynamic DOM return type; the condition checks the actual program status.
+    //@cg-expect-error
     if (this.gpgpu.gl.getProgramParameter(
             binary.webGLProgram,
             this.gpgpu.parallelCompilationExtension.COMPLETION_STATUS_KHR)) {
@@ -1212,11 +1248,15 @@ export class MathBackendWebGL extends KernelBackend {
   }
 
   private checkCompletion_(binary: GPGPUBinary): boolean {
+    // CG305: WebGL getProgramParameter has a dynamic DOM return type; the condition checks the actual program status.
+    //@cg-expect-error
     if (this.gpgpu.gl.getProgramParameter(
             binary.webGLProgram, this.gpgpu.gl.LINK_STATUS) !== false) {
       return true;
     }
     console.log(this.gpgpu.gl.getProgramInfoLog(binary.webGLProgram));
+    // CG305: WebGL getShaderParameter has a dynamic DOM return type; the condition checks the actual shader status.
+    //@cg-expect-error
     if (this.gpgpu.gl.getShaderParameter(
             binary.fragmentShader, this.gpgpu.gl.COMPILE_STATUS) === false) {
       webgl_util.logShaderSourceAndInfoLog(

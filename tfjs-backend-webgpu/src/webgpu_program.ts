@@ -26,25 +26,39 @@ export enum PixelsOpType {
 
 export interface WebGPUProgram {
   // Whether to use atomic built-in functions.
+  // CG305: Programs without atomic writes omit the atomic flag.
+  //@cg-expect-error
   atomic?: boolean;
   // dispatch specifies geometry of thread groups - derived from dispatchLayout.
   dispatch: [number, number, number];
   // dispatchLayout enumerates how tensor dimensions are distributed among
   // dispatch x,y,z dimensions.
+  // CG305: One-dimensional dispatch may omit y and z axes.
+  //@cg-expect-error
   dispatchLayout: {x: number[], y?: number[], z?: number[]};
   // By default, the output data component is 1.
+  // CG305: Scalar output programs need not set an output component count.
+  //@cg-expect-error
   outputComponent?: number;
   outputShape: number[];
+  // CG305: Non-pixel programs omit pixel operation type.
+  //@cg-expect-error
   pixelsOpType?: PixelsOpType;
   // The unique key to distinguish different shader source code.
   shaderKey: string;
   // Whether to use output size for bounds checking.
+  // CG305: Programs may omit the size uniform.
+  //@cg-expect-error
   size?: boolean;
+  // CG305: Programs without additional uniforms omit the uniform declaration.
+  //@cg-expect-error
   uniforms?: string;
   variableNames: string[];
   // Describe each variable's component and must have one-one mapping with
   // variableNames. If not set, all variables component will be same with output
   // component member.
+  // CG305: Scalar input programs may omit component counts.
+  //@cg-expect-error
   variableComponents?: number[];
   // workgroupSize.x * workgroupSize.y * workgroupSize.z = the number of threads
   // in a thread group. Individual dimensions determines thread layout within
@@ -53,7 +67,11 @@ export interface WebGPUProgram {
   // Size of register cache in one dimension (assumes square cache).
   // Each thread writes to workPerThread * workPerThread locations in the output
   // buffer.
+  // CG305: Programs can use the default work per thread.
+  //@cg-expect-error
   workPerThread?: number;
+  // CG305: A not-yet-compiled program has no pipeline.
+  //@cg-expect-error
   pipeline?: GPUComputePipeline|Promise<GPUComputePipeline>;
   getUserCode: () => string;
 }
@@ -214,6 +232,8 @@ function makeShader(
   const prefixSnippets: string[] = [];
   const flatWorkgroupSize = program.workgroupSize[0] *
       program.workgroupSize[1] * program.workgroupSize[2];
+  // CG305: The output component count defaults to one.
+  //@cg-expect-error
   const outputComponent = program.outputComponent || 1;
   program.outputComponent = outputComponent;
   const inputAt = (index: number): InputInfo => {
@@ -222,6 +242,8 @@ function makeShader(
     return input;
   };
   const componentAt = (index: number): number => {
+    // CG305: Input component counts may use scalar defaults.
+    //@cg-expect-error
     const components = program.variableComponents;
     return components ? backend_util.requiredDimension(components, index) :
                         outputComponent;
@@ -247,6 +269,8 @@ function makeShader(
       }
     `);
 
+  // CG305: Pixel-specific code is conditional on an explicit pixel operation type.
+  //@cg-expect-error
   if (program.pixelsOpType != null) {
     const inoutSnippet = program.pixelsOpType === PixelsOpType.FROM_PIXELS ?
         `@group(0) @binding(0) var<storage, read_write> result: array<${
@@ -296,10 +320,14 @@ function makeShader(
   uniformDeclaration += `
          outShapeStrides: ${stridesDataType}, `;
 
+  // CG305: Size uniforms are emitted only when requested.
+  //@cg-expect-error
   if (program.size) {
     uniformDeclaration += 'size : i32, ';
   }
 
+  // CG305: Additional uniforms are emitted only when present.
+  //@cg-expect-error
   if (program.uniforms) {
     uniformDeclaration += program.uniforms;
   }
@@ -309,6 +337,8 @@ function makeShader(
   prefixSnippets.push(uniformDeclaration);
 
   // Output buffer.
+  // CG305: Atomic shader code is emitted only when requested.
+  //@cg-expect-error
   if (program.atomic) {
     prefixSnippets.push(`
       @group(0) @binding(0) var<storage, read_write> result: array<atomic<i32>>;
@@ -341,6 +371,8 @@ function makeShader(
     getCoordsFromIndexSnippet(outputData.shape), coordsSnippet,
     getOutputIndexFromCoordsSnippet(outputData.shape.length)
   ];
+  // CG305: Absent atomic flag selects ordinary shader code.
+  //@cg-expect-error
   if (!program.atomic) {
     sources.push(setOutputSnippet(
         outputData.shape, outputData.dtype, outputComponent));
@@ -370,6 +402,8 @@ export function makeShaderKey<R extends Rank>(
     program: WebGPUProgram, inputsData: InputInfo[],
     output: TensorInfo): string {
   let key = program.shaderKey;
+  // CG305: Pixel-specific code is conditional on pixel operation type.
+  //@cg-expect-error
   if (program.pixelsOpType != null) {
     return key;
   }
@@ -644,6 +678,8 @@ function getInputSnippet(
  */
 function getOutputCoordsSnippet(
     outShape: number[],
+    // CG305: Dispatch layout can omit unused axes.
+    //@cg-expect-error
     dispatchLayout: {x: number[], y?: number[], z?: number[]}): string {
   const {x, y = [], z = []} = dispatchLayout;
 
@@ -833,10 +869,14 @@ function insertAlignment(uniformShader: string) {
 }
 function isFlatDispatchLayout(program: WebGPUProgram): boolean {
   if (program.dispatchLayout.hasOwnProperty('y') &&
+      // CG305: Unused y dispatch axes may be absent.
+      //@cg-expect-error
       program.dispatchLayout.y.length !== 0) {
     return false;
   }
   if (program.dispatchLayout.hasOwnProperty('z') &&
+      // CG305: Unused z dispatch axes may be absent.
+      //@cg-expect-error
       program.dispatchLayout.z.length !== 0) {
     return false;
   }

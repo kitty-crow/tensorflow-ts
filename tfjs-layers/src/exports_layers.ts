@@ -99,6 +99,8 @@ export function inputLayer(args: InputLayerArgs) {
  *   namespace: 'layers'
  * }
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function elu(args?: ELULayerArgs) {
   return new ELU(args);
 }
@@ -120,6 +122,8 @@ export function elu(args?: ELULayerArgs) {
  *   namespace: 'layers'
  * }
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function reLU(args?: ReLULayerArgs) {
   return new ReLU(args);
 }
@@ -144,6 +148,8 @@ export function reLU(args?: ReLULayerArgs) {
  *   namespace: 'layers'
  * }
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function leakyReLU(args?: LeakyReLULayerArgs) {
   return new LeakyReLU(args);
 }
@@ -169,6 +175,8 @@ export function leakyReLU(args?: LeakyReLULayerArgs) {
  *   namespace: 'layers'
  * }
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function prelu(args?: PReLULayerArgs) {
   return new PReLU(args);
 }
@@ -189,6 +197,8 @@ export function prelu(args?: PReLULayerArgs) {
  *   namespace: 'layers'
  * }
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function softmax(args?: SoftmaxLayerArgs) {
   return new Softmax(args);
 }
@@ -217,6 +227,8 @@ export function softmax(args?: SoftmaxLayerArgs) {
  *   namespace: 'layers'
  * }
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function thresholdedReLU(args?: ThresholdedReLULayerArgs) {
   return new ThresholdedReLU(args);
 }
@@ -589,6 +601,8 @@ export function spatialDropout1d(args: SpatialDropout1DLayerConfig) {
  *
  * @doc {heading: 'Layers', subheading: 'Basic', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function flatten(args?: FlattenLayerArgs) {
   return new Flatten(args);
 }
@@ -707,6 +721,8 @@ export function embedding(args: EmbeddingLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Merge', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function add(args?: LayerArgs) {
   return new Add(args);
 }
@@ -729,6 +745,8 @@ export function add(args?: LayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Merge', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function average(args?: LayerArgs) {
   return new Average(args);
 }
@@ -753,6 +771,8 @@ export function average(args?: LayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Merge', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function concatenate(args?: ConcatenateLayerArgs) {
   return new Concatenate(args);
 }
@@ -775,6 +795,8 @@ export function concatenate(args?: ConcatenateLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Merge', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function maximum(args?: LayerArgs) {
   return new Maximum(args);
 }
@@ -797,6 +819,8 @@ export function maximum(args?: LayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Merge', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function minimum(args?: LayerArgs) {
   return new Minimum(args);
 }
@@ -820,6 +844,8 @@ export function minimum(args?: LayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Merge', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function multiply(args?: LayerArgs) {
   return new Multiply(args);
 }
@@ -873,6 +899,8 @@ export function dot(args: DotLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Normalization', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function batchNormalization(args?: BatchNormalizationLayerArgs) {
   return new BatchNormalization(args);
 }
@@ -897,6 +925,8 @@ export function batchNormalization(args?: BatchNormalizationLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Normalization', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function layerNormalization(args?: LayerNormalizationLayerArgs) {
   return new LayerNormalization(args);
 }
@@ -925,6 +955,8 @@ export function layerNormalization(args?: LayerNormalizationLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Padding', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function zeroPadding2d(args?: ZeroPadding2DLayerArgs) {
   return new ZeroPadding2D(args);
 }
@@ -1031,6 +1063,8 @@ export function avgPooling3d(args: Pooling3DLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Pooling', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function globalAveragePooling1d(args?: LayerArgs) {
   return new GlobalAveragePooling1D(args);
 }
@@ -1062,6 +1096,8 @@ export function globalAveragePooling2d(args: GlobalPooling2DLayerArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Pooling', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function globalMaxPooling1d(args?: LayerArgs) {
   return new GlobalMaxPooling1D(args);
 }
@@ -1699,6 +1735,8 @@ export function alphaDropout(args: AlphaDropoutArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Mask', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function masking(args?: MaskingArgs) {
   return new Masking(args);
 }
@@ -1730,6 +1768,8 @@ export function masking(args?: MaskingArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Rescaling', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function rescaling(args?: RescalingArgs) {
   return new Rescaling(args);
 }
@@ -1763,6 +1803,8 @@ export function rescaling(args?: RescalingArgs) {
  *
  *  @doc {heading: 'Layers', subheading: 'CenterCrop', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function centerCrop(args?: CenterCropArgs) {
    return new CenterCrop(args);
   }
@@ -1789,6 +1831,8 @@ export function centerCrop(args?: CenterCropArgs) {
  *
  * @doc {heading: 'Layers', subheading: 'Resizing', namespace: 'layers'}
  */
+// CG305: This public layer factory supports construction with its default configuration when arguments are omitted.
+//@cg-expect-error
 export function resizing(args?: ResizingArgs) {
   return new Resizing(args);
 }

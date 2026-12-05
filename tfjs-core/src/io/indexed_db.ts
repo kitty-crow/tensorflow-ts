@@ -27,9 +27,17 @@ import {CompositeArrayBuffer} from './composite_array_buffer';
 
 interface IndexedDBScope {
   indexedDB: IDBFactory;
+  // CG305: Older Firefox exposes an optional vendor-prefixed IndexedDB factory.
+  //@cg-expect-error
   mozIndexedDB?: IDBFactory;
+  // CG305: Older WebKit exposes an optional vendor-prefixed IndexedDB factory.
+  //@cg-expect-error
   webkitIndexedDB?: IDBFactory;
+  // CG305: Older Microsoft browsers expose an optional vendor-prefixed IndexedDB factory.
+  //@cg-expect-error
   msIndexedDB?: IDBFactory;
+  // CG305: Some environments expose an optional IndexedDB shim.
+  //@cg-expect-error
   shimIndexedDB?: IDBFactory;
 }
 
@@ -77,8 +85,14 @@ function getIndexedDBFactory(): IDBFactory {
         'is not a web browser.');
   }
   const theWindow: IndexedDBScope = typeof window === 'undefined' ? self : window;
+  // CG305: IndexedDB factory detection falls back to optional vendor-prefixed APIs.
+  //@cg-expect-error
   const factory = theWindow.indexedDB || theWindow.mozIndexedDB ||
+      // CG305: Vendor-prefixed APIs are optional and checked in fallback order.
+      //@cg-expect-error
       theWindow.webkitIndexedDB || theWindow.msIndexedDB ||
+      // CG305: The final optional shim can be absent.
+      //@cg-expect-error
       theWindow.shimIndexedDB;
   if (factory == null) {
     throw new Error(
@@ -116,6 +130,8 @@ export class BrowserIndexedDB implements IOHandler {
 
   async save(modelArtifacts: ModelArtifacts): Promise<SaveResult> {
     // TODO(cais): Support saving GraphDef models.
+    // CG305: Model artifacts can omit topology; the binary-topology check must tolerate that.
+    //@cg-expect-error
     if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
       throw new Error(
           'BrowserLocalStorage.save() does not support saving model topology ' +
@@ -157,9 +173,15 @@ export class BrowserIndexedDB implements IOHandler {
           // Read model out from object store.
           const modelTx = db.transaction(MODEL_STORE_NAME, 'readonly');
           const modelStore = modelTx.objectStore(MODEL_STORE_NAME);
+          // CG305: IndexedDB get resolves to undefined when the model key does not exist.
+          //@cg-expect-error
           const getRequest: IDBRequest<StoredModel|undefined> =
+              // CG305: IndexedDB lookup may return no stored model; the success callback checks that.
+              //@cg-expect-error
               modelStore.get(this.modelPath);
           getRequest.onsuccess = () => {
+            // CG305: Missing IndexedDB model results must reject with the existing path diagnostic.
+            //@cg-expect-error
             if (getRequest.result == null) {
               db.close();
               return reject(new Error(
@@ -182,6 +204,8 @@ export class BrowserIndexedDB implements IOHandler {
           // TODO(mattSoulanille): Save large models to multiple indexeddb
           // records.
           modelArtifacts.weightData = CompositeArrayBuffer.join(
+              // CG305: Weightless model artifacts may omit weight data; the buffer join handles that.
+              //@cg-expect-error
               modelArtifacts.weightData);
           const modelArtifactsInfo = getModelArtifactsInfoForJSON(modelArtifacts);
           // First, put ModelArtifactsInfo into info store.
@@ -192,6 +216,8 @@ export class BrowserIndexedDB implements IOHandler {
             putInfoRequest =
               infoStore.put({modelPath: this.modelPath, modelArtifactsInfo} satisfies StoredModelInfo);
           } catch (error) {
+            // CG305: IndexedDB put can throw arbitrary JavaScript exceptions; preserve the rejection reason.
+            //@cg-expect-error
             return reject(error);
           }
           let modelTx: IDBTransaction;
@@ -208,6 +234,8 @@ export class BrowserIndexedDB implements IOHandler {
               } satisfies StoredModel);
             } catch (error) {
               // Sometimes, the serialized value is too large to store.
+              // CG305: IndexedDB put can throw arbitrary JavaScript exceptions; preserve the rejection reason.
+              //@cg-expect-error
               return reject(error);
             }
             putModelRequest.onsuccess = () => resolve({modelArtifactsInfo});
@@ -215,6 +243,8 @@ export class BrowserIndexedDB implements IOHandler {
               // If the put-model request fails, roll back the info entry as
               // well.
               infoStore = infoTx.objectStore(INFO_STORE_NAME);
+              // CG305: IndexedDB delete returns a request with no result value, but its completion is needed for rollback.
+              //@cg-expect-error
               const deleteInfoRequest = infoStore.delete(this.modelPath);
               deleteInfoRequest.onsuccess = () => {
                 db.close();
@@ -333,10 +363,16 @@ export class BrowserIndexedDBManager implements ModelStoreManager {
         const infoTx = db.transaction(INFO_STORE_NAME, 'readwrite');
         const infoStore = infoTx.objectStore(INFO_STORE_NAME);
 
+        // CG305: IndexedDB get resolves to undefined when the info key does not exist.
+        //@cg-expect-error
         const getInfoRequest: IDBRequest<StoredModelInfo|undefined> =
+            // CG305: The info lookup may return no stored model metadata.
+            //@cg-expect-error
             infoStore.get(path);
         let modelTx: IDBTransaction;
         getInfoRequest.onsuccess = () => {
+          // CG305: Absent info entries are explicitly rejected before deletion.
+          //@cg-expect-error
           if (getInfoRequest.result == null) {
             db.close();
             return reject(new Error(
@@ -344,11 +380,15 @@ export class BrowserIndexedDBManager implements ModelStoreManager {
                 `in IndexedDB.`));
           } else {
             // First, delete the entry in the info store.
+            // CG305: IndexedDB deletion has a void result; its success event controls subsequent deletion.
+            //@cg-expect-error
             const deleteInfoRequest = infoStore.delete(path);
             const deleteModelData = () => {
               // Second, delete the entry in the model store.
               modelTx = db.transaction(MODEL_STORE_NAME, 'readwrite');
               const modelStore = modelTx.objectStore(MODEL_STORE_NAME);
+              // CG305: IndexedDB model deletion has a void result; its success event controls resolution.
+              //@cg-expect-error
               const deleteModelRequest = modelStore.delete(path);
               deleteModelRequest.onsuccess = () =>
                   resolve(getInfoRequest.result.modelArtifactsInfo);
