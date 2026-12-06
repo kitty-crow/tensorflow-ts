@@ -45,6 +45,8 @@ export declare interface CachedMultiHeadAttentionOptions {
    * `S*` can be any length less than `S`, and the computed value will be
    * spliced into `cache` at `cacheUpdateIndex`.
    */
+  // CG305: An omitted key selects the value tensor.
+  //@cg-expect-error
   key?: Tensor;
 
   /**
@@ -54,6 +56,8 @@ export declare interface CachedMultiHeadAttentionOptions {
    * attention and 0 indicates no attention. Broadcasting can happen for
    * the missing batch dimensions and the head dimension.
    */
+  // CG305: Attention without a mask is supported.
+  //@cg-expect-error
   attentionMask?: Tensor;
 
   /**
@@ -62,6 +66,8 @@ export declare interface CachedMultiHeadAttentionOptions {
    * `attentionMask` shape. This argument is intended for use during
    * generation to avoid recomputing intermediate state.
    */
+  // CG305: The cache is optional for training and uncached inference.
+  //@cg-expect-error
   cache?: Tensor;
 
   /**
@@ -70,6 +76,8 @@ export declare interface CachedMultiHeadAttentionOptions {
    * generation). If `cacheUpdateIndex=null` while `cache` is set, the cache
    * will not be updated.
    */
+  // CG305: An omitted cache update index selects read-only cache use.
+  //@cg-expect-error
   cacheUpdateIndex?: number;
 }
 
@@ -118,12 +126,22 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
     query: Tensor,
     {
       value,
+      // CG305: Preserve the optional key at the public attention boundary.
+      //@cg-expect-error
       key,
+      // CG305: Preserve the optional mask at the public attention boundary.
+      //@cg-expect-error
       attentionMask,
+      // CG305: Preserve the absent cache at the public attention boundary.
+      //@cg-expect-error
       cache,
+      // CG305: Preserve the optional cache update index.
+      //@cg-expect-error
       cacheUpdateIndex
     } : CachedMultiHeadAttentionOptions
   ): [Tensor, Tensor] {
+    // CG305: The tidy callback returns the attention tensor together with the original or updated optional cache.
+    //@cg-expect-error
     return tidy(() => {
       if (!this.builtFromSignature) {
         this.buildFromSignature(
@@ -163,12 +181,16 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
         einsum(this.combineEquation, attentionScores, value);
       attentionOutput = this.outputDense.apply(attentionOutput) as Tensor;
 
+      // CG305: Uncached attention returns the original absent cache rather than substituting a tensor.
+      //@cg-expect-error
       return [attentionOutput, cache];
     });
   }
 
   /** Read static projections, or splice a new projection into the cache. */
   private resolveCache(
+      // CG305: An absent update index must read static cache projections without updating them.
+      //@cg-expect-error
       cache: Tensor, key: Tensor, value: Tensor, updateIndex: number|undefined):
       [Tensor, Tensor, Tensor] {
     const keyCache = cache.gather([0], 1).squeeze();

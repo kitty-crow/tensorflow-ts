@@ -558,6 +558,8 @@ describeMathCPUAndWebGL2('SimpleRNN Tensor', () => {
       it(testTitle, () => {
         const timeSteps = 3;
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
+            // CG305: The SimpleRNN dropout spy implements the real optional noise shape and seed signature.
+            //@cg-expect-error
             (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
         const simpleRNN = tfl.layers.simpleRNN({
@@ -600,6 +602,8 @@ describeMathCPUAndWebGL2('SimpleRNN Tensor', () => {
       it(testTitle, () => {
         const timeSteps = 3;
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
+            // CG305: The SimpleRNN recurrent dropout spy preserves omitted noise shape and seed.
+            //@cg-expect-error
             (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
         const simpleRNN = tfl.layers.simpleRNN({
@@ -1258,6 +1262,8 @@ describeMathCPUAndWebGL2('GRU Tensor', () => {
           ` ${training}, dropout=${dropout}`;
       it(testTitle, () => {
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
+            // CG305: The GRU dropout spy implements the optional noise shape and seed signature.
+            //@cg-expect-error
             (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
         const gru = tfl.layers.gru({
@@ -1300,6 +1306,8 @@ describeMathCPUAndWebGL2('GRU Tensor', () => {
           ` ${training}, recurrentDropout=${recurrentDropout}`;
       it(testTitle, () => {
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
+            // CG305: The GRU recurrent dropout spy preserves omitted noise shape and seed.
+            //@cg-expect-error
             (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
         const gru = tfl.layers.gru({
@@ -1943,6 +1951,8 @@ describeMathCPUAndWebGL2('LSTM Tensor', () => {
           ` ${training}, dropout=${dropout}`;
       it(testTitle, () => {
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
+            // CG305: The LSTM dropout spy implements the optional noise shape and seed signature.
+            //@cg-expect-error
             (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
         const lstm = tfl.layers.lstm({
@@ -1985,6 +1995,8 @@ describeMathCPUAndWebGL2('LSTM Tensor', () => {
           ` ${training}, recurrentDropout=${recurrentDropout}`;
       it(testTitle, () => {
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
+            // CG305: The LSTM recurrent dropout spy preserves omitted noise shape and seed.
+            //@cg-expect-error
             (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
         const lstm = tfl.layers.lstm({

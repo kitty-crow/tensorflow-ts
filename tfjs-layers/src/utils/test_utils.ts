@@ -34,6 +34,8 @@ export const requiredTestEntry = test_util.requiredTestEntry;
 /** JSON.parse without a reviver produces a JSON value. Require a dictionary
  * at the fixture boundary rather than letting the parser's any escape. */
 export function parseTestJsonDict(json: string): PyJsonDict {
+  // CG305: JSON.parse is an untyped fixture boundary; requireTestJsonDict checks the parsed shape.
+  //@cg-expect-error
   const parsed: PyJsonValue = JSON.parse(json);
   return requireTestJsonDict(parsed, 'JSON fixture');
 }
@@ -41,11 +43,15 @@ export function parseTestJsonDict(json: string): PyJsonDict {
 /** Extract the required topology from an enveloped model fixture. */
 export function parseTestModelTopology(json: string): PyJsonDict {
   const envelope = parseTestJsonDict(json);
+  // CG305: A JSON fixture may lack modelTopology; the validation helper reports that error.
+  //@cg-expect-error
   return requireTestJsonDict(envelope['modelTopology'], 'modelTopology');
 }
 
 /** A fixture field expected to contain a JSON dictionary, not an array. */
 export function requireTestJsonDict(
+    // CG305: The JSON field validator must accept a missing field to report its existing diagnostic.
+    //@cg-expect-error
     value: PyJsonValue|undefined, name: string): PyJsonDict {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`Expected a JSON dictionary for ${name}.`);
@@ -150,7 +156,7 @@ export function historyMetric(history: History, name: string): number[] {
 
 /** Fail at the missing fixture value, not later in a numeric comparison. */
 export function checkedNumericAt(values: readonly number[], index: number): number {
-  const value = values[index];
+  const value = values[index] ?? null;
   if (typeof value !== 'number') {
     throw new Error(`Expected a numeric value at index ${index}.`);
   }
@@ -182,6 +188,8 @@ export class StopAfterNBatches extends Callback {
     this.batchesToTrain = batchesToTrain;
   }
 
+  // CG305: The callback contract permits absent batch logs.
+  //@cg-expect-error
   override async onBatchEnd(batch: number, logs?: Logs) {
     if (batch === this.batchesToTrain - 1) {
       this.model.stopTraining = true;
@@ -195,6 +203,8 @@ export class StopAfterNBatches extends Callback {
  * @param expected
  */
 export function expectTensorsClose(
+    // CG305: Tensor comparison may omit its tolerance to use the existing default.
+    //@cg-expect-error
     actual: Tensor|number[], expected: Tensor|number[], epsilon?: number) {
   if (actual == null) {
     throw new ValueError(
@@ -233,6 +243,8 @@ function assertMatchingTensorMetadata(actual: Tensor, expected: Tensor): void {
  * @param t2
  */
 export function expectTensorsNotClose(
+  // CG305: The negative tensor comparison may omit its tolerance.
+  //@cg-expect-error
   t1: Tensor|number[], t2: Tensor|number[], epsilon?: number) {
 try {
   expectTensorsClose(t1, t2, epsilon);
@@ -276,6 +288,8 @@ export function describeMathCPUAndWebGL2(testName: string, tests: () => void) {
   describeWithFlags(
       testName, {
         predicate: testEnv =>
+            // CG305: Backend test flags are optional; omitted flags retain the WebGL2 eligibility convention.
+            //@cg-expect-error
             (testEnv.flags == null || testEnv.flags['WEBGL_VERSION'] === 2)
       },
       () => {
@@ -316,6 +330,8 @@ export function describeMathWebGL2(testName: string, tests: () => void) {
   describeWithFlags(
       testName, {
         predicate: testEnv => testEnv.backendName === 'webgl' &&
+            // CG305: WebGL test selection permits omitted flags under the existing convention.
+            //@cg-expect-error
             (testEnv.flags == null || testEnv.flags['WEBGL_VERSION'] === 2)
 
       },

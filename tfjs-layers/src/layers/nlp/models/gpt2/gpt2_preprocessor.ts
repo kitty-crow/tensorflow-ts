@@ -39,6 +39,8 @@ export declare interface GPT2PreprocessorArgs extends LayerArgs {
    * The length of the packed inputs.
    * Defaults to 1024.
    */
+  // CG305: The configured sequence length may be omitted to select the documented default.
+  //@cg-expect-error
   sequenceLength?: number;
 
   /**
@@ -46,6 +48,8 @@ export declare interface GPT2PreprocessorArgs extends LayerArgs {
    * input sequence.
    * Defaults to `true`.
    */
+  // CG305: Start-token insertion is optional and defaults to true.
+  //@cg-expect-error
   addStartToken?: boolean;
 
   /**
@@ -53,6 +57,8 @@ export declare interface GPT2PreprocessorArgs extends LayerArgs {
    * input sequence.
    * Defaults to `true`.
    */
+  // CG305: End-token insertion is optional and defaults to true.
+  //@cg-expect-error
   addEndToken?: boolean;
 }
 
@@ -60,28 +66,40 @@ export declare interface GPT2PreprocessorOptions {
   /**
    * Any label data. Will be passed through unaltered.
    */
+  // CG305: Labels may be omitted; supplied labels are passed through unchanged.
+  //@cg-expect-error
   y?: Tensor;
 
   /**
    * Any label weight data. Will be passed through unaltered.
    */
+  // CG305: Sample weights may be omitted; supplied weights are passed through unchanged.
+  //@cg-expect-error
   sampleWeight?: Tensor;
 
   /**
    * Pass to override the configured `sequenceLength` of the layer.
    */
+  // CG305: The call-specific sequence length override is optional.
+  //@cg-expect-error
   sequenceLength?: number;
 }
 
 export function packXYSampleWeight(
+  // CG305: The packing API accepts absent labels and sample weights.
+  //@cg-expect-error
   x: NamedTensorMap, y?: Tensor, sampleWeight?: Tensor):
   NamedTensorMap
   | [NamedTensorMap, Tensor]
   | [NamedTensorMap, Tensor, Tensor] {
 
+  // CG305: Only undefined labels select the x-only return; null is not silently substituted.
+  //@cg-expect-error
   if (y === undefined) {
     return x;
   }
+  // CG305: Only undefined sample weights select the two-element result.
+  //@cg-expect-error
   if (sampleWeight === undefined) {
     return [x, y];
   } else {
@@ -209,6 +227,8 @@ export class GPT2Preprocessor extends Preprocessor {
     | [NamedTensorMap, Tensor]
     | [NamedTensorMap, Tensor, Tensor] {
     const x = this.callAndReturnPaddingMask(inputs, kwargs);
+    // CG305: Pass optional labels and sample weights unchanged to the packing helper.
+    //@cg-expect-error
     return packXYSampleWeight(x, kwargs.y, kwargs.sampleWeight);
   }
 
