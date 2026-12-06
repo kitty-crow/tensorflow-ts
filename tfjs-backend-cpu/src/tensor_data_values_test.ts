@@ -1626,7 +1626,8 @@ describe('CPU draw context defaults', () => {
     try {
       expect(() => draw({inputs: {image}, backend, attrs: {canvas}}))
           .toThrowError('Could not get the context with 2d type.');
-      expect(canvas.getContext).toHaveBeenCalledWith('2d', {});
+      const args: readonly unknown[] = canvas.getContext.calls.argsFor(0);
+      expect(args).toEqual(['2d', {}]);
       expect(() => draw({inputs: {image}, backend,
         attrs: {canvas, options: {contextOptions: {contextType: 'webgl'}}}}))
           .toThrowError('Context type webgl is not supported by the CPU backend.');
