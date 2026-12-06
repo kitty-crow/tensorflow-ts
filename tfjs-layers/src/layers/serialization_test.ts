@@ -14,7 +14,10 @@ import {serialization} from '@tensorflow/tfjs-core';
 // Both suites use plain Jasmine with no suite-level hooks.
 import '../errors_test';
 
+import {InputSpec} from '../engine/topology';
 import {Ones, Zeros} from '../initializers';
+import {RNN, SimpleRNNCell} from './recurrent';
+import {Bidirectional} from './wrappers';
 import {deserialize} from './serialization';
 
 describe('Deserialization', () => {
@@ -31,5 +34,19 @@ describe('Deserialization', () => {
     config.config = {};
     const initializer = deserialize(config);
     expect(initializer instanceof (Ones)).toEqual(true);
+  });
+});
+
+describe('Recurrent deserialization boundaries', () => {
+  it('rejects missing and malformed serialized cell configurations', () => {
+    expect(() => RNN.fromConfig(RNN, {})).toThrowError();
+    expect(() => Bidirectional.fromConfig(Bidirectional, {cells: [null]}))
+        .toThrowError();
+  });
+
+  it('rejects an initial-state specification without a shape', () => {
+    const layer = new RNN({cell: new SimpleRNNCell({units: 2})});
+    layer.stateSpec = [new InputSpec({})];
+    expect(() => layer.build([null, 3, 4])).toThrowError();
   });
 });
