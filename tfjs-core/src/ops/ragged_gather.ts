@@ -18,6 +18,7 @@
 import {ENGINE} from '../engine';
 import {RaggedGather, RaggedGatherAttrs, RaggedGatherInputs} from '../kernel_names';
 import {Tensor} from '../tensor';
+import {TensorContainerObject} from '../tensor_types';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 import {op} from './operation';
@@ -44,7 +45,7 @@ import {requiredKernelEntry} from './shape_dimension';
  * @doc {heading: 'Operations', subheading: 'Ragged'}
  */
 
-interface RaggedGatherMap {
+interface RaggedGatherMap extends TensorContainerObject {
   outputNestedSplits: Tensor[];
   outputDenseValues: Tensor;
 }

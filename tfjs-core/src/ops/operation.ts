@@ -33,7 +33,8 @@ export const OP_SCOPE_SUFFIX = '__op';
  * Tensors. The function will be wrapped in a named scope that cleans all
  * memory usage after the function is done.
  */
-export function op<T extends (...args: never[]) => TensorContainer>(f: {[name: string]: T}): T {
+export function op<T extends (...args: never[]) => TensorContainer>(
+    f: {[name: string]: T}): (...args: Parameters<T>) => ReturnType<T> {
   const keys = Object.keys(f);
   if (keys.length !== 1) {
     throw new Error(
@@ -43,7 +44,8 @@ export function op<T extends (...args: never[]) => TensorContainer>(f: {[name: s
   }
 
   let opName = requiredKernelEntry(keys, 0);
-  const fn = requiredNamedEntry(f, opName);
+  const fn: (...args: Parameters<T>) => ReturnType<T> =
+      requiredNamedEntry(f, opName);
 
   // Strip the underscore from the end of the function name.
   if (opName.endsWith('_')) {
@@ -63,6 +65,8 @@ export function op<T extends (...args: never[]) => TensorContainer>(f: {[name: s
       }
       ENGINE.endScope(result);
       return result;
+    // CG305: JavaScript permits arbitrary thrown values; preserve the exact value when rethrowing.
+    //@cg-expect-error
     } catch (ex) {
       ENGINE.endScope(null);
       throw ex;
@@ -70,8 +74,7 @@ export function op<T extends (...args: never[]) => TensorContainer>(f: {[name: s
   };
   Object.defineProperty(f2, 'name', {value: opName, configurable: true});
 
-  // tslint:disable-next-line:no-any
-  return f2 as T;
+  return f2;
 }
 
 /** Converts a unary operand before dispatching its specific kernel. */
