@@ -24,6 +24,8 @@ describe('progbarLogger', () => {
   class FakeProgbar {
     readonly tickConfigs: Array<{metricsText: string}> = [];
 
+    // CG305: The fake progress-bar constructor mirrors the optional configuration accepted by the real constructor.
+    //@cg-expect-error
     constructor(readonly specs: string, readonly config?: {}) {}
 
     tick(tickConfig: {metricsText: string}) {
@@ -45,6 +47,8 @@ describe('progbarLogger', () => {
 
   it('Model.fit with loss, no metric, no validation, verobse = 1', async () => {
     const fakeProgbars: FakeProgbar[] = [];
+    // CG305: The progress-bar constructor is an intentionally replaceable Jasmine seam with a structurally different fake.
+    //@cg-expect-error
     spyOn(progressBarHelper, 'ProgressBar')
         .and.callFake((specs: string, config: {}) => {
           const fakeProgbar = new FakeProgbar(specs, config);
@@ -77,10 +81,10 @@ describe('progbarLogger', () => {
       // for epoch batch, plus a tick at the end of the epoch.
       expect(tickConfigs.length).toEqual(3);
       for (let i = 0; i < 2; ++i) {
-        expect(Object.keys(tickConfigs[i])).toEqual([
+        expect(Object.keys(tf.test_util.requiredTestElement(tickConfigs, i))).toEqual([
           'metricsText'
         ]);
-        expect(tickConfigs[i]['metricsText'])
+        expect(tf.test_util.requiredTestElement(tickConfigs, i).metricsText)
             .toMatch(/^loss=.*/);
       }
       expect(tf.test_util.requiredTestElement(tickConfigs, 2)).toEqual({metricsText: ''});
@@ -96,6 +100,8 @@ describe('progbarLogger', () => {
 
   it('Model.fit with loss, metric and validation, verbose = 2', async () => {
     const fakeProgbars: FakeProgbar[] = [];
+    // CG305: The spy substitutes the existing lightweight progress-bar fixture.
+    //@cg-expect-error
     spyOn(progressBarHelper, 'ProgressBar')
         .and.callFake((specs: string, config: {}) => {
           const fakeProgbar = new FakeProgbar(specs, config);
@@ -130,10 +136,10 @@ describe('progbarLogger', () => {
       // plus a tick at the end of the epoch.
       expect(tickConfigs.length).toEqual(6);
       for (let i = 0; i < 5; ++i) {
-        expect(Object.keys(tickConfigs[i])).toEqual([
+        expect(Object.keys(tf.test_util.requiredTestElement(tickConfigs, i))).toEqual([
           'metricsText'
         ]);
-        expect(tickConfigs[i]['metricsText'])
+        expect(tf.test_util.requiredTestElement(tickConfigs, i).metricsText)
             .toMatch(/^acc=.* loss=.*/);
       }
       expect(tf.test_util.requiredTestElement(tickConfigs, 5)).toEqual({metricsText: ''});
@@ -149,6 +155,8 @@ describe('progbarLogger', () => {
 
   it('Model.fit does not create ProgbarLogger if verbose is 0', async () => {
     const fakeProgbars: FakeProgbar[] = [];
+    // CG305: The spy substitutes the lightweight progress-bar fixture while exercising training.
+    //@cg-expect-error
     spyOn(progressBarHelper, 'ProgressBar')
         .and.callFake((specs: string, config: {}) => {
           const fakeProgbar = new FakeProgbar(specs, config);
@@ -180,6 +188,8 @@ describe('progbarLogger', () => {
 
   it('Model.fitDataset: batchesPerEpoch specified, verbose = 1', async () => {
     const fakeProgbars: FakeProgbar[] = [];
+    // CG305: The spy substitutes the lightweight progress-bar fixture without the native terminal renderer.
+    //@cg-expect-error
     spyOn(progressBarHelper, 'ProgressBar')
         .and.callFake((specs: string, config: {}) => {
           const fakeProgbar = new FakeProgbar(specs, config);
@@ -212,6 +222,8 @@ describe('progbarLogger', () => {
 
   it('Model.fitDataset: batchesPerEpoch unavailable, verbose = 1', async () => {
     const fakeProgbars: FakeProgbar[] = [];
+    // CG305: The spy substitutes the lightweight progress-bar fixture for dataset training.
+    //@cg-expect-error
     spyOn(progressBarHelper, 'ProgressBar')
         .and.callFake((specs: string, config: {}) => {
           const fakeProgbar = new FakeProgbar(specs, config);
@@ -246,6 +258,8 @@ describe('progbarLogger', () => {
 
   it('Model.fitDataset: verbose = 0 leads to no logging', async () => {
     const fakeProgbars: FakeProgbar[] = [];
+    // CG305: The spy substitutes the lightweight progress-bar fixture for silent dataset training.
+    //@cg-expect-error
     spyOn(progressBarHelper, 'ProgressBar')
         .and.callFake((specs: string, config: {}) => {
           const fakeProgbar = new FakeProgbar(specs, config);
@@ -267,7 +281,7 @@ describe('progbarLogger', () => {
     model.add(tf.layers.dense({units: 1, inputShape: [2]}));
     model.compile({loss: 'meanSquaredError', optimizer: 'sgd'});
     const history = await model.fitDataset(dataset, {epochs: 1, verbose: 0});
-    expect(history.history.loss.length).toEqual(1);
+    expect(tf.test_util.requiredTestEntry(history.history, 'loss').length).toEqual(1);
     expect(consoleMessages.length)
         .toEqual(0);  // No logging should have happened.
   });

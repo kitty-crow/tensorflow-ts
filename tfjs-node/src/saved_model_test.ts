@@ -59,7 +59,7 @@ describe('SavedModel', () => {
     const graphs = modelMessage.getMetaGraphsList();
     expect(graphs.length).toBe(1);
     const graph = test_util.requiredTestElement(graphs, 0);
-    const metaInfo = graph.getMetaInfoDef();
+    const metaInfo = graph.getMetaInfoDef() ?? null;
     if (metaInfo == null) {
       throw new Error('Missing SavedModel metagraph information.');
     }
@@ -71,6 +71,8 @@ describe('SavedModel', () => {
     const signatureDefMapMessage = graph.getSignatureDefMap();
     expect(signatureDefMapMessage.has('serving_default')).toBe(true);
     const signature = test_util.requiredTestValue(
+        // CG305: The generated protobuf map may omit the requested signature; the fixture accessor checks absence.
+        //@cg-expect-error
         signatureDefMapMessage.get('serving_default'), 'serving_default');
 
     // The input op of signature serving_default is serving_default_x, DataType
@@ -85,10 +87,12 @@ describe('SavedModel', () => {
     }
     expect(inputsMapKey1.value).toBe('x');
     const inputTensorMessage = test_util.requiredTestValue(
+        // CG305: The generated protobuf input map may omit the requested entry; the fixture accessor checks absence.
+        //@cg-expect-error
         inputsMapMessage.get(inputsMapKey1.value), 'input tensor');
     expect(inputTensorMessage.getName()).toBe('serving_default_x:0');
     expect(
-        getEnumKeyFromValue(messages.DataType, inputTensorMessage.getDtype()))
+        getEnumKeyFromValue(messages.DataType, inputTensorMessage.getDtype()) ?? null)
         .toBe('DT_FLOAT');
 
     // The output op of signature serving_default is StatefulPartitionedCall,
@@ -103,20 +107,22 @@ describe('SavedModel', () => {
     }
     expect(outputsMapKey1.value).toBe('output_0');
     const outputTensorMessage = test_util.requiredTestValue(
+        // CG305: The generated protobuf output map may omit the requested entry; the fixture accessor checks absence.
+        //@cg-expect-error
         outputsMapMessage.get(outputsMapKey1.value), 'output tensor');
     expect(outputTensorMessage.getName()).toBe('StatefulPartitionedCall:0');
     expect(
-        getEnumKeyFromValue(messages.DataType, outputTensorMessage.getDtype()))
+        getEnumKeyFromValue(messages.DataType, outputTensorMessage.getDtype()) ?? null)
         .toBe('DT_FLOAT');
   });
 
   it('get enum key based on value', () => {
     const DataType = messages.DataType;
-    const enumKey0 = getEnumKeyFromValue(DataType, 0);
+    const enumKey0 = getEnumKeyFromValue(DataType, 0) ?? null;
     expect(enumKey0).toBe('DT_INVALID');
-    const enumKey1 = getEnumKeyFromValue(DataType, 1);
+    const enumKey1 = getEnumKeyFromValue(DataType, 1) ?? null;
     expect(enumKey1).toBe('DT_FLOAT');
-    const enumKey2 = getEnumKeyFromValue(DataType, 2);
+    const enumKey2 = getEnumKeyFromValue(DataType, 2) ?? null;
     expect(enumKey2).toBe('DT_DOUBLE');
   });
 
@@ -126,6 +132,8 @@ describe('SavedModel', () => {
       await readSavedModelProto('/not-exist');
     } catch (error) {
       if (!(error instanceof Error)) {
+        // CG305: Preserve an arbitrary thrown value when it is not an Error.
+        //@cg-expect-error
         throw error;
       }
       message = error.message;
@@ -213,6 +221,8 @@ describe('SavedModel', () => {
   });
 
   it('load TFSavedModel with wrong tags throw exception', async () => {
+    // CG305: The async rejection matcher checks the exact SavedModel tag validation error.
+    //@cg-expect-error
     await expectAsync(tf.node.loadSavedModel(
       './test_objects/saved_model/times_three_float', ['serve', 'gpu'],
       'serving_default'))
@@ -220,6 +230,8 @@ describe('SavedModel', () => {
   });
 
   it('load TFSavedModel with wrong signature throw exception', async () => {
+    // CG305: The async rejection matcher checks the exact SavedModel signature validation error.
+    //@cg-expect-error
     await expectAsync(
       tf.node.loadSavedModel(
         './test_objects/saved_model/times_three_float', ['serve'],

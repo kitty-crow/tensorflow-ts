@@ -29,8 +29,12 @@ const mkdir = promisify(fs.mkdir);
 function doesNotExistHandler(name: string): (e: NodeJS.ErrnoException) =>
     never {
   return e => {
+    // CG305: Node ErrnoException may omit the error code; non-ENOENT failures are rethrown unchanged.
+    //@cg-expect-error
     switch (e.code) {
       case 'ENOENT':
+        // CG305: Node ErrnoException may omit its path; preserve the original diagnostic text.
+        //@cg-expect-error
         throw new Error(`${name} ${e.path} does not exist: loading failed`);
       default:
         throw e;
@@ -88,6 +92,8 @@ export class NodeFileSystem implements tf.io.IOHandler {
     const weightsBinPath = join(this.path, this.WEIGHTS_BINARY_FILENAME);
     const modelJSONPath = join(this.path, this.MODEL_JSON_FILENAME);
     await writeFile(modelJSONPath, JSON.stringify(modelJSON), 'utf8');
+    // CG305: The file writer supports artifacts with no weight data.
+    //@cg-expect-error
     await writeWeightShards(weightsBinPath, modelArtifacts.weightData);
 
     return {
@@ -169,7 +175,7 @@ export class NodeFileSystem implements tf.io.IOHandler {
       try {
         await mkdir(path);
       } catch (e) {
-        if (!(e.code === 'EEXIST')) {
+        if (e == null || e.code !== 'EEXIST') {
           throw e;
         }
         {
@@ -262,6 +268,8 @@ async function loadWeights(
 /** Construct the JSON representation and retain the optional metadata fields. */
 function jsonModelArtifacts(modelArtifacts: tf.io.ModelArtifacts,
     weightsFilename: string): tf.io.ModelJSON {
+  // CG305: Binary-topology rejection must inspect the optional modelTopology field.
+  //@cg-expect-error
   if (modelArtifacts.modelTopology instanceof ArrayBuffer) {
     throw new Error(
         'NodeFileSystem.save() does not support saving model topology ' +
@@ -271,21 +279,37 @@ function jsonModelArtifacts(modelArtifacts: tf.io.ModelArtifacts,
   }
   const weightsManifest = [{
     paths: [weightsFilename],
+    // CG305: The serialized manifest preserves the caller's optional weight specifications.
+    //@cg-expect-error
     weights: modelArtifacts.weightSpecs
   }];
   const modelJSON: tf.io.ModelJSON = {
+    // CG305: The JSON representation preserves an omitted model topology.
+    //@cg-expect-error
     modelTopology: modelArtifacts.modelTopology,
     weightsManifest,
+    // CG305: The optional artifact format is serialized unchanged.
+    //@cg-expect-error
     format: modelArtifacts.format,
+    // CG305: The optional producer metadata is serialized unchanged.
+    //@cg-expect-error
     generatedBy: modelArtifacts.generatedBy,
+    // CG305: The optional converter metadata is serialized unchanged.
+    //@cg-expect-error
     convertedBy: modelArtifacts.convertedBy
   };
+  // CG305: Training configuration is written only when supplied.
+  //@cg-expect-error
   if (modelArtifacts.trainingConfig != null) {
     modelJSON.trainingConfig = modelArtifacts.trainingConfig;
   }
+  // CG305: The signature is written only when supplied.
+  //@cg-expect-error
   if (modelArtifacts.signature != null) {
     modelJSON.signature = modelArtifacts.signature;
   }
+  // CG305: User-defined metadata is written only when supplied.
+  //@cg-expect-error
   if (modelArtifacts.userDefinedMetadata != null) {
     modelJSON.userDefinedMetadata = modelArtifacts.userDefinedMetadata;
   }

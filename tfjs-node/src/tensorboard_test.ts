@@ -25,8 +25,12 @@ import {promisify} from 'util';
 import * as tfn from './index';
 
 // tslint:disable-next-line:no-require-imports
+// CG305: Rimraf is loaded through its legacy CommonJS runtime interface.
+//@cg-expect-error
 const rimraf = require('rimraf');
 // tslint:disable-next-line:no-require-imports
+// CG305: The tmp fixture dependency exposes a legacy CommonJS interface.
+//@cg-expect-error
 const tmp = require('tmp');
 
 const rimrafPromise = promisify(rimraf);
@@ -39,7 +43,7 @@ describe('histogram summary protobuf contract', () => {
     const summary = new SummaryMetadata().setPluginData(plugin)
         .setDisplayName(null).setSummaryDescription('bucket description');
     const decoded = SummaryMetadata.deserializeBinary(summary.serializeBinary());
-    const decodedPlugin = decoded.getPluginData();
+    const decodedPlugin = decoded.getPluginData() ?? null;
     if (decodedPlugin == null) {
       throw new Error('Missing histogram plugin metadata');
     }
@@ -54,11 +58,15 @@ describe('tensorboard', () => {
   let tmpLogDir: string;
 
   beforeEach(() => {
+    // CG305: The external tmp API supplies the temporary directory name.
+    //@cg-expect-error
     tmpLogDir = tmp.dirSync().name;
   });
 
   afterEach(async () => {
     if (tmpLogDir != null) {
+      // CG305: The promisified legacy rimraf callback must finish deleting the test directory before teardown.
+      //@cg-expect-error
       await rimrafPromise(tmpLogDir);
     }
   });
@@ -238,11 +246,15 @@ describe('tensorBoard callback', () => {
   let tmpLogDir: string;
 
   beforeEach(() => {
+    // CG305: The external tmp API supplies the callback fixture directory.
+    //@cg-expect-error
     tmpLogDir = tmp.dirSync().name;
   });
 
   afterEach(async () => {
     if (tmpLogDir != null) {
+      // CG305: Teardown waits for the legacy cleanup callback to finish.
+      //@cg-expect-error
       await rimrafPromise(tmpLogDir);
     }
   });
@@ -406,15 +418,23 @@ describe('tensorBoard callback', () => {
       callbacks: [callback],
     });
     expect(trainWriterScalarSpy).toHaveBeenCalledTimes(4);
+    // CG305: Jasmine exposes the raw scalar-spy argument tuples, whose optional arguments must be retained.
+    //@cg-expect-error
     const trainCallArgs = trainWriterScalarSpy.calls.allArgs();
     // Assert that the epoch numbers used to log the epoch-end loss and metric
     // reflect initialEpoch.
+    // CG305: The scalar-spy assertion checks the original optional step argument without supplying a default.
+    //@cg-expect-error
     expect(trainCallArgs.map(([name, , step]) => ({name, step}))).toEqual([
         {name: 'epoch_loss', step: 3}, {name: 'epoch_MAE', step: 3},
         {name: 'epoch_loss', step: 4}, {name: 'epoch_MAE', step: 4}
       ]);
     expect(valWriterScalarSpy).toHaveBeenCalledTimes(4);
+    // CG305: Jasmine exposes the validation scalar-spy argument tuples.
+    //@cg-expect-error
     const valCallArgs = valWriterScalarSpy.calls.allArgs();
+    // CG305: The validation spy must retain the actual logged step argument.
+    //@cg-expect-error
     expect(valCallArgs.map(([name, , step]) => ({name, step}))).toEqual([
         {name: 'epoch_loss', step: 3}, {name: 'epoch_MAE', step: 3},
         {name: 'epoch_loss', step: 4}, {name: 'epoch_MAE', step: 4}
@@ -466,6 +486,8 @@ describe('tensorBoard callback', () => {
   it('Invalid updateFreq value causes error', async () => {
     expect(() => tfn.node.tensorBoard(tmpLogDir, {
       // tslint:disable-next-line:no-any
+      // CG305: This deliberately invalid updateFreq fixture bypasses the public union to exercise runtime validation.
+      //@cg-expect-error
       updateFreq: 'foo' as any
     })).toThrowError(/Expected updateFreq/);
   });

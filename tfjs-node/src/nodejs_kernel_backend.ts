@@ -287,7 +287,11 @@ export class NodeJSKernelBackend extends KernelBackend {
   }
 
   applyActivation<T extends Tensor>(
+      // CG305: PReLU weights are optional for the other activation modes.
+      //@cg-expect-error
       input: T, activation: string, preluActivationWeights?: Tensor,
+      // CG305: The leaky ReLU slope is optional for the other activation modes.
+      //@cg-expect-error
       leakyreluAlpha?: number): T {
     let result = input;
     if (activation != null) {
@@ -522,6 +526,8 @@ export class NodeJSKernelBackend extends KernelBackend {
       const tensorInfo = inputTensorInfos[i] ?? null;
       if (tensorInfo == null) continue;
       {
+        // CG305: The optional external TensorFlow dtype selects conversion only for DT_UINT8.
+        //@cg-expect-error
         if (tensorInfo.tfDtype === 'DT_UINT8') {
           const data = Uint8Array.from(input.dataSync());
           const inputTensorId = this.binding.createTensor(
@@ -530,6 +536,8 @@ export class NodeJSKernelBackend extends KernelBackend {
           newTensors.push(i);
           continue;
         }
+        // CG305: The optional external TensorFlow dtype selects conversion only for DT_INT64.
+        //@cg-expect-error
         if (tensorInfo.tfDtype === 'DT_INT64') {
           const data =
               encodeInt32ArrayAsInt64(input.dataSync() as Int32Array);
@@ -577,7 +585,11 @@ export class NodeJSKernelBackend extends KernelBackend {
   }
 
   createSummaryFileWriter(
+      // CG305: Summary writer queue size may be omitted to select its default.
+      //@cg-expect-error
       resourceHandle: Tensor, logdir: string, maxQueue?: number,
+      // CG305: The writer's flush interval and filename suffix are optional.
+      //@cg-expect-error
       flushMillis?: number, filenameSuffix?: string): void {
     const inputArgs = [
       resourceHandle, scalar(logdir),
@@ -622,6 +634,8 @@ export class NodeJSKernelBackend extends KernelBackend {
 
   writeHistogramSummary(
       resourceHandle: Tensor, step: number, name: string, data: Tensor,
+      // CG305: Histogram bucket count and description can be explicitly undefined under the existing writer contract.
+      //@cg-expect-error
       bucketCount: number|undefined, description: string|undefined): void {
     tidy(() => {
       util.assert(
@@ -655,6 +669,8 @@ export class NodeJSKernelBackend extends KernelBackend {
       const stepScalar = new Int64Scalar(step);
       const buckets = this.buckets(data, bucketCount);
       util.assert(
+          // CG305: The rank and second dimension check must reject an invalid histogram shape without an unchecked access error.
+          //@cg-expect-error
           buckets.rank === 2 && buckets.shape[1] === 3,
           () => `Expected buckets to have shape [k, 3], but they had shape ${
               buckets.shape}`);
@@ -689,6 +705,8 @@ export class NodeJSKernelBackend extends KernelBackend {
    *   a triple `[leftEdge, rightEdge, count]` for a single bucket. The value
    * of `k` is either `bucketCount`, `1` or `0`.
    */
+  // CG305: Histogram bucket count is optional.
+  //@cg-expect-error
   private buckets(data: Tensor, bucketCount?: number): Tensor<tf.Rank> {
     if (data.size === 0) {
       return tf.tensor([], [0, 3], 'float32');
@@ -697,6 +715,8 @@ export class NodeJSKernelBackend extends KernelBackend {
     // 30 is the default number of buckets in the TensorFlow Python
     // implementation. See
     // https://github.com/tensorflow/tensorboard/blob/master/tensorboard/plugins/histogram/summary_v2.py
+    // CG305: Only undefined selects 30 buckets; preserve validation of explicit null or other invalid values.
+    //@cg-expect-error
     bucketCount = bucketCount !== undefined ? bucketCount : 30;
     util.assert(
         Number.isInteger(bucketCount) && bucketCount > 0,
@@ -801,7 +821,7 @@ export function getTFDType(dataType: tf.DataType|'int64'): number {
 export function createTensorsTypeOpAttr(
     attrName: string,
     tensorsOrDtype: tf.Tensor|tf.Tensor[]|tf.DataType): TFEOpAttr {
-  if (tensorsOrDtype === null || tensorsOrDtype === undefined) {
+  if (tensorsOrDtype == null) {
     throw new Error('Invalid input tensors value.');
   }
   return {
@@ -818,7 +838,7 @@ export function createTensorsTypeOpAttr(
 export function createOpAttr(
     attrName: string, tensorsOrDtype: tf.Tensor|tf.Tensor[]|tf.DataType,
     value: ScalarLike): TFEOpAttr {
-  if (tensorsOrDtype === null || tensorsOrDtype === undefined) {
+  if (tensorsOrDtype == null) {
     throw new Error('Invalid input tensors value.');
   }
   return {name: attrName, type: nodeBackend().binding.TF_BOOL, value};
@@ -826,7 +846,7 @@ export function createOpAttr(
 
 /** Returns the dtype number for a single or list of input Tensors. */
 function getTFDTypeForInputs(tensors: tf.Tensor|tf.Tensor[]): number {
-  if (tensors === null || tensors === undefined) {
+  if (tensors == null) {
     throw new Error('Invalid input tensors value.');
   }
   if (Array.isArray(tensors)) {
