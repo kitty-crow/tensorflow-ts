@@ -560,13 +560,18 @@ export class RNN extends Layer {
   private buildStateSpec(): void {
     const cellStateSize = this.cell.stateSize;
     const stateSize = Array.isArray(cellStateSize) ? cellStateSize : [cellStateSize];
-    if (this.stateSpec != null && !util.arraysEqual(
-        this.stateSpec.map(spec => spec.shape[spec.shape.length - 1]),
-        stateSize)) {
-      throw new ValueError(
-          `An initialState was passed that is not compatible with ` +
-          `cell.stateSize. Received stateSpec=${this.stateSpec}; ` +
-          `However cell.stateSize is ${this.cell.stateSize}`);
+    if (this.stateSpec != null) {
+      const stateSpecSizes = this.stateSpec.map(spec => {
+        const shape = spec.shape;
+        return shape == null || shape.length === 0 ? null :
+            requiredElement(shape, shape.length - 1);
+      });
+      if (!util.arraysEqual(stateSpecSizes, stateSize)) {
+        throw new ValueError(
+            `An initialState was passed that is not compatible with ` +
+            `cell.stateSize. Received stateSpec=${this.stateSpec}; ` +
+            `However cell.stateSize is ${this.cell.stateSize}`);
+      }
     }
     if (this.stateSpec == null) {
       this.stateSpec =
@@ -891,10 +896,17 @@ export class RNN extends Layer {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict,
-      customObjects = {} as serialization.ConfigDict): T {
-    const cellConfig = config['cell'] as serialization.ConfigDict;
-    const cell = deserialize(cellConfig, customObjects) as RNNCell;
-    return new cls(Object.assign(config, {cell}));
+      customObjects: serialization.ConfigDict = {}): T {
+    const cellConfig = util.requiredNamedEntry(config, 'cell');
+    if (cellConfig == null || typeof cellConfig !== 'object' ||
+        Array.isArray(cellConfig)) {
+      throw new ValueError('RNN config must contain a cell config object.');
+    }
+    const deserializedCell = deserialize(cellConfig, customObjects);
+    if (!(deserializedCell instanceof RNNCell)) {
+      throw new ValueError('RNN cell config must deserialize to an RNNCell.');
+    }
+    return new cls(Object.assign(config, {cell: deserializedCell}));
   }
 }
 serialization.registerClass(RNN);
@@ -2087,9 +2099,21 @@ export class StackedRNNCells extends RNNCell {
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict,
       customObjects = {} as serialization.ConfigDict): T {
+    const cellsConfig = util.requiredNamedEntry(config, 'cells');
+    if (!Array.isArray(cellsConfig)) {
+      throw new ValueError('Bidirectional config must contain a cells array.');
+    }
     const cells: RNNCell[] = [];
-    for (const cellConfig of (config['cells'] as serialization.ConfigDict[])) {
-      cells.push(deserialize(cellConfig, customObjects) as RNNCell);
+    for (const cellConfig of cellsConfig) {
+      if (cellConfig == null || typeof cellConfig !== 'object' ||
+          Array.isArray(cellConfig)) {
+        throw new ValueError('Each Bidirectional cell config must be an object.');
+      }
+      const cell = deserialize(cellConfig, customObjects);
+      if (!(cell instanceof RNNCell)) {
+        throw new ValueError('Bidirectional cell config must deserialize to an RNNCell.');
+      }
+      cells.push(cell);
     }
     return new cls({cells});
   }
