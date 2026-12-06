@@ -34,6 +34,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const predictions = tf.tensor1d([0.3, 0.6, 0.1]);
     const delta = 0.4;
 
+    // CG305: The loss test omits weights while supplying the delta argument.
+    //@cg-expect-error
     const y = tf.losses.huberLoss(labels, predictions, undefined, delta);
 
     expect(y.shape).toEqual([]);
@@ -57,6 +59,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const weights = tf.tensor1d([0.1, 0.2, 0.3]);
 
     const y = tf.losses.huberLoss(
+        // CG305: The unreduced loss test omits delta to exercise its default.
+        //@cg-expect-error
         labels, predictions, weights, undefined, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([3]);
@@ -68,6 +72,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const predictions = tf.tensor1d([0.3, 0.6, 0.1]);
 
     const y = tf.losses.huberLoss(
+        // CG305: The mean reduction test omits weights and delta.
+        //@cg-expect-error
         labels, predictions, undefined, undefined, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
@@ -80,6 +86,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const weights = tf.tensor1d([0.1, 0.2, 0.3]);
 
     const y = tf.losses.huberLoss(
+        // CG305: The weighted mean test omits delta to exercise its default.
+        //@cg-expect-error
         labels, predictions, weights, undefined, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
@@ -113,6 +121,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const weights = tf.tensor2d([3, 0, 5, 0, 4, 2], [2, 3]);
 
     const y = tf.losses.huberLoss(
+        // CG305: The rank-two unreduced loss test omits delta.
+        //@cg-expect-error
         labels, predictions, weights, undefined, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([2, 3]);
@@ -124,6 +134,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const predictions = tf.tensor2d([0.1, 0.7, 0.1, 0.5, 0.05, 0.15], [2, 3]);
 
     const y = tf.losses.huberLoss(
+        // CG305: The rank-two mean loss test omits weights and delta.
+        //@cg-expect-error
         labels, predictions, undefined, undefined, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
@@ -136,6 +148,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const weights = tf.tensor2d([3, 0, 5, 0, 4, 2], [2, 3]);
 
     const y = tf.losses.huberLoss(
+        // CG305: The rank-two weighted mean test omits delta.
+        //@cg-expect-error
         labels, predictions, weights, undefined, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
@@ -183,6 +197,8 @@ describeWithFlags('huberLoss', ALL_ENVS, () => {
     const weights = [0.1, 0.2, 0.3];
 
     const y = tf.losses.huberLoss(
+        // CG305: The loss fixture retains the default delta while specifying unreduced output.
+        //@cg-expect-error
         labels, predictions, weights, undefined, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([3]);

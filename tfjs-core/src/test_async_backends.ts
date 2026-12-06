@@ -23,6 +23,8 @@
 // Use require here to workaround this being a circular dependency.
 // This should only be done in tests.
 // tslint:disable-next-line: no-require-imports
+// CG305: The CPU backend is loaded for side effects via CommonJS to avoid the circular test dependency.
+//@cg-expect-error
 require('@tensorflow/tfjs-backend-cpu');
 import './index';
 import './public/chained_ops/register_all_chained_ops';
@@ -33,8 +35,12 @@ import {KernelBackend} from './backends/backend';
 import {getKernelsForBackend, registerKernel} from './kernel_registry';
 
 // tslint:disable-next-line:no-require-imports
-const jasmine = require('jasmine');
+// CG305: Jasmine's CommonJS constructor is untyped at this runtime boundary.
+//@cg-expect-error
+const jasmine: new () => {loadConfig(config: {spec_files: string[]; random: boolean}): void; execute(): void} = require('jasmine');
 
+// CG305: Re-throw the arbitrary rejection reason to fail the test runner.
+//@cg-expect-error
 process.on('unhandledRejection', e => {
   throw e;
 });
@@ -46,7 +52,7 @@ const asyncBackend = new AsyncCPUBackend();
 // notation.
 const backend: KernelBackend = engine().findBackend('cpu');
 const proxyBackend = new Proxy(asyncBackend, {
-  get(target, name, receiver) {
+  get(target, name) {
     if (name === 'readSync') {
       throw new Error(
           `Found dataSync() in a unit test. This is disabled so unit tests ` +
@@ -54,11 +60,16 @@ const proxyBackend = new Proxy(asyncBackend, {
           `.data() in unit tests or if you truly are testing dataSync(), ` +
           `constrain your test with SYNC_BACKEND_ENVS`);
     }
-    //@ts-ignore;
-    const origSymbol = backend[name];
+    // CG305: The proxy forwards arbitrary runtime property names to the underlying CPU backend.
+    //@cg-expect-error
+    const origSymbol: unknown = Reflect.get(backend, name);
     if (typeof origSymbol === 'function') {
       // tslint:disable-next-line:no-any
-      return (...args: any[]) => {
+      // CG305: Forward the heterogeneous argument list of the dynamically selected backend method without coercion.
+      //@cg-expect-error
+      return (...args: unknown[]) => {
+        // CG305: Invoke the original backend method with its receiver and arguments intact.
+        //@cg-expect-error
         return origSymbol.apply(backend, args);
       };
     } else {
@@ -76,8 +87,12 @@ registerBackend(proxyBackendName, async () => proxyBackend);
 // All the kernels are registered under the 'cpu' name, so we need to
 // register them also under the proxy backend name.
 const kernels = getKernelsForBackend('cpu');
+// CG305: Kernel registrations may have no setup hook.
+//@cg-expect-error
 kernels.forEach(({kernelName, kernelFunc, setupFunc}) => {
   registerKernel(
+      // CG305: Preserve the original optional kernel setup hook in the proxy registration.
+      //@cg-expect-error
       {kernelName, backendName: proxyBackendName, kernelFunc, setupFunc});
 });
 

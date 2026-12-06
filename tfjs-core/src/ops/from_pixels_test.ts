@@ -43,6 +43,8 @@ describeWithFlags('fromPixels, mock canvas', NODE_ENVS, () => {
 
   it('errors when passed a non-canvas object', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The deliberately invalid numeric argument exercises runtime image-input validation.
+    //@cg-expect-error
     expect(() => tf.browser.fromPixels(5 as any)).toThrowError();
   });
 });
@@ -212,12 +214,16 @@ describeWithFlags('fromPixels', BROWSER_ENVS, () => {
   it('throws when passed a primitive number', () => {
     const msg = /pixels passed to tf.browser.fromPixels\(\) must be either/;
     // tslint:disable-next-line:no-any
+    // CG305: The numeric input fixture deliberately bypasses the valid image-input type.
+    //@cg-expect-error
     expect(() => tf.browser.fromPixels(3 as any)).toThrowError(msg);
   });
 
   it('throws when passed a string', () => {
     const msg = /pixels passed to tf.browser.fromPixels\(\) must be either/;
     // tslint:disable-next-line:no-any
+    // CG305: The string input fixture deliberately bypasses the valid image-input type.
+    //@cg-expect-error
     expect(() => tf.browser.fromPixels('test' as any)).toThrowError(msg);
   });
 

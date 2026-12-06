@@ -120,6 +120,8 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     const testStartDate = new Date();
     const downloadTrigger = requiredTestElement(tf.io.getSaveHandlers('downloads://test-model'), 0);
     const saveResult = await downloadTrigger.save(artifacts1);
+    // CG305: The success fixture asserts that optional save errors are absent, not an empty list.
+    //@cg-expect-error
     expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
@@ -170,6 +172,8 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     const testStartDate = new Date();
     const downloadTrigger = browserDownloads('downloads://test-model');
     const saveResult = await downloadTrigger.save(artifacts1);
+    // CG305: The download fixture asserts that optional save errors are absent.
+    //@cg-expect-error
     expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
@@ -218,6 +222,8 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
     const testStartDate = new Date();
     const downloadTrigger = browserDownloads();
     const saveResult = await downloadTrigger.save(artifacts1);
+    // CG305: The weighted download fixture asserts that optional save errors are absent.
+    //@cg-expect-error
     expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
@@ -267,6 +273,8 @@ describeWithFlags('browserDownloads', BROWSER_ENVS, () => {
       modelTopology: modelTopology1,
     };
     const saveResult = await downloadTrigger.save(modelTopologyOnlyArtifacts);
+    // CG305: The topology-only download fixture asserts that optional save errors are absent.
+    //@cg-expect-error
     expect(saveResult.errors).toBeUndefined();
     const artifactsInfo = saveResult.modelArtifactsInfo;
     expect(artifactsInfo.dateSaved.getTime())
@@ -595,6 +603,8 @@ describeWithFlags('browserFiles', BROWSER_ENVS, () => {
     // requiredTestValue rejects its absence before the assertion.
     //@cg-expect-error
     expect(requiredTestValue(modelArtifacts.modelTopology, 'modelTopology')).toEqual(modelTopology1);
+    // CG305: The topology-only load must not create a weight specification list.
+    //@cg-expect-error
     expect(modelArtifacts.weightSpecs).toBeUndefined();
   });
 

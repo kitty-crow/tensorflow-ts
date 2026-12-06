@@ -27,6 +27,8 @@ describeWithFlags('batchNorm4D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm4d(
+        // CG305: The 4D fixture omits both offset and scale while supplying epsilon positionally.
+        //@cg-expect-error
         xT, meanT, varianceT, undefined, undefined, varianceEpsilon);
 
     const x = await xT.buffer();
@@ -48,6 +50,8 @@ describeWithFlags('batchNorm4D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm4d(
+        // CG305: The 4D fixture omits offset while supplying scale and epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, undefined, scaleT, varianceEpsilon);
     const x = await xT.buffer();
     const mean = await meanT.buffer();
@@ -75,6 +79,8 @@ describeWithFlags('batchNorm4D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm4d(
+        // CG305: The 4D fixture omits scale while supplying offset and epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, offsetT, undefined, varianceEpsilon);
     const x = await xT.buffer();
     const mean = await meanT.buffer();
@@ -242,6 +248,8 @@ describeWithFlags('batchNorm3D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm3d(
+        // CG305: The 3D fixture omits offset and scale while supplying epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, undefined, undefined, varianceEpsilon);
     const x = await xT.buffer();
     const mean = await meanT.buffer();
@@ -266,6 +274,8 @@ describeWithFlags('batchNorm3D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm3d(
+        // CG305: The 3D fixture omits offset while supplying scale and epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, undefined, scaleT, varianceEpsilon);
 
     const x = await xT.buffer();
@@ -293,6 +303,8 @@ describeWithFlags('batchNorm3D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm3d(
+        // CG305: The 3D fixture omits scale while supplying offset and epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, offsetT, undefined, varianceEpsilon);
 
     const x = await xT.buffer();
@@ -520,6 +532,8 @@ describeWithFlags('batchNorm2D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm2d(
+        // CG305: The 2D fixture omits offset and scale while supplying epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, undefined, undefined, varianceEpsilon);
 
     const x = await xT.buffer();
@@ -544,6 +558,8 @@ describeWithFlags('batchNorm2D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm2d(
+        // CG305: The 2D fixture omits offset while supplying scale and epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, undefined, scaleT, varianceEpsilon);
 
     const x = await xT.buffer();
@@ -571,6 +587,8 @@ describeWithFlags('batchNorm2D', ALL_ENVS, () => {
     const varianceEpsilon = .001;
 
     const result = tf.batchNorm2d(
+        // CG305: The 2D fixture omits scale while supplying offset and epsilon.
+        //@cg-expect-error
         xT, meanT, varianceT, offsetT, undefined, varianceEpsilon);
 
     const offset = await offsetT.buffer();
