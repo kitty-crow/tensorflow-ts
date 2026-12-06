@@ -64,7 +64,9 @@ parser.addArgument(['-r', '--root'], {
   type: String,
 });
 
-const args = parser.parseArgs();
+// CG305: ArgumentParser has no typed parse result; the registered positional and named options define the namespace.
+//@cg-expect-error
+const args: {test_file_list: string, root: string, output: string} = parser.parseArgs();
 
 const tests_file_contents = fs.readFileSync(args.test_file_list, 'utf8');
 if (! tests_file_contents) {

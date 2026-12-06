@@ -51,32 +51,31 @@ const asyncBackend = new AsyncCPUBackend();
 // backend is cast as any so that we can access methods through bracket
 // notation.
 const backend: KernelBackend = engine().findBackend('cpu');
-const proxyBackend = new Proxy(asyncBackend, {
-  get(target, name) {
-    if (name === 'readSync') {
-      throw new Error(
-          `Found dataSync() in a unit test. This is disabled so unit tests ` +
-          `can run in backends that only support async data. Please use ` +
-          `.data() in unit tests or if you truly are testing dataSync(), ` +
-          `constrain your test with SYNC_BACKEND_ENVS`);
-    }
-    // CG305: The proxy forwards arbitrary runtime property names to the underlying CPU backend.
-    //@cg-expect-error
-    const origSymbol: unknown = Reflect.get(backend, name);
-    if (typeof origSymbol === 'function') {
-      // tslint:disable-next-line:no-any
-      // CG305: Forward the heterogeneous argument list of the dynamically selected backend method without coercion.
-      //@cg-expect-error
-      return (...args: unknown[]) => {
-        // CG305: Invoke the original backend method with its receiver and arguments intact.
-        //@cg-expect-error
-        return origSymbol.apply(backend, args);
-      };
-    } else {
-      return origSymbol;
-    }
+function readBackendProperty(target: KernelBackend, name: string|symbol) {
+  if (name === 'readSync') {
+    throw new Error(
+        `Found dataSync() in a unit test. This is disabled so unit tests ` +
+        `can run in backends that only support async data. Please use ` +
+        `.data() in unit tests or if you truly are testing dataSync(), ` +
+        `constrain your test with SYNC_BACKEND_ENVS`);
   }
-});
+  // CG305: The proxy forwards arbitrary runtime property names to the underlying CPU backend.
+  //@cg-expect-error
+  const origSymbol: unknown = Reflect.get(backend, name);
+  if (typeof origSymbol === 'function') {
+    // tslint:disable-next-line:no-any
+    // CG305: Forward the heterogeneous argument list of the dynamically selected backend method without coercion.
+    //@cg-expect-error
+    return (...args: unknown[]) => {
+      // CG305: Invoke the original backend method with its receiver and arguments intact.
+      //@cg-expect-error
+      return origSymbol.apply(backend, args);
+    };
+  } else {
+    return origSymbol;
+  }
+}
+const proxyBackend = new Proxy(asyncBackend, {get: readBackendProperty});
 
 const proxyBackendName = 'test-async-cpu';
 

@@ -24,14 +24,22 @@ declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     stridedSlice<T extends Tensor>(
         this: Tensor, begin: number[], end: number[], strides: number[],
+        // CG305: The chained public operation accepts omitted masks and forwards them to the underlying operation's defaults.
+        //@cg-expect-error
         beginMask?: number, endMask?: number, ellipsisMask?: number,
+        // CG305: The chained public operation accepts omitted masks and forwards them to the underlying operation's defaults.
+        //@cg-expect-error
         newAxisMask?: number, shrinkAxisMask?: number): Tensor;
   }
 }
 
 getGlobalTensorClass().prototype.stridedSlice = function<T extends Tensor>(
     this: Tensor, begin: number[], end: number[], strides: number[],
+    // CG305: The chained public operation accepts omitted masks and forwards them to the underlying operation's defaults.
+    //@cg-expect-error
     beginMask?: number, endMask?: number, ellipsisMask?: number,
+    // CG305: The chained public operation accepts omitted masks and forwards them to the underlying operation's defaults.
+    //@cg-expect-error
     newAxisMask?: number, shrinkAxisMask?: number): T {
   this.throwIfDisposed();
   return stridedSlice(

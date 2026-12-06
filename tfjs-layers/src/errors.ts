@@ -22,9 +22,13 @@
  * Equivalent of Python's AttributeError.
  */
 export class AttributeError extends Error {
+  // CG305: Error constructors accept an omitted message; passing an empty string instead changes the Error own-property contract.
+  //@cg-expect-error
   constructor(message?: string) {
     super(message);
     // Set the prototype explicitly.
+    // CG305: Object.setPrototypeOf has an untyped return in the standard library; the return is discarded and the Error prototype is restored.
+    //@cg-expect-error
     Object.setPrototypeOf(this, AttributeError.prototype);
   }
 }
@@ -33,9 +37,13 @@ export class AttributeError extends Error {
  * Equivalent of Python's RuntimeError.
  */
 export class RuntimeError extends Error {
+  // CG305: Error constructors accept an omitted message; passing an empty string instead changes the Error own-property contract.
+  //@cg-expect-error
   constructor(message?: string) {
     super(message);
     // Set the prototype explicitly.
+    // CG305: Object.setPrototypeOf has an untyped return in the standard library; the return is discarded and the Error prototype is restored.
+    //@cg-expect-error
     Object.setPrototypeOf(this, RuntimeError.prototype);
   }
 }
@@ -44,9 +52,13 @@ export class RuntimeError extends Error {
  * Equivalent of Python's ValueError.
  */
 export class ValueError extends Error {
+  // CG305: Error constructors accept an omitted message; passing an empty string instead changes the Error own-property contract.
+  //@cg-expect-error
   constructor(message?: string) {
     super(message);
     // Set the prototype explicitly.
+    // CG305: Object.setPrototypeOf has an untyped return in the standard library; the return is discarded and the Error prototype is restored.
+    //@cg-expect-error
     Object.setPrototypeOf(this, ValueError.prototype);
   }
 }
@@ -55,9 +67,13 @@ export class ValueError extends Error {
  * Equivalent of Python's NotImplementedError.
  */
 export class NotImplementedError extends Error {
+  // CG305: Error constructors accept an omitted message; passing an empty string instead changes the Error own-property contract.
+  //@cg-expect-error
   constructor(message?: string) {
     super(message);
     // Set the prototype explicitly.
+    // CG305: Object.setPrototypeOf has an untyped return in the standard library; the return is discarded and the Error prototype is restored.
+    //@cg-expect-error
     Object.setPrototypeOf(this, NotImplementedError.prototype);
   }
 }
@@ -66,9 +82,13 @@ export class NotImplementedError extends Error {
  * Equivalent of Python's AssertionError.
  */
 export class AssertionError extends Error {
+  // CG305: Error constructors accept an omitted message; passing an empty string instead changes the Error own-property contract.
+  //@cg-expect-error
   constructor(message?: string) {
     super(message);
     // Set the prototype explicitly.
+    // CG305: Object.setPrototypeOf has an untyped return in the standard library; the return is discarded and the Error prototype is restored.
+    //@cg-expect-error
     Object.setPrototypeOf(this, AssertionError.prototype);
   }
 }
@@ -77,9 +97,13 @@ export class AssertionError extends Error {
  * Equivalent of Python's IndexError.
  */
 export class IndexError extends Error {
+  // CG305: Error constructors accept an omitted message; passing an empty string instead changes the Error own-property contract.
+  //@cg-expect-error
   constructor(message?: string) {
     super(message);
     // Set the prototype explicitly.
+    // CG305: Object.setPrototypeOf has an untyped return in the standard library; the return is discarded and the Error prototype is restored.
+    //@cg-expect-error
     Object.setPrototypeOf(this, IndexError.prototype);
   }
 }

@@ -8,16 +8,23 @@
  * =============================================================================
  */
 
-import {AttributeError, RuntimeError, ValueError} from './errors';
+import {AssertionError, AttributeError, IndexError, NotImplementedError, RuntimeError, ValueError} from './errors';
 
 describe('Error classes', () => {
   // tslint:disable-next-line:variable-name
-  for (const SomeClass of [AttributeError, RuntimeError, ValueError]) {
+  for (const SomeClass of [AttributeError, RuntimeError, ValueError, NotImplementedError, AssertionError, IndexError]) {
     it('pass instanceof tests.', () => {
       const msg = 'Some message';
       const e = new SomeClass(msg);
       expect(e.message).toEqual(msg);
       expect(e instanceof SomeClass).toBe(true);
+    });
+    it('preserves an omitted message and the Error prototype', () => {
+      const error = new SomeClass();
+      expect(error instanceof Error).toBe(true);
+      expect(error instanceof SomeClass).toBe(true);
+      expect(Object.prototype.hasOwnProperty.call(error, 'message')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(new SomeClass(''), 'message')).toBe(true);
     });
   }
 });

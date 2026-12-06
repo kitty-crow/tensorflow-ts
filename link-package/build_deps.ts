@@ -81,7 +81,9 @@ async function buildTargets(targets: string[], bazelOptions: string) {
 }
 
 async function main() {
-  const args = parser.parseArgs();
+  // CG305: ArgumentParser has no typed parse result; the configured options define the local namespace.
+  //@cg-expect-error
+  const args: {tfjs_package: string[], all: boolean, bazel_options: string} = parser.parseArgs();
   const packageNames: string[] = args.tfjs_package;
 
   let targets: string[];
@@ -126,20 +128,22 @@ function getDeps(packageName: string): Set<string> {
 
   const pkg = fs.readFileSync(packageJsonPath).toString('utf8');
   const parsedPkg = JSON.parse(pkg) as {
+    // CG305: A package manifest may omit its dependencies object.
+    //@cg-expect-error
     dependencies?: Record<string, string>,
+    // CG305: A package manifest may omit its devDependencies object.
+    //@cg-expect-error
     devDependencies?: Record<string, string>,
   };
 
   const allDeps = new Set<string>();
-  function addDepsFrom(record?: Record<string, string>) {
-    if (record) {
-      for (const key of Object.keys(record)) {
-        allDeps.add(key);
-      }
+  function addDepsFrom(record: Record<string, string>) {
+    for (const key of Object.keys(record)) {
+      allDeps.add(key);
     }
   }
-  addDepsFrom(parsedPkg.dependencies);
-  addDepsFrom(parsedPkg.devDependencies);
+  addDepsFrom(parsedPkg.dependencies ?? {});
+  addDepsFrom(parsedPkg.devDependencies ?? {});
   return allDeps;
 }
 
@@ -151,24 +155,29 @@ function getDeps(packageName: string): Set<string> {
  */
 function getTfjsDeps(packageName: string): Set<string> {
   const deps = getDeps(packageName);
-  const tfjsDeps = [...deps]
-                     .map(dep => dep.match(/@tensorflow\/(.*)/))
-                     .filter(Boolean)
-                     .map(dep => dep[1]);
-  return new Set(tfjsDeps);
+  const tfjsDeps = new Set<string>();
+  for (const dep of deps) {
+    const match = dep.match(/@tensorflow\/(.*)/);
+    if (match === null) {
+      continue;
+    }
+    // The single capture is mandatory on every successful match, even when empty.
+    tfjsDeps.add(match[1] ?? '');
+  }
+  return tfjsDeps;
 }
 
 /**
  * Find the set of tfjs Bazel packages that the given packages depend on,
  * including transitively.
  *
- * @param packages An iterable of tfjs package names to check for Bazel
+ * @param packages An array of tfjs package names to check for Bazel
  * dependencies
  * @returns The set of TFJS packages that constitute the edge between the Bazel
  * build graph and the npm build graph, i.e. the minimum set of Bazel packages
  * that need to be built in order to build the packages listed in `packages`.
  */
-function findTransitiveBazelDeps(packages: Iterable<string>): Set<string> {
+function findTransitiveBazelDeps(packages: readonly string[]): Set<string> {
   let toVisit = new Set([...packages]);
   const visited = new Set<string>();
   const bazelPackages = new Set<string>();
@@ -250,6 +259,8 @@ function chmodRecursive(rootPath: string) {
   mapFiles(rootPath, path => fs.chmodSync(path, 0o775));
 }
 
+// CG305: A rejected Promise may carry an arbitrary reason; the script logs it unchanged.
+//@cg-expect-error
 main().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;

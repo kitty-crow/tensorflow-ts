@@ -59,7 +59,9 @@ parser.addArgument('output', {
   type: String,
 });
 
-const args = parser.parseArgs();
+// CG305: ArgumentParser has no typed parse result; the registered positional options define the namespace.
+//@cg-expect-error
+const args: {package_json: string, version_name: string, output: string} = parser.parseArgs();
 
 const package_json = fs.readFileSync(args.package_json, 'utf8');
 if (! package_json) {

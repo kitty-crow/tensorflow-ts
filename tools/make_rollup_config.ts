@@ -52,14 +52,28 @@ export function makeRollupConfig({
   plugins = [],
   terser = false,
   es5 = false,
+  // CG305: The visualiser is optional; omission must leave it disabled.
+  //@cg-expect-error
   vis_filename,
 }: {
+  // CG305: Callers may omit globals, which defaults to an empty map.
+  //@cg-expect-error
   globals?: {[name: string]: string},
+  // CG305: Callers may omit external modules, which defaults to an empty list.
+  //@cg-expect-error
   external?: string[],
+  // CG305: Callers may omit require exclusions, which defaults to an empty list.
+  //@cg-expect-error
   leave_as_require?: string[],
   plugins?: unknown[],
+  // CG305: Callers may omit the terser switch, which defaults to false.
+  //@cg-expect-error
   terser?: boolean,
+  // CG305: Callers may omit the ES5 switch, which defaults to false.
+  //@cg-expect-error
   es5?: boolean,
+  // CG305: Callers may omit the visualiser output filename.
+  //@cg-expect-error
   vis_filename?: string,
 }) {
   const vis = vis_filename ? [visualizer({

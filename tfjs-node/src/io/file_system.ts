@@ -298,6 +298,13 @@ function jsonModelArtifacts(modelArtifacts: tf.io.ModelArtifacts,
     //@cg-expect-error
     convertedBy: modelArtifacts.convertedBy
   };
+  copyOptionalModelMetadata(modelArtifacts, modelJSON);
+  return modelJSON;
+}
+
+/** Copy only supplied optional metadata, in the original serialization order. */
+function copyOptionalModelMetadata(modelArtifacts: tf.io.ModelArtifacts,
+    modelJSON: tf.io.ModelJSON): void {
   // CG305: Training configuration is written only when supplied.
   //@cg-expect-error
   if (modelArtifacts.trainingConfig != null) {
@@ -313,5 +320,4 @@ function jsonModelArtifacts(modelArtifacts: tf.io.ModelArtifacts,
   if (modelArtifacts.userDefinedMetadata != null) {
     modelJSON.userDefinedMetadata = modelArtifacts.userDefinedMetadata;
   }
-  return modelJSON;
 }

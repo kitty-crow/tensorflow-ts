@@ -21,6 +21,8 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     localResponseNormalization<T extends Tensor>(
+        // CG305: The chained public operation accepts omitted normalization parameters and forwards them to the underlying operation's defaults.
+        //@cg-expect-error
         depthRadius?: number, bias?: number, alpha?: number, beta?: number): T;
   }
 }
@@ -28,6 +30,8 @@ declare module '../../tensor' {
 getGlobalTensorClass().prototype.localResponseNormalization =
     function<T extends Tensor>(
         this: Tensor3D|Tensor4D,
+        // CG305: The chained public operation accepts omitted normalization parameters and forwards them to the underlying operation's defaults.
+        //@cg-expect-error
         depthRadius?: number, bias?: number, alpha?: number, beta?: number): T {
   this.throwIfDisposed();
   return localResponseNormalization(this, depthRadius, bias, alpha, beta) as T;
