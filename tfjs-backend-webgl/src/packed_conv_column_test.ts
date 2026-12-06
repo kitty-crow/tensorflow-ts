@@ -767,10 +767,12 @@ describe('WebGL forward resize dispatch', () => {
 });
 
 describe('WebGL pointwise matmul paths', () => {
-  for (const packed of [false, true]) {
-    it('restores logical shape and balances temporary references: packed=' + packed, () => {
+  for (const variant of ['ordinary NHWC', 'packed NHWC', 'ordinary NCHW']) {
+    const packed = variant === 'packed NHWC';
+    const channelsFirst = variant === 'ordinary NCHW';
+    it('restores logical shape and balances temporary references: ' + variant, () => {
       spyOn(env(), 'getNumber').and.returnValue(2);
-      const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1, 1, 3, 2]};
+      const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: channelsFirst ? [1, 2, 1, 3] : [1, 1, 3, 2]};
       const filter: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1, 1, 2, 2]};
       const originalShape = x.shape.slice();
       const textureData: TextureData = {
@@ -796,13 +798,12 @@ describe('WebGL pointwise matmul paths', () => {
       const calls: number[][] = [];
       const run = (program: GPGPUProgram, inputs: TensorInfo[]): TensorInfo => {
         calls.push(program.outputShape.slice());
-        expect(inputs.map(input => input.shape)).toEqual([
-          [1, packed ? 4 : 3, 2], [1, 2, 2]
-        ]);
-        expect(textureData.shape).toEqual([1, 1, packed ? 4 : 3, 2]);
+        expect(inputs.map(input => input.shape)).toEqual(channelsFirst ?
+            [[1, 2, 2], [1, 2, 3]] : [[1, packed ? 4 : 3, 2], [1, 2, 2]]);
+        expect(textureData.shape).toEqual(packed ? [1, 1, 4, 2] : originalShape);
         storage.set(outputId, {
           shape: program.outputShape.slice(), dtype: 'float32',
-          refCount: 1, isPacked: packed
+          refCount: 1, isPacked: true
         });
         return {dataId: outputId, shape: program.outputShape.slice(), dtype: 'float32'};
       };
@@ -812,11 +813,12 @@ describe('WebGL pointwise matmul paths', () => {
         disposeIntermediateTensorInfo: dispose, runWebGLProgram: run
       } as unknown as MathBackendWebGL;
       const convInfo = backend_util.computeConv2DInfo(
-          [1, 1, 3, 2], [1, 1, 2, 2], 1, 1, 'valid');
+          x.shape as [number, number, number, number], [1, 1, 2, 2], 1, 1,
+          'valid', null, false, channelsFirst ? 'channelsFirst' : 'channelsLast');
       const result = conv2dByMatMul({x, filter, convInfo, backend});
-      expect(calls).toEqual([[1, packed ? 4 : 3, 2]]);
+      expect(calls).toEqual([channelsFirst ? [1, 2, 3] : [1, packed ? 4 : 3, 2]]);
       expect(result.dataId).toBe(outputId);
-      expect(result.shape).toEqual([1, 1, 3, 2]);
+      expect(result.shape).toEqual(originalShape);
       expect(textureData.shape).toBe(originalShape);
       expect(textureData.refCount).toBe(1);
       expect(filterData.refCount).toBe(1);
