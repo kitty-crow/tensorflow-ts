@@ -51,7 +51,7 @@ describeWithFlags('localResponseNormalization with Tensor3D', ALL_ENVS, () => {
     const x = tf.tensor3d([1, 20, 300, 4], [1, 1, 4]);
     const radius = 0.5;
 
-    expect(() => (x as tf.Tensor4D).localResponseNormalization(radius)).toThrowError();
+    expect(() => x.localResponseNormalization(radius)).toThrowError();
   });
 
   it('computes simple normalization across channels', async () => {
@@ -267,7 +267,7 @@ describeWithFlags('localResponseNormalization with Tensor4D', ALL_ENVS, () => {
     const x = tf.tensor4d([1, 20, 300, 4], [1, 1, 1, 4]);
     const radius = 0.5;
 
-    expect(() => (x as tf.Tensor4D).localResponseNormalization(radius)).toThrowError();
+    expect(() => x.localResponseNormalization(radius)).toThrowError();
   });
 
   it('computes simple normalization across channels', async () => {
@@ -487,7 +487,7 @@ describeWithFlags('localResponseNormalization with Tensor4D', ALL_ENVS, () => {
     const x = tf.tensor4d(flatten(input), [2, 3, 3, 8]);
     const radius = 2;
 
-    const result = (x as tf.Tensor4D).localResponseNormalization(radius);
+    const result = x.localResponseNormalization(radius);
 
     expectArraysClose(await result.data(), flatten(expected));
   });
@@ -583,7 +583,7 @@ describeWithFlags('localResponseNormalization with Tensor4D', ALL_ENVS, () => {
        const x = tf.tensor4d(input, [1, 5, 5, 3]);
        const radius = 2;
 
-       const result = (x as tf.Tensor4D).localResponseNormalization(radius);
+       const result = x.localResponseNormalization(radius);
 
        expectArraysClose(await result.data(), flatten(expected));
      });
