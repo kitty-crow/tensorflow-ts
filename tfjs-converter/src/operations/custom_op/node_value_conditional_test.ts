@@ -303,7 +303,13 @@ describe('converter spy module entries', () => {
       constructor(readonly size: number) {}
     }
     const array = [1, 2];
-    const source = {CompositeArrayBuffer, nested: {add: (a: number, b: number) => a + b},
+    const source: {
+      CompositeArrayBuffer: typeof CompositeArrayBuffer,
+      nested: {add: (a: number, b: number) => number},
+      array: number[],
+      label: string,
+      absent: null
+    } = {CompositeArrayBuffer, nested: {add: (a: number, b: number) => a + b},
       array, label: 'module', absent: null};
     const spies = spyOnAllFunctions(source);
     expect(spies.CompositeArrayBuffer).toBe(CompositeArrayBuffer);

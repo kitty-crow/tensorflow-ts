@@ -17,7 +17,7 @@
 // Standalone Jasmine specs need the same platform registration as core.
 import './base_side_effects';
 
-import {BackendTimer, KernelBackend} from './backends/backend';
+import {BackendTimer, BackendTimingInfo, KernelBackend} from './backends/backend';
 import {runBitonicTopKIndices, finishTopK, computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
@@ -1079,7 +1079,13 @@ describe('kernel profile formatting', () => {
       timerAvailable: () => true,
       time: async f => {
         f();
-        return {kernelMs: 7, getExtraProfileInfo() { return String(this.kernelMs); }};
+        const timing: BackendTimingInfo = {
+          kernelMs: 7,
+          getExtraProfileInfo(this: BackendTimingInfo): string {
+            return String(this.kernelMs);
+          }
+        };
+        return timing;
       }
     };
     const defaultProfile = new Profiler(noDetail).profileKernel('Empty', {}, () => []);
