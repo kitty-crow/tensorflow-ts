@@ -49,6 +49,28 @@ function broadcastDimension(
   return i;
 }
 
+/** Validate batch sizes before computing broadcast compatibility. */
+function validateMergeBatchSizes(inputShape: Shape[]): void {
+  // Make sure that there is at most one unique batch size among the input
+  // shapes.
+  let batchSizes: number[] = [];
+  for (const shape of inputShape) {
+    if (shape == null) {
+      continue;
+    }
+    const batchSize = generic_utils.requiredElement(shape, 0);
+    if (batchSize !== null) {
+      batchSizes.push(batchSize);
+    }
+  }
+  batchSizes = generic_utils.unique(batchSizes);
+  if (batchSizes.length > 1) {
+    throw new ValueError(
+        `Can not merge tensors with different batch sizes. ` +
+        `Got tensors with shapes: ${JSON.stringify(inputShape)}.`);
+  }
+}
+
 export abstract class Merge extends Layer {
   protected reshapeRequired: boolean;
 
@@ -109,7 +131,7 @@ export abstract class Merge extends Layer {
           ` Got ${inputShape.length} input(s).`);
     }
 
-    this.validateBatchSizes(inputShape);
+    validateMergeBatchSizes(inputShape);
     this.validateBroadcastShapes(inputShape);
 
     // If the inputs have different ranks, we have to reshape them to make them
@@ -120,28 +142,6 @@ export abstract class Merge extends Layer {
       this.reshapeRequired = false;
     } else {
       this.reshapeRequired = true;
-    }
-  }
-
-  /** Validate batch sizes before computing broadcast compatibility. */
-  private validateBatchSizes(inputShape: Shape[]): void {
-    // Make sure that there is at most one unique batch size among the input
-    // shapes.
-    let batchSizes: number[] = [];
-    for (const shape of inputShape) {
-      if (shape == null) {
-        continue;
-      }
-      const batchSize = generic_utils.requiredElement(shape, 0);
-      if (batchSize !== null) {
-        batchSizes.push(batchSize);
-      }
-    }
-    batchSizes = generic_utils.unique(batchSizes);
-    if (batchSizes.length > 1) {
-      throw new ValueError(
-          `Can not merge tensors with different batch sizes. ` +
-          `Got tensors with shapes: ${JSON.stringify(inputShape)}.`);
     }
   }
 

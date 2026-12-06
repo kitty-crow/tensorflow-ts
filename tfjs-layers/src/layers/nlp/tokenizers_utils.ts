@@ -206,6 +206,36 @@ function flatten<T>(inputs: T[][]): T[] {
     (accumulator, value) => accumulator.concat(value), []);
 }
 
+/** Split a single string while retaining the original match and delimiter order. */
+function splitRegexMatches(
+    str: string, regexPattern: RegExp, keepDelimRegexPattern: boolean): string[] {
+  // CG305: RegExp matchAll is intentionally iterable and consumed by the existing token scan.
+  //@cg-expect-error
+  const matches = matchAll(str, regexPattern);
+
+  const splitString: string[] = [];
+  let currIdx = 0;
+  for (const match of matches) {
+    // CG305: The match index is optional in the library declaration; this match originates from matchAll.
+    //@cg-expect-error
+    const index = match.index;
+    const matched = match[0];
+    if (index == null || matched == null) {
+      throw new Error('Regular expression match is missing its position.');
+    }
+    const end = index + matched.length;
+    splitString.push(str.slice(currIdx, index));
+    if (keepDelimRegexPattern) {
+      splitString.push(str.slice(index, end));
+    }
+    currIdx = end;
+  }
+  if (currIdx !== str.length) {
+    splitString.push(str.slice(currIdx, str.length));
+  }
+  return splitString.filter(s => s);
+}
+
 export function regexSplit(
   strs: string[]|string[][],
   delimRegexPattern: RegExp | string,
@@ -231,33 +261,7 @@ export function regexSplit(
     delimRegexPattern
     : new RegExp(delimRegexPattern.source, delimRegexPattern.flags + 'g');
 
-  return strs.map(str => {
-    // CG305: RegExp matchAll is intentionally iterable and consumed by the existing token scan.
-    //@cg-expect-error
-    const matches = matchAll(str, regexPattern);
-
-    const splitString: string[] = [];
-    let currIdx = 0;
-    for (const match of matches) {
-      // CG305: The match index is optional in the library declaration; this match originates from matchAll.
-      //@cg-expect-error
-      const index = match.index;
-      const matched = match[0];
-      if (index == null || matched == null) {
-        throw new Error('Regular expression match is missing its position.');
-      }
-      const end = index + matched.length;
-      splitString.push(str.slice(currIdx, index));
-      if (keepDelimRegexPattern) {
-        splitString.push(str.slice(index, end));
-      }
-      currIdx = end;
-    }
-    if (currIdx !== str.length) {
-      splitString.push(str.slice(currIdx, str.length));
-    }
-    return splitString.filter(s => s);
-  });
+  return strs.map(str => splitRegexMatches(str, regexPattern, keepDelimRegexPattern));
 }
 
 export function splitStringsForBpe(

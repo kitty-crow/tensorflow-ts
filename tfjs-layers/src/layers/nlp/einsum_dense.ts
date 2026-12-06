@@ -76,8 +76,6 @@ export function analyzeEinsumString(
 
 /** Read an established axis index without confusing zero with absence. */
 function axisIndex(map: Map<string, number>, axis: string): number {
-  // CG305: An unregistered axis must be rejected by the following lookup guard.
-  //@cg-expect-error
   const index = map.get(axis) ?? null;
   if (index === null) {
     throw new ValueError(`Missing einsum axis '${axis}'`);

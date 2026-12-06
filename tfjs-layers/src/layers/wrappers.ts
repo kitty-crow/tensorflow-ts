@@ -243,6 +243,23 @@ export declare interface BidirectionalLayerArgs extends WrapperLayerArgs {
 
 const DEFAULT_BIDIRECTIONAL_MERGE_MODE: BidirectionalMergeMode = 'concat';
 
+/** Decode the wrapped RNN before constructing the requested serializable class. */
+function readBidirectionalConfig(config: serialization.ConfigDict): serialization.ConfigDict {
+  const rnnLayer =
+      // CG305: The wrapped layer is retrieved from the open serialized config.
+      //@cg-expect-error
+      deserialize(config['layer'] as serialization.ConfigDict) as RNN;
+  delete config['layer'];
+  // TODO(cais): Add logic for `numConstants` once the property is added.
+  const {numConstants = null} = config;
+  if (numConstants != null) {
+    throw new NotImplementedError(
+        `Deserialization of a Bidirectional layer with numConstants ` +
+        `present is not supported yet.`);
+  }
+  return Object.assign(config, {layer: rnnLayer});
+}
+
 export class Bidirectional extends Wrapper {
   /** @nocollapse */
   static className = 'Bidirectional';
@@ -583,19 +600,7 @@ export class Bidirectional extends Wrapper {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
-    const rnnLayer =
-        // CG305: The wrapped layer is retrieved from the open serialized config.
-        //@cg-expect-error
-        deserialize(config['layer'] as serialization.ConfigDict) as RNN;
-    delete config['layer'];
-    // TODO(cais): Add logic for `numConstants` once the property is added.
-    const {numConstants = null} = config;
-    if (numConstants != null) {
-      throw new NotImplementedError(
-          `Deserialization of a Bidirectional layer with numConstants ` +
-          `present is not supported yet.`);
-    }
-    return new cls(Object.assign(config, {layer: rnnLayer}));
+    return new cls(readBidirectionalConfig(config));
   }
 }
 serialization.registerClass(Bidirectional);

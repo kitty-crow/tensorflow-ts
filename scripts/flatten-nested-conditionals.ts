@@ -188,6 +188,11 @@ function assignmentValue(statement: ts.Statement): {
 /**
  * Keep the enclosing guard but replace nested decisions that select one
  * return value or one assignment with a type-narrowing conditional expression.
+ * A nested if with an explicit else must be the sole statement; without an
+ * else, its only sibling must be the fallback. Otherwise folding could drop
+ * side effects or execute a fallback when the original branch would continue.
+ * Both arms must return a value or assign the same identifier, so the chosen
+ * expression is evaluated once and the unchosen arm is never evaluated.
  */
 function foldSimpleNestedBranches(node: ts.IfStatement, source: ts.SourceFile): Edit | null {
   // CG305: Nested branch folding requires the outer if to have no elseStatement.

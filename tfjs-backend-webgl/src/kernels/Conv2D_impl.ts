@@ -23,6 +23,7 @@ import {MathBackendWebGL} from '../backend_webgl';
 import {Im2ColPackedProgram} from '../im2col_packed_gpu';
 import {mapActivationToShaderProgram} from '../kernel_utils/kernel_funcs_utils';
 import {MatMulPackedProgram} from '../mulmat_packed_gpu';
+import {TextureData} from '../tex_util';
 import * as webgl_util from '../webgl_util';
 
 import {batchMatMulImpl, MATMUL_SHARED_DIM_THRESHOLD} from './BatchMatMul_impl';
@@ -55,6 +56,115 @@ export function packedConv2DUniforms(convInfo: backend_util.Conv2DInfo): number[
   ];
 }
 
+/** Reuse an already packed odd-column texture with its padded physical shape. */
+function packedPointwiseMatMul(
+    {x, filter, convInfo, backend, bias, activation, preluActivationWeights, leakyreluAlpha}:
+        backend_util.Conv2DKernelConfig<MathBackendWebGL>,
+    xTexData: TextureData, targetShape: number, intermediates: TensorInfo[]): TensorInfo {
+  // We avoid expensive packed 2x2 reshape by padding col count to next,
+  // even number. When col is odd, the result of packed batchMatMul is
+  // the same (has the same texture layout and and values in the texture) as
+  // it is for next even col. We make the odd-cols tensor to look like
+  // even-cols tensor before the operation and, after the batchMatMul,
+  // fix the even-cols result to have odd number of cols.
+  const xReshaped: TensorInfo = {
+    dataId: x.dataId,
+    shape: [1, targetShape, convInfo.inChannels],
+    dtype: x.dtype
+  };
+  // xTexData.shape gets referenced from GPGPUBinary.inShapeInfos.
+  // Decrementing col count, after batchMatMul->...->compileProgram leads to
+  // invalid col count within the reference in GPGPUBinary.inShapeInfos.
+  // Alternative fix would be to provide a copy to GPGPUBinary.inShapeInfos
+  // in compileProgram method, but that would affect compilation of all
+  // programs - instead, provide a copy here, with even col count, before
+  // calling batchMatMul->...->compileProgram and after that, the original
+  // xTexData.shape is restored.
+  const originalXTexDataShape = xTexData.shape;
+  xTexData.shape = xTexData.shape.slice();
+  const textureColumnAxis = xTexData.shape.length - 2;
+  xTexData.shape[textureColumnAxis] =
+      util.requiredNumericEntry(xTexData.shape, textureColumnAxis) + 1;
+  util.assert(
+      webgl_util.isReshapeFree(xTexData.shape, xReshaped.shape),
+      () => `packed reshape ${xTexData.shape} to ${
+          xReshaped.shape} isn't free`);
+  const filterReshaped = reshape({
+    inputs: {x: filter},
+    backend,
+    attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}
+  });
+  intermediates.push(filterReshaped);
+  const pointwiseConv = batchMatMulImpl({
+    a: xReshaped,
+    b: filterReshaped,
+    backend,
+    transposeA: false,
+    transposeB: false,
+    bias,
+    activation,
+    preluActivationWeights,
+    leakyreluAlpha
+  });
+
+  const pointwiseConvTexData = backend.texData.get(pointwiseConv.dataId);
+  util.assert(
+      pointwiseConvTexData.isPacked,
+      () => 'batchMatMul result is expected to be packed');
+  // Restore the input shape to original.
+  xTexData.shape = originalXTexDataShape;
+  // Set the output shape - there is no need for expensive reshape as data
+  // layout is already correct.
+  pointwiseConvTexData.shape = convInfo.outShape;
+
+  const out = identity({inputs: {x: pointwiseConv}, backend});
+  out.shape = convInfo.outShape;
+
+  intermediates.push(pointwiseConv);
+  return out;
+}
+
+/** Reshape ordinary pointwise inputs, multiply, then restore the output shape. */
+function regularPointwiseMatMul(
+    {x, filter, convInfo, backend, bias, activation, preluActivationWeights, leakyreluAlpha}:
+        backend_util.Conv2DKernelConfig<MathBackendWebGL>,
+    isChannelsLast: boolean, intermediates: TensorInfo[]): TensorInfo {
+  const numCols = convInfo.outHeight * convInfo.outWidth;
+  const xReshaped = reshape({
+    inputs: {x},
+    backend,
+    attrs: {
+      shape: isChannelsLast ?
+          [convInfo.batchSize, numCols, convInfo.inChannels] :
+          [convInfo.batchSize, convInfo.inChannels, numCols]
+    }
+  });
+  const filterReshaped = reshape({
+    inputs: {x: filter},
+    backend,
+    attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}
+  });
+  const result = batchMatMulImpl({
+    a: isChannelsLast ? xReshaped : filterReshaped,
+    b: isChannelsLast ? filterReshaped : xReshaped,
+    transposeA: !isChannelsLast,
+    transposeB: false,
+    backend,
+    bias,
+    activation,
+    preluActivationWeights,
+    leakyreluAlpha
+  });
+
+  const out = reshape(
+      {inputs: {x: result}, backend, attrs: {shape: convInfo.outShape}});
+
+  intermediates.push(xReshaped);
+  intermediates.push(filterReshaped);
+  intermediates.push(result);
+  return out;
+}
+
 // For 1x1 kernels that iterate through every point in the input, convolution
 // can be expressed as matrix multiplication (without need for memory
 // remapping).
@@ -79,8 +189,6 @@ export function conv2dByMatMul({
   const outerShapeX = batch * rows * cols;
   const outerShapeFilter = convInfo.outChannels;
   const isChannelsLast = convInfo.dataFormat === 'channelsLast';
-  const transposeA = false;
-  const transposeB = false;
 
   let out: TensorInfo;
   const intermediates: TensorInfo[] = [];
@@ -106,103 +214,10 @@ export function conv2dByMatMul({
       isChannelsLast && xTexData.texture != null && cols % 2 !== 0 &&
       util.arraysEqual(xTexData.shape.slice(-3), xShape.slice(-3));
 
-  if (canOptimize) {
-    // We avoid expensive packed 2x2 reshape by padding col count to next,
-    // even number. When col is odd, the result of packed batchMatMul is
-    // the same (has the same texture layout and and values in the texture) as
-    // it is for next even col. We make the odd-cols tensor to look like
-    // even-cols tensor before the operation and, after the batchMatMul,
-    // fix the even-cols result to have odd number of cols.
-    const targetShape = batch * rows * (cols + 1);
-    const xReshaped: TensorInfo = {
-      dataId: x.dataId,
-      shape: [1, targetShape, convInfo.inChannels],
-      dtype: x.dtype
-    };
-    // xTexData.shape gets referenced from GPGPUBinary.inShapeInfos.
-    // Decrementing col count, after batchMatMul->...->compileProgram leads to
-    // invalid col count within the reference in GPGPUBinary.inShapeInfos.
-    // Alternative fix would be to provide a copy to GPGPUBinary.inShapeInfos
-    // in compileProgram method, but that would affect compilation of all
-    // programs - instead, provide a copy here, with even col count, before
-    // calling batchMatMul->...->compileProgram and after that, the original
-    // xTexData.shape is restored.
-    const originalXTexDataShape = xTexData.shape;
-    xTexData.shape = xTexData.shape.slice();
-    const textureColumnAxis = xTexData.shape.length - 2;
-    xTexData.shape[textureColumnAxis] =
-        util.requiredNumericEntry(xTexData.shape, textureColumnAxis) + 1;
-    util.assert(
-        webgl_util.isReshapeFree(xTexData.shape, xReshaped.shape),
-        () => `packed reshape ${xTexData.shape} to ${
-            xReshaped.shape} isn't free`);
-    const filterReshaped = reshape({
-      inputs: {x: filter},
-      backend,
-      attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}
-    });
-    intermediates.push(filterReshaped);
-    const pointwiseConv = batchMatMulImpl({
-      a: xReshaped,
-      b: filterReshaped,
-      backend,
-      transposeA,
-      transposeB,
-      bias,
-      activation,
-      preluActivationWeights,
-      leakyreluAlpha
-    });
-
-    const pointwiseConvTexData = backend.texData.get(pointwiseConv.dataId);
-    util.assert(
-        pointwiseConvTexData.isPacked,
-        () => 'batchMatMul result is expected to be packed');
-    // Restore the input shape to original.
-    xTexData.shape = originalXTexDataShape;
-    // Set the output shape - there is no need for expensive reshape as data
-    // layout is already correct.
-    pointwiseConvTexData.shape = convInfo.outShape;
-
-    out = identity({inputs: {x: pointwiseConv}, backend});
-    out.shape = convInfo.outShape;
-
-    intermediates.push(pointwiseConv);
-  } else {
-    const numCols = convInfo.outHeight * convInfo.outWidth;
-    const xReshaped = reshape({
-      inputs: {x},
-      backend,
-      attrs: {
-        shape: isChannelsLast ?
-            [convInfo.batchSize, numCols, convInfo.inChannels] :
-            [convInfo.batchSize, convInfo.inChannels, numCols]
-      }
-    });
-    const filterReshaped = reshape({
-      inputs: {x: filter},
-      backend,
-      attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}
-    });
-    const result = batchMatMulImpl({
-      a: isChannelsLast ? xReshaped : filterReshaped,
-      b: isChannelsLast ? filterReshaped : xReshaped,
-      transposeA: !isChannelsLast,
-      transposeB,
-      backend,
-      bias,
-      activation,
-      preluActivationWeights,
-      leakyreluAlpha
-    });
-
-    out = reshape(
-        {inputs: {x: result}, backend, attrs: {shape: convInfo.outShape}});
-
-    intermediates.push(xReshaped);
-    intermediates.push(filterReshaped);
-    intermediates.push(result);
-  }
+  const matmulConfig = {x, filter, convInfo, backend, bias, preluActivationWeights, leakyreluAlpha, activation};
+  out = canOptimize ?
+      packedPointwiseMatMul(matmulConfig, xTexData, batch * rows * (cols + 1), intermediates) :
+      regularPointwiseMatMul(matmulConfig, isChannelsLast, intermediates);
 
   for (const i of intermediates) {
     backend.disposeIntermediateTensorInfo(i);
@@ -244,7 +259,6 @@ export function conv2dWithIm2Row({
   const numCols = outHeight * outWidth;
   const x2ColShape = [convInfo.batchSize, sharedDim, numCols];
   const transposeA = true;
-  const transposeB = false;
 
   const intermediates: TensorInfo[] = [];
 
