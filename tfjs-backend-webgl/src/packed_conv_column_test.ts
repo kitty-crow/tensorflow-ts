@@ -775,7 +775,7 @@ describe('WebGL pointwise matmul paths', () => {
       const originalShape = x.shape.slice();
       const textureData: TextureData = {
         shape: originalShape, dtype: 'float32', refCount: 1, isPacked: packed,
-        texture: packed ? {texture: {}, shape: [1, 2]} : null
+        texture: packed ? {texture: {}, texShape: [1, 2]} : null
       };
       const filterData: TextureData = {
         shape: filter.shape, dtype: 'float32', refCount: 1, isPacked: false
