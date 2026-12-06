@@ -56,6 +56,14 @@ export function packedConv2DUniforms(convInfo: backend_util.Conv2DInfo): number[
   ];
 }
 
+/** Both pointwise paths use the same rank-three filter view. */
+function reshapePointwiseFilter(
+    filter: TensorInfo, convInfo: backend_util.Conv2DInfo,
+    backend: MathBackendWebGL): TensorInfo {
+  return reshape({inputs: {x: filter}, backend,
+    attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}});
+}
+
 /** Reuse an already packed odd-column texture with its padded physical shape. */
 function packedPointwiseMatMul(
     {x, filter, convInfo, backend, bias, activation, preluActivationWeights, leakyreluAlpha}:
@@ -91,11 +99,7 @@ function packedPointwiseMatMul(
       webgl_util.isReshapeFree(xTexData.shape, xReshaped.shape),
       () => `packed reshape ${xTexData.shape} to ${
           xReshaped.shape} isn't free`);
-  const filterReshaped = reshape({
-    inputs: {x: filter},
-    backend,
-    attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}
-  });
+  const filterReshaped = reshapePointwiseFilter(filter, convInfo, backend);
   intermediates.push(filterReshaped);
   const pointwiseConv = batchMatMulImpl({
     a: xReshaped,
@@ -143,11 +147,7 @@ function regularPointwiseMatMul(
           [convInfo.batchSize, convInfo.inChannels, numCols]
     }
   });
-  const filterReshaped = reshape({
-    inputs: {x: filter},
-    backend,
-    attrs: {shape: [1, convInfo.inChannels, convInfo.outChannels]}
-  });
+  const filterReshaped = reshapePointwiseFilter(filter, convInfo, backend);
   const result = batchMatMulImpl({
     a: isChannelsLast ? xReshaped : filterReshaped,
     b: isChannelsLast ? filterReshaped : xReshaped,

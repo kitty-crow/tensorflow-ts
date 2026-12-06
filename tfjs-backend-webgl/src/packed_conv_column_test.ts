@@ -33,7 +33,7 @@ import {getUniformLocations, GPGPUProgram, makeShaderKey, requiredCustomUniformL
 import {GPGPUContext, linearSearchLastTrue} from './gpgpu_context';
 import {dotify, logicalCoords, logicalCoordsUniform, outputCoordsUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
-import {packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
+import {conv2dByMatMul, packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
 import {logShaderSourceAndInfoLog, getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
 import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
@@ -764,4 +764,65 @@ describe('WebGL forward resize dispatch', () => {
       expect(nearest.slice(1)).toEqual([[images], 'int32']);
     }
   });
+});
+
+describe('WebGL pointwise matmul paths', () => {
+  for (const packed of [false, true]) {
+    it('restores logical shape and balances temporary references: packed=' + packed, () => {
+      spyOn(env(), 'getNumber').and.returnValue(2);
+      const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1, 1, 3, 2]};
+      const filter: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1, 1, 2, 2]};
+      const originalShape = x.shape.slice();
+      const textureData: TextureData = {
+        shape: originalShape, dtype: 'float32', refCount: 1, isPacked: packed,
+        texture: packed ? {texture: {}, shape: [1, 2]} : null
+      };
+      const filterData: TextureData = {
+        shape: filter.shape, dtype: 'float32', refCount: 1, isPacked: false
+      };
+      const outputId = {};
+      const storage = new Map<TensorInfo['dataId'], TextureData>([
+        [x.dataId, textureData], [filter.dataId, filterData]
+      ]);
+      const lookup = (id: TensorInfo['dataId']): TextureData => {
+        const data = storage.get(id) ?? null;
+        if (data == null) {
+          throw new Error('Unexpected tensor storage lookup');
+        }
+        return data;
+      };
+      const incRef = (id: TensorInfo['dataId']): void => { lookup(id).refCount++; };
+      const dispose = (tensor: TensorInfo): void => { lookup(tensor.dataId).refCount--; };
+      const calls: number[][] = [];
+      const run = (program: GPGPUProgram, inputs: TensorInfo[]): TensorInfo => {
+        calls.push(program.outputShape.slice());
+        expect(inputs.map(input => input.shape)).toEqual([
+          [1, packed ? 4 : 3, 2], [1, 2, 2]
+        ]);
+        expect(textureData.shape).toEqual([1, 1, packed ? 4 : 3, 2]);
+        storage.set(outputId, {
+          shape: program.outputShape.slice(), dtype: 'float32',
+          refCount: 1, isPacked: packed
+        });
+        return {dataId: outputId, shape: program.outputShape.slice(), dtype: 'float32'};
+      };
+      // This fixture exercises the real reshape, matmul and identity dispatch
+      // against only the storage/dispatch methods used by those operations.
+      const backend = {texData: {get: lookup}, incRef,
+        disposeIntermediateTensorInfo: dispose, runWebGLProgram: run
+      } as unknown as MathBackendWebGL;
+      const convInfo = backend_util.computeConv2DInfo(
+          [1, 1, 3, 2], [1, 1, 2, 2], 1, 1, 'valid');
+      const result = conv2dByMatMul({x, filter, convInfo, backend});
+      expect(calls).toEqual([[1, packed ? 4 : 3, 2]]);
+      expect(result.dataId).toBe(outputId);
+      expect(result.shape).toEqual([1, 1, 3, 2]);
+      expect(textureData.shape).toBe(originalShape);
+      expect(textureData.refCount).toBe(1);
+      expect(filterData.refCount).toBe(1);
+      expect(lookup(outputId).refCount).toBe(1);
+      dispose(result);
+      expect(lookup(outputId).refCount).toBe(0);
+    });
+  }
 });

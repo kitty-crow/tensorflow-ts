@@ -201,6 +201,12 @@ function qualifyPackageSteps(packageCloudbuildSteps: Map<string, Set<CloudbuildS
   }
 }
 
+/**
+ * Dependents wait for dependency build/setup steps, not dependency test jobs.
+ * Tests can run concurrently once their artifacts are ready; waiting on them
+ * would serialize independent tests. Keep explicit waits and shared setup IDs
+ * in insertion order, deduplicating only identical step IDs.
+ */
 function connectPackageSteps(packageCloudbuildSteps: Map<string, Set<CloudbuildStep>>,
     waitedForByPackages: string[]): void {
   // Set 'waitFor' fields based on dependencies.
