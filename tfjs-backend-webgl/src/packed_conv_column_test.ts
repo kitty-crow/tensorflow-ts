@@ -773,7 +773,7 @@ describe('WebGL pointwise matmul paths', () => {
     it('restores logical shape and balances temporary references: ' + variant, () => {
       spyOn(env(), 'getNumber').and.returnValue(2);
       const x: TensorInfo = {dataId: {}, dtype: 'float32', shape: channelsFirst ? [1, 2, 1, 3] : [1, 1, 3, 2]};
-      const filter: TensorInfo = {dataId: {}, dtype: 'float32', shape: [1, 1, 2, 2]};
+      const filter: TensorInfo = {dataId: {}, dtype: 'float32', shape: channelsFirst ? [1, 1, 2, 1] : [1, 1, 2, 2]};
       const originalShape = x.shape.slice();
       const textureData: TextureData = {
         shape: originalShape, dtype: 'float32', refCount: 1, isPacked: packed,
@@ -799,7 +799,7 @@ describe('WebGL pointwise matmul paths', () => {
       const run = (program: GPGPUProgram, inputs: TensorInfo[]): TensorInfo => {
         calls.push(program.outputShape.slice());
         expect(inputs.map(input => input.shape)).toEqual(channelsFirst ?
-            [[1, 2, 2], [1, 2, 3]] : [[1, packed ? 4 : 3, 2], [1, 2, 2]]);
+            [[1, 2, 1], [1, 2, 3]] : [[1, packed ? 4 : 3, 2], [1, 2, 2]]);
         expect(textureData.shape).toEqual(packed ? [1, 1, 4, 2] : originalShape);
         storage.set(outputId, {
           shape: program.outputShape.slice(), dtype: 'float32',
@@ -813,12 +813,13 @@ describe('WebGL pointwise matmul paths', () => {
         disposeIntermediateTensorInfo: dispose, runWebGLProgram: run
       } as unknown as MathBackendWebGL;
       const convInfo = backend_util.computeConv2DInfo(
-          x.shape as [number, number, number, number], [1, 1, 2, 2], 1, 1,
+          x.shape as [number, number, number, number],
+          filter.shape as [number, number, number, number], 1, 1,
           'valid', null, false, channelsFirst ? 'channelsFirst' : 'channelsLast');
       const result = conv2dByMatMul({x, filter, convInfo, backend});
-      expect(calls).toEqual([channelsFirst ? [1, 2, 3] : [1, packed ? 4 : 3, 2]]);
+      expect(calls).toEqual([channelsFirst ? [1, 1, 3] : [1, packed ? 4 : 3, 2]]);
       expect(result.dataId).toBe(outputId);
-      expect(result.shape).toEqual(originalShape);
+      expect(result.shape).toEqual(channelsFirst ? [1, 1, 1, 3] : originalShape);
       expect(textureData.shape).toBe(originalShape);
       expect(textureData.refCount).toBe(1);
       expect(filterData.refCount).toBe(1);
