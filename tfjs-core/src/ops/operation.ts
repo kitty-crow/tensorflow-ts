@@ -44,8 +44,7 @@ export function op<T extends (...args: never[]) => TensorContainer>(
   }
 
   let opName = requiredKernelEntry(keys, 0);
-  const fn: (...args: Parameters<T>) => ReturnType<T> =
-      requiredNamedEntry(f, opName);
+  const fn = requiredNamedEntry(f, opName);
 
   // Strip the underscore from the end of the function name.
   if (opName.endsWith('_')) {
@@ -55,7 +54,7 @@ export function op<T extends (...args: never[]) => TensorContainer>(
   // add an __op suffix to distinguish ops from kernels in tf.profile
   opName = opName + OP_SCOPE_SUFFIX;
 
-  const f2 = (...args: Parameters<T>): ReturnType<T> => {
+  const f2 = (...args: Parameters<T>): TensorContainer => {
     ENGINE.startScope(opName);
     try {
       const result = fn(...args);
@@ -73,8 +72,8 @@ export function op<T extends (...args: never[]) => TensorContainer>(
   };
   Object.defineProperty(f2, 'name', {value: opName, configurable: true});
 
-  // Preserve the original generic/overloaded callable signature on the wrapper.
-  return f2 as T;
+  // Retain generic/overloaded call signatures and enumerable function metadata.
+  return Object.assign(f2, fn);
 }
 
 /** Converts a unary operand before dispatching its specific kernel. */
