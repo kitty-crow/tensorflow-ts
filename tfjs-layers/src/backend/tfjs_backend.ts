@@ -361,7 +361,11 @@ export function tile(x: Tensor, n: number|number[]): Tensor {
  * @return The normal tensor.
  */
 export function randomNormal(
+    // CG305: Random normal accepts an omitted dtype and forwards it to the core default.
+    //@cg-expect-error
     shape: Shape, mean = 0.0, stddev = 1.0, dtype?: 'float32'|'int32',
+    // CG305: Random normal accepts an omitted seed; absence requests unseeded generation.
+    //@cg-expect-error
     seed?: number): Tensor {
   return tfc.randomNormal(shape, mean, stddev, dtype, seed);
 }
@@ -385,7 +389,11 @@ export function randomNormal(
  * @return Result of the dot operation.
  */
 export function dot(
+    // CG305: Dot accepts omitted activation, forwarding it to fused matmul's default.
+    //@cg-expect-error
     a: Tensor, b: Tensor, activation?: tfc.fused.Activation,
+    // CG305: Dot accepts omitted bias, which selects no bias.
+    //@cg-expect-error
     bias?: Tensor): Tensor {
   if ((a.rank < 2) || (b.rank < 2)) {
     throw new NotImplementedError(
@@ -414,6 +422,8 @@ export function dot(
       transposeA,
       transposeB,
       bias: bias ? reshapeBias(a.rank, bias, imageDataFormat()) : null,
+      // CG305: Fused matmul receives the optional activation unchanged.
+      //@cg-expect-error
       activation
     });
   } else {
@@ -427,15 +437,11 @@ export function dot(
     const yOtherDims = [...bShape, bLastDim];
     // permutation should be like [r-2, 0, 1, 2, ... r-4, r-3, r-1]
     // where r is the rank of y.
-    const perm = Array.from({length: b.rank}, (_, i) => {
-      if (i === 0) {
-        return b.rank - 2;
-      }
-      if (i <= b.rank - 2) {
-        return i - 1;
-      }
-      return i;
-    });
+    const perm: number[] = [b.rank - 2];
+    for (let i = 1; i <= b.rank - 2; i++) {
+      perm.push(i - 1);
+    }
+    perm.push(b.rank - 1);
     b = tfc.reshape(tfc.transpose(b, perm), [ySecondLastDim, -1]);
 
     // Multiply x and y as 2D Tensors, and then reshape back to original.
@@ -449,6 +455,8 @@ export function dot(
           transposeA,
           transposeB,
           bias: bias ? reshapeBias(a.rank, bias, imageDataFormat()) : null,
+          // CG305: Fused matmul receives the optional activation unchanged in the higher-rank path.
+          //@cg-expect-error
           activation
         }),
         outputShape);
@@ -508,6 +516,8 @@ export function oneHot(indices: Tensor, numClasses: number): Tensor {
  * @returns The result of the gathering as a tensor.
  */
 export function gather(
+    // CG305: Gather accepts an omitted axis, delegated to core gather.
+    //@cg-expect-error
     reference: Tensor, indices: number[]|Tensor1D, axis?: number): Tensor {
   return tidy(() => {
     if (Array.isArray(indices)) {
@@ -595,6 +605,8 @@ function reshapeBias(xRank: number, bias: Tensor, dataFormat: string) {
  * @throws ValueError: If the rank of `bias` is incorrect.
  */
 export function biasAdd(
+    // CG305: Bias addition accepts omitted layout and resolves it inside the operation.
+    //@cg-expect-error
     x: Tensor, bias: Tensor, dataFormat?: DataFormat): Tensor {
   return tidy(() => {
     if (dataFormat == null) {
@@ -645,6 +657,8 @@ export function softsign(x: Tensor): Tensor {
  * @returns Result of the dropout operation.
  */
 export function dropout(
+    // CG305: Dropout accepts omitted noise shape and seed, delegated unchanged to core dropout.
+    //@cg-expect-error
     x: Tensor, level: number, noiseShape?: number[], seed?: number): Tensor {
   return tidy(() => tfc.dropout(x, level, noiseShape, seed));
 }

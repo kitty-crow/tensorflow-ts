@@ -115,7 +115,7 @@ function packedPointwiseMatMul(
 
   const pointwiseConvTexData = backend.texData.get(pointwiseConv.dataId);
   util.assert(
-      pointwiseConvTexData.isPacked,
+      Boolean(pointwiseConvTexData.isPacked),
       () => 'batchMatMul result is expected to be packed');
   // Restore the input shape to original.
   xTexData.shape = originalXTexDataShape;
@@ -214,8 +214,8 @@ export function conv2dByMatMul({
   // (2) x is packed, (3) x isChannelsLast, (4)  x's packed texture is already
   // on GPU, (5) col is odd, (6) the width, height and inChannels are the same
   // for xTexData.shape and xShape.
-  const canOptimize = !batchMatMulWillBeUnpacked && xTexData.isPacked &&
-      isChannelsLast && xTexData.texture != null && cols % 2 !== 0 &&
+  const canOptimize = !batchMatMulWillBeUnpacked && Boolean(xTexData.isPacked) &&
+      isChannelsLast && (xTexData.texture ?? null) !== null && cols % 2 !== 0 &&
       util.arraysEqual(xTexData.shape.slice(-3), xShape.slice(-3));
 
   const matmulConfig = {x, filter, convInfo, backend, bias, preluActivationWeights, leakyreluAlpha, activation};

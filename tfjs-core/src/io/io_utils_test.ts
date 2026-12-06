@@ -163,6 +163,8 @@ describe('concatenateTypedArrays', () => {
 
   it('null and undefined inputs', () => {
     expect(() => concatenateTypedArrays(null)).toThrow();
+    // CG305: Deliberately pass undefined to exercise rejection of an absent typed-array list.
+    //@cg-expect-error
     expect(() => concatenateTypedArrays(undefined)).toThrow();
   });
 
@@ -173,6 +175,8 @@ describe('concatenateTypedArrays', () => {
   it('Unsupported dtype', () => {
     const x = new Int16Array([0, 1, 1, 0]);
     // tslint:disable-next-line:no-any
+    // CG305: Deliberately pass an invalid element to exercise runtime typed-array validation.
+    //@cg-expect-error
     expect(() => concatenateTypedArrays([x as any]))
         .toThrowError(/Unsupported TypedArray subtype: Int16Array/);
   });
@@ -531,6 +535,8 @@ describeWithFlags('decodeWeights', {}, () => {
       it('Unsupported dtype raises Error', async () => {
         const buffer = new ArrayBuffer(4);
         // tslint:disable-next-line:no-any
+        // CG305: The invalid int16 weight specification intentionally bypasses the supported dtype union.
+        //@cg-expect-error
         const specs: any = [
           {
             name: 'x',
@@ -539,6 +545,8 @@ describeWithFlags('decodeWeights', {}, () => {
           },
           {name: 'y', dtype: 'int16', shape: []}
         ];
+        // CG305: The deliberately invalid specs are passed to the decoder to test its rejection.
+        //@cg-expect-error
         await expectAsync(decode(buffer, specs))
           .toBeRejectedWithError(/Unsupported dtype in weight \'x\': int16/);
       });
@@ -637,7 +645,7 @@ describeWithFlags(
     'arrayBufferToBase64String-base64StringToArrayBuffer', BROWSER_ENVS, () => {
       it('Round trip', () => {
         // Generate some semi-random binary data.
-        const x = [];
+        const x: number[] = [];
         for (let k = 0; k < 2; ++k) {
           for (let i = 0; i < 254; ++i) {
             x.push(i + k);

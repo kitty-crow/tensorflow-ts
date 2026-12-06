@@ -376,11 +376,17 @@ describeWithFlags('separableConv2d', ALL_ENVS, () => {
 
   it('Incorrect input rank raises error', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The rank-two input deliberately violates the convolution input rank contract.
+    //@cg-expect-error
     const x = tf.zeros([4, 4]) as any;
     const depthwiseFilter: tf.Tensor4D = tf.zeros([2, 2, 1, 3]);
     const pointwiseFilter: tf.Tensor4D = tf.zeros([1, 1, 2, 4]);
     expect(
+        // CG305: The callback invokes convolution with a deliberately invalid input rank.
+        //@cg-expect-error
         () =>
+            // CG305: The convolution call deliberately exercises the invalid rank path.
+            //@cg-expect-error
             tf.separableConv2d(x, depthwiseFilter, pointwiseFilter, 1, 'valid'))
         .toThrowError(/rank 4/);
   });
@@ -388,6 +394,8 @@ describeWithFlags('separableConv2d', ALL_ENVS, () => {
   it('Incorrect depthwise filter rank raises error', () => {
     const x: tf.Tensor4D = tf.zeros([1, 4, 4, 1]);
     // tslint:disable-next-line:no-any
+    // CG305: The rank-three depthwise filter deliberately violates the expected rank-four contract.
+    //@cg-expect-error
     const depthwiseFilter = tf.zeros([2, 2, 1]) as any;
     const pointwiseFilter: tf.Tensor4D = tf.zeros([1, 1, 2, 4]);
     expect(
@@ -400,6 +408,8 @@ describeWithFlags('separableConv2d', ALL_ENVS, () => {
     const x: tf.Tensor4D = tf.zeros([1, 4, 4, 1]);
     const depthwiseFilter: tf.Tensor4D = tf.zeros([2, 2, 1, 3]);
     // tslint:disable-next-line:no-any
+    // CG305: The rank-three pointwise filter deliberately violates the expected rank-four contract.
+    //@cg-expect-error
     const pointwiseFilter = tf.zeros([1, 1, 2]) as any;
     expect(
         () =>

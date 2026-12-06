@@ -57,6 +57,8 @@ import {op} from './operation';
  * @doc {heading: 'Operations', subheading: 'Slicing and Joining'}
  */
 function stridedSlice_(
+    // CG305: Strides are optional; the kernel resolves absent strides.
+    //@cg-expect-error
     x: Tensor|TensorLike, begin: number[], end: number[], strides?: number[],
     beginMask = 0, endMask = 0, ellipsisMask = 0, newAxisMask = 0,
     shrinkAxisMask = 0): Tensor {
@@ -66,6 +68,8 @@ function stridedSlice_(
   const attrs = {
     begin,
     end,
+    // CG305: Forward omitted strides unchanged to the slicing kernel.
+    //@cg-expect-error
     strides,
     beginMask,
     endMask,

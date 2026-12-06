@@ -76,6 +76,8 @@ describeMathCPUAndGPU('spatial2dPadding', () => {
 
 describeMathCPU('ZeroPadding2D: Symbolic', () => {
   const dataFormats: DataFormat[] =
+      // CG305: Enumerate the omitted layout alongside both supported explicit layouts.
+      //@cg-expect-error
       [undefined, 'channelsFirst', 'channelsLast'];
 
   for (const dataFormat of dataFormats) {
@@ -131,6 +133,8 @@ describeMathCPU('ZeroPadding2D: Symbolic', () => {
 
   it('Incorrect array length leads to error', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The invalid three-element padding deliberately bypasses the tuple contract.
+    //@cg-expect-error
     expect(() => tfl.layers.zeroPadding2d({padding: [2, 3, 4]} as any))
         .toThrowError(/length-2 array/);
   });
@@ -138,6 +142,8 @@ describeMathCPU('ZeroPadding2D: Symbolic', () => {
   it('Incorrect height array length leads to error', () => {
     // tslint:disable:no-any
     expect(
+        // CG305: The invalid first padding pair deliberately has three elements.
+        //@cg-expect-error
         () => tfl.layers.zeroPadding2d({padding: [[2, 3, 4], [5, 6]]} as any))
         .toThrowError(/height.*length-2 array/);
     // tslint:enable:no-any
@@ -146,6 +152,8 @@ describeMathCPU('ZeroPadding2D: Symbolic', () => {
   it('Incorrect height array length leads to error', () => {
     // tslint:disable:no-any
     expect(
+        // CG305: The invalid second padding pair deliberately has three elements.
+        //@cg-expect-error
         () => tfl.layers.zeroPadding2d({padding: [[1, 1], [2, 3, 4]]} as any))
         .toThrowError(/width.*length-2 array/);
     // tslint:enable:no-any

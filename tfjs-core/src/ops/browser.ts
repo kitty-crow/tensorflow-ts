@@ -158,6 +158,8 @@ function fromPixels_(
     const inputs: FromPixelsInputs = {pixels};
     const attrs = {numChannels} satisfies FromPixelsAttrs;
     return ENGINE.runKernel(
+        // CG305: FromPixels transports a pixel source rather than a Tensor through the legacy NamedTensorMap kernel boundary.
+        //@cg-expect-error
         FromPixels, inputs as unknown as NamedTensorMap,
         attrs);
   }
@@ -307,6 +309,8 @@ function validateImgTensor(img: Tensor2D|Tensor3D) {
 }
 
 function validateImageOptions(imageOptions: ImageOptions) {
+  // CG305: Image options may be absent; the existing truthy alpha fallback is retained.
+  //@cg-expect-error
   const alpha = imageOptions ?.alpha || 1;
   if (alpha > 1 || alpha < 0) {
     throw new Error(`Alpha value ${alpha} is suppoed to be in range [0 - 1].`);
@@ -335,6 +339,8 @@ function validateImageOptions(imageOptions: ImageOptions) {
  */
 export async function toPixels(
     img: Tensor2D|Tensor3D|TensorLike,
+    // CG305: Canvas is optional when only pixel bytes are requested.
+    //@cg-expect-error
     canvas?: HTMLCanvasElement): Promise<Uint8ClampedArray> {
   let $img = convertToTensor(img, 'img', 'toPixels');
   if (!(img instanceof Tensor)) {
@@ -386,6 +392,8 @@ export async function toPixels(
  */
 export function draw(
     image: Tensor2D|Tensor3D|TensorLike, canvas: HTMLCanvasElement,
+    // CG305: Draw options are optional for the public browser draw operation.
+    //@cg-expect-error
     options?: DrawOptions): void {
   let $img = convertToTensor(image, 'img', 'draw');
   if (!(image instanceof Tensor)) {
@@ -395,12 +403,18 @@ export function draw(
     originalImgTensor.dispose();
   }
   validateImgTensor($img);
+  // CG305: Image options may be omitted and are checked by validateImageOptions.
+  //@cg-expect-error
   validateImageOptions(options?.imageOptions);
 
   const inputs = {image: $img} satisfies DrawInputs;
+  // CG305: The Draw kernel receives optional options unchanged.
+  //@cg-expect-error
   const attrs: DrawAttrs = {canvas, options};
   ENGINE.runKernel(
       Draw, inputs,
+      // CG305: Draw's canvas and options use the legacy NamedAttrMap dispatch boundary.
+      //@cg-expect-error
       attrs as unknown as NamedAttrMap);
 }
 

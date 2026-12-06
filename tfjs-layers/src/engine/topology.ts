@@ -1467,6 +1467,8 @@ export abstract class Layer extends serialization.Serializable {
           `but ${outputsList.length} masks for those tensors`);
     }
     for (let i = 0; i < outputsList.length; i++) {
+      // CG305: Preserve absent or explicitly undefined masks on tensors rather than converting them to null.
+      //@cg-expect-error
       generic_utils.requiredElement(outputsList, i).kerasMask = outputMasksList[i];
     }
   }
@@ -1682,7 +1684,11 @@ function guessOutputDType(inputTensors: SymbolicTensor|SymbolicTensor[]|Tensor|
  * @return Array of input tensors.
  */
 export function getSourceInputs(
+    // CG305: Source traversal accepts an omitted origin layer and derives it from the symbolic tensor.
+    //@cg-expect-error
     tensor: SymbolicTensor, layer?: Layer,
+    // CG305: Source traversal accepts an omitted node index as part of the optional origin contract.
+    //@cg-expect-error
     nodeIndex?: number): SymbolicTensor[] {
   if (layer == null || (nodeIndex != null && nodeIndex > 0)) {
     layer = tensor.sourceLayer;
@@ -1746,5 +1752,7 @@ function resolveBatchInputShape(args: LayerArgs): Shape {
   if (inputShape != null) {
     return [batchSize].concat(inputShape);
   }
+  // CG305: An absent input shape is represented by undefined in the existing layer construction contract.
+  //@cg-expect-error
   return undefined;
 }

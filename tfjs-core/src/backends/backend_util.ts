@@ -146,7 +146,7 @@ export function fromStringArrayToUint8(strings: string[]) {
 export function isUnencodedStringStorage(
     dtype: DataType, values: BackendValues|string[]|undefined): values is string[] {
   return dtype === 'string' && values != null && values.length > 0 &&
-      isString(values[0]);
+      isString(values[0] ?? null);
 }
 
 /** Validate native numeric storage before reading a required scalar or vector. */
@@ -215,7 +215,7 @@ export function binaryInputPair(
     values: [BackendValues|undefined, BackendValues|undefined],
     stringInputs: [boolean, boolean], storageError: string):
     [TypedArray|string[], TypedArray|string[]] {
-  const [aValues, bValues] = values;
+  const [aValues = null, bValues = null] = values;
   if (aValues == null || bValues == null) {
     throw new Error(storageError);
   }

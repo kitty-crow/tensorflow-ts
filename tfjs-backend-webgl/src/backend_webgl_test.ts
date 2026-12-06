@@ -50,7 +50,7 @@ describeWithFlags('forced f16 render', RENDER_FLOAT32_ENVS, () => {
     const a = tf.tensor1d([Math.pow(2, 17)], 'float32');
     const b = tf.relu(a);
     const data = await b.data();
-    if (data && data.length === 1 && !isNaN(data[0])) {  // value could be NaN
+    if (data && data.length === 1 && !isNaN(data[0] ?? NaN)) {  // value could be NaN
       expect(data).toBeLessThan(Math.pow(2, 17));
     }
   });
@@ -320,6 +320,8 @@ describeWithFlags('Custom window size', WEBGL_ENVS, () => {
     // This will set the screen size to 1x1 to make sure the page limit is
     // very small.
     spyOnProperty(window, 'screen', 'get')
+        // CG305: The screen spy intentionally supplies only the two dimensions read by the backend.
+        //@cg-expect-error
         .and.returnValue({height: 1, width: 1} as unknown as Screen);
 
     tf.registerBackend(customBackendName, () => new MathBackendWebGL());
@@ -719,7 +721,7 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
 
     const webGLBackend = tf.backend() as MathBackendWebGL;
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, actualShape[0], actualShape[1]);
+        requiredTestProperty(res, 'texture'), actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
     expectArraysEqual(vals, data);
   });
@@ -735,7 +737,7 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
 
     const webGLBackend = tf.backend() as MathBackendWebGL;
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, actualShape[0], actualShape[1]);
+        requiredTestProperty(res, 'texture'), actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
     expectArraysEqual(vals, data);
   });
@@ -752,7 +754,7 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     const webGLBackend = tf.backend() as MathBackendWebGL;
 
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, actualShape[0], actualShape[1]);
+        requiredTestProperty(res, 'texture'), actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
 
     expectArraysEqual(vals, data);
@@ -791,6 +793,8 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     const result = tf.tidy(() => {
       const a = tf.tensor(data, [1, 3, 4]);
       const b = tf.add(a, 0);
+      // CG305: This test returns the GPUData container through tidy to exercise ownership of its tensor reference, not just a tensor.
+      //@cg-expect-error
       return b.dataToGPU() as unknown as tf.Tensor;
     });
 
@@ -800,10 +804,12 @@ describeWithFlags('keeping data on gpu ', WEBGL2_ENVS, () => {
     expect(endTensor).toEqual(startTensor + 1);
     expect(endDataBuckets).toEqual(startDataBuckets + 1);
 
+    // CG305: Restore the actual GPUData container type after the deliberately widened tidy test result.
+    //@cg-expect-error
     const res = result as unknown as GPUData;
     const actualShape = requiredTestProperty(res, 'texShape');
     const buffer = webGLBackend.gpgpu.createBufferFromTexture(
-        res.texture, actualShape[0], actualShape[1]);
+        requiredTestProperty(res, 'texture'), actualShape[0], actualShape[1]);
     const vals = webGLBackend.gpgpu.downloadFloat32MatrixFromBuffer(buffer, 12);
     expectArraysEqual(vals, data);
   });

@@ -49,14 +49,16 @@ if (isWebGPUSupported()) {
     };
 
     const device: GPUDevice = await adapter.requestDevice(deviceDescriptor);
-    const adapterInfo =
-      'info' in adapter
-        ? adapter.info
-        : 'requestAdapterInfo' in adapter
-          // tslint:disable-next-line:no-any
-          ? await (adapter as any).requestAdapterInfo()
-          : undefined;
-    return new WebGPUBackend(device, adapterInfo);
+    if ('info' in adapter) {
+      return new WebGPUBackend(device, adapter.info);
+    }
+    if ('requestAdapterInfo' in adapter) {
+      const legacy = adapter as GPUAdapter & {
+        requestAdapterInfo(): Promise<GPUAdapterInfo>;
+      };
+      return new WebGPUBackend(device, await legacy.requestAdapterInfo());
+    }
+    return new WebGPUBackend(device);
   }, 3 /*priority*/);
 }
 

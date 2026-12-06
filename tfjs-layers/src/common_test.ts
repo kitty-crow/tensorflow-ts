@@ -17,6 +17,8 @@ import {VALID_DATA_FORMAT_VALUES, VALID_INTERPOLATION_FORMAT_VALUES, VALID_PADDI
 
 describe('checkDataFormat', () => {
   it('Valid values', () => {
+    // CG305: Check that explicitly absent and null data-format values are accepted.
+    //@cg-expect-error
     const extendedValues = VALID_DATA_FORMAT_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
       expect(() => checkDataFormat(validValue)).not.toThrow();
@@ -36,6 +38,8 @@ describe('checkDataFormat', () => {
 describe('checkIntorpolationFormat', () => {
   it('Valid values', () => {
     const extendedValues =
+        // CG305: Check that explicitly absent and null interpolation-format values are accepted.
+        //@cg-expect-error
         VALID_INTERPOLATION_FORMAT_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
       expect(() => checkInterpolationFormat(validValue)).not.toThrow();
@@ -53,6 +57,8 @@ describe('checkIntorpolationFormat', () => {
 });
 describe('checkPaddingMode', () => {
   it('Valid values', () => {
+    // CG305: Check that explicitly absent and null padding values are accepted.
+    //@cg-expect-error
     const extendedValues = VALID_PADDING_MODE_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
       expect(() => checkPaddingMode(validValue)).not.toThrow();
@@ -71,6 +77,8 @@ describe('checkPaddingMode', () => {
 
 describe('checkPoolMode', () => {
   it('Valid values', () => {
+    // CG305: Check that explicitly absent and null pooling-mode values are accepted.
+    //@cg-expect-error
     const extendedValues = VALID_POOL_MODE_VALUES.concat([undefined, null]);
     for (const validValue of extendedValues) {
       expect(() => checkPoolMode(validValue)).not.toThrow();

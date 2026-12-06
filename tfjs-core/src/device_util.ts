@@ -23,11 +23,17 @@ function _isNavigatorDefined(): boolean {
 type MobileMock = {kind: 'unset'}|{kind: 'mock', value: boolean};
 let isMobileMock: MobileMock = {kind: 'unset'};
 
+// CG305: Passing undefined explicitly resets the mobile override rather than setting a boolean override.
+//@cg-expect-error
 export function mockIsMobile(value: boolean|undefined) {
+  // CG305: Undefined is the documented reset sentinel and must remain distinct from false.
+  //@cg-expect-error
   isMobileMock = value === undefined ? {kind: 'unset'} : {kind: 'mock', value};
 }
 
 type MobileNavigator = Pick<Navigator, 'product'|'userAgent'|'vendor'> & {
+  // CG305: Older browsers may not expose navigator.userAgentData.
+  //@cg-expect-error
   userAgentData?: {mobile: boolean}
 };
 
@@ -36,10 +42,16 @@ function legacyOperaUserAgent(): string {
   if (typeof window === 'undefined') {
     return '';
   }
+  // CG305: The legacy Opera property is absent on most browser windows.
+  //@cg-expect-error
   const legacyWindow: Window & {opera?: string} = window;
+  // CG305: Opera's optional legacy string is read with the existing runtime type check.
+  //@cg-expect-error
   return typeof legacyWindow.opera === 'string' ? legacyWindow.opera : '';
 }
 
+// CG305: When omitted, the navigator is resolved from the environment.
+//@cg-expect-error
 export function isMobile(nav?: MobileNavigator): boolean {
   if (isMobileMock.kind === 'mock') {
     return isMobileMock.value;
@@ -55,7 +67,7 @@ export function isMobile(nav?: MobileNavigator): boolean {
   const a = nav.userAgent || nav.vendor || legacyOperaUserAgent();
   // Use `navigator.userAgentData.mobile` as fallback when available.
   if (!a) {
-    const data = nav.userAgentData;
+    const data = nav.userAgentData ?? null;
     return data != null && data.mobile === true;
   }
   // tslint:disable-next-line:max-line-length

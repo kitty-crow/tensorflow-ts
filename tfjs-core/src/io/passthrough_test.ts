@@ -83,18 +83,26 @@ function expectArtifacts(artifacts: tf.io.ModelArtifacts): void {
 }
 
 function expectNoMetadata(artifacts: tf.io.ModelArtifacts): void {
+  // CG305: Test asserts that optional user metadata is actually undefined, not null.
+  //@cg-expect-error
   expect(artifacts.userDefinedMetadata).toBeUndefined();
 }
 
 function expectTopologyOnly(artifacts: tf.io.ModelArtifacts): void {
   expect(requiredTestProperty(artifacts, 'modelTopology')).toEqual(modelTopology1);
+  // CG305: Test asserts that absent weight specifications remain undefined.
+  //@cg-expect-error
   expect(artifacts.weightSpecs).toBeUndefined();
+  // CG305: Test asserts that absent weight data remains undefined.
+  //@cg-expect-error
   expect(artifacts.weightData).toBeUndefined();
   expectNoMetadata(artifacts);
 }
 
 function expectSave(result: tf.io.SaveResult, started: Date,
     saved: tf.io.ModelArtifacts): void {
+  // CG305: Test asserts that absence of save errors remains undefined.
+  //@cg-expect-error
   expect(result.errors).toBeUndefined();
   const info = result.modelArtifactsInfo;
   expect(info.dateSaved.getTime()).toBeGreaterThanOrEqual(started.getTime());

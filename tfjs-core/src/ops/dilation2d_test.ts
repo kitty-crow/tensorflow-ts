@@ -129,9 +129,13 @@ describeWithFlags('dilation2d', ALL_ENVS, () => {
   it('throws when input rank is not 3 or 4.', async () => {
     const filterShape: [number, number, number] = [1, 1, 1];
     // tslint:disable-next-line:no-any
+    // CG305: The rank-one tensor intentionally violates the public input type to test runtime rejection.
+    //@cg-expect-error
     const x: any = tf.tensor1d([.5]);
     const filter = tf.tensor3d([.4], filterShape);
 
+    // CG305: This call intentionally supplies the invalid rank-one input.
+    //@cg-expect-error
     expect(() => tf.dilation2d(x, filter, 1, 'valid')).toThrowError();
   });
 
@@ -140,6 +144,8 @@ describeWithFlags('dilation2d', ALL_ENVS, () => {
     const filterShape: [number, number] = [2, 2];
     const x = tf.tensor4d([.1, .2, .3, .4], inputShape);
     // tslint:disable-next-line:no-any
+    // CG305: The rank-two filter deliberately violates the rank-three filter contract.
+    //@cg-expect-error
     const filter: any = tf.tensor2d([.4, .3, .1, .0], filterShape);
 
     expect(() => tf.dilation2d(x, filter, 1, 'valid')).toThrowError();
@@ -151,6 +157,8 @@ describeWithFlags('dilation2d', ALL_ENVS, () => {
     const x = tf.tensor4d([.1, .2, .3, .4], inputShape);
     const filter = tf.tensor3d([.4, .3, .1, .0], filterShape);
     // tslint:disable-next-line:no-any
+    // CG305: The invalid NCHW format deliberately bypasses the accepted NHWC format.
+    //@cg-expect-error
     const dataFormat: any = 'NCHW';
 
     expect(

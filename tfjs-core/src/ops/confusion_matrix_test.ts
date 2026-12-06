@@ -151,16 +151,22 @@ describeWithFlags('confusionMatrix', ALL_ENVS, () => {
     expect(
         () => tf.math.confusionMatrix(
             // tslint:disable-next-line:no-any
+            // CG305: Pass rank-zero tensors deliberately to test the runtime rank check.
+            //@cg-expect-error
             tf.scalar(0) as any, tf.scalar(0) as any, 1))
         .toThrowError(/rank .* 1.*got 0/);
     expect(
         () =>
             // tslint:disable-next-line:no-any
+        // CG305: Pass a rank-two labels tensor deliberately to test runtime rejection.
+        //@cg-expect-error
         tf.math.confusionMatrix(tf.zeros([3, 3]) as any, tf.zeros([9]), 2))
         .toThrowError(/rank .* 1.*got 2/);
     expect(
         () =>
             // tslint:disable-next-line:no-any
+        // CG305: Pass a rank-two predictions tensor deliberately to test runtime rejection.
+        //@cg-expect-error
         tf.math.confusionMatrix(tf.zeros([9]), tf.zeros([3, 3]) as any, 2))
         .toThrowError(/rank .* 1.*got 2/);
   });

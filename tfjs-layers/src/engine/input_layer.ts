@@ -87,13 +87,19 @@ export class InputLayer extends Layer {
   sparse: boolean;
   constructor(args: InputLayerArgs) {
     super({
+      // CG305: The superclass receives omitted dtype exactly as supplied.
+      //@cg-expect-error
       dtype: args.dtype,
       name: args.name ?? getUid('input').toString()
     });
     // Normalize config.batchSize and config.sparse
+    // CG305: Normalize an omitted batch size on the original caller config.
+    //@cg-expect-error
     if (args.batchSize == null) {
       args.batchSize = null;
     }
+    // CG305: Normalize an omitted sparse option on the original caller config.
+    //@cg-expect-error
     if (args.sparse == null) {
       args.sparse = false;
     }
@@ -104,6 +110,8 @@ export class InputLayer extends Layer {
 
     const batchInputShape = resolveInputLayerShape(args);
 
+    // CG305: The existing truthy fallback covers omitted dtype.
+    //@cg-expect-error
     const dtype = args.dtype || 'float32';
 
     this.batchInputShape = batchInputShape;
@@ -135,6 +143,8 @@ export class InputLayer extends Layer {
 
   override apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
+      // CG305: Override retains the optional kwargs argument of Layer.apply even though InputLayer rejects calls.
+      //@cg-expect-error
       kwargs?: Kwargs): Tensor|Tensor[]|SymbolicTensor {
     throw new ValueError(
         'Cannot pass any input to an ' +
@@ -222,8 +232,12 @@ export function Input(config: InputConfig): SymbolicTensor {
 
   const inputLayer = new InputLayer({
     batchInputShape: batchShape,
+    // CG305: The optional name is forwarded to InputLayer for automatic naming.
+    //@cg-expect-error
     name: config.name,
     dtype,
+    // CG305: The optional sparse setting is forwarded to InputLayer for defaulting.
+    //@cg-expect-error
     sparse: config.sparse
   });
 

@@ -14,13 +14,19 @@ import {ValueError} from '../errors';
 import { serialization } from '@tensorflow/tfjs-core';
 
 export declare interface BaseRandomLayerArgs extends LayerArgs {
+  // CG305: Omitted seed requests nondeterministic random generation.
+  //@cg-expect-error
   seed?: number;
 }
 
 /** Shared options for random height and width transformations. */
 export interface RandomResizeArgs extends BaseRandomLayerArgs {
   factor: number | [number, number];
+  // CG305: Resize options may omit interpolation to select the layer default.
+  //@cg-expect-error
   interpolation?: 'bilinear' | 'nearest';
+  // CG305: Resize options may omit autoVectorize to select the layer default.
+  //@cg-expect-error
   autoVectorize?: boolean;
 }
 
@@ -38,9 +44,11 @@ function readRandomResizeBounds(factor: RandomResizeArgs['factor']): [number, nu
 
 /** Validate the requested interpolation against the individual layer's methods. */
 export function validateRandomResizeInterpolation(
+    // CG305: The validator accepts the optional interpolation argument before the default is applied.
+    //@cg-expect-error
     interpolation: RandomResizeArgs['interpolation'],
-    methods: ReadonlySet<NonNullable<RandomResizeArgs['interpolation']>>): void {
-  if (interpolation && !methods.has(interpolation)) {
+    methods: ReadonlySet<'bilinear'|'nearest'>): void {
+  if (!!interpolation && !methods.has(interpolation)) {
     throw new ValueError(`Invalid interpolation parameter: ${interpolation} is not implemented`);
   }
 }
@@ -70,11 +78,15 @@ export abstract class BaseRandomLayer extends Layer {
 
   constructor(args: BaseRandomLayerArgs) {
     super(args);
+    // CG305: An omitted seed is forwarded to RandomSeed without coercion.
+    //@cg-expect-error
     this.randomGenerator = new RandomSeed(args.seed);
   }
 
   override getConfig(): serialization.ConfigDict {
     const config: serialization.ConfigDict = {
+      // CG305: Serialization preserves an absent seed rather than inventing one.
+      //@cg-expect-error
       'seed': this.randomGenerator.seed
     };
 

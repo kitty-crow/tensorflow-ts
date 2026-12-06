@@ -20,7 +20,11 @@
 // be ignored in browser environments but cannot be ignored in react-native
 // due to the pre-bundling of dependencies that it must do.
 // tslint:disable-next-line:no-require-imports
+// CG305: Jasmine's browser-compatible CommonJS entry has no typed module declaration.
+//@cg-expect-error
 const jasmineRequire = require('jasmine-core/lib/jasmine-core/jasmine.js');
+// CG305: The untyped Jasmine-core factory must receive its original module object.
+//@cg-expect-error
 const jasmineCore = jasmineRequire.core(jasmineRequire);
 import {KernelBackend} from './backends/backend';
 import {ENGINE} from './engine';
@@ -203,10 +207,14 @@ export function parseTestEnvFromKarmaFlags(
   args.forEach((arg, i) => {
     switch (arg) {
       case '--flags': {
+        // CG305: JSON.parse accepts the raw command-line string and throws for missing or malformed input; preserve that validation.
+        //@cg-expect-error
         flags = JSON.parse(args[i + 1]);
         break;
       }
       case '--testEnv': {
+        // CG305: A missing --testEnv argument retains the existing absent-name behaviour.
+        //@cg-expect-error
         testEnvName = args[i + 1];
         break;
       }

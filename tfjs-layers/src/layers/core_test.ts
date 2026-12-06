@@ -278,6 +278,8 @@ describeMathCPU('Dense Layer: Symbolic', () => {
   it('Invalid activation', () => {
     expect(() => {
       // tslint:disable-next-line:no-unused-expression no-any
+      // CG305: The invalid activation name deliberately bypasses the compile-time union to test runtime rejection.
+      //@cg-expect-error
       tfl.layers.dense({units: 4, activation: 'invalid_activation!' as any});
     }).toThrowError(/Unknown activation/);
   });
@@ -297,10 +299,14 @@ describeMathCPU('Dense Layer: Symbolic', () => {
     })).toThrowError(/units.*positive integer.*-2\.$/);
     expect(() => tfl.layers.dense({
       // tslint:disable-next-line:no-any
+      // CG305: The test passes a string instead of numeric units to verify runtime validation.
+      //@cg-expect-error
       units: '2' as any
     })).toThrowError(/units.*positive integer.*\"2\"\.$/);
     expect(() => tfl.layers.dense({
       // tslint:disable-next-line:no-any
+      // CG305: The test passes an empty array instead of numeric units to verify runtime validation.
+      //@cg-expect-error
       units: [] as any
     })).toThrowError('units is unexpectedly an empty array.');
   });
@@ -339,7 +345,7 @@ describeMathCPUAndGPU('Dense Layer: Tensor', () => {
                    requiredTestElement(input.shape, input.shape.length - 1) + bias;
                const expectedShape = input.shape.slice();
                expectedShape[expectedShape.length - 1] = units;
-               let expectedOutput;
+               let expectedOutput: Tensor;
                if (input.rank === 2) {
                  expectedOutput = tensor2d(
                      pyListRepeat(
@@ -753,11 +759,15 @@ describe('Permute Layer: Symbolic', () => {
 
   it('Missing dims config leads to Error', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The malformed config intentionally omits required dimensions.
+    //@cg-expect-error
     expect(() => tfl.layers.permute({} as any)).toThrowError(/dims.* missing/);
   });
 
   it('Non-Array dims config leads to Error', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The malformed config deliberately passes a scalar for the dimensions array.
+    //@cg-expect-error
     expect(() => tfl.layers.permute({dims: 1} as any))
         .toThrowError(/requires.*dims.* to be an Array/);
   });

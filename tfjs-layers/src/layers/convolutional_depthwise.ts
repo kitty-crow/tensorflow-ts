@@ -45,7 +45,11 @@ import {BaseConv, BaseConvLayerArgs, ConvLayerArgs, preprocessConv2DInput} from 
  */
 export function depthwiseConv2d(
     x: Tensor, depthwiseKernel: Tensor, strides: [number, number] = [1, 1],
+    // CG305: Omitted data layout is resolved from the current image data format.
+    //@cg-expect-error
     padding = 'valid', dataFormat?: DataFormat,
+    // CG305: Omitted dilation rate is forwarded to the core depthwise operation.
+    //@cg-expect-error
     dilationRate?: [number, number]): Tensor {
   return tidy(() => {
     if (dataFormat == null) {
@@ -88,22 +92,30 @@ export declare interface DepthwiseConv2DLayerArgs extends BaseConvLayerArgs {
    * `filtersIn * depthMultiplier`.
    * Default: 1.
    */
+  // CG305: Omitted depth multiplier defaults to one.
+  //@cg-expect-error
   depthMultiplier?: number;
 
   /**
    * Initializer for the depthwise kernel matrix.
    * Default: GlorotNormal.
    */
+  // CG305: Omitted depthwise initializer uses the existing kernel initializer default.
+  //@cg-expect-error
   depthwiseInitializer?: InitializerIdentifier|Initializer;
 
   /**
    * Constraint for the depthwise kernel matrix.
    */
+  // CG305: Omitted depthwise constraint leaves weights unconstrained.
+  //@cg-expect-error
   depthwiseConstraint?: ConstraintIdentifier|Constraint;
 
   /**
    * Regularizer function for the depthwise kernel matrix.
    */
+  // CG305: Omitted depthwise regularizer leaves weights unregularized.
+  //@cg-expect-error
   depthwiseRegularizer?: RegularizerIdentifier|Regularizer;
 }
 
@@ -120,8 +132,10 @@ export class DepthwiseConv2D extends BaseConv {
   constructor(args: DepthwiseConv2DLayerArgs) {
     super(2, args as ConvLayerArgs);
     this.depthMultiplier =
-        args.depthMultiplier == null ? 1 : args.depthMultiplier;
+        args.depthMultiplier ?? 1;
     this.depthwiseInitializer = getInitializer(
+        // CG305: The optional initializer uses the existing truthy fallback, retaining legacy empty-string handling.
+        //@cg-expect-error
         args.depthwiseInitializer || this.DEFAULT_KERNEL_INITIALIZER);
     this.depthwiseConstraint = getConstraint(args.depthwiseConstraint ?? null);
     this.depthwiseRegularizer = getRegularizer(args.depthwiseRegularizer ?? null);

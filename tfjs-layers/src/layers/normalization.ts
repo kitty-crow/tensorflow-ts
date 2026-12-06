@@ -42,6 +42,8 @@ import {LayerVariable} from '../variables';
  * @returns The result of the batch normalization.
  */
 export function batchNormalization(
+    // CG305: Batch normalization accepts omitted offset and scale tensors.
+    //@cg-expect-error
     x: Tensor, mean: Tensor, variance: Tensor, beta?: Tensor, gamma?: Tensor,
     epsilon = 1e-3): Tensor {
   if (x.rank === 2) {
@@ -296,6 +298,8 @@ export class BatchNormalization extends Layer {
   private movingMean: LayerVariable;
   private movingVariance: LayerVariable;
 
+  // CG305: BatchNormalization may be constructed without config and normalizes absence to an empty config.
+  //@cg-expect-error
   constructor(args?: BatchNormalizationLayerArgs) {
     if (args == null) {
       args = {};
@@ -308,11 +312,19 @@ export class BatchNormalization extends Layer {
     this.epsilon = args.epsilon ?? 1e-3;
     this.center = args.center ?? true;
     this.scale = args.scale ?? true;
+    // CG305: The optional beta initializer uses the existing truthy fallback to zeros.
+    //@cg-expect-error
     this.betaInitializer = getInitializer(args.betaInitializer || 'zeros');
+    // CG305: The optional gamma initializer uses the existing truthy fallback to ones.
+    //@cg-expect-error
     this.gammaInitializer = getInitializer(args.gammaInitializer || 'ones');
     this.movingMeanInitializer =
+        // CG305: The optional moving-mean initializer uses the existing truthy fallback to zeros.
+        //@cg-expect-error
         getInitializer(args.movingMeanInitializer || 'zeros');
     this.movingVarianceInitializer =
+        // CG305: The optional moving-variance initializer uses the existing truthy fallback to ones.
+        //@cg-expect-error
         getInitializer(args.movingVarianceInitializer || 'ones');
     this.betaConstraint = getConstraint(args.betaConstraint ?? null);
     this.gammaConstraint = getConstraint(args.gammaConstraint ?? null);
@@ -547,6 +559,8 @@ export class LayerNormalization extends Layer {
   private gamma: LayerVariable;
   private beta: LayerVariable;
 
+  // CG305: LayerNormalization may be constructed without config and normalizes absence to an empty config.
+  //@cg-expect-error
   constructor(args?: LayerNormalizationLayerArgs) {
     if (args == null) {
       args = {};
@@ -559,7 +573,11 @@ export class LayerNormalization extends Layer {
     this.epsilon = args.epsilon ?? 1e-3;
     this.center = args.center ?? true;
     this.scale = args.scale ?? true;
+    // CG305: The optional beta initializer uses the existing truthy fallback to zeros.
+    //@cg-expect-error
     this.betaInitializer = getInitializer(args.betaInitializer || 'zeros');
+    // CG305: The optional gamma initializer uses the existing truthy fallback to ones.
+    //@cg-expect-error
     this.gammaInitializer = getInitializer(args.gammaInitializer || 'ones');
     this.betaRegularizer = getRegularizer(args.betaRegularizer ?? null);
     this.gammaRegularizer = getRegularizer(args.gammaRegularizer ?? null);

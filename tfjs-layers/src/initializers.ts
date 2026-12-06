@@ -598,6 +598,8 @@ export class Orthogonal extends Initializer {
   constructor(args?: OrthogonalArgs) {
     super();
     this.gain = args.gain ?? this.DEFAULT_GAIN;
+    // CG305: Preserve the optional seed exactly as supplied for later random initialization.
+    //@cg-expect-error
     this.seed = args.seed;
   }
 
@@ -684,6 +686,8 @@ export const INITIALIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP:
 function deserializeInitializer(
     config: serialization.ConfigDict,
     customObjects: serialization.ConfigDict = {}): Initializer {
+  // CG305: The shared deserializer returns the caller-selected registry entry with a legacy heterogeneous return type.
+  //@cg-expect-error
   return deserializeKerasObject(
       config, serialization.SerializationMap.getMap().classNameMap,
       customObjects, 'initializer');

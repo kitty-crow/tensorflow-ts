@@ -36,6 +36,8 @@ describeWithFlags('kernel_registry', ALL_ENVS, (testEnv: TestEnv) => {
     tf.registerKernel({
       kernelName: 'MyKernel',
       backendName: tf.getBackend(),
+      // CG305: The custom kernel receives an optional attributes map and verifies the supplied entry.
+      //@cg-expect-error
       kernelFunc: ({inputs, attrs}) => {
         expect(requiredTestProperty(attrs, 'a')).toBe(5);
         expect(requiredTestProperty(inputs, 'x').shape).toEqual([2, 2]);
@@ -298,7 +300,8 @@ describeWithFlags('gradient registry', ALL_ENVS, () => {
       saveAllInputs: true,
       gradFunc: (dy: tf.Tensor, saved) => {
         // Make sure saved input (x) was passed to the gradient function.
-        const [$x0, $x1] = x;
+        const $x0 = requiredTestElement(x, 0);
+        const $x1 = requiredTestElement(x, 1);
         expect(saved.length).toEqual(x.length);
         expect($x0.dataId).toEqual(requiredTestElement(x, 0).dataId);
         expect($x1.dataId).toEqual(requiredTestElement(x, 1).dataId);
@@ -311,6 +314,8 @@ describeWithFlags('gradient registry', ALL_ENVS, () => {
     const z = (...x: tf.Tensor[]) =>
         // tslint:disable-next-line: no-unnecessary-type-assertion
         tf.engine().runKernel(
+            // CG305: This regression deliberately passes an array through the legacy named-input kernel API to check saveAllInputs.
+            //@cg-expect-error
             kernelName, x as unknown as tf.NamedTensorMap, {} /* attrs */) as
         tf.Tensor;
     const gradFunc = tf.grads(z);
@@ -353,7 +358,8 @@ describeWithFlags('gradient registry', ALL_ENVS, () => {
          saveAllInputs: true,
          gradFunc: (dy: tf.Tensor, saved) => {
            // Make sure saved input (x) was passed to the gradient function.
-           const [$x0, $x1] = saved;
+           const $x0 = requiredTestElement(saved, 0);
+           const $x1 = requiredTestElement(saved, 1);
            expect($x0.dataId).toEqual(x0.dataId);
            expect($x1.dataId).toEqual(x1.dataId);
            return {x0: () => tf.fill([2, 2], 3), x1: () => tf.fill([2, 2], 3)};

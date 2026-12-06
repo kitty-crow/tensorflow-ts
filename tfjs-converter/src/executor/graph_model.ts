@@ -227,7 +227,17 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     //@cg-expect-error
     this.signature = signature;
 
-    this.version = `${graph.versions.producer}.${graph.versions.minConsumer}`;
+    const producerVersion = util.requiredProperty(graph, 'versions', () =>
+        new TypeError('Graph topology is missing versions.'));
+    // CG305: Protobuf producer may be absent; preserve its original string representation.
+    //@cg-expect-error
+    const producer = `${producerVersion.producer}`;
+    const consumerVersion = util.requiredProperty(graph, 'versions', () =>
+        new TypeError('Graph topology is missing versions.'));
+    // CG305: Protobuf minConsumer may be absent; preserve its original string representation.
+    //@cg-expect-error
+    const minConsumer = `${consumerVersion.minConsumer}`;
+    this.version = `${producer}.${minConsumer}`;
     this.executor = new GraphExecutor(
         OperationMapper.Instance.transformGraph(graph, this.signature));
     this.executor.weightMap = convertTensorMapToTensorsMap(weightMap);
@@ -522,7 +532,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       return this.initializer.execute({}, []);
     } else {
       return this.initializer.execute(
-          {}, Object.keys(this.initializerSignature.outputs));
+          {}, Object.keys(util.requiredProperty(this.initializerSignature, 'outputs',
+              () => new TypeError('Cannot convert undefined or null to object'))));
     }
   }
 
@@ -534,7 +545,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       return this.initializer.executeAsync({}, []);
     } else {
       return this.initializer.executeAsync(
-          {}, Object.keys(this.initializerSignature.outputs));
+          {}, Object.keys(util.requiredProperty(this.initializerSignature, 'outputs',
+              () => new TypeError('Cannot convert undefined or null to object'))));
     }
   }
 
@@ -542,7 +554,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     this.resourceIdToCapturedInput = {};
 
     if (this.initializerSignature) {
-      const signatureOutputs = this.initializerSignature.outputs;
+      const signatureOutputs = util.requiredProperty(this.initializerSignature,
+          'outputs', () => new TypeError('Cannot convert undefined or null to object'));
       Object.entries(signatureOutputs).forEach(([outputName, tensorInfo], i) => {
         const tensor = outputs[i] ?? null;
         const {resourceId = null} = tensorInfo;

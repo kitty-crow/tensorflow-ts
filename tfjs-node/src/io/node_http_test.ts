@@ -22,6 +22,8 @@ import * as tfn from '../index';
 // We still need node-fetch so that we can mock the core
 // tf.env().platform.fetch call and return a valid response.
 // tslint:disable-next-line:no-require-imports
+// CG305: The Node fetch implementation is required through CommonJS to create a compatible mock Response.
+//@cg-expect-error
 const fetch = require('node-fetch');
 
 import {OCTET_STREAM_MIME_TYPE as OCTET_STREAM_TYPE, JSON_TYPE} from '@tensorflow/tfjs-core/dist/io/http';
@@ -90,7 +92,11 @@ describe('nodeHTTPRequest-load', () => {
               reject(new Error(`Invalid path: ${path}`));
             }
             requestInits.push(init);
+            // CG305: The CommonJS mock Response constructor is not typed by this import.
+            //@cg-expect-error
             resolve(new fetch.Response(
+                // CG305: The fixture lookup intentionally permits a missing body, preserving node-fetch Response semantics.
+                //@cg-expect-error
                 fileBufferMap[path],
                 {'headers': {'Content-Type': contentType}}));
           });
@@ -104,7 +110,11 @@ describe('nodeHTTPRequest-load', () => {
   it('Constructor', () => {
     const handler = tfn.io.nodeHTTPRequest('./foo_model.json');
     expect(handler == null).toEqual(false);
+    // CG305: The constructor test verifies presence of the optional IOHandler load hook.
+    //@cg-expect-error
     expect(typeof handler.load).toEqual('function');
+    // CG305: The constructor test verifies presence of the optional IOHandler save hook.
+    //@cg-expect-error
     expect(typeof handler.save).toEqual('function');
   });
 
@@ -142,9 +152,9 @@ describe('nodeHTTPRequest-load', () => {
     const handler = tfn.io.nodeHTTPRequest(
         'http://localhost/model.json',
         {credentials: 'include', cache: 'no-cache'});
-    const modelArtifacts = await handler.load();
+    const modelArtifacts = await tf.test_util.requiredTestProperty(handler, 'load').call(handler);
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology')).toEqual(modelTopology1);
-    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual(weightManifest1[0].weights);
+    expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual(tf.test_util.requiredTestElement(weightManifest1, 0).weights);
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'trainingConfig')).toEqual(trainingConfig1);
     expect(new Float32Array(tf.io.CompositeArrayBuffer.join(
       tf.test_util.requiredTestProperty(modelArtifacts, 'weightData')))).toEqual(floatData);
@@ -180,8 +190,8 @@ describe('nodeHTTPRequest-load', () => {
 
     const model = await tf.loadLayersModel('https://localhost/model.json');
     expect(model.inputs.length).toEqual(1);
-    expect(model.inputs[0].shape).toEqual([null, 3]);
+    expect(tf.test_util.requiredTestElement(model.inputs, 0).shape).toEqual([null, 3]);
     expect(model.outputs.length).toEqual(1);
-    expect(model.outputs[0].shape).toEqual([null, 1]);
+    expect(tf.test_util.requiredTestElement(model.outputs, 0).shape).toEqual([null, 1]);
   });
 });

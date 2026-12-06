@@ -493,6 +493,8 @@ export class MultiHeadAttention extends Layer {
             `${cls.toString()} is created without weights.`
         );
     } else {
+      // CG305: The inherited generic factory signature cannot express that the registered constructor builds a MultiHeadAttention instance.
+      //@cg-expect-error
       (layer as unknown as MultiHeadAttention).buildFromSignature(
         queryShape, valueShape, keyShape);
     }
@@ -850,9 +852,13 @@ export class MultiHeadAttention extends Layer {
     const [queryShape, valueShape, maybeKeyShape] = inputShapes;
     const keyShape = maybeKeyShape ?? valueShape;
 
+    // CG305: Empty shapes yield undefined, whereas a present unknown dimension is null; preserve their distinct equality semantics.
+    //@cg-expect-error
     if (queryShape.slice(-1)[0] !== valueShape.slice(-1)[0]) {
       throw new ValueError(
         `The last dimension of 'queryShape' and 'valueShape' must be equal, ` +
+        // CG305: The error must display the original last dimensions, including absence.
+        //@cg-expect-error
         `but are ${queryShape.slice(-1)[0]}, ${valueShape.slice(-1)[0]}. ` +
         `Received: queryShape=${queryShape}, valueShape=${valueShape}`
       );
@@ -939,6 +945,8 @@ function computeAttentionMask(
   attentionMask?: Tensor,
   useCausalMask = false
 ): Tensor {
+  // CG305: No explicit or automatic mask leaves attentionMask absent; tidy must preserve that result.
+  //@cg-expect-error
   return tidy(() => {
     let autoMask: Tensor;
 

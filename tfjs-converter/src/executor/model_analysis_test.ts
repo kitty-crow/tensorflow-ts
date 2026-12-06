@@ -20,6 +20,7 @@ import {NamedTensorMap, scalar, test_util} from '@tensorflow/tfjs-core';
 import {IGraphDef} from '../data/compiled_api';
 import {OperationMapper} from '../operations/operation_mapper';
 
+import {GraphModel} from './graph_model';
 import {getExecutionSubgraph} from './model_analysis';
 
 describe('getExecutionInfo', () => {
@@ -132,5 +133,27 @@ describe('getExecutionInfo', () => {
     expect(executionInfo.usedNodes).toContain('intermediate2');
     expect(executionInfo.usedNodes).toContain('output');
     expect(executionInfo.usedNodes.size).toBe(4);
+  });
+});
+
+describe('GraphModel version metadata', () => {
+  it('retains absent protobuf version numbers', () => {
+    const model = new GraphModel('unused');
+    expect(model.loadSync({
+      modelTopology: {node: [], versions: {}},
+      weightSpecs: [],
+      weightData: new ArrayBuffer(0)
+    })).toBe(true);
+    expect(model.modelVersion).toBe('undefined.undefined');
+    model.dispose();
+  });
+
+  it('rejects absent graph version metadata with TypeError', () => {
+    const model = new GraphModel('unused');
+    expect(() => model.loadSync({
+      modelTopology: {node: []},
+      weightSpecs: [],
+      weightData: new ArrayBuffer(0)
+    })).toThrowError(TypeError);
   });
 });

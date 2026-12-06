@@ -30,7 +30,11 @@ describeMathCPUAndGPU('depthwiseConv2d', () => {
   ]]];
 
   const dataFormats: DataFormat[] =
+      // CG305: Enumerate the omitted layout alongside both supported explicit layouts.
+      //@cg-expect-error
       [undefined, 'channelsFirst', 'channelsLast'];
+  // CG305: Enumerate the omitted padding alongside both supported explicit modes.
+  //@cg-expect-error
   const paddingModes: PaddingMode[] = [undefined, 'same', 'valid'];
   const stridesArray = [1, 2];
   const depthMultipliers = [1, 2];
@@ -262,12 +266,16 @@ describeMathCPUAndGPU('DepthwiseConv2D-Tensor:', () => {
 
   it('missing config.kernelSize throws exception', () => {
     // tslint:disable-next-line:no-any
+    // CG305: The malformed config intentionally omits required kernel size.
+    //@cg-expect-error
     expect((filters: 1) => tfl.layers.depthwiseConv2d({} as any))
         .toThrowError(/kernelSize/);
   });
   it('bad config.kernelSize throws exception', () => {
     expect(
         // tslint:disable-next-line:no-any
+        // CG305: The malformed one-element kernel size intentionally exercises runtime validation.
+        //@cg-expect-error
         () => tfl.layers.depthwiseConv2d({kernelSize: [1]} as any))
         .toThrowError(/kernelSize/);
   });

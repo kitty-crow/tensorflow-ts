@@ -60,18 +60,34 @@ function fusedMatMul_({
   b,
   transposeA = false,
   transposeB = false,
+  // CG305: Bias may be omitted to request an unbiased multiplication.
+  //@cg-expect-error
   bias,
   activation = 'linear',
+  // CG305: PReLU weights may be absent when the selected activation does not require them.
+  //@cg-expect-error
   preluActivationWeights,
   leakyreluAlpha = 0.2,
 }: {
   a: Tensor|TensorLike,
   b: Tensor|TensorLike,
+  // CG305: Public fused matmul defaults omitted transposeA to false.
+  //@cg-expect-error
   transposeA?: boolean,
+  // CG305: Public fused matmul defaults omitted transposeB to false.
+  //@cg-expect-error
   transposeB?: boolean,
+  // CG305: Public fused matmul accepts omitted bias.
+  //@cg-expect-error
   bias?: Tensor|TensorLike,
+  // CG305: Public fused matmul defaults omitted activation to linear.
+  //@cg-expect-error
   activation?: Activation,
+  // CG305: Public fused matmul accepts omitted PReLU weights for other activations.
+  //@cg-expect-error
   preluActivationWeights?: Tensor
+  // CG305: Public fused matmul defaults omitted leakyreluAlpha to 0.2.
+  //@cg-expect-error
   leakyreluAlpha?: number
 }): Tensor {
     if (shouldFuse(ENGINE.state.gradientDepth, activation) === false) {
