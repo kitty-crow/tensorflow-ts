@@ -20,7 +20,7 @@ import {env} from './environment';
 import {getGlobalTensorClass, Tensor} from './tensor';
 import {DataType, isWebGLData, isWebGPUData, TensorLike, WebGLData, WebGPUData} from './types';
 import {assert, flatten, inferDtype, isTypedArray, toTypedArray} from './util';
-import {bytesPerElement} from './util_base';
+import {bytesPerElement, requiredNumericEntry} from './util_base';
 
 export function inferShape(
     val: TensorLike|WebGLData|WebGPUData, dtype?: DataType): number[] {
@@ -45,7 +45,11 @@ export function inferShape(
   while (Array.isArray(firstElem) ||
          isTypedArray(firstElem) && dtype !== 'string') {
     shape.push(firstElem.length);
-    firstElem = firstElem[0];
+    const nextElement = firstElem.values().next();
+    if (nextElement.done) {
+      break;
+    }
+    firstElem = nextElement.value;
   }
   if (Array.isArray(val) &&
       env().getBool('TENSORLIKE_CHECK_SHAPE_CONSISTENCY')) {
@@ -59,23 +63,28 @@ function deepAssertShapeConsistency(
     val: TensorLike, shape: number[], indices: number[]) {
   indices = indices || [];
   if (!(Array.isArray(val)) && !isTypedArray(val)) {
+    const expectedLength =
+        shape.length === 0 ? 0 : requiredNumericEntry(shape, 0);
     assert(
         shape.length === 0,
         () => `Element arr[${indices.join('][')}] is a primitive, ` +
-            `but should be an array/TypedArray of ${shape[0]} elements`);
+            `but should be an array/TypedArray of ${expectedLength} elements`);
     return;
   }
   assert(
       shape.length > 0,
       () => `Element arr[${indices.join('][')}] should be a primitive, ` +
           `but is an array of ${val.length} elements`);
+  const expectedLength = requiredNumericEntry(shape, 0);
   assert(
-      val.length === shape[0],
-      () => `Element arr[${indices.join('][')}] should have ${shape[0]} ` +
+      val.length === expectedLength,
+      () => `Element arr[${indices.join('][')}] should have ${expectedLength} ` +
           `elements, but has ${val.length} elements`);
   const subShape = shape.slice(1);
-  for (let i = 0; i < val.length; ++i) {
-    deepAssertShapeConsistency(val[i], subShape, indices.concat(i));
+  let index = 0;
+  for (const element of val) {
+    deepAssertShapeConsistency(element, subShape, indices.concat(index));
+    index++;
   }
 }
 

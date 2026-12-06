@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {Tensor} from '@tensorflow/tfjs-core';
+import {Tensor, util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -30,7 +30,7 @@ export const executeOp: InternalOpExecutor =
      context: ExecutionContext, ops: typeof tfOps = tfOps): Tensor[] => {
       switch (node.op) {
         case 'Const': {
-          return tensorMap[node.name];
+          return util.requiredNamedEntry(tensorMap, node.name);
         }
         case 'PlaceholderWithDefault':
           const def =
@@ -80,9 +80,8 @@ export const executeOp: InternalOpExecutor =
               'The graph has a tf.print() operation,' +
               'usually used for debugging, which slows down performance.');
           console.log(message);
-          for (let i = 0; i < data.length; i++) {
-            console.log(Array.prototype.slice.call(data[i].dataSync())
-                            .slice(0, summarize));
+          for (const tensor of data) {
+            console.log(Array.from(tensor.dataSync()).slice(0, summarize));
           }
           return [input];
 

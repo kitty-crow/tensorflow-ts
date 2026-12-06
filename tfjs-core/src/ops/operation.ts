@@ -17,7 +17,7 @@
 import {ENGINE} from '../engine';
 import {FFT, FFTInputs, IFFT, IFFTInputs, LogicalAnd, LogicalOr} from '../kernel_names';
 import {Tensor} from '../tensor';
-import {NamedTensorMap} from '../tensor_types';
+import {NamedTensorMap, TensorContainer} from '../tensor_types';
 import {makeTypesMatch} from '../tensor_util';
 import {convertToTensor} from '../tensor_util_env';
 import {DataType, TensorLike} from '../types';
@@ -33,7 +33,7 @@ export const OP_SCOPE_SUFFIX = '__op';
  * Tensors. The function will be wrapped in a named scope that cleans all
  * memory usage after the function is done.
  */
-export function op<T extends Function>(f: {[name: string]: T}): T {
+export function op<T extends (...args: never[]) => TensorContainer>(f: {[name: string]: T}): T {
   const keys = Object.keys(f);
   if (keys.length !== 1) {
     throw new Error(
@@ -54,7 +54,7 @@ export function op<T extends Function>(f: {[name: string]: T}): T {
   opName = opName + OP_SCOPE_SUFFIX;
 
   // tslint:disable-next-line:no-any
-  const f2 = (...args: any[]) => {
+  const f2 = (...args: Parameters<T>): ReturnType<T> => {
     ENGINE.startScope(opName);
     try {
       const result = fn(...args);
@@ -71,7 +71,7 @@ export function op<T extends Function>(f: {[name: string]: T}): T {
   Object.defineProperty(f2, 'name', {value: opName, configurable: true});
 
   // tslint:disable-next-line:no-any
-  return f2 as any as T;
+  return f2 as T;
 }
 
 /** Converts a unary operand before dispatching its specific kernel. */

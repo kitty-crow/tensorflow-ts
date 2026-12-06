@@ -656,13 +656,13 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
  * recursion (if not).
  */
 // tslint:disable-next-line:no-any
-function deepBatchConcat(rows: any[]): DeepMapResult {
+function deepBatchConcat(rows: TensorContainer[]|null): DeepMapResult {
   if (rows === null) {
     return null;
   }
 
   // use the first item to decide whether to recurse or batch here.
-  const exampleRow = rows[0];
+  const exampleRow = rows[0] ?? null;
 
   if (canTensorify(exampleRow)) {
     // rows is an array of primitives, Tensors, or arrays.  Batch them.
@@ -678,14 +678,15 @@ function deepBatchConcat(rows: any[]): DeepMapResult {
  * Assembles a list of same-shaped numbers, number arrays, or Tensors
  * into a single new Tensor where axis 0 is the batch dimension.
  */
-function batchConcat<T extends(TensorLike | tf.Tensor)>(arrays: T[]):
+function batchConcat(arrays: TensorContainer[]):
     tf.Tensor {
   if (arrays.length === 0) {
     // We can't return an empty Tensor because we don't know the element shape.
     throw new Error('Can\'t make a batch of zero elements.');
   }
 
-  if (arrays[0] instanceof tf.Tensor) {
+  const firstArray = arrays[0] ?? null;
+  if (firstArray instanceof tf.Tensor) {
     // Input is an array of Tensors
     return tf.stack(arrays as tf.Tensor[]);
   } else {

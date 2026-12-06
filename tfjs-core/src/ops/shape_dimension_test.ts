@@ -16,6 +16,8 @@
  */
 
 import * as axis from './axis_util';
+import {env} from '../environment';
+import {inferShape} from '../tensor_util_env';
 import {computePool2DInfo, computePool3DInfo} from './conv_util';
 import {combineRaggedTensorToTensorShapes, getRaggedRank, RowPartitionType, validateDefaultValueShape} from './ragged_to_dense_util';
 import {pixelBytes, pixelGeometry, readCanvasPixels, unpackRgbaPixels} from './pixel_util';
@@ -31,6 +33,27 @@ import {collectGatherOpShapeInfo, computeOutShape} from './segment_util';
 import * as concat from './concat_util';
 import * as slice from './slice_util';
 import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, matMulDimensions, batchMatMulGeometry, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry, expandedShape} from './shape_dimension';
+
+describe('tensor-like shape inference contracts', () => {
+  it('preserves empty and nested shapes with consistency checking enabled', () => {
+    const environment = env();
+    const previous = environment.getBool('TENSORLIKE_CHECK_SHAPE_CONSISTENCY');
+    environment.set('TENSORLIKE_CHECK_SHAPE_CONSISTENCY', true);
+    try {
+      expect(inferShape([])).toEqual([0]);
+      expect(inferShape([[], []])).toEqual([2, 0]);
+      expect(inferShape([[1, 2], [3, 4]])).toEqual([2, 2]);
+      expect(() => inferShape([[1], [1, 2]])).toThrowError();
+    } finally {
+      environment.set('TENSORLIKE_CHECK_SHAPE_CONSISTENCY', previous);
+    }
+  });
+
+  it('keeps typed-array shape inference when dtype is omitted', () => {
+    expect(inferShape(new Float32Array([1, 2]))).toEqual([2]);
+    expect(inferShape(new Float32Array(0))).toEqual([0]);
+  });
+});
 
 describe('canvas pixel fallback contracts', () => {
   it('reads the requested rectangle from a structural 2D canvas', () => {

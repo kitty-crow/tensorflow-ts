@@ -14,25 +14,25 @@
  */
 
 export class LruCache<T> {
-  private cache: Map<string, T>;
+  private cache: Map<string, {value: T}>;
   private maxEntries: number;
 
-  constructor(maxEntries?: number) {
+  constructor(maxEntries: number = 100) {
     this.maxEntries = maxEntries || 100;
-    this.cache = new Map<string, T>();
+    this.cache = new Map<string, {value: T}>();
   }
 
   /**
    * Get the entry for the key and mark it as used recently.
    */
-  public get(key: string): T {
-    let entry: T;
-    if (this.cache.has(key)) {
-      entry = this.cache.get(key);
-      this.cache.delete(key);
-      this.cache.set(key, entry);
+  public get(key: string): T|undefined {
+    const entry = this.cache.get(key);
+    if (entry === undefined) {
+      return undefined;
     }
-    return entry;
+    this.cache.delete(key);
+    this.cache.set(key, entry);
+    return entry.value;
   }
 
   /**
@@ -47,7 +47,7 @@ export class LruCache<T> {
     if (!alreadyPresent && this.cache.size >= this.maxEntries) {
       this.evictOldest();
     }
-    this.cache.set(key, value);
+    this.cache.set(key, {value});
   }
 
   /** Evict the oldest present key without using an unchecked iterator result. */

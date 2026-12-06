@@ -15,6 +15,7 @@
 import {dispose, env, memory, ones, Tensor, tensor1d, tensor2d, tensor3d, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
+import {LruCache} from '../utils/executor_utils';
 import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestElement, requiredTestEntry, requiredTestProperty} from '../utils/test_utils';
 
 import {cachedRecipientCounts, execute, ExecutionProbe, FeedDict, analyzeFetchGraph} from './executor';
@@ -251,5 +252,26 @@ describeMathCPUAndGPU('Executor', () => {
          expect(cachedRecipientCounts.getMaxEntries()).toBe(50);
          ENV.set('TOPOLOGICAL_SORT_CACHE_MAX_ENTRIES', 100);
        });
+  });
+});
+
+describe('LruCache contracts', () => {
+  it('returns undefined on a miss and evicts the least recently used entry', () => {
+    const cache = new LruCache<string>(2);
+    expect(cache.get('missing')).toBeUndefined();
+
+    cache.put('first', 'one');
+    cache.put('second', 'two');
+    expect(cache.get('first')).toBe('one');
+
+    cache.put('third', 'three');
+    expect(cache.get('second')).toBeUndefined();
+    expect(cache.get('first')).toBe('one');
+    expect(cache.get('third')).toBe('three');
+  });
+
+  it('preserves the existing default and zero-value fallback', () => {
+    expect(new LruCache<string>().getMaxEntries()).toBe(100);
+    expect(new LruCache<string>(0).getMaxEntries()).toBe(100);
   });
 });

@@ -284,7 +284,7 @@ export function execute(
   // Check cache.
   const fetchAndFeedKey =
       outputNames.join(',') + '|' + feedDict.names().sort().join(',');
-  let sorted: SymbolicTensor[] = cachedSorted.get(fetchAndFeedKey);
+  let sorted: SymbolicTensor[]|undefined = cachedSorted.get(fetchAndFeedKey);
   let recipientCounts: {[fetchName: string]: number};
   if (sorted == null) {
     // Cache doesn't contain the desired combination of fetches. Compute
@@ -299,7 +299,10 @@ export function execute(
   }
   recipientCounts = {};
   if (!training) {
-    Object.assign(recipientCounts, cachedRecipientCounts.get(fetchAndFeedKey));
+    const cachedCounts = cachedRecipientCounts.get(fetchAndFeedKey);
+    if (cachedCounts != null) {
+      Object.assign(recipientCounts, cachedCounts);
+    }
   }
 
   const internalFeedDict = new FeedDict(feedDict);
