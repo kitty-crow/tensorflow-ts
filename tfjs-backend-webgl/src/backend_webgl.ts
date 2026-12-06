@@ -91,9 +91,13 @@ const CPU_HANDOFF_SIZE_THRESHOLD =
 // * dpi / 1024 / 1024.
 const BEFORE_PAGING_CONSTANT = 600;
 function numMBBeforeWarning(): number {
+  // CG305: The environment exposes injected host objects; screen may be absent in non-browser environments.
+  //@cg-expect-error
   if (env().global.screen == null) {
     return 1024;  // 1 GB.
   }
+  // CG305: The screen dimensions originate from the selected host object, preserving the existing property access order.
+  //@cg-expect-error
   return (env().global.screen.height * env().global.screen.width *
           window.devicePixelRatio) *
       BEFORE_PAGING_CONSTANT / 1024 / 1024;
@@ -1164,6 +1168,8 @@ export class MathBackendWebGL extends KernelBackend {
     texData.usage = outputTexData.usage;
 
     if (!env().get('ENGINE_COMPILE_ONLY')) {
+      // CG305: Texture replacement copies the output's optional texture field exactly, including the absent state.
+      //@cg-expect-error
       texData.texture = outputTexData.texture;
       // Once uploaded, don't store the values on cpu.
       texData.values = null;

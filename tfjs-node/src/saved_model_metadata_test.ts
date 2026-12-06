@@ -64,7 +64,10 @@ describe('SavedModel metadata', () => {
   it('validates each nested list and dimension at the generated API boundary', () => {
     const invalid = graph(new Map([['input', tensor('x:0', [2])]]),
         new Map<string, ReturnType<typeof tensor>>());
-    const metagraph = invalid.getMetaGraphsList()[0];
+    const metagraph = invalid.getMetaGraphsList()[0] ?? null;
+    if (metagraph == null) {
+      throw new Error('Missing metagraph fixture');
+    }
     expect(() => inspectSavedModelMetadata({
       getMetaGraphsList: () => [{...metagraph, getMetaInfoDef: () => ({
         getTagsList: () => 'serve'
@@ -79,7 +82,7 @@ describe('SavedModel metadata', () => {
         getMetaInfoDef: () => ({getTagsList: () => ['serve']}),
         getSignatureDefMap: () => new Map([['serving_default', {
           getInputsMap: () => new Map([['input', malformed]]),
-          getOutputsMap: () => new Map()
+          getOutputsMap: () => new Map<string, ReturnType<typeof tensor>>()
         }]])
       }]
     };
@@ -110,6 +113,8 @@ describe('SavedModel metadata', () => {
         return {next: () => index === keys.length ? {done: true} :
             {done: false, value: keys[index++]}};
       },
+      // CG305: The mock protobuf map must return undefined for an absent key, just like the generated API.
+      //@cg-expect-error
       get(key: string) { return this.values.get(key); }
     };
     const model = {
@@ -122,11 +127,27 @@ describe('SavedModel metadata', () => {
       }]
     };
     const result = inspectSavedModelMetadata(model, types);
-    const inputs = result[0].signatureDefs['serving_default'].inputs;
+    const metagraph = result[0] ?? null;
+    if (metagraph == null) {
+      throw new Error('Missing decoded metagraph');
+    }
+    const signature = metagraph.signatureDefs['serving_default'] ?? null;
+    if (signature == null) {
+      throw new Error('Missing serving_default signature');
+    }
+    const inputs = signature.inputs;
     expect(Object.keys(inputs)).toEqual(['__proto__', 'constructor']);
-    expect(inputs['__proto__'].shape).toEqual([0, -1]);
-    expect(inputs['constructor'].name).toBe('x:0');
-    expect(Object.getPrototypeOf(inputs)).toBe(Object.prototype);
+    const protoInput = inputs['__proto__'] ?? null;
+    if (protoInput == null) {
+      throw new Error('Missing __proto__ input');
+    }
+    expect(protoInput.shape).toEqual([0, -1]);
+    const constructorInput = inputs['constructor'] ?? null;
+    if (constructorInput == null) {
+      throw new Error('Missing constructor input');
+    }
+    expect(constructorInput.name).toBe('x:0');
+    expect(Reflect.getPrototypeOf(inputs)).toBe(Object.prototype);
   });
 
   it('rejects malformed map cursors before reading entries', () => {
@@ -144,7 +165,9 @@ describe('SavedModel metadata', () => {
   });
 
   it('preserves enum lookup for known and unknown numeric values', () => {
-    expect(getEnumKeyFromValue(types, 3)).toBe('DT_INT32');
+    expect(getEnumKeyFromValue(types, 3) ?? null).toBe('DT_INT32');
+    // CG305: The enum lookup fixture explicitly checks undefined for an unknown numeric value.
+    //@cg-expect-error
     expect(getEnumKeyFromValue(types, 42)).toBeUndefined();
   });
 });

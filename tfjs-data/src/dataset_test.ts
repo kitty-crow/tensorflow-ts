@@ -190,9 +190,13 @@ describeAllEnvs('Dataset', () => {
   it('zipping a native string throws an error', async () => {
     try {
       // tslint:disable-next-line:no-any no-construct
+      // CG305: The test deliberately bypasses the DatasetContainer type to exercise the runtime native-string rejection.
+      //@cg-expect-error
       await tfd.zip('test' as any);
       fail();
     } catch (e) {
+      // CG305: The test checks arbitrary caught errors with requiredTestErrorMessage.
+      //@cg-expect-error
       expect(tf.test_util.requiredTestErrorMessage(e)).toEqual(
           'The argument to zip() must be an object or array.');
     }
@@ -201,6 +205,8 @@ describeAllEnvs('Dataset', () => {
   it('zipping a string object throws a meaningful error', async () => {
     try {
       // tslint:disable-next-line:no-any no-construct
+      // CG305: The fixture deliberately bypasses the DatasetContainer type to test a boxed string.
+      //@cg-expect-error
       await tfd.zip(new String('test') as any).iterator();
       fail();
     } catch (e) {
@@ -209,6 +215,8 @@ describeAllEnvs('Dataset', () => {
       // Instead this error is thrown because the leaves of the structure
       // are the letters t, e, s, and t, as well a number for the length. I
       // think it's a fine error message for this situation anyway.
+      // CG305: The assertion checks the exact error from boxed-string validation.
+      //@cg-expect-error
       expect(tf.test_util.requiredTestErrorMessage(e)).toEqual(
           'Leaves of the structure passed to zip() must be Datasets, ' +
           'not primitives.');
@@ -241,6 +249,8 @@ describeAllEnvs('Dataset', () => {
       await tfd.zip({a, abc}).iterator();
       fail();
     } catch (e) {
+      // CG305: The assertion checks the original circular-reference diagnostic.
+      //@cg-expect-error
       expect(tf.test_util.requiredTestErrorMessage(e)).toEqual('Circular references are not supported.');
     }
   });
@@ -268,6 +278,8 @@ describeAllEnvs('Dataset', () => {
          await (await tfd.zip([a, b]).iterator()).toArray();
          fail();
        } catch (e) {
+         // CG305: The assertion checks the original failure from an iterator.
+         //@cg-expect-error
          expect(tf.test_util.requiredTestErrorMessage(e)).toMatch(/propagate me!/);
        }
      });
@@ -294,6 +306,8 @@ describeAllEnvs('Dataset', () => {
   it('can be repeated indefinitely', async () => {
     const a = tfd.array([{'item': 1}, {'item': 2}, {'item': 3}]);
     const repeated = await a.repeat().take(234).toArrayForTest();
+    // CG305: Array.from maps an array-like length with no supplied element values; only the index is used.
+    //@cg-expect-error
     expect(repeated).toEqual(Array.from({length: 234}, (_, i) => ({item: i % 3 + 1})));
   });
 
@@ -314,6 +328,8 @@ describeAllEnvs('Dataset', () => {
     }
     const a = new CustomDataset();
     const repeated = await a.repeat().take(1234).toArrayForTest();
+    // CG305: Array.from creates the reference sequence from its indices; the element parameter is unused.
+    //@cg-expect-error
     expect(repeated).toEqual(Array.from({length: 1234}, (_, i) => ({item: i + 1})));
   });
 
@@ -542,6 +558,8 @@ describeAllEnvs('Dataset', () => {
      async () => {
        const ds = new TestDataset();
 
+       // CG305: The fixture explicitly tests a missing required shuffle buffer on an unknown-size dataset.
+       //@cg-expect-error
        expect(() => ds.shuffle(undefined))
            .toThrowError(
                '`Dataset.shuffle()` requires bufferSize to be specified.');
@@ -552,6 +570,8 @@ describeAllEnvs('Dataset', () => {
      async () => {
        const ds = new TestDataset(true);
 
+       // CG305: The fixture explicitly tests a missing required shuffle buffer on a known-size dataset.
+       //@cg-expect-error
        expect(() => ds.shuffle(undefined))
            .toThrowError(
                '`Dataset.shuffle()` requires bufferSize to be ' +
@@ -564,6 +584,8 @@ describeAllEnvs('Dataset', () => {
   it('prefetch throws an error when bufferSize is not specified.', async () => {
     const ds = new TestDataset();
 
+    // CG305: The fixture explicitly tests a missing required prefetch buffer.
+    //@cg-expect-error
     expect(() => ds.prefetch(undefined))
         .toThrowError(
             '`Dataset.prefetch()` requires bufferSize to be specified.');
@@ -965,6 +987,8 @@ describeAllEnvs('Dataset', () => {
          await ds.toArrayForTest();
          fail();
        } catch (e) {
+         // CG305: The caught value is checked for the exact infinite-dataset diagnostic.
+         //@cg-expect-error
          expect(tf.test_util.requiredTestErrorMessage(e)).toEqual(
              'Can not convert infinite data stream to array.');
        }
@@ -999,6 +1023,8 @@ describeAllEnvs('Dataset with DEBUG mode', () => {
          await (await dataset.iterator()).toArray();
          fail();
        } catch (e) {
+         // CG305: The caught value is checked for the exact inconsistent-shape diagnostic.
+         //@cg-expect-error
          expect(tf.test_util.requiredTestErrorMessage(e)).toEqual(
              'Element arr[0][1] should have 2 elements, ' +
              'but has 1 elements');

@@ -63,6 +63,8 @@ describe('control', () => {
 
         const pred = [tfOps.scalar(true)];
         const result = await executeOp(node, {pred, input1}, context);
+        // CG305: The inactive Switch output must be undefined, rather than a tensor or null.
+        //@cg-expect-error
         expect(result[0]).toBeUndefined();
         test_util.expectArraysEqual(
             await test_util.requiredTestElement(result, 1).array(), await test_util.requiredTestElement(input1, 0).array());
@@ -76,6 +78,8 @@ describe('control', () => {
         const result = await executeOp(node, {pred, input1}, context);
         test_util.expectArraysEqual(
             await test_util.requiredTestElement(result, 0).array(), await test_util.requiredTestElement(input1, 0).array());
+        // CG305: The inactive Switch output must be undefined in the opposite branch.
+        //@cg-expect-error
         expect(result[1]).toBeUndefined();
       });
       it('should match json def', () => {
@@ -92,10 +96,14 @@ describe('control', () => {
 
         const pred = [tfOps.scalar(true)];
         test_util.expectArraysEqual(
+            // CG305: Merge must accept an explicitly unavailable predicate tensor in its input map.
+            //@cg-expect-error
             await test_util.requiredTestElement(await executeOp(node, {pred: undefined, input1}, context), 0)
                 .array(),
             await test_util.requiredTestElement(input1, 0).array());
         test_util.expectArraysEqual(
+            // CG305: Merge must accept an explicitly unavailable data tensor in its input map.
+            //@cg-expect-error
             await test_util.requiredTestElement(await executeOp(node, {pred, input1: undefined}, context), 0)
                 .array(),
             await test_util.requiredTestElement(pred, 0).array());
@@ -103,8 +111,10 @@ describe('control', () => {
       it('should return undefined if no inputs are available', async () => {
         node.op = 'Merge';
         expect(await executeOp(
+                   // CG305: The test explicitly supplies both unavailable inputs to exercise Merge's absent-result contract.
+                   //@cg-expect-error
                    node, {pred: undefined, input1: undefined}, context))
-            .toEqual(undefined);
+            .toBeUndefined();
       });
       it('should match json def', () => {
         node.op = 'Merge';
