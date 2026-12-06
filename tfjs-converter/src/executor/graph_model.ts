@@ -188,8 +188,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    */
   loadSync(artifacts: io.ModelArtifacts) {
     const weightMap = this.io.decodeWeights(
-        // CG305: The IO artifact contract permits optional weight bytes and specs; preserve the existing decoder contract.
-        //@cg-expect-error
         artifacts.weightData, artifacts.weightSpecs);
 
     return this.loadWithWeightMap(artifacts, weightMap);
@@ -203,8 +201,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     }
 
     const weightMap = await decodeWeightsStream(
-      // CG305: Streaming decoding consumes the artifact's weight specifications under the existing IO contract.
-      //@cg-expect-error
       artifacts.getWeightStream(), artifacts.weightSpecs);
 
     return this.loadWithWeightMap(artifacts, weightMap);
@@ -213,8 +209,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   private loadWithWeightMap(artifacts: io.ModelArtifacts,
                             weightMap: NamedTensorMap) {
     this.artifacts = artifacts;
-    // CG305: Model topology is an optional external artifact field; the graph loader interprets it as GraphDef.
-    //@cg-expect-error
     const graph = this.artifacts.modelTopology as tensorflow.IGraphDef;
 
     // CG305: The graph's signature is optional and may be overridden by user-defined metadata.
@@ -528,8 +522,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       return this.initializer.execute({}, []);
     } else {
       return this.initializer.execute(
-          // CG305: The signature's outputs come from the external model signature and determine the initializer fetches.
-          //@cg-expect-error
           {}, Object.keys(this.initializerSignature.outputs));
     }
   }
@@ -542,8 +534,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
       return this.initializer.executeAsync({}, []);
     } else {
       return this.initializer.executeAsync(
-          // CG305: The async initializer uses the same external signature outputs.
-          //@cg-expect-error
           {}, Object.keys(this.initializerSignature.outputs));
     }
   }
@@ -552,8 +542,6 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     this.resourceIdToCapturedInput = {};
 
     if (this.initializerSignature) {
-      // CG305: The output signature is provided by the serialized graph and used to map its actual initializer tensors.
-      //@cg-expect-error
       const signatureOutputs = this.initializerSignature.outputs;
       Object.entries(signatureOutputs).forEach(([outputName, tensorInfo], i) => {
         const tensor = outputs[i] ?? null;

@@ -94,8 +94,6 @@ export function fusedConv2d(args: {
     if (hasLeakyreluAlpha) {
       const $leakyreluAlpha = backend.makeTensorInfo(
           [], 'float32',
-          // CG305: The leaky-ReLU slope is passed through to the existing scalar conversion contract.
-          //@cg-expect-error
           util.toTypedArray([leakyreluAlpha], 'float32'));
       inputs.push($leakyreluAlpha);
       intermediates.push($leakyreluAlpha);
