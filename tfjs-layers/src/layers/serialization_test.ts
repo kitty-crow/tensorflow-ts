@@ -10,6 +10,10 @@
 
 import {serialization} from '@tensorflow/tfjs-core';
 
+// Include the backend-independent Error contract specs in the focused CI run.
+// Both suites use plain Jasmine with no suite-level hooks.
+import '../errors_test';
+
 import {Ones, Zeros} from '../initializers';
 import {deserialize} from './serialization';
 
