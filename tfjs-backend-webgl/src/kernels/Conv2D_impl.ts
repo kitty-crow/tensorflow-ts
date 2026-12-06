@@ -59,7 +59,9 @@ export function packedConv2DUniforms(convInfo: backend_util.Conv2DInfo): number[
 /** Reuse an already packed odd-column texture with its padded physical shape. */
 function packedPointwiseMatMul(
     {x, filter, convInfo, backend, bias, activation, preluActivationWeights, leakyreluAlpha}:
-        backend_util.Conv2DKernelConfig<MathBackendWebGL>,
+        Required<Pick<backend_util.Conv2DKernelConfig<MathBackendWebGL>,
+            'x'|'filter'|'convInfo'|'backend'|'bias'|'activation'|
+            'preluActivationWeights'|'leakyreluAlpha'>>,
     xTexData: TextureData, targetShape: number, intermediates: TensorInfo[]): TensorInfo {
   // We avoid expensive packed 2x2 reshape by padding col count to next,
   // even number. When col is odd, the result of packed batchMatMul is
@@ -127,7 +129,9 @@ function packedPointwiseMatMul(
 /** Reshape ordinary pointwise inputs, multiply, then restore the output shape. */
 function regularPointwiseMatMul(
     {x, filter, convInfo, backend, bias, activation, preluActivationWeights, leakyreluAlpha}:
-        backend_util.Conv2DKernelConfig<MathBackendWebGL>,
+        Required<Pick<backend_util.Conv2DKernelConfig<MathBackendWebGL>,
+            'x'|'filter'|'convInfo'|'backend'|'bias'|'activation'|
+            'preluActivationWeights'|'leakyreluAlpha'>>,
     isChannelsLast: boolean, intermediates: TensorInfo[]): TensorInfo {
   const numCols = convInfo.outHeight * convInfo.outWidth;
   const xReshaped = reshape({
@@ -259,6 +263,7 @@ export function conv2dWithIm2Row({
   const numCols = outHeight * outWidth;
   const x2ColShape = [convInfo.batchSize, sharedDim, numCols];
   const transposeA = true;
+  const transposeB = false;
 
   const intermediates: TensorInfo[] = [];
 
