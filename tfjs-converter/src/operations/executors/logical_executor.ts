@@ -32,8 +32,7 @@ export const executeOp: InternalOpExecutor =
       if (binary != null) {
         const a = getParamValue('a', node, tensorMap, context) as Tensor;
         const b = getParamValue('b', node, tensorMap, context) as Tensor;
-        
-        return [ops[binary](a, b)];
+        return [executeBinaryLogical(binary, ops, a, b)];
       }
       switch (node.op) {
         case 'LogicalNot':
@@ -65,5 +64,21 @@ function binaryLogical(op: string): BinaryLogical|null {
     case 'LogicalOr': return 'logicalOr';
     case 'BitwiseAnd': return 'bitwiseAnd';
     default: return null;
+  }
+}
+
+/** Invoke the selected operation through its individual generic signature. */
+function executeBinaryLogical(
+    binary: BinaryLogical, ops: typeof tfOps, a: Tensor, b: Tensor): Tensor {
+  switch (binary) {
+    case 'equal': return ops.equal(a, b);
+    case 'notEqual': return ops.notEqual(a, b);
+    case 'greater': return ops.greater(a, b);
+    case 'greaterEqual': return ops.greaterEqual(a, b);
+    case 'less': return ops.less(a, b);
+    case 'lessEqual': return ops.lessEqual(a, b);
+    case 'logicalAnd': return ops.logicalAnd(a, b);
+    case 'logicalOr': return ops.logicalOr(a, b);
+    case 'bitwiseAnd': return ops.bitwiseAnd(a, b);
   }
 }
