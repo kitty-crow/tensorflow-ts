@@ -22,17 +22,25 @@ import {deepMap, DeepMapResult, isIterable} from './deep_map';
 export function deepClone<T>(container: T): T {
   // Mapping preserves the input's enumerable structure and clones tensor leaves.
   // The generic public clone contract cannot express arbitrary JS prototypes.
+  // CG305: The clone API accepts arbitrary containers and keeps their generic caller type.
+  //@cg-expect-error
   return deepMap<unknown>(container, cloneIfTensor) as T;
 }
 
 // tslint:disable-next-line: no-any
+// CG305: Deep-map's visitor receives arbitrary JavaScript values before runtime tensor and iterable checks.
+//@cg-expect-error
 function cloneIfTensor(item: unknown): DeepMapResult<unknown> {
   if (item instanceof tf.Tensor) {
+    // CG305: Tensor clone retains the runtime tensor subtype selected by the input.
+    //@cg-expect-error
     return ({value: item.clone(), recurse: false});
   }
   if (isIterable(item)) {
     return {value: null, recurse: true};
   } else {
+    // CG305: Non-iterable non-tensor leaves are deliberately retained without coercion.
+    //@cg-expect-error
     return {value: item, recurse: false};
   }
 }

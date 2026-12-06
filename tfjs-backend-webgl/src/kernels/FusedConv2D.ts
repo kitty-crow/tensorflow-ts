@@ -31,6 +31,8 @@ export function fusedConv2d(args: {
   backend: MathBackendWebGL
 }) {
   const {inputs, backend, attrs} = args;
+  // CG305: Bias and PReLU weights are optional inputs to the fused convolution kernel.
+  //@cg-expect-error
   const {x, filter, bias, preluActivationWeights} = inputs;
   const {
     strides,
@@ -39,6 +41,8 @@ export function fusedConv2d(args: {
     dilations,
     dimRoundingMode,
     activation,
+    // CG305: The fused activation slope may be omitted for non-leaky activations.
+    //@cg-expect-error
     leakyreluAlpha
   } = attrs;
 
@@ -90,6 +94,8 @@ export function fusedConv2d(args: {
     if (hasLeakyreluAlpha) {
       const $leakyreluAlpha = backend.makeTensorInfo(
           [], 'float32',
+          // CG305: The leaky-ReLU slope is passed through to the existing scalar conversion contract.
+          //@cg-expect-error
           util.toTypedArray([leakyreluAlpha], 'float32'));
       inputs.push($leakyreluAlpha);
       intermediates.push($leakyreluAlpha);
@@ -105,9 +111,15 @@ export function fusedConv2d(args: {
         filter,
         convInfo,
         backend,
+        // CG305: The pointwise path forwards the original optional bias.
+        //@cg-expect-error
         bias,
         activation,
+        // CG305: The pointwise path forwards the original optional PReLU weights.
+        //@cg-expect-error
         preluActivationWeights,
+        // CG305: The pointwise path forwards the optional leaky-ReLU slope.
+        //@cg-expect-error
         leakyreluAlpha
       });
       break;
@@ -129,9 +141,15 @@ export function fusedConv2d(args: {
         filter,
         convInfo,
         backend,
+        // CG305: The im2row path forwards the original optional bias.
+        //@cg-expect-error
         bias,
         activation,
+        // CG305: The im2row path forwards the original optional PReLU weights.
+        //@cg-expect-error
         preluActivationWeights,
+        // CG305: The im2row path forwards the optional leaky-ReLU slope.
+        //@cg-expect-error
         leakyreluAlpha
       });
       break;

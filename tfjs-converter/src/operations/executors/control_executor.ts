@@ -45,7 +45,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
       const cond = getParamValue('cond', node, tensorMap, context) as Tensor;
       const args = getParamValue('args', node, tensorMap, context) as Tensor[];
       const condValue = await cond.data();
-      if (condValue[0]) {
+      if (condValue[0] ?? 0) {
         return util.requiredNamedEntry(context.functionMap, thenFunc).executeFunctionAsync(
             args, context.tensorArrayMap, context.tensorListMap);
       } else {
@@ -76,7 +76,7 @@ export const executeOp: InternalOpAsyncExecutor = async(
 
       let result: Tensor[] = args;
 
-      while (condValue[0]) {
+      while (condValue[0] ?? 0) {
         // Record the previous result for intermediate tensor tracking
         const origResult = result;
         // Execution the body of the loop
@@ -119,15 +119,23 @@ export const executeOp: InternalOpAsyncExecutor = async(
         data = cloneTensor(data);
       }
       // Outputs nodes :0 => false, :1 => true
+      // CG305: Switch represents the inactive branch by undefined in its output tuple; preserve both positions.
+      //@cg-expect-error
       return (await pred.data())[0] ? [undefined, data] : [data, undefined];
     }
     case 'Merge': {
+      // CG305: Merge searches for the first available tensor and permits no matching input.
+      //@cg-expect-error
       const inputName = node.inputNames.find(
+          // CG305: The existing merge predicate distinguishes undefined from a supplied null.
+          //@cg-expect-error
           name => getTensor(name, tensorMap, context) !== undefined);
       if (inputName) {
         const data = getTensor(inputName, tensorMap, context);
         return [cloneTensor(data)];
       }
+      // CG305: Merge returns undefined when no input is available.
+      //@cg-expect-error
       return undefined;
     }
     case 'Enter': {

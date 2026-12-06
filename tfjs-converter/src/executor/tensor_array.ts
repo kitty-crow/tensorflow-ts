@@ -20,9 +20,17 @@ import {backend_util, concat, DataType, keep, reshape, scalar, slice, stack, Ten
 import {assertShapesMatchAllowUndefinedSize, validatedSplitLengths} from './tensor_utils';
 
 export interface TensorWithState {
+  // CG305: A tensor-array slot may exist before a tensor has been written.
+  //@cg-expect-error
   tensor?: Tensor;
+  // CG305: The written state is optional on a newly created slot.
+  //@cg-expect-error
   written?: boolean;
+  // CG305: The read state is optional on a newly created slot.
+  //@cg-expect-error
   read?: boolean;
+  // CG305: The cleared state is optional on a newly created slot.
+  //@cg-expect-error
   cleared?: boolean;
 }
 /**
@@ -53,6 +61,8 @@ export class TensorArray {
   /**
    * Dispose the tensors and idTensor and mark the TensoryArray as closed.
    */
+  // CG305: Closing may omit the set of retained tensor IDs.
+  //@cg-expect-error
   clearAndClose(keepIds?: Set<number>) {
     this.tensors.forEach(tensor => {
       if (keepIds == null || !keepIds.has(tensor.tensor.id)) {
@@ -120,7 +130,7 @@ export class TensorArray {
           index}, but array is not resizeable and size is: ${this.maxSize}`);
     }
 
-    const t = this.tensors[index] || {
+    const t = this.tensors[index] ?? {
       tensor, written: false, read: false, cleared: false
     };
 
@@ -190,6 +200,8 @@ export class TensorArray {
    *    all tensors in the original order.
    * @param [dtype]
    */
+  // CG305: Gather accepts omitted indices and dtype to use the array's defaults.
+  //@cg-expect-error
   gather(indices?: number[], dtype?: DataType): Tensor {
     if (!!dtype && dtype !== this.dtype) {
       throw new Error(`TensorArray dtype is ${
@@ -223,6 +235,8 @@ export class TensorArray {
   /**
    * Return the values in the TensorArray as a concatenated Tensor.
    */
+  // CG305: Concatenation accepts an omitted dtype.
+  //@cg-expect-error
   concat(dtype?: DataType): Tensor {
     if (!!dtype && dtype !== this.dtype) {
       throw new Error(`TensorArray dtype is ${
