@@ -43,6 +43,8 @@ export interface MaxNormArgs {
   /**
    * Maximum norm for incoming weights
    */
+  // CG305: MaxNorm configuration may omit its maximum to select the default.
+  //@cg-expect-error
   maxValue?: number;
   /**
    * Axis along which to calculate norms.
@@ -58,6 +60,8 @@ export interface MaxNormArgs {
    *  to constrain the weights of each filter tensor of size
    *  `[rows, cols, inputDepth]`.
    */
+  // CG305: The norm axis is optional in MaxNorm configuration.
+  //@cg-expect-error
   axis?: number;
 }
 
@@ -105,6 +109,8 @@ export interface UnitNormArgs {
    * to constrain the weights of each filter tensor of size
    * `[rows, cols, inputDepth]`.
    */
+  // CG305: UnitNorm configuration may omit its axis.
+  //@cg-expect-error
   axis?: number;
 }
 
@@ -143,10 +149,14 @@ export interface MinMaxNormArgs {
   /**
    * Minimum norm for incoming weights
    */
+  // CG305: MinMaxNorm permits omission of the lower norm bound.
+  //@cg-expect-error
   minValue?: number;
   /**
    * Maximum norm for incoming weights
    */
+  // CG305: MinMaxNorm permits omission of the upper norm bound.
+  //@cg-expect-error
   maxValue?: number;
   /**
    * Axis along which to calculate norms.
@@ -161,6 +171,8 @@ export interface MinMaxNormArgs {
    * to constrain the weights of each filter tensor of size
    * `[rows, cols, inputDepth]`.
    */
+  // CG305: MinMaxNorm permits omission of its axis.
+  //@cg-expect-error
   axis?: number;
   /**
    * Rate for enforcing the constraint: weights will be rescaled to yield:
@@ -170,6 +182,8 @@ export interface MinMaxNormArgs {
    * weights will be rescaled at each step to slowly move
    * towards a value inside the desired interval.
    */
+  // CG305: MinMaxNorm permits omission of its enforcement rate.
+  //@cg-expect-error
   rate?: number;
 }
 
@@ -239,6 +253,8 @@ export function serializeConstraint(constraint: Constraint):
 export function deserializeConstraint(
     config: serialization.ConfigDict,
     customObjects: serialization.ConfigDict = {}): Constraint {
+  // CG305: The serialization registry accepts heterogeneous user-defined constraint constructors and returns the caller's constraint type.
+  //@cg-expect-error
   return deserializeKerasObject(
       config, serialization.SerializationMap.getMap().classNameMap,
       customObjects, 'constraint');

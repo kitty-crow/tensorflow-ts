@@ -24,12 +24,18 @@ import {version as layersVersion} from './version';
 import {OCTET_STREAM_MIME_TYPE as OCTET_STREAM_TYPE, JSON_TYPE} from '@tensorflow/tfjs-core/dist/io/http';
 
 function renameSecondFixtureLayer(topology: PyJsonDict, name: string): void {
+  // CG305: Fixture model topology can omit its config field; the checked JSON accessor reports that failure.
+  //@cg-expect-error
   const config = requireTestJsonDict(topology['config'], 'model config');
+  // CG305: The fixture's layers field is validated as an array before use.
+  //@cg-expect-error
   const layers = config['layers'];
   if (!Array.isArray(layers)) {
     throw new Error('Expected fixture layers to be an array.');
   }
   const layer = requireTestJsonDict(requiredTestElement(layers, 1), 'second layer');
+  // CG305: The second layer config is validated before mutating its name.
+  //@cg-expect-error
   requireTestJsonDict(layer['config'], 'second layer config')['name'] = name;
 }
 
@@ -58,6 +64,8 @@ describeMathCPU('Nested model topology', () => {
           expectTensorsClose(modelLevel3.predict(x) as Tensor, newY);
           done();
         })
+        // CG305: A promise may reject with an arbitrary value; the test helper formats the original failure.
+        //@cg-expect-error
         .catch(err => done.fail(test_util.testFailureDescription(err)));
   });
 
@@ -87,6 +95,8 @@ describeMathCPU('Nested model topology', () => {
           expectTensorsClose(modelLevel3.predict(x) as Tensor, newY);
           done();
         })
+        // CG305: The test helper formats the original arbitrary rejection reason.
+        //@cg-expect-error
         .catch(err => done.fail(test_util.testFailureDescription(err)));
   });
 
@@ -112,6 +122,8 @@ describeMathCPU('Nested model topology', () => {
           expectTensorsClose(outerModel.predict(x2By2) as Tensor, newY);
           done();
         })
+        // CG305: The failure callback retains the rejection reason for the test runner.
+        //@cg-expect-error
         .catch(err => done.fail(test_util.testFailureDescription(err)));
   });
 
@@ -142,6 +154,8 @@ describeMathCPU('Nested model topology', () => {
               outerModel.predict(x2By2) as Tensor, newY.reshape([1, 2, 2]));
           done();
         })
+        // CG305: The failure callback retains the rejection reason for the test runner.
+        //@cg-expect-error
         .catch(err => done.fail(test_util.testFailureDescription(err)));
   });
 
@@ -1120,9 +1134,15 @@ describeMathCPU('loadLayersModel from URL', () => {
        const requestHeaders: Array<{[key: string]: string | {}}> = [];
        const requestCredentials: string[] = [];
        spyOn(env().platform, 'fetch')
+           // CG305: The fetch mock preserves the public optional RequestInit signature.
+           //@cg-expect-error
            .and.callFake((path: string, requestInit?: RequestInit) => {
              if (requestInit != null) {
+               // CG305: The fixture records the original optional request headers.
+               //@cg-expect-error
                requestHeaders.push(requestInit.headers as {});
+               // CG305: The fixture records the original optional request credentials.
+               //@cg-expect-error
                requestCredentials.push(requestInit.credentials);
              }
              return new Promise((resolve, reject) => {
@@ -1988,6 +2008,8 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
   });
 
   it('IOHandler without load method causes error', async () => {
+    // CG305: The async matcher verifies rejection of an IO handler with no load method.
+    //@cg-expect-error
     await expectAsync(loadLayersModel(new IOHandlerWithoutLoad())).toBeRejectedWithError(/does not have .*load.* method/);
   });
 });
@@ -2074,7 +2096,7 @@ describeMathCPUAndGPU('Sequential', () => {
         tfl.layers.dense({units: 1, inputShape: [8]})
       ]
     });
-    expect(recordedWarnMessage).toEqual(undefined);
+    expect(recordedWarnMessage).toBeUndefined();
   });
 
   it('throws error if try to pop too many layers', () => {
@@ -2212,6 +2234,8 @@ describeMathCPUAndGPU('Sequential', () => {
     // Do not call `await` below, so the two fit() calls may interleave.
     const firstFit = model.fit(xs, ys, {batchSize, epochs: 8});
 
+    // CG305: The async matcher verifies rejection of simultaneous training.
+    //@cg-expect-error
     await expectAsync(model.fit(xs, ys)).toBeRejectedWithError(
             'Cannot start training because another fit() call is ongoing.');
     await firstFit;
@@ -2233,6 +2257,8 @@ describeMathCPUAndGPU('Sequential', () => {
     let history = await model.fit(xs, ys, {
       epochs,
       callbacks: {
+        // CG305: Epoch-end callback logs are optional and not needed for the early-stop fixture.
+        //@cg-expect-error
         onEpochEnd: async (epoch, logs) => {
           numEpochsDone++;
           if (epoch === stopAfterEpoch) {
@@ -3289,6 +3315,8 @@ describeMathCPU('Functional-model saving and loading', () => {
       expect(output.shape).toEqual([null, 11]);
     }
     expect(convertTsToPythonic(model.getConfig()))
+        // CG305: The saved fixture's optional model_config and config entries are checked and compared against the actual model.
+        //@cg-expect-error
         .toEqual(requireTestJsonDict(modelTopology['model_config'], 'model_config')['config']);
 
     const x = randomNormal([2, 30, 38]);

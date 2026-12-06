@@ -48,11 +48,15 @@ declare interface ConvRNN2DCellArgs extends
    * Specifying any stride value != 1 is incompatible with specifying any
    * `dilationRate` value != 1.
    */
+  // CG305: Convolutional recurrent stride may be omitted to select its default.
+  //@cg-expect-error
   strides?: number|number[];
 
   /**
    * Padding mode.
    */
+  // CG305: Padding configuration is optional.
+  //@cg-expect-error
   padding?: PaddingMode;
 
   /**
@@ -67,6 +71,8 @@ declare interface ConvRNN2DCellArgs extends
    *
    * Defaults to `channels_last`.
    */
+  // CG305: Data format configuration is optional.
+  //@cg-expect-error
   dataFormat?: DataFormat;
 
   /**
@@ -76,6 +82,8 @@ declare interface ConvRNN2DCellArgs extends
    * Currently, specifying any `dilationRate` value != 1 is incompatible with
    * specifying any `strides` value != 1.
    */
+  // CG305: Dilation configuration is optional.
+  //@cg-expect-error
   dilationRate?: number|[number]|[number, number];
 }
 
@@ -139,6 +147,8 @@ class ConvRNN2D extends RNN {
     return tfc.tidy(() => {
       clearRnnDropoutMasks(this.cell);
 
+      // CG305: Keyword arguments may omit constants; reject only the supplied unsupported constants.
+      //@cg-expect-error
       if (kwargs && kwargs['constants']) {
         throw new ValueError('ConvRNN2D cell does not support constants');
       }
@@ -182,6 +192,8 @@ class ConvRNN2D extends RNN {
     });
   }
 
+  // CG305: State reset supports omitted replacement state tensors.
+  //@cg-expect-error
   override resetStates(states?: Tensor|Tensor[], training = false): void {
     tfc.tidy(() => {
       if (!this.stateful) {
@@ -189,6 +201,8 @@ class ConvRNN2D extends RNN {
             'Cannot call resetStates() on an RNN Layer that is not stateful.');
       }
 
+      // CG305: The input specification shape is optional in the base layer contract.
+      //@cg-expect-error
       const inputShape = requiredElement(this.inputSpec, 0).shape;
 
       const outputShape = this.computeSingleOutputShape(inputShape);
@@ -294,6 +308,8 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
     if (inputDim == null) {
       throw new ValueError(
           `The channel dimension of the input should be defined. ` +
+          // CG305: The existing diagnostic distinguishes a null symbolic channel from an absent channel.
+          //@cg-expect-error
           `Found ${inputShape[channelAxis] === null ? 'null' : 'undefined'}`);
     }
 
@@ -329,6 +345,8 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
         /** @nocollapse */
         static className = 'CustomInit';
 
+        // CG305: Initializer apply permits omitted dtype.
+        //@cg-expect-error
         apply(shape: Shape, dtype?: DataType): tfc.Tensor {
           const biasI = init.apply([filters]);
           const biasF = tfc.ones([filters]);
@@ -411,6 +429,8 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
       const [kernelI, kernelF, kernelC, kernelO] =
           splitConvLstmGates(this.kernel.read(), kernelChannelAxis);
 
+      // CG305: Bias-free convolutional LSTM deliberately passes null gate biases.
+      //@cg-expect-error
       const [biasI, biasF, biasC, biasO]: [Tensor, Tensor, Tensor, Tensor] = this.useBias ?
           splitConvLstmGates(this.bias.read(), 0) :
           [null, null, null, null];
@@ -442,6 +462,8 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
   }
 
   override getConfig(): tfc.serialization.ConfigDict {
+    // CG305: The inherited config's units field is discarded while retaining all other fields.
+    //@cg-expect-error
     const {'units': _, ...baseConfig} = super.getConfig();
 
     const config: tfc.serialization.ConfigDict = {

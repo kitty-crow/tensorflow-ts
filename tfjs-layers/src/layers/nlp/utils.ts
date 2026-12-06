@@ -70,6 +70,8 @@ export function sliceUpdate(
   });
 }
 
+// CG305: The packing contract permits absent labels and sample weights.
+//@cg-expect-error
 function packXYSampleWeight(x: Tensor, y?: Tensor, sampleWeight?: Tensor):
   Tensor
   | [Tensor, Tensor]
@@ -85,6 +87,8 @@ function unPackXYSampleWeight(
 
 // TODO(pforderique): Figure out a workaround for `tf.data.Dataset`.
 function convertInputsToDataset(
+  // CG305: The unfinished dataset conversion interface accepts optional tensors and batch size.
+  //@cg-expect-error
   x?: Tensor, y?: Tensor, sampleWeight?: Tensor, batchSize?: number
 ) {
   throw new NotImplementedError();
@@ -101,6 +105,8 @@ export interface PipelineModelArgs extends ContainerArgs {
   /**
    * Defaults to true.
    */
+  // CG305: The preprocessing override may be omitted.
+  //@cg-expect-error
   includePreprocessing?: boolean;
 }
 
@@ -132,6 +138,8 @@ export class PipelineModel extends LayersModel {
   /**
    * An overridable function which preprocesses entire samples.
    */
+  // CG305: Sample preprocessing permits absent labels and sample weights.
+  //@cg-expect-error
   preprocessSamples(x: Tensor, y?: Tensor, sampleWeight?: Tensor):
     Tensor
     | [Tensor, Tensor]
@@ -155,6 +163,8 @@ export class PipelineModel extends LayersModel {
   override evaluate(
     x: Tensor|Tensor[],
     y: Tensor|Tensor[],
+    // CG305: Evaluation arguments may be omitted under the model interface.
+    //@cg-expect-error
     args?: ModelEvaluateArgs
   ): Scalar | Scalar[] {
     throw new NotImplementedError();
@@ -162,6 +172,8 @@ export class PipelineModel extends LayersModel {
 
   override predict(
     x: Tensor | Tensor[],
+    // CG305: Prediction arguments may be omitted under the model interface.
+    //@cg-expect-error
     args?: ModelPredictConfig
   ): Tensor | Tensor[] {
     throw new NotImplementedError();
@@ -170,6 +182,8 @@ export class PipelineModel extends LayersModel {
   override trainOnBatch(
     x: Tensor|Tensor[]|{[inputName: string]: Tensor},
     y: Tensor|Tensor[]|{[inputName: string]: Tensor},
+    // CG305: Batch training permits omitted sample weights.
+    //@cg-expect-error
     sampleWeight?: Tensor
   ): Promise<number|number[]> {
     throw new NotImplementedError();

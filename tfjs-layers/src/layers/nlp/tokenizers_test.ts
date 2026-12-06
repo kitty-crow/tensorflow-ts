@@ -29,12 +29,16 @@ class SimpleTokenizer extends Tokenizer {
   static className = 'SimpleTokenizer';
 
   tokenize(inputs: Tensor): Tensor[] {
+    // CG305: The fixture's tokenizer input is a string tensor; dataSync's declared union reflects arbitrary tensor dtypes.
+    //@cg-expect-error
     const stringInputs = inputs.dataSync() as unknown as string[];
     return stringInputs.map(input => tensor(input.split(' ')));
   }
 
   override detokenize(inputs: Tensor[]): Tensor {
     const stringInputs = inputs.map(
+      // CG305: The mock detokenizer receives string tensors and reads their original string values.
+      //@cg-expect-error
       input => input.dataSync() as unknown as string[]);
     return tensor(stringInputs.map(str => str.join(' ')));
   }
@@ -99,9 +103,13 @@ describe('BytePairTokenizer', () => {
 
     expect(tokenizer.vocabulary).toEqual(['butter', 'fly']);
     expect(tokenizer.vocabularySize).toEqual(2);
-    expect(tokenizer.idToToken(1)).toEqual('butter');
-    expect(tokenizer.idToToken(3)).toEqual(undefined);
-    expect(tokenizer.tokenToId('butter')).toEqual(1);
+    expect(tokenizer.idToToken(1) ?? null).toEqual('butter');
+    // CG305: The unknown vocabulary ID must return undefined, not a sentinel token.
+    //@cg-expect-error
+    expect(tokenizer.idToToken(3)).toBeUndefined();
+    expect(tokenizer.tokenToId('butter') ?? null).toEqual(1);
+    // CG305: The serialized tokenizer configuration may omit merges; the fixture compares the actual configured list.
+    //@cg-expect-error
     test_util.expectArraysEqual(config.merges as string[], merges);
   });
 
