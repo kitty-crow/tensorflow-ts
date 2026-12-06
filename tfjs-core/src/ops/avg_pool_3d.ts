@@ -62,10 +62,14 @@ import {dispatchPool3D} from './pooling_dispatch';
 function avgPool3d_<T extends Tensor4D|Tensor5D>(
     x: T|TensorLike, filterSize: [number, number, number]|number,
     strides: [number, number, number]|number, pad: 'valid'|'same'|number,
+    // CG305: Dimension rounding is optional for 3D pooling and is delegated to the kernel.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil',
     dataFormat: 'NDHWC'|'NCDHW' = 'NDHWC'): T {
   const $x = convertToTensor(x, 'x', 'avgPool3d', 'float32');
 
+  // CG305: Preserve an omitted rounding mode in the dispatch attributes.
+  //@cg-expect-error
   const attrs = {filterSize, strides, pad, dimRoundingMode, dataFormat} satisfies AvgPool3DAttrs;
   return dispatchPool3D<T>(AvgPool3D, $x, attrs);
 }

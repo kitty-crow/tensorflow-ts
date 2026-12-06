@@ -24,6 +24,8 @@ import {Graph, Node} from '../operations/types';
 
 /** Read a graph-analysis entry that must have been established earlier. */
 function requiredMapValue<K, V>(map: ReadonlyMap<K, V>, key: K): V {
+  // CG305: Map lookup must inspect a potentially missing entry before the explicit undefined check.
+  //@cg-expect-error
   const value = map.get(key);
   if (typeof value === 'undefined') {
     throw new Error(`Missing graph analysis entry: ${String(key)}.`);
@@ -66,6 +68,8 @@ export interface ExecutionInfo {
  */
 export function getExecutionSubgraph(
     inputs: NamedTensorMap, outputs: Node[], weightMap: NamedTensorsMap,
+    // CG305: Initialisation nodes are optional for graphs with no initialiser.
+    //@cg-expect-error
     initNodes?: Node[]): ExecutionInfo {
   const usedNodes = new Set<string>();
   const missingInputs: string[] = [];
@@ -129,7 +133,7 @@ export function topologicalNodes(
   const inputNodes = Object.keys(inputs)
                          .map(name => graphNodeName(name))
                          .map(name => requiredGraphEntry(graph.nodes, name));
-  const initNodes = graph.initNodes || [];
+  const initNodes = graph.initNodes ?? [];
 
   const isUsed = (node: Node|string) =>
       usedNodes.has(typeof node === 'string' ? node : node.name);

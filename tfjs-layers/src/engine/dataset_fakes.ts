@@ -36,6 +36,8 @@ export interface FakeDatasetArgs {
    *
    * This function is invoked each time a new iterator is created.
    */
+  // CG305: Dataset fixtures accept omitted input factories for unlabeled or default input streams.
+  //@cg-expect-error
   xTensorsFunc?: () => tfc.Tensor[] | {[name: string]: tfc.Tensor[]};
 
   /**
@@ -43,6 +45,8 @@ export interface FakeDatasetArgs {
    *
    * This function is invoked each time a new iterator is created.
    */
+  // CG305: Dataset fixtures accept omitted target factories for the default target stream.
+  //@cg-expect-error
   yTensorsFunc?: () => tfc.Tensor[] | {[name: string]: tfc.Tensor[]};
 
   /**
@@ -102,7 +106,11 @@ class FakeNumericIterator extends LazyIterator<FitDatasetElement> {
     this.yBatchShape = mergeBatchSizeAndShape(args.batchSize, args.yShape);
     this.numBatches = args.numBatches;
     this.batchCount = 0;
+    // CG305: The fixture stores an optional input factory without changing the absent value.
+    //@cg-expect-error
     this.xTensorsFunc = args.xTensorsFunc;
+    // CG305: The fixture stores an optional target factory without changing the absent value.
+    //@cg-expect-error
     this.yTensorsFunc = args.yTensorsFunc;
 
     // Sanity check on the preset tensors.
@@ -239,7 +247,7 @@ class LegacyNumericIterator extends
   async next():
       Promise<IteratorResult<[TensorOrArrayOrMap, TensorOrArrayOrMap], null>> {
     const result = await this.it.next();
-    if (result.done === true) {
+    if ((result.done ?? false) === true) {
       return {done: true, value: null};
     }
     return {

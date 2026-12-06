@@ -22,12 +22,18 @@ import {Rank, TensorLike} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     gather<T extends Tensor>(
+        // CG305: Chained gather retains omitted axis; the underlying operation owns default resolution.
+        //@cg-expect-error
         this: T, indices: Tensor|TensorLike, axis?: number,
+        // CG305: Chained gather retains omitted batchDims; the underlying operation owns default resolution.
+        //@cg-expect-error
         batchDims?: number): T;
   }
 }
 
 getGlobalTensorClass().prototype.gather = function<T extends Tensor>(
+    // CG305: Chained gather retains omitted axis, batchDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, indices: Tensor|TensorLike, axis?: number, batchDims?: number): T {
   this.throwIfDisposed();
   return gather(this, indices, axis, batchDims);

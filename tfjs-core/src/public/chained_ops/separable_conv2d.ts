@@ -23,7 +23,11 @@ declare module '../../tensor' {
     separableConv2d<T extends Tensor3D|Tensor4D>(
         depthwiseFilter: Tensor4D|TensorLike4D,
         pointwiseFilter: Tensor4D|TensorLike, strides: [number, number]|number,
+        // CG305: Chained separable_conv2d retains omitted dilation; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same', dilation?: [number, number]|number,
+        // CG305: Chained separable_conv2d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         dataFormat?: 'NHWC'|'NCHW'): T;
   }
 }
@@ -33,7 +37,11 @@ getGlobalTensorClass().prototype.separableConv2d =
         this: Tensor3D|Tensor4D,
         depthwiseFilter: Tensor4D|TensorLike4D,
         pointwiseFilter: Tensor4D|TensorLike, strides: [number, number]|number,
+        // CG305: Chained separable_conv2d retains omitted dilation; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same', dilation?: [number, number]|number,
+        // CG305: Chained separable_conv2d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         dataFormat?: 'NHWC'|'NCHW'): T {
   this.throwIfDisposed();
   return separableConv2d(

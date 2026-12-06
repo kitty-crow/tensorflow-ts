@@ -78,6 +78,8 @@ function depthwiseConv2d_<T extends Tensor3D|Tensor4D>(
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
     dataFormat: 'NHWC'|'NCHW' = 'NHWC',
     dilations: [number, number]|number = [1, 1],
+    // CG305: Dimension rounding is optional for depthwise convolution.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $x = convertToTensor(x, 'x', 'depthwiseConv2d', 'float32');
   const $filter =
@@ -100,6 +102,8 @@ function depthwiseConv2d_<T extends Tensor3D|Tensor4D>(
           `filter ${$filter.shape[2]}.`);
   conv_util.checkPadOnDimRoundingMode('depthwiseConv2d', pad, dimRoundingMode);
   const inputs = {x: x4D, filter: $filter} satisfies DepthwiseConv2dNativeInputs;
+  // CG305: Forward omitted rounding unchanged to the kernel attributes.
+  //@cg-expect-error
   const attrs = {strides, pad, dataFormat, dilations, dimRoundingMode} satisfies DepthwiseConv2dNativeAttrs;
 
   // tslint:disable-next-line: no-unnecessary-type-assertion

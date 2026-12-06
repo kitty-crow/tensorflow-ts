@@ -22,6 +22,7 @@
 
 import '../flags';
 import {env} from '../environment';
+import {requiredProperty, setNamedEntry} from '../util';
 
 import {basename, getModelArtifactsForJSON, getModelArtifactsInfoForJSON, getModelJSONForModelArtifacts} from './io_utils';
 import {IORouter, IORouterRegistry} from './router_registry';
@@ -135,7 +136,8 @@ class BrowserFiles implements IOHandler {
           `When calling browserFiles, at least 1 file is required, ` +
           `but received ${files}`);
     }
-    this.jsonFile = files[0];
+    this.jsonFile = requiredProperty(files, 0,
+        () => new Error('The first model JSON file is missing.'));
     this.weightsFiles = files.slice(1);
   }
 
@@ -204,7 +206,8 @@ class BrowserFiles implements IOHandler {
         this.checkManifestAndWeightFiles(weightsManifest);
 
     const promises: Array<Promise<ArrayBuffer>> =
-        paths.map(path => loadWeightsFile(path, pathToFile[path]));
+        paths.map(path => loadWeightsFile(path, requiredProperty(pathToFile, path,
+            () => new Error(`Missing weight file for '${path}'.`))));
 
     return Promise.all(promises).then(
         buffers => [weightSpecs, buffers]);
@@ -232,7 +235,9 @@ class BrowserFiles implements IOHandler {
           throw new Error(
               `Weight file with basename '${pathBasename}' is not provided.`);
         } else {
-          pathToFile[path] = this.weightsFiles[fileNames.indexOf(pathBasename)];
+          setNamedEntry(pathToFile, path, requiredProperty(this.weightsFiles,
+              fileNames.indexOf(pathBasename),
+              () => new Error(`Weight file with basename '${pathBasename}' is not provided.`)));
         }
       });
     }

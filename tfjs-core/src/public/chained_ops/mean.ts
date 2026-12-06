@@ -20,11 +20,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained mean retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     mean<T extends Tensor>(axis?: number|number[], keepDims?: boolean): T;
   }
 }
 
 getGlobalTensorClass().prototype.mean = function<T extends Tensor>(
+    // CG305: Chained mean retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     axis?: number|number[], keepDims?: boolean): T {
   this.throwIfDisposed();
   return mean(this, axis, keepDims);

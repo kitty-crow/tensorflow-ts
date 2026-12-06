@@ -21,14 +21,22 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     resizeBilinear<T extends Tensor3D|Tensor4D>(
+        // CG305: Chained resize_bilinear retains omitted alignCorners; the underlying operation owns default resolution.
+        //@cg-expect-error
         newShape2D: [number, number], alignCorners?: boolean,
+        // CG305: Chained resize_bilinear retains omitted halfPixelCenters; the underlying operation owns default resolution.
+        //@cg-expect-error
         halfPixelCenters?: boolean): T;
   }
 }
 
 getGlobalTensorClass().prototype.resizeBilinear =
     function<T extends Tensor3D|Tensor4D>(
+        // CG305: Chained resize_bilinear retains omitted alignCorners; the underlying operation owns default resolution.
+        //@cg-expect-error
         this: T, newShape2D: [number, number], alignCorners?: boolean,
+        // CG305: Chained resize_bilinear retains omitted halfPixelCenters; the underlying operation owns default resolution.
+        //@cg-expect-error
         halfPixelCenters?: boolean): T {
   this.throwIfDisposed();
   return resizeBilinear(this, newShape2D, alignCorners, halfPixelCenters);

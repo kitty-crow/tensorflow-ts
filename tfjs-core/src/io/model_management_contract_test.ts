@@ -24,6 +24,7 @@ import {getModelArtifactsForJSONSync, getModelArtifactsInfoForJSON, getModelJSON
 import {listStoredModels, purgeStoredModelArtifacts} from './local_storage';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo} from './types';
+import {requiredTestEntry, requiredTestProperty} from '../test_util';
 
 describe('model JSON metadata round trip', () => {
   it('retains present graph metadata and omits null metadata in wire order', () => {
@@ -37,8 +38,8 @@ describe('model JSON metadata round trip', () => {
     expect(Object.keys(json)).toEqual(['modelTopology', 'format', 'generatedBy',
       'convertedBy', 'weightsManifest', 'signature', 'modelInitializer']);
     const restored = getModelArtifactsForJSONSync(json, [], new ArrayBuffer(0));
-    expect(restored.signature).toBe(signature);
-    expect(restored.convertedBy).toBeNull();
+    expect(requiredTestProperty(restored, 'signature')).toBe(signature);
+    expect(requiredTestProperty(restored, 'convertedBy')).toBeNull();
     expect(Object.keys(restored)).toEqual(['modelTopology', 'format', 'generatedBy',
       'convertedBy', 'weightSpecs', 'weightData', 'signature', 'modelInitializer']);
   });
@@ -145,7 +146,7 @@ describe('local storage enumeration contracts', () => {
     const models = listStoredModels(storage);
     expect(Object.keys(models)).toEqual(['__proto__', 'constructor', 'normal']);
     expect(Reflect.getPrototypeOf(models)).toBe(Object.prototype);
-    expect(JSON.stringify(models['__proto__'])).toBe(info);
+    expect(JSON.stringify(requiredTestEntry(models, '__proto__'))).toBe(info);
     expect(purgeStoredModelArtifacts(storage)).toEqual(['__proto__', 'constructor', 'normal']);
     expect(Array.from(entries.keys())).toEqual(['unrelated', 'tensorflowjs_models/']);
     expect(purgeStoredModelArtifacts(storage)).toEqual([]);

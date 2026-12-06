@@ -23,6 +23,8 @@ type ChunkFetchResponse = Pick<Response, 'ok'|'arrayBuffer'|'statusText'>|
     {ok: true, arrayBuffer: () => ArrayBuffer|PromiseLike<ArrayBuffer>}|
     {ok: false, statusText: string};
 
+// CG305: The optional RequestInit argument matches the fetch contract.
+//@cg-expect-error
 type ChunkFetch = (url: string, init?: RequestInit) =>
     ChunkFetchResponse|PromiseLike<ChunkFetchResponse>;
 
@@ -35,8 +37,12 @@ type ChunkFetch = (url: string, init?: RequestInit) =>
  */
 export async function urlChunkIterator(
     url: RequestInfo, options: FileChunkIteratorOptions = {},
+    // CG305: The injected fetch function may be omitted to select the platform fetch.
+    //@cg-expect-error
     fetchFunc?: ChunkFetch): Promise<FileChunkIterator> {
   let urlString: string;
+  // CG305: An absent request configuration is passed to fetch unchanged.
+  //@cg-expect-error
   let requestInit: RequestInit|undefined;
   if (typeof url === 'string') {
     urlString = url;

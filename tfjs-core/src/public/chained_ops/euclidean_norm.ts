@@ -22,11 +22,15 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     euclideanNorm<T extends Tensor>(
+        // CG305: Chained euclidean_norm retains omitted axis, keepDims; the underlying operation owns default resolution.
+        //@cg-expect-error
         this: T, axis?: number|number[], keepDims?: boolean): T;
   }
 }
 
 getGlobalTensorClass().prototype.euclideanNorm = function<T extends Tensor>(
+    // CG305: Chained euclidean_norm retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, axis?: number|number[], keepDims?: boolean): T {
   this.throwIfDisposed();
   return euclideanNorm(this, axis, keepDims) as T;

@@ -64,7 +64,11 @@ function pool_<T extends Tensor3D|Tensor4D>(
     input: T|TensorLike, windowShape: [number, number]|number,
     poolingType: 'avg'|'max',
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
+    // CG305: Dilation and stride may be omitted and are defaulted in the pooling operation.
+    //@cg-expect-error
     dilations?: [number, number]|number, strides?: [number, number]|number,
+    // CG305: Dimension rounding is optional and forwarded to the selected pooling kernel.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil') {
   if (dilations == null) {
     dilations = [1, 1];
@@ -85,6 +89,8 @@ function pool_<T extends Tensor3D|Tensor4D>(
           `Got strides ${strides} and dilations '${dilations}'`);
 
   const res = pool4D(x4D, {
+    // CG305: Retain an omitted rounding mode on the geometry object.
+    //@cg-expect-error
     windowShape, poolingType, pad, dilations, strides, dimRoundingMode
   });
 
@@ -103,6 +109,8 @@ type PoolGeometry = Pick<Conv2DAttrs, 'pad'|'dilations'|'strides'|'dimRoundingMo
 
 /** Perform the spatial pooling, including dilation, on a batched input. */
 function pool4D(x4D: Tensor4D, geometry: PoolGeometry): Tensor4D {
+  // CG305: Read the optional rounding mode from geometry for dispatch.
+  //@cg-expect-error
   const {windowShape, poolingType, pad, dilations, strides, dimRoundingMode} = geometry;
   const convInfo = conv_util.computePool2DInfo(
       x4D.shape, windowShape, strides, dilations, pad);

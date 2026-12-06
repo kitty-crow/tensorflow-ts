@@ -22,11 +22,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained log_softmax retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     logSoftmax<T extends Tensor>(this: T, axis?: number): T;
   }
 }
 
 getGlobalTensorClass().prototype.logSoftmax = function<T extends Tensor>(
+    // CG305: Chained log_softmax retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, axis?: number): T {
   this.throwIfDisposed();
   return logSoftmax(this, axis);

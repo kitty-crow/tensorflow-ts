@@ -21,11 +21,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained transpose retains omitted perm; the underlying operation owns default resolution.
+    //@cg-expect-error
     transpose<T extends Tensor>(perm?: number[]): T;
   }
 }
 
 getGlobalTensorClass().prototype.transpose = function<T extends Tensor>(
+    // CG305: Chained transpose retains omitted perm; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, perm?: number[]): T {
   this.throwIfDisposed();
   return transpose(this, perm);

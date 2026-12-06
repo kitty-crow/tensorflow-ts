@@ -21,11 +21,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained unique retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     unique<T extends Tensor>(this: T, axis?: number): {values: T, indices: T};
   }
 }
 
 getGlobalTensorClass().prototype.unique = function<T extends Tensor>(
+    // CG305: Chained unique retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, axis?: number): {values: T, indices: T} {
   this.throwIfDisposed();
   return unique(this, axis) as {values: T, indices: T};

@@ -438,6 +438,8 @@ describeMathCPUAndGPU('LayersModel.predict', () => {
         .toThrowError(
             /batchSize is required to be a positive integer, but got 3\.14/);
     // tslint:disable-next-line:no-any
+    // CG305: The invalid string batch size deliberately exercises predict's runtime validation.
+    //@cg-expect-error
     expect(() => model.predict(xs, {batchSize: 'a' as any}))
         .toThrowError(
             /batchSize is required to be a positive integer, but got a/);
@@ -1728,6 +1730,8 @@ describeMathCPUAndWebGL2('LayersModel.fit', () => {
     const badBatchSizeValues: Array<number|string> = [0, -1, 3.14, 'a'];
     for (const batchSize of badBatchSizeValues) {
         // tslint:disable-next-line:no-any
+      // CG305: The parameterized invalid batch sizes intentionally bypass the static numeric type to check fit rejection.
+      //@cg-expect-error
       await expectAsync(model.fit(inputs, targets, {batchSize: batchSize as any})).toBeRejectedWithError(`batchSize is required to be a positive integer, but got ${
               batchSize}`);
     }
@@ -2819,6 +2823,8 @@ describeMathCPUAndGPU('LayersModel.evaluate', () => {
         .toThrowError(
             /batchSize is required to be a positive integer, but got 3\.14/);
     // tslint:disable-next-line:no-any
+    // CG305: The invalid string batch size deliberately exercises evaluate's runtime validation.
+    //@cg-expect-error
     expect(() => model.evaluate(x, y, {batchSize: 'a' as any}))
         .toThrowError(
             /batchSize is required to be a positive integer, but got a/);

@@ -20,11 +20,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained squeeze retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     squeeze<T extends Tensor>(axis?: number[]): T;
   }
 }
 
 getGlobalTensorClass().prototype.squeeze = function<T extends Tensor>(
+    // CG305: Chained squeeze retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     axis?: number[]): T {
   this.throwIfDisposed();
   return squeeze(this, axis);

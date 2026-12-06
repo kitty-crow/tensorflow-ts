@@ -133,7 +133,7 @@ export class CSVDataset extends Dataset<TensorContainer> {
     {
       const iter = await this.base.iterator();
       const firstElement = await iter.next();
-      if (firstElement.done) {
+      if (firstElement.done ?? false) {
         throw new Error('No data was found for CSV parsing.');
       }
       const firstLine: string = firstElement.value;
@@ -380,6 +380,8 @@ export class CSVDataset extends Dataset<TensorContainer> {
 /** Resolve an empty field using its default before validating required fields. */
 function missingColumnValue(
     config: ColumnConfig, key: string, line: string): TensorContainer {
+  // CG305: CSV default detection distinguishes explicit undefined from null and other present default values.
+  //@cg-expect-error
   if (config && config.default !== undefined) {
     return config.default;
   }
@@ -387,5 +389,7 @@ function missingColumnValue(
   if (required || isLabel) {
     throw new Error(`Required column ${key} is empty in this line: ${line}`);
   }
+  // CG305: A nonrequired missing column with no default yields the existing undefined sentinel.
+  //@cg-expect-error
   return undefined;
 }

@@ -1032,3 +1032,17 @@ describeAllEnvs('Dataset with DEBUG mode', () => {
        expect(tf.memory().numTensors).toBe(0);
      });
 });
+
+describeAllEnvs('generator completion contract', () => {
+  it('retains yielded numbers and discards the completion value', async () => {
+    function* values(): Generator<number, string, void> {
+      yield 0;
+      yield 2;
+      return 'finished';
+    }
+    const iterator = await tfd.generator(values).iterator();
+    expect(await iterator.next()).toEqual({value: 0, done: false});
+    expect(await iterator.next()).toEqual({value: 2, done: false});
+    expect(await iterator.next()).toEqual({value: null, done: true});
+  });
+});

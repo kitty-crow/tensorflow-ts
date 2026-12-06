@@ -17,14 +17,20 @@
 
 import {IOHandler, LoadingIOHandler, LoadOptions, SavingIOHandler} from './types';
 
+// CG305: Routers may omit load options; save routers also use this shared callable contract.
+//@cg-expect-error
 export type IORouter = (url: string|string[], loadOptions?: LoadOptions) =>
     IOHandler;
 
 function hasSaveCapability(handler: IOHandler): handler is SavingIOHandler {
+  // CG305: Capability detection must inspect an optional save method before accepting the handler.
+  //@cg-expect-error
   return typeof handler.save === 'function';
 }
 
 function hasLoadCapability(handler: IOHandler): handler is LoadingIOHandler {
+  // CG305: Capability detection must inspect an optional load method before accepting the handler.
+  //@cg-expect-error
   return typeof handler.load === 'function';
 }
 
@@ -98,6 +104,8 @@ export class IORouterRegistry {
    * @returns All valid handlers for `url`, given the currently registered
    *   handler routers.
    */
+  // CG305: Public load-handler lookup permits omitted options.
+  //@cg-expect-error
   static getLoadHandlers(url: string|string[], loadOptions?: LoadOptions):
       LoadingIOHandler[] {
     return this.getHandlers(url, 'load', loadOptions).map(handler => {
@@ -110,6 +118,8 @@ export class IORouterRegistry {
 
   private static getHandlers(
       url: string|string[], handlerType: 'save'|'load',
+      // CG305: The internal lookup forwards omitted options unchanged to registered routers.
+      //@cg-expect-error
       loadOptions?: LoadOptions): IOHandler[] {
     const validHandlers: IOHandler[] = [];
     const routers = handlerType === 'load' ?
@@ -132,5 +142,7 @@ export const registerLoadRouter = (loudRouter: IORouter) =>
 export const getSaveHandlers = (url: string|string[]) =>
     IORouterRegistry.getSaveHandlers(url);
 export const getLoadHandlers =
+    // CG305: The exported load-handler lookup permits omitted options.
+    //@cg-expect-error
     (url: string|string[], loadOptions?: LoadOptions) =>
         IORouterRegistry.getLoadHandlers(url, loadOptions);

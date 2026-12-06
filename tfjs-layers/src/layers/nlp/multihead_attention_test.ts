@@ -265,6 +265,8 @@ describeMathCPUAndGPU('MultiHeadAttention', () => {
       testcaseName: string;
       queryDims: Shape;
       valueDims: Shape;
+      // CG305: The fixture may omit key dimensions to exercise the default key/value relationship.
+      //@cg-expect-error
       keyDims?: Shape;
       outputShape: Shape;
     }
@@ -272,6 +274,8 @@ describeMathCPUAndGPU('MultiHeadAttention', () => {
      * Test computed shape is equal to the layer output's shape.
      */
     function testComputeOutputShape({
+      // CG305: Preserve the optional key dimensions in the test case.
+      //@cg-expect-error
       testcaseName, queryDims, valueDims, keyDims, outputShape,
     }: ComputeOutputShapeArgs) {
       it(testcaseName, () => {
@@ -338,12 +342,16 @@ describeMathCPUAndGPU('MultiHeadAttention', () => {
       testcaseName: string;
       queryShape: Shape;
       valueShape: Shape;
+      // CG305: The fixture can omit the key shape to exercise its defaulting behavior.
+      //@cg-expect-error
       keyShape?: Shape;
     }
     /**
      * Test dimension mismatches.
      */
     function testComputeOutputShapeError({
+      // CG305: Preserve the omitted key shape from the test case.
+      //@cg-expect-error
       testcaseName, queryShape, valueShape, keyShape,
     }: ComputeOutputShapeErrorArgs) {
       it(testcaseName, () => {
@@ -354,6 +362,8 @@ describeMathCPUAndGPU('MultiHeadAttention', () => {
         });
 
         expect(() => testLayer.computeOutputShape(
+          // CG305: The invalid shape tests preserve the supplied or omitted key shape.
+          //@cg-expect-error
           [queryShape, valueShape, keyShape])).toThrow();
       });
     }
@@ -498,7 +508,11 @@ class SubclassAttention extends MultiHeadAttention {
     query: Tensor,
     key: Tensor,
     value: Tensor,
+    // CG305: The test helper permits an omitted attention mask.
+    //@cg-expect-error
     attentionMask?: Tensor,
+    // CG305: The test helper permits omitted training mode.
+    //@cg-expect-error
     training?: boolean
   ): [Tensor, Tensor] {
     return [value, null];

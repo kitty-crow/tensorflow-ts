@@ -104,6 +104,28 @@ describe('jasmine_util.parseKarmaFlags', () => {
     {name: 'test-env', backendName, isDataSync: true, flags: {}}
   ];
 
+  it('preserves last matching environment and last flag value', () => {
+    const first: TestEnv = {name: 'duplicate', backendName, flags: {}};
+    const second: TestEnv = {name: 'duplicate', backendName, flags: {ORIGINAL: true}};
+    const selected = parseTestEnvFromKarmaFlags(
+        ['--testEnv', 'missing', '--flags', '{"FIRST":true}',
+         '--testEnv', 'duplicate', '--flags', '{"LAST":true}'], [first, second]);
+    expect(selected).toBe(second);
+    expect(requiredTestProperty(selected, 'flags')).toEqual({LAST: true});
+    expect(requiredTestProperty(first, 'flags')).toEqual({});
+  });
+
+  it('preserves the absent-name and null-flags behavior', () => {
+    const original: TestEnv = {name: 'local', backendName, flags: {KEEP: true}};
+    expect(parseTestEnvFromKarmaFlags(['--testEnv'], [original])).toBeNull();
+    expect(parseTestEnvFromKarmaFlags(['--flags', 'null'], [original])).toBeNull();
+    expect(parseTestEnvFromKarmaFlags(
+        ['--flags', 'null', '--testEnv', 'local'], [original])).toBe(original);
+    expect(requiredTestProperty(original, 'flags')).toEqual({KEEP: true});
+    expect(() => parseTestEnvFromKarmaFlags(
+        ['--flags', '{}', '--testEnv'], [original])).toThrowError(/--testEnv flag is required/);
+  });
+
   it('parse empty args', () => {
     const res = parseTestEnvFromKarmaFlags([], registeredTestEnvs);
     expect(res).toBeNull();

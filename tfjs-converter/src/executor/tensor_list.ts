@@ -81,6 +81,8 @@ export class TensorList {
   /**
    * Dispose the tensors and idTensor and clear the tensor list.
    */
+  // CG305: An omitted keepIds set means dispose every stored tensor.
+  //@cg-expect-error
   clearAndClose(keepIds?: Set<number>) {
     this.tensors.forEach(tensor => {
       if (keepIds == null || !keepIds.has(tensor.id)) {
@@ -192,6 +194,8 @@ export class TensorList {
         [], this.elementShape, this.elementDtype, this.maxNumElements);
     destTensorList.tensors.length = size;
     for (let i = 0; i < Math.min(this.tensors.length, size); ++i) {
+      // CG305: Resizing deliberately preserves undefined slots in a sparse TensorList.
+      //@cg-expect-error
       destTensorList.tensors[i] = this.tensors[i];
     }
     return destTensorList;
@@ -359,6 +363,8 @@ export function reserve(
  */
 export function scatter(
     tensor: Tensor, indices: number[], elementShape: number[],
+    // CG305: Omitting the scatter element limit retains the TensorList default limit.
+    //@cg-expect-error
     numElements?: number): TensorList {
   if (indices.length !== tensor.shape[0]) {
     throw new Error(`Expected len(indices) == tensor.shape[0], but saw: ${

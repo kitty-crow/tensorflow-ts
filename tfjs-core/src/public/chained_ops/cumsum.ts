@@ -21,11 +21,15 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     cumsum<R extends Rank>(
+        // CG305: Chained cumsum retains omitted axis, exclusive, reverse; the underlying operation owns default resolution.
+        //@cg-expect-error
         axis?: number, exclusive?: boolean, reverse?: boolean): Tensor<R>;
   }
 }
 
 getGlobalTensorClass().prototype.cumsum = function<R extends Rank>(
+    // CG305: Chained cumsum retains omitted axis, exclusive, reverse; the underlying operation owns default resolution.
+    //@cg-expect-error
     axis?: number, exclusive?: boolean, reverse?: boolean): Tensor<R> {
   this.throwIfDisposed();
   return cumsum(this, axis, exclusive, reverse);

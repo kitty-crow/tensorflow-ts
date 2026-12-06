@@ -104,15 +104,21 @@ describeWithFlags('toPixels no canvas', ALL_ENVS, () => {
 
   it('throws for scalars', async () => {
     // tslint:disable-next-line:no-any
+    // CG305: A scalar is deliberately supplied to verify runtime rank rejection.
+    //@cg-expect-error
     expect(await rejectedErrorMessage(tf.browser.toPixels(tf.scalar(1) as any))).toMatch(/only supports rank 2 or 3/);
   });
 
   it('throws for rank-1 tensors', async () => {
     // tslint:disable-next-line:no-any
+    // CG305: A rank-one tensor deliberately exercises runtime rank rejection.
+    //@cg-expect-error
     expect(await rejectedErrorMessage(tf.browser.toPixels(tf.tensor1d([1]) as any))).toMatch(/only supports rank 2 or 3/);
   });
   it('throws for rank-4 tensors', async () => {
     // tslint:disable-next-line:no-any
+    // CG305: A rank-four tensor deliberately exercises runtime rank rejection.
+    //@cg-expect-error
     expect(await rejectedErrorMessage(tf.browser.toPixels(tf.tensor4d([1], [1, 1, 1, 1]) as any))).toMatch(/only supports rank 2 or 3/);
   });
   it('throws for bool dtype', async () => {
@@ -132,6 +138,8 @@ describeWithFlags('toPixels no canvas', ALL_ENVS, () => {
   });
   it('throws when passed a non-tensor', async () => {
     // tslint:disable-next-line:no-any
+    // CG305: An invalid object deliberately exercises runtime input validation.
+    //@cg-expect-error
     expect(await rejectedErrorMessage(tf.browser.toPixels({} as any))).toMatch(/Argument 'img' passed to 'toPixels'/);
   });
 

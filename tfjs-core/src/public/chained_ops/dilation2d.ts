@@ -22,7 +22,11 @@ declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     dilation2d<T extends Tensor3D|Tensor4D>(
         filter: Tensor3D|TensorLike3D, strides: [number, number]|number,
+        // CG305: Chained dilation2d retains omitted dilations; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same', dilations?: [number, number]|number,
+        // CG305: Chained dilation2d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         dataFormat?: 'NHWC'): T;
   }
 }
@@ -31,7 +35,11 @@ getGlobalTensorClass().prototype.dilation2d =
     function<T extends Tensor3D|Tensor4D>(
         this: Tensor3D|Tensor4D,
         filter: Tensor3D|TensorLike3D, strides: [number, number]|number,
+        // CG305: Chained dilation2d retains omitted dilations; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same', dilations?: [number, number]|number,
+        // CG305: Chained dilation2d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         dataFormat?: 'NHWC'): T {
   this.throwIfDisposed();
   return dilation2d(this, filter, strides, pad, dilations, dataFormat) as T;

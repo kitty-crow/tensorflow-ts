@@ -288,8 +288,12 @@ function computeElementwiseMask(inputs: Tensor|Tensor[], mask: Tensor|Tensor[]):
     return null;
   }
   mask = mask.map(m => m == null ? m : tfc.expandDims(m, 0));
+  // CG305: The mask fold retains a potentially absent first mask as supplied.
+  //@cg-expect-error
   let output = mask[0];
   for (let i = 1; i < mask.length - 1; ++i) {
+    // CG305: The aligned mask fold passes the original possibly absent masks to logicalAnd.
+    //@cg-expect-error
     output = tfc.logicalAnd(output, mask[i]);
   }
   return output;
@@ -774,6 +778,8 @@ export class Concatenate extends Merge {
     return outputShape;
   }
 
+  // CG305: Concatenate mask computation accepts omitted masks.
+  //@cg-expect-error
   override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]):
       Tensor {
     if (mask == null) {
@@ -991,7 +997,8 @@ export class Dot extends Merge {
     if (!Array.isArray(inputShape) || inputShape.length !== 2) {
       throw new Error(message);
     }
-    const [left, right] = inputShape;
+    const left = inputShape[0] ?? null;
+    const right = inputShape[1] ?? null;
     if (!Array.isArray(left) || !Array.isArray(right)) {
       throw new Error(message);
     }

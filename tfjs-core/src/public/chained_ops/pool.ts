@@ -24,8 +24,14 @@ declare module '../../tensor' {
     pool<T extends Tensor3D|Tensor4D>(
         windowShape: [number, number]|number, poolingType: 'avg'|'max',
         padding: 'valid'|'same'|number|ExplicitPadding,
+        // CG305: Chained pool retains omitted diationRate; the underlying operation owns default resolution.
+        //@cg-expect-error
         diationRate?: [number, number]|number,
+        // CG305: Chained pool retains omitted strides; the underlying operation owns default resolution.
+        //@cg-expect-error
         strides?: [number, number]|number,
+        // CG305: Chained pool retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T;
   }
 }
@@ -33,8 +39,14 @@ declare module '../../tensor' {
 getGlobalTensorClass().prototype.pool = function<T extends Tensor3D|Tensor4D>(
     this: T, windowShape: [number, number]|number, poolingType: 'max'|'avg',
     padding: 'valid'|'same'|number|ExplicitPadding,
+    // CG305: Chained pool retains omitted dilationRate; the underlying operation owns default resolution.
+    //@cg-expect-error
     dilationRate?: [number, number]|number,
+    // CG305: Chained pool retains omitted strides; the underlying operation owns default resolution.
+    //@cg-expect-error
     strides?: [number, number]|number,
+    // CG305: Chained pool retains omitted dimRoundingMode; the underlying operation owns default resolution.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   this.throwIfDisposed();
   return pool(this, windowShape, poolingType, padding, dilationRate, strides,

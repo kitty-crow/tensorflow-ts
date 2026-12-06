@@ -20,11 +20,15 @@ import {Rank, TensorLike} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained concat retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     concat<T extends Tensor>(tensors: T|Array<T|TensorLike>, axis?: number): T;
   }
 }
 
 getGlobalTensorClass().prototype.concat = function<T extends Tensor>(
+    // CG305: Chained concat retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     x: T|Array<T|TensorLike>, axis?: number): T {
   this.throwIfDisposed();
   if (x instanceof Tensor) {

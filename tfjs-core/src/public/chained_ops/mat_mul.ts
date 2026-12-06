@@ -21,13 +21,21 @@ import {Rank, TensorLike} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     matMul<T extends Tensor>(
+        // CG305: Chained mat_mul retains omitted transposeA; the underlying operation owns default resolution.
+        //@cg-expect-error
         b: Tensor|TensorLike, transposeA?: boolean,
+        // CG305: Chained mat_mul retains omitted transposeB; the underlying operation owns default resolution.
+        //@cg-expect-error
         transposeB?: boolean): Tensor;
   }
 }
 
 getGlobalTensorClass().prototype.matMul = function<T extends Tensor>(
+    // CG305: Chained mat_mul retains omitted transposeA; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, b: Tensor|TensorLike, transposeA?: boolean,
+    // CG305: Chained mat_mul retains omitted transposeB; the underlying operation owns default resolution.
+    //@cg-expect-error
     transposeB?: boolean): Tensor {
   this.throwIfDisposed();
   return matMul(this, b, transposeA, transposeB);

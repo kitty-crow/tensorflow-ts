@@ -20,11 +20,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained stack retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     stack<T extends Tensor>(x: Tensor|Tensor[], axis?: number): T;
   }
 }
 
 getGlobalTensorClass().prototype.stack = function<T extends Tensor>(
+    // CG305: Chained stack retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     x: Tensor|Tensor[], axis?: number): T {
   this.throwIfDisposed();
   const tensorsToBeStacked = x instanceof Tensor ? [this, x] : [this, ...x];

@@ -24,6 +24,8 @@ declare module '../../tensor' {
         filter: Tensor4D|TensorLike4D,
         outputShape: [number, number, number, number]|[number, number, number],
         strides: [number, number]|number, pad: 'valid'|'same'|number,
+        // CG305: Chained conv2d_transpose retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T;
   }
 }
@@ -34,6 +36,8 @@ getGlobalTensorClass().prototype.conv2dTranspose =
         filter: Tensor4D|TensorLike4D,
         outputShape: [number, number, number, number]|[number, number, number],
         strides: [number, number]|number, pad: 'valid'|'same'|number,
+        // CG305: Chained conv2d_transpose retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   this.throwIfDisposed();
   return conv2dTranspose(

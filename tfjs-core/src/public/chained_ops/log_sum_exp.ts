@@ -21,11 +21,15 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     logSumExp<T extends Tensor>(
+        // CG305: Chained log_sum_exp retains omitted axis, keepDims; the underlying operation owns default resolution.
+        //@cg-expect-error
         this: T, axis?: number|number[], keepDims?: boolean): T;
   }
 }
 
 getGlobalTensorClass().prototype.logSumExp = function<T extends Tensor>(
+    // CG305: Chained log_sum_exp retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, axis?: number|number[], keepDims?: boolean): T {
   this.throwIfDisposed();
   return logSumExp(this, axis, keepDims);

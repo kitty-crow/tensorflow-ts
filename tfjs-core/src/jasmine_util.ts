@@ -199,8 +199,7 @@ export function matchesTestFilters(name: string, testFilters: TestFilter[]): boo
   return false;
 }
 
-export function parseTestEnvFromKarmaFlags(
-    args: string[], registeredTestEnvs: TestEnv[]): TestEnv {
+function readKarmaOverrides(args: string[]): {flags: Flags, testEnvName: string} {
   let flags: Flags;
   let testEnvName: string;
 
@@ -220,6 +219,13 @@ export function parseTestEnvFromKarmaFlags(
       }
     }
   });
+
+  return {flags, testEnvName};
+}
+
+export function parseTestEnvFromKarmaFlags(
+    args: string[], registeredTestEnvs: TestEnv[]): TestEnv {
+  const {flags, testEnvName} = readKarmaOverrides(args);
 
   const testEnvNames = registeredTestEnvs.map(env => env.name).join(', ');
   if (flags != null && testEnvName == null) {

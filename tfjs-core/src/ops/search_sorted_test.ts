@@ -80,7 +80,9 @@ describeWithFlags('searchSorted', ALL_ENVS, () => {
       for (const dtype of ['float32', 'int32'] as const ) {
         // tslint:disable-next-line:no-unnecessary-type-assertion
         const key = `${side}-${dtype}` as keyof typeof NUMPY_DATA;
-        const [sortedSequence, values, npAns] = NUMPY_DATA[key];
+        const sortedSequence = tf.test_util.requiredTestElement(NUMPY_DATA[key], 0);
+        const values = tf.test_util.requiredTestElement(NUMPY_DATA[key], 1);
+        const npAns = tf.test_util.requiredTestElement(NUMPY_DATA[key], 2);
 
         const result = tf.searchSorted(sortedSequence, values, side);
 
@@ -92,7 +94,11 @@ describeWithFlags('searchSorted', ALL_ENVS, () => {
   it('lowerBound2D', async () => {
     for (const dtype of ['float32', 'int32'] as const ) {
       const sortedSequence =
+          // CG305: Pass an explicit undefined shape so tensor2d infers dimensions while receiving a dtype.
+          //@cg-expect-error
           tf.tensor2d([[0, 3, 9, 9, 10], [1, 2, 3, 4, 5]], undefined, dtype);
+      // CG305: Pass an explicit undefined shape so tensor2d infers dimensions while receiving a dtype.
+      //@cg-expect-error
       const values = tf.tensor2d([[2, 4, 9], [0, 2, 6]], undefined, dtype);
       const correctAns = [[1, 2, 2], [0, 1, 5]];
 
@@ -105,7 +111,11 @@ describeWithFlags('searchSorted', ALL_ENVS, () => {
   it('upperBound2D', async () => {
     for (const dtype of ['float32', 'int32'] as const ) {
       const sortedSequence =
+          // CG305: Pass an explicit undefined shape so tensor2d infers dimensions while receiving a dtype.
+          //@cg-expect-error
           tf.tensor2d([[0, 3, 9, 9, 10], [1, 2, 3, 4, 5]], undefined, dtype);
+      // CG305: Pass an explicit undefined shape so tensor2d infers dimensions while receiving a dtype.
+      //@cg-expect-error
       const values = tf.tensor2d([[2, 4, 9], [0, 2, 6]], undefined, dtype);
       const correctAns = [[1, 2, 4], [0, 2, 5]];
 

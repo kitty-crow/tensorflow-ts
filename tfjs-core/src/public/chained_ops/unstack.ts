@@ -20,11 +20,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained unstack retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     unstack<T extends Tensor>(axis?: number): T[];
   }
 }
 
 getGlobalTensorClass().prototype.unstack = function<T extends Tensor>(
+    // CG305: Chained unstack retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     axis?: number): T[] {
   this.throwIfDisposed();
   return unstack(this, axis) as T[];

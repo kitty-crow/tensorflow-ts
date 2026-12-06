@@ -152,7 +152,10 @@ describe('nodeHTTPRequest-load', () => {
     const handler = tfn.io.nodeHTTPRequest(
         'http://localhost/model.json',
         {credentials: 'include', cache: 'no-cache'});
-    const modelArtifacts = await tf.test_util.requiredTestProperty(handler, 'load').call(handler);
+    if (typeof handler.load !== 'function') {
+      throw new Error('Expected the HTTP handler to implement load().');
+    }
+    const modelArtifacts = await handler.load();
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology')).toEqual(modelTopology1);
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual(tf.test_util.requiredTestElement(weightManifest1, 0).weights);
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'trainingConfig')).toEqual(trainingConfig1);

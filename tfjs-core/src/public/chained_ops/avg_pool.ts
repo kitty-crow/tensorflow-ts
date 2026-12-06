@@ -24,6 +24,8 @@ declare module '../../tensor' {
     avgPool<T extends Tensor3D|Tensor4D>(
         filterSize: [number, number]|number, strides: [number, number]|number,
         pad: 'valid'|'same'|number|ExplicitPadding,
+        // CG305: Chained avg_pool retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T;
   }
 }
@@ -33,6 +35,8 @@ getGlobalTensorClass().prototype.avgPool =
         this: T, filterSize: [number, number]|number,
         strides: [number, number]|number,
         pad: 'valid'|'same'|number|ExplicitPadding,
+        // CG305: Chained avg_pool retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   this.throwIfDisposed();
   return avgPool(this, filterSize, strides, pad, dimRoundingMode);

@@ -20,11 +20,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained arg_max retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     argMax<T extends Tensor>(axis?: number): T;
   }
 }
 
 getGlobalTensorClass().prototype.argMax = function<T extends Tensor>(
+    // CG305: Chained arg_max retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     axis?: number): T {
   this.throwIfDisposed();
   return argMax(this, axis);

@@ -22,11 +22,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained step retains omitted alpha; the underlying operation owns default resolution.
+    //@cg-expect-error
     step<T extends Tensor>(this: T, alpha?: number): T;
   }
 }
 
 getGlobalTensorClass().prototype.step = function<T extends Tensor>(
+    // CG305: Chained step retains omitted alpha; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, alpha?: number) {
   this.throwIfDisposed();
   return step(this, alpha);

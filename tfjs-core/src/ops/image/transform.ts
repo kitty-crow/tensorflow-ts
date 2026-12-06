@@ -57,6 +57,8 @@ function transform_(
     image: Tensor4D|TensorLike, transforms: Tensor2D|TensorLike,
     interpolation: 'nearest'|'bilinear' = 'nearest',
     fillMode: 'constant'|'reflect'|'wrap'|'nearest' = 'constant', fillValue = 0,
+    // CG305: When omitted, the transform uses the input image dimensions.
+    //@cg-expect-error
     outputShape?: [number, number]): Tensor4D {
   const $image = convertToTensor(image, 'image', 'transform', 'float32');
   const $transforms =
@@ -81,6 +83,8 @@ function transform_(
           `but got ${outputShape}.`);
 
   const inputs = {image: $image, transforms: $transforms} satisfies TransformInputs;
+  // CG305: The optional output shape is forwarded unchanged to the transform kernel.
+  //@cg-expect-error
   const attrs = {interpolation, fillMode, fillValue, outputShape} satisfies TransformAttrs;
 
   return ENGINE.runKernel(

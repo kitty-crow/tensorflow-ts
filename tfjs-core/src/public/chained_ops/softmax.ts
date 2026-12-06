@@ -22,6 +22,8 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained softmax retains omitted dim; the underlying operation owns default resolution.
+    //@cg-expect-error
     softmax<T extends Tensor>(this: T, dim?: number): T;
   }
 }

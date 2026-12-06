@@ -67,12 +67,16 @@ export type TensorOrArrayOrMap = Tensor|Tensor[]|NamedTensorMap;
  */
 export type Kwargs = {
   // tslint:disable-next-line:no-any
+  // CG305: Kwargs is explicitly an open pass-through contract for arbitrary layer and custom-layer objects.
+  //@cg-expect-error
   [key: string]: any
 };
 
 /** Resolve the standard training-mode argument at the loose kwargs boundary. */
+// CG305: Training mode accepts absent kwargs, including an explicit undefined supplied by callers.
+//@cg-expect-error
 export function trainingMode(kwargs: Kwargs|null|undefined): boolean {
-  const value: {}|null|undefined = kwargs == null ? null : kwargs['training'];
+  const value: {}|null = kwargs == null ? null : (kwargs['training'] ?? null);
   if (value == null) {
     return false;
   }

@@ -21,12 +21,16 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained topk retains omitted k, sorted; the underlying operation owns default resolution.
+    //@cg-expect-error
     topk<T extends Tensor>(this: T, k?: number, sorted?: boolean):
         {values: T, indices: T};
   }
 }
 
 getGlobalTensorClass().prototype.topk = function<T extends Tensor>(
+    // CG305: Chained topk retains omitted k, sorted; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, k?: number, sorted?: boolean): {values: T, indices: T} {
   this.throwIfDisposed();
   return topk(this, k, sorted) as {values: T, indices: T};

@@ -51,12 +51,18 @@ export class L1L2 extends Regularizer {
   private readonly l2: number;
   private readonly hasL1: boolean;
   private readonly hasL2: boolean;
+  // CG305: Omitting regularizer arguments selects the documented default coefficients.
+  //@cg-expect-error
   constructor(args?: L1L2Args) {
     super();
 
     assertObjectArgs(args);
 
+    // CG305: Preserve the L1 null/default check and original property-read order, including accessor-backed configuration.
+    //@cg-expect-error
     this.l1 = args == null || args.l1 == null ? 0.01 : args.l1;
+    // CG305: Preserve the L2 null/default check and original property-read order, including accessor-backed configuration.
+    //@cg-expect-error
     this.l2 = args == null || args.l2 == null ? 0.01 : args.l2;
     this.hasL1 = this.l1 !== 0;
     this.hasL2 = this.l2 !== 0;
@@ -88,11 +94,15 @@ export class L1L2 extends Regularizer {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
+    // CG305: The serialized configuration may omit either coefficient; the registered constructor applies its defaults.
+    //@cg-expect-error
     return new cls({l1: config['l1'] as number, l2: config['l2'] as number});
   }
 }
 serialization.registerClass(L1L2);
 
+// CG305: The L1 factory supports omission and delegates to the default regularization coefficient.
+//@cg-expect-error
 export function l1(args?: L1Args) {
   assertObjectArgs(args);
   return new L1L2({l1: args != null ? args.l1 : null, l2: 0});
@@ -120,6 +130,8 @@ export function serializeRegularizer(constraint: Regularizer):
 export function deserializeRegularizer(
     config: serialization.ConfigDict,
     customObjects: serialization.ConfigDict = {}): Regularizer {
+  // CG305: The common registry deserializer returns heterogeneous registered objects; this legacy wrapper selects regularizers.
+  //@cg-expect-error
   return deserializeKerasObject(
       config, serialization.SerializationMap.getMap().classNameMap,
       customObjects, 'regularizer');

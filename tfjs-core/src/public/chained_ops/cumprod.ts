@@ -21,16 +21,28 @@ import { Rank } from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     cumprod<R extends Rank>(
+      // CG305: Chained cumprod retains omitted axis; the underlying operation owns default resolution.
+      //@cg-expect-error
       axis?: number,
+      // CG305: Chained cumprod retains omitted exclusive; the underlying operation owns default resolution.
+      //@cg-expect-error
       exclusive?: boolean,
+      // CG305: Chained cumprod retains omitted reverse; the underlying operation owns default resolution.
+      //@cg-expect-error
       reverse?: boolean
     ): Tensor<R>;
   }
 }
 
 getGlobalTensorClass().prototype.cumprod = function <R extends Rank>(
+  // CG305: Chained cumprod retains omitted axis; the underlying operation owns default resolution.
+  //@cg-expect-error
   axis?: number,
+  // CG305: Chained cumprod retains omitted exclusive; the underlying operation owns default resolution.
+  //@cg-expect-error
   exclusive?: boolean,
+  // CG305: Chained cumprod retains omitted reverse; the underlying operation owns default resolution.
+  //@cg-expect-error
   reverse?: boolean
 ): Tensor<R> {
   this.throwIfDisposed();

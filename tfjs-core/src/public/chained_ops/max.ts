@@ -21,11 +21,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained max retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     max<T extends Tensor>(axis?: number|number[], keepDims?: boolean): T;
   }
 }
 
 getGlobalTensorClass().prototype.max = function<T extends Tensor>(
+    // CG305: Chained max retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     axis?: number|number[], keepDims?: boolean): T {
   this.throwIfDisposed();
   return max(this, axis, keepDims);

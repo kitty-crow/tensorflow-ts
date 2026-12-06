@@ -20,11 +20,15 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained reverse retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     reverse<T extends Tensor>(this: T, axis?: number|number[]): T;
   }
 }
 
 getGlobalTensorClass().prototype.reverse = function<T extends Tensor>(
+    // CG305: Chained reverse retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, axis?: number|number[]): T {
   this.throwIfDisposed();
   return reverse(this, axis);

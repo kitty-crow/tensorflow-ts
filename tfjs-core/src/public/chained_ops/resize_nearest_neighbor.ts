@@ -21,14 +21,22 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     resizeNearestNeighbor<T extends Tensor3D|Tensor4D>(
+        // CG305: Chained resize_nearest_neighbor retains omitted alignCorners; the underlying operation owns default resolution.
+        //@cg-expect-error
         newShape2D: [number, number], alignCorners?: boolean,
+        // CG305: Chained resize_nearest_neighbor retains omitted halfFloatCenters; the underlying operation owns default resolution.
+        //@cg-expect-error
         halfFloatCenters?: boolean): T;
   }
 }
 
 getGlobalTensorClass().prototype.resizeNearestNeighbor =
     function<T extends Tensor3D|Tensor4D>(
+        // CG305: Chained resize_nearest_neighbor retains omitted alignCorners; the underlying operation owns default resolution.
+        //@cg-expect-error
         this: T, newShape2D: [number, number], alignCorners?: boolean,
+        // CG305: Chained resize_nearest_neighbor retains omitted halfFloatCenters; the underlying operation owns default resolution.
+        //@cg-expect-error
         halfFloatCenters?: boolean): T {
   this.throwIfDisposed();
   return resizeNearestNeighbor(

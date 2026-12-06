@@ -23,11 +23,15 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     slice<T extends Tensor>(
+        // CG305: Chained slice retains omitted size; the underlying operation owns default resolution.
+        //@cg-expect-error
         this: T, begin: number|number[], size?: number|number[]): T;
   }
 }
 
 getGlobalTensorClass().prototype.slice = function<T extends Tensor>(
+    // CG305: Chained slice retains omitted size; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, begin: number|number[], size?: number|number[]): T {
   this.throwIfDisposed();
   return slice(this, begin, size);

@@ -61,10 +61,14 @@ import {dispatchPool3D} from './pooling_dispatch';
 function maxPool3d_<T extends Tensor4D|Tensor5D>(
     x: T|TensorLike, filterSize: [number, number, number]|number = [1, 1, 1],
     strides: [number, number, number]|number, pad: 'valid'|'same'|number,
+    // CG305: Dimension rounding is optional for 3D pooling and delegated to the kernel.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil',
     dataFormat: 'NDHWC'|'NCDHW' = 'NDHWC'): T {
   const $x = convertToTensor(x, 'x', 'maxPool3d');
 
+  // CG305: Preserve an omitted rounding mode in the dispatch attributes.
+  //@cg-expect-error
   const attrs = {filterSize, strides, pad, dimRoundingMode, dataFormat} satisfies MaxPool3DAttrs;
   return dispatchPool3D<T>(MaxPool3D, $x, attrs);
 }

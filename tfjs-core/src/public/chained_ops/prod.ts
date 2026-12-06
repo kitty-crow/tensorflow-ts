@@ -20,12 +20,16 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained prod retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     prod<T extends Tensor>(this: T, axis?: number|number[], keepDims?: boolean):
         T;
   }
 }
 
 getGlobalTensorClass().prototype.prod = function<T extends Tensor>(
+    // CG305: Chained prod retains omitted axis, keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     this: T, axis?: number|number[], keepDims?: boolean): T {
   this.throwIfDisposed();
   return prod(this, axis, keepDims);

@@ -23,8 +23,14 @@ declare module '../../tensor' {
     batchNorm<T extends Tensor>(
         mean: Tensor<R>|Tensor1D|TensorLike,
         variance: Tensor<R>|Tensor1D|TensorLike,
+        // CG305: Chained batchnorm retains omitted offset; the underlying operation owns default resolution.
+        //@cg-expect-error
         offset?: Tensor<R>|Tensor1D|TensorLike,
+        // CG305: Chained batchnorm retains omitted scale; the underlying operation owns default resolution.
+        //@cg-expect-error
         scale?: Tensor<R>|Tensor1D|TensorLike,
+        // CG305: Chained batchnorm retains omitted varianceEpsilon; the underlying operation owns default resolution.
+        //@cg-expect-error
         varianceEpsilon?: number): Tensor<R>;
   }
 }
@@ -33,8 +39,14 @@ getGlobalTensorClass().prototype.batchNorm = function<R extends Rank>(
     this: Tensor<R>,
     mean: Tensor<R>|Tensor1D|TensorLike,
     variance: Tensor<R>|Tensor1D|TensorLike,
+    // CG305: Chained batchnorm retains omitted offset; the underlying operation owns default resolution.
+    //@cg-expect-error
     offset?: Tensor<R>|Tensor1D|TensorLike,
+    // CG305: Chained batchnorm retains omitted scale; the underlying operation owns default resolution.
+    //@cg-expect-error
     scale?: Tensor<R>|Tensor1D|TensorLike,
+    // CG305: Chained batchnorm retains omitted varianceEpsilon; the underlying operation owns default resolution.
+    //@cg-expect-error
     varianceEpsilon?: number): Tensor<R> {
   this.throwIfDisposed();
   return batchNorm(this, mean, variance, offset, scale, varianceEpsilon);

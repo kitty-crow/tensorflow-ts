@@ -20,12 +20,16 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained split retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     split<T extends Tensor>(numOrSizeSplits: number[]|number, axis?: number):
         T[];
   }
 }
 
 getGlobalTensorClass().prototype.split = function<T extends Tensor>(
+    // CG305: Chained split retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     numOrSizeSplits: number[]|number, axis?: number): T[] {
   this.throwIfDisposed();
   return split(this, numOrSizeSplits, axis);

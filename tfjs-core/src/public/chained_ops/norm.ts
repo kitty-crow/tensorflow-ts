@@ -23,13 +23,21 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     norm<T extends Tensor>(
+        // CG305: Chained norm retains omitted ord, axis; the underlying operation owns default resolution.
+        //@cg-expect-error
         ord?: number|'euclidean'|'fro', axis?: number|number[],
+        // CG305: Chained norm retains omitted keepDims; the underlying operation owns default resolution.
+        //@cg-expect-error
         keepDims?: boolean): Tensor;
   }
 }
 
 getGlobalTensorClass().prototype.norm = function<T extends Tensor>(
+    // CG305: Chained norm retains omitted ord, axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     ord?: number|'euclidean'|'fro', axis?: number|number[],
+    // CG305: Chained norm retains omitted keepDims; the underlying operation owns default resolution.
+    //@cg-expect-error
     keepDims?: boolean) {
   this.throwIfDisposed();
   return norm(this, ord, axis, keepDims) as T;

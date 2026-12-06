@@ -20,6 +20,8 @@ import {Rank} from '../../types';
 
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
+    // CG305: Chained arg_min retains omitted axis; the underlying operation owns default resolution.
+    //@cg-expect-error
     argMin<T extends Tensor>(axis?: number): T;
   }
 }

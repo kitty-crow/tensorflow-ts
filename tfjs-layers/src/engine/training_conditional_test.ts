@@ -57,6 +57,7 @@ import {ConvLSTM2DCell} from '../layers/convolutional_recurrent';
 import {Sequential} from '../models';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
 import {getOptimizer} from '../optimizers';
+import {L1L2, l1} from '../regularizers';
 import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData, standardizeLossWeights} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {Dataset} from './dataset_stub';
@@ -1506,5 +1507,14 @@ describe('shared layer option contracts', () => {
     const elu: ELULayerArgs = {alpha: 1};
     expect(Object.keys(leaky)).toEqual([]);
     expect(requiredTestProperty(elu, 'alpha')).toBe(1);
+  });
+});
+
+describe('regularizer coefficient defaults', () => {
+  it('retains zero and defaults missing coefficients independently', () => {
+    expect(new L1L2().getConfig()).toEqual({l1: 0.01, l2: 0.01});
+    expect(new L1L2({l1: 0}).getConfig()).toEqual({l1: 0, l2: 0.01});
+    expect(new L1L2({l2: 0}).getConfig()).toEqual({l1: 0.01, l2: 0});
+    expect(l1().getConfig()).toEqual({l1: 0.01, l2: 0});
   });
 });

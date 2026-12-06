@@ -181,6 +181,8 @@ describe('LazyIterator', () => {
     const result = await readIterator.toArrayForTest();
     expect(result).toEqual(baseIterator.data);
     const baseIterator2 = new TestIntegerIterator();
+    // CG305: Exercise explicit undefined as an unbounded take count.
+    //@cg-expect-error
     const readIterator2 = baseIterator2.take(undefined);
     const result2 = await readIterator2.toArrayForTest();
     expect(result2).toEqual(baseIterator2.data);
@@ -198,6 +200,8 @@ describe('LazyIterator', () => {
     const result = await readIterator.toArrayForTest();
     expect(result).toEqual(baseIterator.data);
     const baseIterator2 = new TestIntegerIterator();
+    // CG305: Exercise explicit undefined as an unchanged skip count.
+    //@cg-expect-error
     const readIterator2 = baseIterator2.skip(undefined);
     const result2 = await readIterator2.toArrayForTest();
     expect(result2).toEqual(baseIterator2.data);
@@ -252,6 +256,8 @@ describe('LazyIterator', () => {
       await errorHandlingIterator.toArray();
       fail();
     } catch (e) {
+      // CG305: The catch value is arbitrary and is validated by the existing error-message helper.
+      //@cg-expect-error
       expect(fixtureTestUtil.requiredTestErrorMessage(e)).toEqual('Oh no, an even number: 2');
     }
   });
@@ -440,6 +446,8 @@ describe('LazyIterator', () => {
       await readStream.toArray();
       fail();
     } catch (error) {
+      // CG305: The catch value is arbitrary and is validated by the existing error-message helper.
+      //@cg-expect-error
       expect(fixtureTestUtil.requiredTestErrorMessage(error))
           .toBe(
               'Zipped streams should have the same length. ' +

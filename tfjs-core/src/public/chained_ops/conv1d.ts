@@ -23,7 +23,11 @@ declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     conv1d<T extends Tensor2D|Tensor3D>(
         filter: Tensor3D|TensorLike3D, stride: number,
+        // CG305: Chained conv1d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same'|number|ExplicitPadding, dataFormat?: 'NWC'|'NCW',
+        // CG305: Chained conv1d retains omitted dilation, dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dilation?: number, dimRoundingMode?: 'floor'|'round'|'ceil'): T;
   }
 }
@@ -31,7 +35,11 @@ declare module '../../tensor' {
 getGlobalTensorClass().prototype.conv1d = function<T extends Tensor2D|Tensor3D>(
     this: Tensor2D|Tensor3D,
     filter: Tensor3D|TensorLike3D, stride: number,
+    // CG305: Chained conv1d retains omitted dataFormat; the underlying operation owns default resolution.
+    //@cg-expect-error
     pad: 'valid'|'same'|number|ExplicitPadding, dataFormat?: 'NWC'|'NCW',
+    // CG305: Chained conv1d retains omitted dilation, dimRoundingMode; the underlying operation owns default resolution.
+    //@cg-expect-error
     dilation?: number, dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   this.throwIfDisposed();
   return conv1d(

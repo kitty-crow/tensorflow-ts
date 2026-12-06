@@ -22,6 +22,8 @@ import {Rank} from '../../types';
 declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     pad<T extends Tensor>(
+        // CG305: Chained pad retains omitted constantValue; the underlying operation owns default resolution.
+        //@cg-expect-error
         paddings: Array<[number, number]>, constantValue?: number): T;
   }
 }

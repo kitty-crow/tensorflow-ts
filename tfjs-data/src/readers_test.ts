@@ -32,7 +32,7 @@ describeAllEnvs('readers', () => {
   });
 
   it('generate dataset from JavaScript generator', async () => {
-    function* dataGenerator() {
+    function* dataGenerator(): Generator<number, void, void> {
       const numElements = 5;
       let index = 0;
       while (index < numElements) {
@@ -47,7 +47,7 @@ describeAllEnvs('readers', () => {
   });
 
   it('uses null as the completion sentinel for a generator', async () => {
-    function* generate() {
+    function* generate(): Generator<number, string, void> {
       yield 0;
       yield 2;
       return 'not a dataset element';
@@ -59,7 +59,7 @@ describeAllEnvs('readers', () => {
   });
 
   it('uses null as the completion sentinel for an async generator', async () => {
-    async function* generate() {
+    async function* generate(): AsyncGenerator<number, number, void> {
       yield 1;
       return 42;
     }
@@ -69,7 +69,7 @@ describeAllEnvs('readers', () => {
   });
 
   it('generate dataset from async generator', async () => {
-    async function* dataGenerator() {
+    async function* dataGenerator(): AsyncGenerator<number, void, void> {
       const numElements = 5;
       let index = 0;
       while (index < numElements) {
@@ -84,7 +84,7 @@ describeAllEnvs('readers', () => {
   });
 
   it('generate multiple datasets from JavaScript generator', async () => {
-    function* dataGenerator() {
+    function* dataGenerator(): Generator<number, void, void> {
       const numElements = 5;
       let index = 0;
       while (index < numElements) {
@@ -105,7 +105,7 @@ describeAllEnvs('readers', () => {
       let iterationCount = 0;
       const iterator = {
         next: () => {
-          let result;
+          let result: IteratorYieldResult<number>;
           if (iterationCount < 5) {
             result = {value: iterationCount, done: false};
             iterationCount++;
@@ -127,7 +127,7 @@ describeAllEnvs('readers', () => {
          let iterationCount = 0;
          const iterator = {
            next: () => {
-             let result;
+             let result: IteratorYieldResult<number>;
              if (iterationCount < 5) {
                result = {value: iterationCount, done: false};
                iterationCount++;
@@ -157,7 +157,7 @@ describeAllEnvs('readers', () => {
       let iterationCount = await waitAndCreateCount();
       const iterator = {
         next: () => {
-          let result;
+          let result: IteratorYieldResult<number>;
           if (iterationCount < 6) {
             result = {value: iterationCount, done: false};
             iterationCount++;
@@ -218,6 +218,8 @@ describeNodeEnvs('readers in node', () => {
       await tfd.webcam();
       fail();
     } catch (e) {
+      // CG305: A rejected Promise may carry any thrown value; the checked message helper validates it.
+      //@cg-expect-error
       expect(test_util.requiredTestErrorMessage(e)).toEqual(
           'tf.data.webcam is only supported in browser environment.');
     }
@@ -228,6 +230,8 @@ describeNodeEnvs('readers in node', () => {
       await tfd.microphone();
       fail();
     } catch (e) {
+      // CG305: A rejected Promise may carry any thrown value; the checked message helper validates it.
+      //@cg-expect-error
       expect(test_util.requiredTestErrorMessage(e)).toEqual(
           'microphone API is only supported in browser environment.');
     }

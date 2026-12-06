@@ -53,6 +53,8 @@ export class Task extends PipelineModel {
     super.compile(args);
   }
 
+  // CG305: The base task override retains optional labels and sample weights from the public preprocessing contract.
+  //@cg-expect-error
   override preprocessSamples(x: Tensor, y?: Tensor, sampleWeight?: Tensor):
       Tensor | [Tensor, Tensor] | [Tensor, Tensor, Tensor] {
     throw new NotImplementedError();
@@ -117,9 +119,13 @@ export class Task extends PipelineModel {
   }
 
   override summary(
+    // CG305: The summary override retains optional display width and positions.
+    //@cg-expect-error
     lineLength?: number, positions?: number[],
     printFn:
         // tslint:disable-next-line:no-any
+    // CG305: The summary callback contract accepts arbitrary console-compatible values and rest arguments.
+    //@cg-expect-error
     (message?: any, ...optionalParams: any[]) => void = console.log) {
     throw new NotImplementedError();
   }

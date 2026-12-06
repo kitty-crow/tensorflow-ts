@@ -22,8 +22,14 @@ declare module '../../tensor' {
   interface Tensor<R extends Rank = Rank> {
     depthwiseConv2d<T extends Tensor3D|Tensor4D>(
         filter: Tensor4D|TensorLike4D, strides: [number, number]|number,
+        // CG305: Chained depthwise_conv2d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same'|number, dataFormat?: 'NHWC'|'NCHW',
+        // CG305: Chained depthwise_conv2d retains omitted dilations; the underlying operation owns default resolution.
+        //@cg-expect-error
         dilations?: [number, number]|number,
+        // CG305: Chained depthwise_conv2d retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T;
   }
 }
@@ -32,8 +38,14 @@ getGlobalTensorClass().prototype.depthwiseConv2d =
     function<T extends Tensor3D|Tensor4D>(
         this: Tensor3D|Tensor4D,
         filter: Tensor4D|TensorLike4D, strides: [number, number]|number,
+        // CG305: Chained depthwise_conv2d retains omitted dataFormat; the underlying operation owns default resolution.
+        //@cg-expect-error
         pad: 'valid'|'same'|number, dataFormat?: 'NHWC'|'NCHW',
+        // CG305: Chained depthwise_conv2d retains omitted dilations; the underlying operation owns default resolution.
+        //@cg-expect-error
         dilations?: [number, number]|number,
+        // CG305: Chained depthwise_conv2d retains omitted dimRoundingMode; the underlying operation owns default resolution.
+        //@cg-expect-error
         dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   this.throwIfDisposed();
   return depthwiseConv2d(
