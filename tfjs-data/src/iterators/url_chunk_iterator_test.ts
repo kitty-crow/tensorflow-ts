@@ -58,9 +58,22 @@ describe('URLChunkIterator', () => {
       expect(fixtureTestUtil.requiredTestProperty(init, 'method')).toBe('POST');
       return {ok: false, statusText: 'Unavailable'};
     };
-    await expectAsync(urlChunkIterator(request, {}, failingFetch))
-        .toBeRejectedWithError('Unavailable');
+    expect(await fixtureTestUtil.rejectedErrorMessage(urlChunkIterator(request, {}, failingFetch)))
+        .toBe('Unavailable');
     expect(fetchCalls).toBe(1);
+  });
+
+  it('retains default chunk sizing and explicit starting offsets', async () => {
+    const defaultIterator = await urlChunkIterator('', {}, fetchFunc);
+    const defaultChunks = await defaultIterator.toArrayForTest();
+    expect(defaultChunks.length).toBe(1);
+    expect(fixtureTestUtil.requiredTestElement(defaultChunks, 0).length).toBe(26);
+    const offsetIterator = await urlChunkIterator('', {offset: 2, chunkSize: 0}, fetchFunc);
+    const chunks = await offsetIterator.toArrayForTest();
+    expect(chunks.length).toBe(1);
+    const chunk = fixtureTestUtil.requiredTestElement(chunks, 0);
+    expect(chunk.length).toBe(24);
+    expect(fixtureTestUtil.requiredTestElement(chunk, 0)).toBe('c'.charCodeAt(0));
   });
 
   it('Reads chunks in order', async () => {

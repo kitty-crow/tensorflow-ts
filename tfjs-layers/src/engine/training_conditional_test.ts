@@ -50,6 +50,7 @@ import {GRUCell, LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRN
 import {debounce, deserializeKerasObject, objectListUid, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair, requiredTestProperty, splitRecurrentDropoutConfig} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
+import {getExactlyOneShape, isArrayOfShapes, normalizeShapeList} from '../utils/types_utils';
 import {arrayProd, median, min, max, sum, variance} from '../utils/math_utils';
 import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
@@ -803,8 +804,9 @@ describe('layer shape defaults and metric names', () => {
   });
   it('preserves the first registered loss or metric name and custom names', () => {
     for (const [key, fn] of Object.entries(lossesMap)) {
-      const first = Object.entries(lossesMap).find(([, loss]) => loss === fn);
-      expect(getLossOrMetricName(fn)).toBe(first == null ? key : first[0]);
+      const first: [string, typeof fn] =
+          Object.entries(lossesMap).find(([, loss]) => loss === fn) ?? [key, fn];
+      expect(getLossOrMetricName(fn)).toBe(first[0]);
     }
     expect(getLossOrMetricName(requiredEntry(metricsMap, 'binaryAccuracy')))
         .toBe('binaryAccuracy');
@@ -1537,5 +1539,23 @@ describe('dynamic UID contract', () => {
     expect(() => objectListUid({id: null})).toThrowError(/without an id/);
     expect(() => objectListUid(null)).toThrowError(TypeError);
     expect(() => objectListUid({id: Symbol('id')})).toThrowError(TypeError);
+  });
+});
+
+describe('shape and serialization presence contracts', () => {
+  it('distinguishes nested shapes from empty or sparse ordinary shapes', () => {
+    const sparse = new Array<number>(2);
+    expect(isArrayOfShapes([])).toBeFalse();
+    expect(isArrayOfShapes(sparse)).toBeFalse();
+    expect(normalizeShapeList([])).toEqual([]);
+    expect(getExactlyOneShape(sparse)).toBe(sparse);
+    expect(normalizeShapeList([null, 2])).toEqual([[null, 2]]);
+    expect(getExactlyOneShape([[null, 2]])).toEqual([null, 2]);
+  });
+  it('preserves the different handling of sparse Pythonic and TS arrays', () => {
+    const sparse = new Array<number>(2);
+    sparse[1] = 0;
+    expect(convertTsToPythonic(sparse)).toEqual([null, 0]);
+    expect(() => convertPythonicToTs(sparse)).toThrowError(TypeError);
   });
 });

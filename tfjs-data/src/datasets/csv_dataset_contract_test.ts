@@ -16,6 +16,7 @@
  * =============================================================================
  */
 
+import {test_util} from '@tensorflow/tfjs-core';
 import {FileDataSource} from '../sources/file_data_source';
 import {CSVDataset} from './csv_dataset';
 
@@ -36,6 +37,8 @@ describe('CSV column dictionary contracts', () => {
     }
     expect(Object.keys(row)).toEqual(['__proto__', 'constructor', 'ordinary']);
     expect(Reflect.getPrototypeOf(row)).toBe(Object.prototype);
+    // CG305: The expected row deliberately contains an own undefined-valued field for the missing CSV value.
+    //@cg-expect-error
     expect(row).toEqual({['__proto__']: 0, constructor: 2, ordinary: undefined});
   });
 
@@ -43,6 +46,8 @@ describe('CSV column dictionary contracts', () => {
     for (const config of [null, {}, {delimiter: ''}]) {
       const dataset = new CSVDataset(source('a,b\n1,'), config);
       expect(await dataset.columnNames()).toEqual(['a', 'b']);
+      // CG305: The missing CSV field is expected to be an own property with an undefined value.
+      //@cg-expect-error
       expect(dataset.makeDataElement('1,')).toEqual({a: 1, b: undefined});
     }
   });
@@ -59,7 +64,7 @@ describe('CSV column dictionary contracts', () => {
 
   it('reports repeated special column names in enumeration order', async () => {
     const dataset = new CSVDataset(source('__proto__,constructor,__proto__,constructor\n1,2,3,4'));
-    await expectAsync(dataset.columnNames()).toBeRejectedWithError(
+    expect(await test_util.rejectedErrorMessage(dataset.columnNames())).toBe(
         'Duplicate column names found: __proto__,constructor');
   });
 

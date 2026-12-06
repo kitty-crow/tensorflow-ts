@@ -63,7 +63,7 @@ import {sparseToDense} from './kernels/SparseToDense';
 import {gatherV2Impl} from './kernels/GatherV2_impl';
 import {maxPoolWithArgmaxImpl} from './kernels/MaxPoolWithArgmax_impl';
 import {tileImpl} from './kernels/Tile_impl';
-import {backend_util, buffer} from '@tensorflow/tfjs-core';
+import {backend_util, buffer, test_util} from '@tensorflow/tfjs-core';
 import {negImpl} from './kernels/Neg';
 import {stringSplit} from './kernels/StringSplit';
 import {sparseFillEmptyRows} from './kernels/SparseFillEmptyRows';
@@ -264,10 +264,10 @@ describe('shared CPU extremum index and Fourier dispatch', () => {
     expect(forwardValues.length).toBe(expectedForward.length);
     expect(inverseValues.length).toBe(expectedInverse.length);
     expectedForward.forEach((value, index) => {
-      expect(Number(forwardValues[index])).toBeCloseTo(value, 5);
+      expect(Number(test_util.requiredTestElement(forwardValues, index))).toBeCloseTo(value, 5);
     });
     expectedInverse.forEach((value, index) => {
-      expect(Number(inverseValues[index])).toBeCloseTo(value, 5);
+      expect(Number(test_util.requiredTestElement(inverseValues, index))).toBeCloseTo(value, 5);
     });
     expect(backend.refCount(input.dataId)).toBe(1);
     [inverse, forward, input, real, imag].forEach(t => backend.disposeData(t.dataId));
@@ -1427,6 +1427,8 @@ describe('CPU batch normalisation optional operands', () => {
     const offset = backend.makeTensorInfo([2], 'float32', new Float32Array([3, -1]));
     const attrs = {varianceEpsilon: 0};
     const omitted = batchNorm({
+      // CG305: This fixture explicitly supplies undefined for both optional operands, distinct from the separate null and supplied cases.
+      //@cg-expect-error
       inputs: {x, mean, variance, scale: undefined, offset: undefined},
       backend, attrs
     });
@@ -1626,7 +1628,8 @@ describe('CPU draw context defaults', () => {
     try {
       expect(() => draw({inputs: {image}, backend, attrs: {canvas}}))
           .toThrowError('Could not get the context with 2d type.');
-      const args: readonly unknown[] = canvas.getContext.calls.argsFor(0);
+      const args: readonly (string|CanvasRenderingContext2DSettings)[] =
+          canvas.getContext.calls.argsFor(0);
       expect(args).toEqual(['2d', {}]);
       expect(() => draw({inputs: {image}, backend,
         attrs: {canvas, options: {contextOptions: {contextType: 'webgl'}}}}))

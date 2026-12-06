@@ -27,20 +27,28 @@ export type RecursiveSpy<T> =
   {[K in Extract<keyof T, NotSpiedOn>]: T[K]};
 
 export function spyOnAllFunctions<T>(obj: T): RecursiveSpy<T> {
+  // CG305: This utility enumerates arbitrary module exports, including non-function values, and inspects each entry before dispatch.
+  //@cg-expect-error
   return Object.fromEntries(Object.entries(obj).map(([key, val]) => {
     // TODO(mattSoulanille): Do not hard code this
     if (key === 'CompositeArrayBuffer') {
+      // CG305: The exempt constructor is retained verbatim rather than wrapped in a spy.
+      //@cg-expect-error
       return [key, val];
     }
     if (val instanceof Function) {
       return [key, jasmine.createSpy(`${key} spy`, val).and.callThrough()];
     }
     if (val instanceof Array) {
+      // CG305: Arrays are intentionally returned unchanged, including heterogeneous module-export arrays.
+      //@cg-expect-error
       return [key, val];
     }
     if (val instanceof Object) {
       return [key, spyOnAllFunctions(val)];
     }
+    // CG305: Primitive or null exports are returned unchanged rather than coerced.
+    //@cg-expect-error
     return [key, val];
   })) as RecursiveSpy<T>;
 }

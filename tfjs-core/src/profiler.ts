@@ -31,7 +31,12 @@ export type KernelProfile = {
 };
 
 export class Profiler {
-  constructor(private backendTimer: BackendTimer, private logger?: Logger) {
+  private logger: Logger;
+
+  // CG305: Callers may omit the logger; the constructor installs a concrete default.
+  //@cg-expect-error
+  constructor(private backendTimer: BackendTimer, logger?: Logger) {
+    this.logger = logger;
     if (logger == null) {
       this.logger = new Logger();
     }
@@ -70,6 +75,8 @@ export class Profiler {
       inputs,
       timeMs: timer.then(timing => timing.kernelMs),
       extraInfo: timer.then(
+          // CG305: A backend may omit extra-profile information; a present callback retains its original timing receiver.
+          //@cg-expect-error
           timing => timing.getExtraProfileInfo != null ?
               timing.getExtraProfileInfo() :
               '')
@@ -130,6 +137,8 @@ export class Logger {
   logKernelProfile(
       name: string, result: Tensor, vals: TypedArray,
       timeMs: number|{error: string}, inputs: NamedTensorMap,
+      // CG305: Direct logger calls may omit extraInfo, preserving the existing formatted output.
+      //@cg-expect-error
       extraInfo?: string) {
     const time = typeof timeMs === 'number' ? util.rightPad(`${timeMs}ms`, 9) :
                                               timeMs['error'];

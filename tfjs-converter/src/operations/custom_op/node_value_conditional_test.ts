@@ -302,10 +302,15 @@ describe('converter spy module entries', () => {
     class CompositeArrayBuffer {
       constructor(readonly size: number) {}
     }
-    const source = {CompositeArrayBuffer, nested: {add: (a: number, b: number) => a + b}};
+    const array = [1, 2];
+    const source = {CompositeArrayBuffer, nested: {add: (a: number, b: number) => a + b},
+      array, label: 'module', absent: null};
     const spies = spyOnAllFunctions(source);
     expect(spies.CompositeArrayBuffer).toBe(CompositeArrayBuffer);
     expect(new spies.CompositeArrayBuffer(3).size).toBe(3);
+    expect(Object.is(spies.array, array)).toBeTrue();
+    expect(Object.is(spies.label, 'module')).toBeTrue();
+    expect(Object.is(spies.absent, null)).toBeTrue();
     expect(spies.nested.add(2, 3)).toBe(5);
     expect(spies.nested.add).toHaveBeenCalledWith(2, 3);
   });

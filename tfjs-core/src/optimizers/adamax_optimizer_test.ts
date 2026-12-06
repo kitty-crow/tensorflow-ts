@@ -17,7 +17,7 @@
 
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
-import {expectArraysClose} from '../test_util';
+import {expectArraysClose, rejectedErrorMessage} from '../test_util';
 
 describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
   it('basic', async () => {
@@ -133,8 +133,8 @@ describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
         const before = tf.memory().numTensors;
         await restored.setWeights(weights);
         expect(tf.memory().numTensors).toBe(before);
-        await expectAsync(restored.setWeights(weights.slice(0, 2)))
-            .toBeRejectedWithError('Invalid Adamax checkpoint layout.');
+        expect(await rejectedErrorMessage(restored.setWeights(weights.slice(0, 2))))
+            .toBe('Invalid Adamax checkpoint layout.');
         expect(restored.iterations).toBe(2);
       } finally {
         step.tensor.dispose();

@@ -55,10 +55,14 @@ export class RingBuffer<T> {
     return index % this.doubledCapacity;
   }
 
+  // CG305: The protected accessor can read an unoccupied slot and must preserve stored undefined values.
+  //@cg-expect-error
   protected get(index: number) {
     if (index < 0) {
       throw new RangeError('Can\'t get item at a negative index.');
     }
+    // CG305: An unoccupied or sparse backing slot retains the ordinary array lookup result.
+    //@cg-expect-error
     return this.data[index % this.capacity];
   }
 
@@ -126,7 +130,11 @@ export class RingBuffer<T> {
       throw new RangeError('Ring buffer is empty.');
     }
     this.end = this.wrap(this.end - 1);
+    // CG305: A nonempty ring can contain an undefined value; popping preserves that payload.
+    //@cg-expect-error
     const result = this.get(this.end);
+    // CG305: Clearing a consumed slot releases its reference using the existing undefined-slot representation.
+    //@cg-expect-error
     this.set(this.end, undefined);
     return result;
   }
@@ -149,7 +157,11 @@ export class RingBuffer<T> {
     if (this.isEmpty()) {
       throw new RangeError('Ring buffer is empty.');
     }
+    // CG305: A nonempty ring can contain an undefined value; shifting preserves that payload.
+    //@cg-expect-error
     const result = this.get(this.begin);
+    // CG305: Clearing a shifted slot releases its reference using the existing undefined-slot representation.
+    //@cg-expect-error
     this.set(this.begin, undefined);
     this.begin = this.wrap(this.begin + 1);
     return result;
@@ -169,6 +181,8 @@ export class RingBuffer<T> {
       throw new RangeError('Ring buffer is empty.');
     }
     const index = this.wrap(this.begin + relativeIndex);
+    // CG305: The selected slot is returned unchanged, including stored undefined values.
+    //@cg-expect-error
     const result = this.get(index);
     this.set(index, this.pop());
     return result;

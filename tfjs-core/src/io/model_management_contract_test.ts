@@ -205,6 +205,34 @@ describe('stored artifact load boundaries', () => {
     entries.delete('weight_data');
     expect(() => load(entries)).toThrowError(/binary weight values.*missing/);
   });
+  it('validates format before payloads and metadata before binary data', () => {
+    const entries = fixture();
+    const reads: string[] = [];
+    const storage = {getItem: (key: string): string|null => {
+      const suffix = key.slice(prefix.length);
+      reads.push(suffix);
+      return entries.get(suffix) ?? null;
+    }};
+    entries.set('info', '{"modelTopologyType":"GraphDef"}');
+    entries.set('model_topology', '{');
+    expect(() => loadStoredModelArtifacts(storage, 'probe'))
+        .toThrowError(/does not support loading non-JSON/);
+    expect(reads).toEqual(['info']);
+
+    entries.set('info', '{"modelTopologyType":"JSON"}');
+    entries.set('model_topology', '{}');
+    entries.set('model_metadata', '{');
+    entries.delete('weight_data');
+    reads.length = 0;
+    expect(() => loadStoredModelArtifacts(storage, 'probe')).toThrowError(SyntaxError);
+    expect(reads).toEqual(['info', 'model_topology', 'weight_specs', 'model_metadata']);
+
+    entries.delete('model_metadata');
+    reads.length = 0;
+    expect(() => loadStoredModelArtifacts(storage, 'probe'))
+        .toThrowError(/binary weight values.*missing/);
+    expect(reads).toEqual(['info', 'model_topology', 'weight_specs', 'model_metadata', 'weight_data']);
+  });
   it('preserves native JSON syntax failures and null topology rejection', () => {
     for (const key of ['info', 'model_topology', 'weight_specs', 'model_metadata']) {
       const entries = fixture();

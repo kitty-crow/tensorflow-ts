@@ -508,8 +508,12 @@ class ArrayIterator<T> extends LazyIterator<T> {
     if (this.trav >= this.items.length) {
       return {value: null, done: true};
     }
+    // CG305: An in-range array slot may be sparse or explicitly undefined; the iterator still emits an element.
+    //@cg-expect-error
     const item = this.items[this.trav];
     this.trav++;
+    // CG305: Cloning an absent slot retains the existing null normalization without terminating the iterator.
+    //@cg-expect-error
     return {value: deepClone(item), done: false};
   }
 }

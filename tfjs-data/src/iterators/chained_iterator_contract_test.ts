@@ -17,6 +17,9 @@
  */
 
 import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, ZipMismatchMode} from './lazy_iterator';
+import {test_util} from '@tensorflow/tfjs-core';
+import {RingBuffer} from '../util/ring_buffer';
+import {GrowingRingBuffer} from '../util/growing_ring_buffer';
 
 describe('chained iterator stream transitions', () => {
   it('skips empty streams and preserves concurrent read order and exhaustion', async () => {
@@ -70,7 +73,7 @@ describe('zip iterator exhaustion policy', () => {
   it('reports the first partial exhaustion at the correct element in FAIL mode', async () => {
     const zip = pair(ZipMismatchMode.FAIL);
     expect(await zip.next()).toEqual({value: [1, 2], done: false});
-    await expectAsync(zip.next()).toBeRejectedWithError(
+    expect(await test_util.rejectedErrorMessage(zip.next())).toBe(
         'Zipped streams should have the same length. Mismatched at element 1.');
   });
 
@@ -92,5 +95,44 @@ describe('zip iterator exhaustion policy', () => {
         [iteratorFromItems([1]), iteratorFromItems([2])], ZipMismatchMode.FAIL);
     expect(await zip.next()).toEqual({value: [1, 2], done: false});
     expect(await zip.next()).toEqual({value: null, done: true});
+  });
+});
+
+describe('ring storage and array iteration presence contracts', () => {
+  it('preserves sparse values without treating them as exhaustion', async () => {
+    const items = new Array<number>(2);
+    items[1] = 7;
+    const iterator = iteratorFromItems(items);
+    const first = await iterator.next();
+    expect(first.done).toBeFalse();
+    expect(first.value).toBeNull();
+    expect(await iterator.next()).toEqual({value: 7, done: false});
+    expect(await iterator.next()).toEqual({value: null, done: true});
+  });
+  it('preserves undefined payloads through pop, shift and shuffle removal', () => {
+    const ring = new RingBuffer<number>(3);
+    ring.pushAll(new Array<number>(1));
+    ring.push(7);
+    expect(ring.shift()).toBeUndefined();
+    expect(ring.pop()).toBe(7);
+    ring.push(2);
+    ring.pushAll(new Array<number>(1));
+    expect(ring.shuffleExcise(1)).toBeUndefined();
+    expect(ring.pop()).toBe(2);
+    expect(ring.isEmpty()).toBeTrue();
+    expect(() => ring.shift()).toThrowError(/empty/);
+  });
+  it('retains occupied slots and order when a growing ring expands', () => {
+    const ring = new GrowingRingBuffer<number>();
+    ring.pushAll(new Array<number>(1));
+    for (let i = 0; i < 40; i++) {
+      ring.push(i);
+    }
+    expect(ring.length()).toBe(41);
+    expect(ring.shift()).toBeUndefined();
+    for (let i = 0; i < 40; i++) {
+      expect(ring.shift()).toBe(i);
+    }
+    expect(ring.isEmpty()).toBeTrue();
   });
 });

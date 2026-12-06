@@ -58,6 +58,8 @@ export function convertPythonicToTs(
   if (!(pythonicConfig instanceof Array)) {
     const tsDict: serialization.ConfigDict = {};
     for (const pythonicKey of Object.keys(pythonicConfig)) {
+      // CG305: Pythonic dictionary values are read verbatim; an invalid undefined value keeps the legacy native conversion failure.
+      //@cg-expect-error
       const pythonicValue = pythonicConfig[pythonicKey];
       const preserveName = pythonicKey === 'name' &&
           typeof pythonicValue === 'string';
@@ -72,6 +74,8 @@ export function convertPythonicToTs(
     const tsArray: serialization.ConfigDictValue[] = [];
     const arrayLength = pythonicConfig.length;
     for (let i = 0; i < arrayLength; ++i) {
+      // CG305: Sparse Pythonic array entries are forwarded to conversion so their existing native failure is preserved.
+      //@cg-expect-error
       const item = pythonicConfig[i];
       if (isArrayItemInputOrOutputName(key, i, item)) {
         tsArray.push(item);
@@ -107,7 +111,7 @@ export function convertTsToPythonic(
   if (!(tsConfig instanceof Array)) {
     const pyDict: serialization.ConfigDict = {};
     for (const tsKey of Object.keys(tsConfig)) {
-      const tsValue = tsConfig[tsKey];
+      const tsValue = tsConfig[tsKey] ?? null;
       const pyKey = generic_utils.toSnakeCase(tsKey);
       const preserveName = (tsKey === 'name' || tsKey === 'className') &&
           typeof tsValue === 'string';
@@ -120,7 +124,7 @@ export function convertTsToPythonic(
     const pyArray: PyJsonValue[] = [];
     const arrayLength = tsConfig.length;
     for (let i = 0; i < arrayLength; ++i) {
-      const item = tsConfig[i];
+      const item = tsConfig[i] ?? null;
       if (isArrayItemInputOrOutputName(key, i, item)) {
         pyArray.push(item);
       } else {

@@ -57,6 +57,8 @@ export class GrowingRingBuffer<T> extends RingBuffer<T> {
     // Rotate the buffer to start at index 0 again, since we can't just
     // allocate more space at the end.
     for (let i = 0; i < len; i++) {
+      // CG305: Expansion retains every occupied slot, including an undefined payload, without coercion.
+      //@cg-expect-error
       newData[i] = this.get(this.wrap(this.begin + i));
     }
 

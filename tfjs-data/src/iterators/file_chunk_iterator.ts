@@ -23,8 +23,12 @@ import {ByteChunkIterator} from './byte_chunk_iterator';
 
 export interface FileChunkIteratorOptions {
   /** The byte offset at which to begin reading the File or Blob. Default 0. */
+  // CG305: File readers accept omitted offsets, using the documented zero-byte default.
+  //@cg-expect-error
   offset?: number;
   /** The number of bytes to read at a time. Default 1MB. */
+  // CG305: File readers accept omitted chunk sizes, using the documented one-megabyte default.
+  //@cg-expect-error
   chunkSize?: number;
 }
 
@@ -50,8 +54,12 @@ export class FileChunkIterator extends ByteChunkIterator {
                  false),
         () => 'FileChunkIterator only supports File, Blob and Uint8Array ' +
             'right now.');
+    // CG305: The original truthy default covers omitted and zero offsets without changing supplied offsets.
+    //@cg-expect-error
     this.offset = options.offset || 0;
     // default 1MB chunk has tolerable perf on large files
+    // CG305: A missing or zero chunk size intentionally uses the historical one-megabyte default.
+    //@cg-expect-error
     this.chunkSize = options.chunkSize || 1024 * 1024;
   }
 

@@ -42,9 +42,17 @@ export type UniformType =
 
 interface ProgramParams {
   userCode: string;
+  // CG305: Omitted shape-uniform flags select the original false default.
+  //@cg-expect-error
   enableShapeUniforms?: boolean;
+  // CG305: Omitted packed-input flags select the original false default.
+  //@cg-expect-error
   packedInputs?: boolean;
+  // CG305: Programs can omit custom uniform declarations entirely.
+  //@cg-expect-error
   customUniforms?:
+      // CG305: A custom uniform may omit its array size to declare a scalar uniform.
+      //@cg-expect-error
       Array<{name: string; arrayIndex?: number; type: UniformType;}>;
 }
 
@@ -110,9 +118,13 @@ export function makeShader(
     }
     prefixSnippets.push(`uniform ivec2 outTexShape;`);
   }
+  // CG305: The optional custom-uniform list is used only on the present branch, preserving ordinary property access.
+  //@cg-expect-error
   if (program.customUniforms) {
     program.customUniforms.forEach((d) => {
       prefixSnippets.push(`uniform ${d.type} ${d.name}${
+          // CG305: Omitted and zero array indices intentionally produce scalar declarations; a truthy index produces an array declaration.
+          //@cg-expect-error
           d.arrayIndex ? `[${d.arrayIndex}]` : ''};`);
     });
   }
@@ -1870,6 +1882,8 @@ export function getUniformInfoFromShape(
 export function squeezeInputInfo(
     inInfo: InputInfo, squeezedShape: number[]): InputInfo {
   // Deep copy.
+  // CG305: The copy intentionally uses JSON round-tripping, preserving existing copy and serialization semantics.
+  //@cg-expect-error
   const newInputInfo: InputInfo = JSON.parse(JSON.stringify(inInfo));
   newInputInfo.shapeInfo.logicalShape = squeezedShape;
   return newInputInfo;

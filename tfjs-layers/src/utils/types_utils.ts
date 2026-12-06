@@ -19,7 +19,7 @@ import {Shape} from '../keras_format/common';
  * Determine whether the input is an Array of Shapes.
  */
 export function isArrayOfShapes(x: Shape|Shape[]): boolean {
-  return Array.isArray(x) && Array.isArray(x[0]);
+  return Array.isArray(x) && Array.isArray(x[0] ?? null);
 }
 
 /**
@@ -32,7 +32,7 @@ export function normalizeShapeList(x: Shape|Shape[]): Shape[] {
   if (x.length === 0) {
     return [];
   }
-  if (!Array.isArray(x[0])) {
+  if (!Array.isArray(x[0] ?? null)) {
     return [x] as Shape[];
   }
   return x as Shape[];
@@ -67,7 +67,7 @@ export function getExactlyOneTensor(xs: Tensor|Tensor[]): Tensor {
  *   1.
  */
 export function getExactlyOneShape(shapes: Shape|Shape[]): Shape {
-  if (!(Array.isArray(shapes) && Array.isArray(shapes[0]))) {
+  if (!(Array.isArray(shapes) && Array.isArray(shapes[0] ?? null))) {
     return shapes as Shape;
   }
   {

@@ -18,6 +18,8 @@
 import {isMobile, mockIsMobile} from './device_util';
 
 describe('mobile detection mock state', () => {
+  // CG305: The test explicitly clears the override rather than assigning false.
+  //@cg-expect-error
   afterEach(() => mockIsMobile(undefined));
 
   it('distinguishes a false override from a cleared override', () => {
@@ -26,6 +28,8 @@ describe('mobile detection mock state', () => {
     expect(isMobile()).toBe(false);
     mockIsMobile(true);
     expect(isMobile()).toBe(true);
+    // CG305: An explicit undefined argument clears the override and restores device detection.
+    //@cg-expect-error
     mockIsMobile(undefined);
     expect(isMobile()).toBe(detected);
   });

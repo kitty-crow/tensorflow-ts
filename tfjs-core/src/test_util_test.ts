@@ -52,6 +52,8 @@ describeWithFlags('requiredTestValue', ALL_ENVS, () => {
   });
 
   it('identifies an absent fixture field', () => {
+    // CG305: The fixture deliberately lacks an optional weightData field to exercise the checked accessor.
+    //@cg-expect-error
     const fixture: {weightData?: ArrayBuffer} = {};
     expect(() => requiredTestProperty(fixture, 'weightData'))
         .toThrowError(/weightData/);

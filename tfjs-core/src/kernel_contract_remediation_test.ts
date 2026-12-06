@@ -17,7 +17,7 @@
 // Standalone Jasmine specs need the same platform registration as core.
 import './base_side_effects';
 
-import {KernelBackend} from './backends/backend';
+import {BackendTimer, KernelBackend} from './backends/backend';
 import {runBitonicTopKIndices, finishTopK, computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
@@ -44,7 +44,7 @@ import {argMinGradConfig} from './gradients/ArgMin_grad';
 import {getShapeForBatchMatMul} from './ops/conv_util';
 import {maximumGradConfig} from './gradients/Maximum_grad';
 import {Tensor} from './tensor';
-import {Logger} from './profiler';
+import {Logger, Profiler} from './profiler';
 import {getTensorsInContainer} from './tensor_util';
 import {backpropagateGradients, getFilteredNodesXToY, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
@@ -1070,6 +1070,29 @@ describe('shared GPU bitonic pass ownership', () => {
 });
 
 describe('kernel profile formatting', () => {
+  it('retains optional timing information and the callback receiver', async () => {
+    const noDetail: BackendTimer = {
+      timerAvailable: () => true,
+      time: async f => { f(); return {kernelMs: 3}; }
+    };
+    const detail: BackendTimer = {
+      timerAvailable: () => true,
+      time: async f => {
+        f();
+        return {kernelMs: 7, getExtraProfileInfo() { return String(this.kernelMs); }};
+      }
+    };
+    const defaultProfile = new Profiler(noDetail).profileKernel('Empty', {}, () => []);
+    expect(await defaultProfile.timeMs).toBe(3);
+    expect(await defaultProfile.extraInfo).toBe('');
+    const customProfile = new Profiler(detail, new Logger()).profileKernel('Empty', {}, () => []);
+    expect(await customProfile.timeMs).toBe(7);
+    expect(await customProfile.extraInfo).toBe('7');
+    const result = new Tensor([1], 'float32', {}, 12);
+    const log = spyOn(console, 'log');
+    new Logger().logKernelProfile('Profile', result, new Float32Array(1), 1, {});
+    expect(log).toHaveBeenCalledTimes(1);
+  });
   it('keeps ordered input descriptions and timing errors', () => {
     const result = new Tensor([2, 3], 'float32', {}, 10);
     const input = new Tensor([], 'float32', {}, 11);

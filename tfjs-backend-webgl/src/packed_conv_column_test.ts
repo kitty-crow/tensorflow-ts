@@ -34,7 +34,7 @@ import {GPGPUContext, linearSearchLastTrue} from './gpgpu_context';
 import {dotify, logicalCoords, logicalCoordsUniform, outputCoordsUniform} from './shader_compiler_util';
 import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {conv2dByMatMul, packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
-import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo} from './shader_compiler';
+import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo, squeezeInputInfo} from './shader_compiler';
 import {logShaderSourceAndInfoLog, getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
 import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
@@ -499,6 +499,27 @@ describe('WebGL select coordinate generation', () => {
 
 
 describe('WebGL shader flag defaults', () => {
+  it('preserves scalar and array uniform declarations and independent input copies', () => {
+    spyOn(env(), 'getNumber').and.returnValue(1);
+    const shape: ShapeInfo = {logicalShape: [1, 2], texShape: [1, 2],
+      isUniform: false, isPacked: false, flatOffset: 0};
+    const input = {name: 'A', shapeInfo: shape};
+    const userCode = 'void main() { setOutput(getAAtOutCoords()); }';
+    const source = makeShader([input], shape, {userCode, customUniforms: [
+      {name: 'scalarValue', type: 'float'},
+      {name: 'zeroSize', type: 'float', arrayIndex: 0},
+      {name: 'arrayValue', type: 'int', arrayIndex: 3}
+    ]});
+    expect(source).toContain('uniform float scalarValue;');
+    expect(source).toContain('uniform float zeroSize;');
+    expect(source).toContain('uniform int arrayValue[3];');
+    const squeezed = [2];
+    const copy = squeezeInputInfo(input, squeezed);
+    expect(copy.shapeInfo.logicalShape).toBe(squeezed);
+    expect(input.shapeInfo.logicalShape).toEqual([1, 2]);
+    expect(copy.shapeInfo.texShape).toEqual(shape.texShape);
+    expect(copy.shapeInfo.texShape).not.toBe(shape.texShape);
+  });
   it('treats omitted program flags like explicit false for source and keys', () => {
     spyOn(env(), 'getNumber').and.returnValue(1);
     const shape: ShapeInfo = {logicalShape: [2], texShape: [1, 2],

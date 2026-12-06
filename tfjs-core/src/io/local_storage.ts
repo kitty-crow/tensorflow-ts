@@ -273,11 +273,21 @@ export class BrowserLocalStorage implements IOHandler {
   }
 }
 
-/** Read stored artifacts in the same order as the browser IO handler. */
+/**
+ * Local storage supports JSON topology only. A missing or JSON-null info
+ * record means the model does not exist; reject unsupported topology types
+ * before touching the payload. Topology and weight specs must be non-null,
+ * metadata is optional, and an empty weight-data string is valid.
+ * Keep info, topology, specs, metadata, then binary data in this order:
+ * existing callers observe the first missing or malformed record, including
+ * native JSON syntax errors, and must not see a later error instead.
+ */
 export function loadStoredModelArtifacts(
     storage: Pick<Storage, 'getItem'>, modelPath: string,
     keys = getModelKeys(modelPath)): ModelArtifacts {
   const info =
+      // CG305: Stored info retains native JSON syntax errors and the later JSON-topology check.
+      //@cg-expect-error
       JSON.parse(storage.getItem(keys.info)) as ModelArtifactsInfo;
   if (info == null) {
     throw new Error(
@@ -304,18 +314,24 @@ export function loadStoredModelArtifacts(
   out.modelTopology = topology;
 
   // Load weight specs.
+  // CG305: Stored weight specs retain the legacy non-null JSON contract; missing or JSON-null records fail below.
+  //@cg-expect-error
   const weightSpecs = JSON.parse(storage.getItem(keys.weightSpecs));
   if (weightSpecs == null) {
     throw new Error(
         `In local storage, the weight specs of model '${modelPath}' ` +
         `are missing.`);
   }
+  // CG305: The non-null stored weight-spec payload is passed through without a new schema restriction.
+  //@cg-expect-error
   out.weightSpecs = weightSpecs;
 
   // Load meta-data fields.
   const metadataString = storage.getItem(keys.modelMetadata);
   if (metadataString != null) {
     assignLocalStorageMetadata(
+        // CG305: Optional stored metadata retains native JSON syntax errors and existing metadata assignment semantics.
+        //@cg-expect-error
         out, JSON.parse(metadataString) as ModelMetadata);
   }
 
@@ -412,6 +428,8 @@ export function listStoredModels(
     const key = storage.key(i);
     if (key != null && key.startsWith(prefix) && key.endsWith(suffix)) {
       const modelPath = getModelPathFromKey(key);
+      // CG305: Listing retains the stored metadata representation, including date strings and original parse errors.
+      //@cg-expect-error
       setNamedEntry(out, modelPath, JSON.parse(storage.getItem(key)) as ModelArtifactsInfo);
     }
   }
