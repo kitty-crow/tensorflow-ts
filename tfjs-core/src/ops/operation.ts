@@ -34,7 +34,7 @@ export const OP_SCOPE_SUFFIX = '__op';
  * memory usage after the function is done.
  */
 export function op<T extends (...args: never[]) => TensorContainer>(
-    f: {[name: string]: T}): (...args: Parameters<T>) => ReturnType<T> {
+    f: {[name: string]: T}): T {
   const keys = Object.keys(f);
   if (keys.length !== 1) {
     throw new Error(
@@ -55,7 +55,6 @@ export function op<T extends (...args: never[]) => TensorContainer>(
   // add an __op suffix to distinguish ops from kernels in tf.profile
   opName = opName + OP_SCOPE_SUFFIX;
 
-  // tslint:disable-next-line:no-any
   const f2 = (...args: Parameters<T>): ReturnType<T> => {
     ENGINE.startScope(opName);
     try {
@@ -74,7 +73,8 @@ export function op<T extends (...args: never[]) => TensorContainer>(
   };
   Object.defineProperty(f2, 'name', {value: opName, configurable: true});
 
-  return f2;
+  // Preserve the original generic/overloaded callable signature on the wrapper.
+  return f2 as T;
 }
 
 /** Converts a unary operand before dispatching its specific kernel. */

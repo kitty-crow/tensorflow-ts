@@ -655,7 +655,6 @@ export function zip<O extends tf.TensorContainer>(datasets: DatasetContainer):
  * them (if they are primitives, numeric arrays, or Tensors) or requests
  * recursion (if not).
  */
-// tslint:disable-next-line:no-any
 function deepBatchConcat(rows: TensorContainer[]|null): DeepMapResult {
   if (rows === null) {
     return null;

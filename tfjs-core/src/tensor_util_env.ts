@@ -23,7 +23,7 @@ import {assert, flatten, inferDtype, isTypedArray, toTypedArray} from './util';
 import {bytesPerElement, requiredNumericEntry} from './util_base';
 
 export function inferShape(
-    val: TensorLike|WebGLData|WebGPUData, dtype?: DataType): number[] {
+    val: TensorLike|WebGLData|WebGPUData, dtype: DataType = 'float32'): number[] {
   let firstElem: typeof val = val;
 
   if (isTypedArray(val)) {
