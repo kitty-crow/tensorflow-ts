@@ -107,19 +107,22 @@ export function toList<T>(x: T|T[]): T[] {
 /**
  * Generate a UID for a list
  */
-// tslint:disable-next-line:no-any
-export function objectListUid(objs: any|any[]): string {
-  const objectList = toList(objs);
+export function objectListUid<T>(objs: T|T[]): string {
+  const objectList = toList<T>(objs);
   let retVal = '';
   for (const obj of objectList) {
-    if (obj.id == null) {
+    if (obj == null) {
+      throw new TypeError(`Cannot read properties of ${obj} (reading 'id')`);
+    }
+    // Preserve ordinary property lookup, including inherited and accessor IDs.
+    if (Reflect.get(Object(obj), 'id', obj) == null) {
       throw new ValueError(
           `Object ${obj} passed to objectListUid without an id`);
     }
     if (retVal !== '') {
       retVal = retVal + ', ';
     }
-    retVal = `${retVal}${Math.abs(obj.id)}`;
+    retVal = `${retVal}${Math.abs(Reflect.get(Object(obj), 'id', obj))}`;
   }
   return retVal;
 }

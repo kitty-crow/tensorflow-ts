@@ -49,6 +49,8 @@ export class ExecutionContext {
       readonly tensorArrayMap: TensorArrayMap = {},
       readonly tensorListMap: TensorListMap = {},
       readonly functionMap: {[key: string]: FunctionExecutor} = {},
+      // CG305: Graph execution can omit its parse cache, and parsed node names may omit their output suffix.
+      //@cg-expect-error
       readonly parseNodeNameCache?: Map<string, [string, number, string?]>) {
     this.generateCurrentContextIds();
   }

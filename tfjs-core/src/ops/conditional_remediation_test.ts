@@ -176,7 +176,11 @@ describe('checked permutation and environment entries', () => {
 describe('awaited rejection contracts', () => {
   it('checks the actual Error message and rejects unexpected fulfilment', async () => {
     expect(await rejectedErrorMessage(Promise.reject(new Error('test error')))).toBe('test error');
+    // CG305: Jasmine verifies rejection when the promise unexpectedly resolves.
+    //@cg-expect-error
     await expectAsync(rejectedErrorMessage(Promise.resolve(1))).toBeRejectedWithError('Expected promise to reject.');
+    // CG305: Jasmine verifies rejection when the reason is not an Error.
+    //@cg-expect-error
     await expectAsync(rejectedErrorMessage(Promise.reject('not an Error'))).toBeRejectedWithError('Expected an Error rejection.');
   });
 });

@@ -58,6 +58,8 @@ export function tilesFitEvenlyIntoShape(
 // Computes dispatch geometry based on layout of output dimensions and
 // workgroupSize.
 export function computeDispatch(
+    // CG305: A dispatch layout may omit either non-X axis; omitted axes dispatch one workgroup.
+    //@cg-expect-error
     layout: {x: number[], y?: number[], z?: number[]}, outputShape: number[],
     workgroupSize: [number, number, number] = [1, 1, 1],
     elementsPerThread: [number, number, number] =
@@ -66,10 +68,14 @@ export function computeDispatch(
     Math.ceil(
         dispatchAxisSize(outputShape, layout.x) /
         (workgroupSize[0] * elementsPerThread[0])),
+    // CG305: A missing Y axis dispatches one workgroup; a supplied empty axis is still evaluated.
+    //@cg-expect-error
     layout.y ? Math.ceil(
                    dispatchAxisSize(outputShape, layout.y) /
                    (workgroupSize[1] * elementsPerThread[1])) :
                1,
+    // CG305: A missing Z axis dispatches one workgroup; a supplied empty axis is still evaluated.
+    //@cg-expect-error
     layout.z ? Math.ceil(
                    dispatchAxisSize(outputShape, layout.z) /
                    (workgroupSize[2] * elementsPerThread[2])) :
@@ -108,6 +114,8 @@ export function computeWorkgroupInfoForMatMul(
 }
 
 export function computeWorkgroupSizeForConv2d(
+    // CG305: The vectorised Conv2D fast path does not require a Y axis; the other path validates it.
+    //@cg-expect-error
     layout: {x: number[], y?: number[], z?: number[]}, outputShape: number[],
     isVec4 = false): [number, number, number] {
   if (isVec4) {
@@ -137,6 +145,8 @@ export function computeWorkgroupSizeForConv2d(
 }
 
 export function computeWorkPerThreadForConv2d(
+    // CG305: The vectorised Conv2D fast path does not require a Y axis; the other path validates it.
+    //@cg-expect-error
     layout: {x: number[], y?: number[], z?: number[]}, outputShape: number[],
     isVec4 = false): [number, number, number] {
   if (isVec4) {

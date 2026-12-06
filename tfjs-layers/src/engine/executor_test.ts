@@ -15,7 +15,7 @@
 import {dispose, env, memory, ones, Tensor, tensor1d, tensor2d, tensor3d, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
-import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestElement, requiredTestEntry} from '../utils/test_utils';
+import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestElement, requiredTestEntry, requiredTestProperty} from '../utils/test_utils';
 
 import {cachedRecipientCounts, execute, ExecutionProbe, FeedDict, analyzeFetchGraph} from './executor';
 
@@ -197,7 +197,7 @@ describeMathCPUAndGPU('Executor', () => {
       expect(memory().numTensors).toEqual(numTensors0);
       // Assert that intermediate tensors are cleaned up properly during
       // execution.
-      expect(probe.maxNumTensors).toBeLessThanOrEqual(numTensors0 + 1);
+      expect(requiredTestProperty(probe, 'maxNumTensors')).toBeLessThanOrEqual(numTensors0 + 1);
     });
   });
 

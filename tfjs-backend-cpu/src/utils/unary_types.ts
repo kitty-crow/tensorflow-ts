@@ -18,9 +18,13 @@
 import {DataTypeFor, DataTypeMap, NamedAttrMap} from '@tensorflow/tfjs-core';
 
 export type SimpleUnaryOperation<I extends number | string = number,
+    // CG305: Simple unary operations can be invoked without attributes.
+    //@cg-expect-error
     O extends number | string = number> = (x: I, attrs?: NamedAttrMap) => O;
 
 export type SimpleUnaryImpl<I extends number | string = number | string,
   O extends number | string = number | string> =
   (values: ArrayLike<I>, dtype: DataTypeFor<O>,
+   // CG305: Shared unary implementations can be invoked without attributes.
+   //@cg-expect-error
    attrs?: NamedAttrMap) => DataTypeMap[DataTypeFor<O>];

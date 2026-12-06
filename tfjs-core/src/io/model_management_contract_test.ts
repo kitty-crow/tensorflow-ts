@@ -21,7 +21,7 @@ import './passthrough_test';
 
 import {ModelStoreManagerRegistry, moveModel} from './model_management';
 import {getModelArtifactsForJSONSync, getModelArtifactsInfoForJSON, getModelJSONForModelArtifacts} from './io_utils';
-import {listStoredModels, purgeStoredModelArtifacts} from './local_storage';
+import {listStoredModels, loadStoredModelArtifacts, purgeStoredModelArtifacts} from './local_storage';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo} from './types';
 import {requiredTestEntry, requiredTestProperty} from '../test_util';
@@ -166,5 +166,64 @@ describe('JSON artifact byte measurements', () => {
     expect(complete.modelTopologyBytes).toBe(2);
     expect(complete.weightSpecsBytes).toBe(2);
     expect(complete.weightDataBytes).toBe(8);
+  });
+});
+
+describe('stored artifact load boundaries', () => {
+  const prefix = 'tensorflowjs_models/probe/';
+  function fixture(): Map<string, string> {
+    return new Map([
+      ['info', '{"modelTopologyType":"JSON","dateSaved":"1970-01-01T00:00:00.000Z"}'],
+      ['model_topology', '{"node":[]}'],
+      ['weight_specs', '[]'],
+      ['weight_data', '']
+    ]);
+  }
+  function load(entries: Map<string, string>): ModelArtifacts {
+    return loadStoredModelArtifacts({
+      getItem: key => entries.get(key.slice(prefix.length)) ?? null
+    }, 'probe');
+  }
+  it('loads valid records and preserves absent metadata', () => {
+    const result = load(fixture());
+    expect(requiredTestProperty(result, 'modelTopology')).toEqual({node: []});
+    expect(requiredTestProperty(result, 'weightSpecs')).toEqual([]);
+    expect(requiredTestProperty(result, 'weightData')).toEqual(new ArrayBuffer(0));
+    expect(Object.keys(result)).toEqual(['modelTopology', 'weightSpecs', 'weightData']);
+  });
+  it('reports missing records in the existing read order', () => {
+    const entries = fixture();
+    entries.delete('info');
+    entries.delete('model_topology');
+    expect(() => load(entries)).toThrowError(/no model with name 'probe'/);
+    entries.set('info', '{"modelTopologyType":"JSON"}');
+    expect(() => load(entries)).toThrowError(/topology.*missing/);
+    entries.set('model_topology', '{}');
+    entries.delete('weight_specs');
+    expect(() => load(entries)).toThrowError(/weight specs.*missing/);
+    entries.set('weight_specs', '[]');
+    entries.delete('weight_data');
+    expect(() => load(entries)).toThrowError(/binary weight values.*missing/);
+  });
+  it('preserves native JSON syntax failures and null topology rejection', () => {
+    for (const key of ['info', 'model_topology', 'weight_specs', 'model_metadata']) {
+      const entries = fixture();
+      entries.set(key, '{');
+      expect(() => load(entries)).toThrowError(SyntaxError);
+    }
+    const entries = fixture();
+    entries.set('model_topology', 'null');
+    expect(() => load(entries)).toThrowError(/topology.*missing/);
+  });
+  it('retains the legacy non-null JSON topology and metadata date representation', () => {
+    const entries = fixture();
+    entries.set('model_topology', '0');
+    expect(requiredTestProperty(load(entries), 'modelTopology')).toBe(0);
+    const info = listStoredModels({
+      length: 1, key: () => prefix + 'info',
+      getItem: () => '{"modelTopologyType":"JSON","dateSaved":"1970-01-01T00:00:00.000Z"}'
+    });
+    expect(JSON.stringify(requiredTestEntry(info, 'probe')))
+        .toBe('{"modelTopologyType":"JSON","dateSaved":"1970-01-01T00:00:00.000Z"}');
   });
 });

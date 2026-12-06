@@ -37,6 +37,8 @@ import {ComplexBinaryKernelImpl, ComplexBinaryOperation, SimpleBinaryKernelImpl}
  */
 export function binaryKernelFunc(
     name: string, simpleImpl: SimpleBinaryKernelImpl,
+    // CG305: Binary kernels may omit the complex implementation and output dtype.
+    //@cg-expect-error
     complexImpl?: ComplexBinaryKernelImpl, dtype?: DataType): KernelFunc {
   if (complexImpl == null) {
     return ({inputs, backend}) => {

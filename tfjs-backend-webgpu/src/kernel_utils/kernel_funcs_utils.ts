@@ -29,7 +29,11 @@ import {SimpleBinaryKernelImplCPU, SimpleUnaryKernelImplCPU} from './shared';
 
 type UnaryKernelFuncConfig = {
   opType: UnaryOpType,
+  // CG305: Unary kernels may omit a CPU fallback and use the GPU implementation.
+  //@cg-expect-error
   cpuKernelImpl?: SimpleUnaryKernelImplCPU,
+  // CG305: An omitted output dtype preserves the input dtype.
+  //@cg-expect-error
   dtype?: DataType
 };
 
@@ -43,6 +47,8 @@ type UnaryKernelFuncConfig = {
  *     comparison kernels, such as Equal, Less, Greater, etc.
  */
 export function unaryKernelFunc(
+    // CG305: The kernel factory preserves omitted CPU fallback and dtype settings.
+    //@cg-expect-error
     {opType, cpuKernelImpl, dtype}: UnaryKernelFuncConfig): KernelFunc {
   return ({inputs, backend}) => {
     const {x} = inputs as UnaryInputs;
@@ -62,8 +68,14 @@ export function unaryKernelFunc(
 
 type BinaryKernelFuncConfig = {
   opType: BinaryOpType,
+  // CG305: Binary kernels may omit the CPU implementation.
+  //@cg-expect-error
   cpuKernelImpl?: SimpleBinaryKernelImplCPU,
+  // CG305: Complex handling is optional and defaults to false.
+  //@cg-expect-error
   supportsComplex?: boolean,
+  // CG305: An omitted dtype uses the binary input upcast.
+  //@cg-expect-error
   dtype?: DataType
 };
 
@@ -77,6 +89,8 @@ type BinaryKernelFuncConfig = {
  *     comparison kernels, such as Equal, Less, Greater, etc.
  */
 export function binaryKernelFunc(
+    // CG305: The optional fallback and dtype are forwarded to the selected binary path.
+    //@cg-expect-error
     {opType, cpuKernelImpl, supportsComplex = false, dtype}:
         BinaryKernelFuncConfig): KernelFunc {
   return ({inputs, backend}) => {

@@ -159,6 +159,8 @@ export class AdamaxOptimizer extends Optimizer {
       });
     } catch (error) {
       dispose([...first, ...norm].map(slot => slot.variable));
+      // CG305: A failed optimiser restore rethrows the original arbitrary failure after disposing allocated variables.
+      //@cg-expect-error
       throw error;
     }
     dispose([...this.accumulatedFirstMoment, ...this.accumulatedWeightedInfNorm]

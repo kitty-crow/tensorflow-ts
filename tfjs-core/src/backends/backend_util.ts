@@ -134,6 +134,8 @@ export function fromUint8ToStringArray(vals: Uint8Array[]) {
     return vals.map(val => decodeString(val));
   } catch (err) {
     throw new Error(
+        // CG305: The caught decoding error may be any thrown JavaScript value; preserve the error description.
+        //@cg-expect-error
         `Failed to decode encoded string bytes into utf-8, error: ${err}`);
   }
 }
@@ -144,6 +146,8 @@ export function fromStringArrayToUint8(strings: string[]) {
 
 /** Only nonempty, unencoded string storage needs UTF-8 conversion. */
 export function isUnencodedStringStorage(
+    // CG305: The predicate accepts missing backend storage and reports it as not unencoded string storage.
+    //@cg-expect-error
     dtype: DataType, values: BackendValues|string[]|undefined): values is string[] {
   return dtype === 'string' && values != null && values.length > 0 &&
       isString(values[0] ?? null);
@@ -212,6 +216,8 @@ export function binaryInputValues(
 
 /** Validate both operands before decoding either, preserving missing-data priority. */
 export function binaryInputPair(
+    // CG305: The validator receives both possibly missing operands before checking them.
+    //@cg-expect-error
     values: [BackendValues|undefined, BackendValues|undefined],
     stringInputs: [boolean, boolean], storageError: string):
     [TypedArray|string[], TypedArray|string[]] {

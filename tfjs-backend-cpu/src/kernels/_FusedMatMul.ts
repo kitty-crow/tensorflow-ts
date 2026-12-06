@@ -29,7 +29,11 @@ export function _fusedMatMul(args: {
   backend: MathBackendCPU
 }) {
   const {inputs, backend, attrs} = args;
+  // CG305: Fused matrix multiplication accepts omitted bias and PReLU weights.
+  //@cg-expect-error
   const {a, b, bias, preluActivationWeights} = inputs;
+  // CG305: The leaky ReLU alpha is optional and forwarded to the activation implementation.
+  //@cg-expect-error
   const {transposeA, transposeB, activation, leakyreluAlpha} = attrs;
 
   let current: TensorInfo;

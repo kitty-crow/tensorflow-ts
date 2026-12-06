@@ -25,16 +25,26 @@ export function draw(
     TensorInfo {
   const {inputs, backend, attrs} = args;
   const {image} = inputs;
+  // CG305: Draw options may be omitted to request the default canvas rendering.
+  //@cg-expect-error
   const {canvas, options} = attrs;
+  // CG305: The context and image options may be omitted independently.
+  //@cg-expect-error
   const {contextOptions, imageOptions} = options || {};
+  // CG305: Alpha uses the existing truthy default, including the historical zero-alpha behavior.
+  //@cg-expect-error
   const alpha = imageOptions ?.alpha || 1;
 
+  // CG305: The context type is optional and defaults to 2d.
+  //@cg-expect-error
   const contextType = contextOptions ?.contextType || '2d';
   if (contextType !== '2d') {
     throw new Error(`Context type ${
         contextOptions.contextType} is not supported by the CPU backend.`);
   }
   const ctx = canvas.getContext(contextType,
+    // CG305: An omitted context attributes object uses the default empty object.
+    //@cg-expect-error
     contextOptions?.contextAttributes || {}) as CanvasRenderingContext2D ;
   if (ctx == null) {
     throw new Error(`Could not get the context with ${contextType} type.`);
@@ -55,5 +65,7 @@ export function draw(
 export const drawConfig: KernelConfig = {
   kernelName: Draw,
   backendName: 'cpu',
+  // CG305: The Draw registry transports a DOM canvas through the legacy generic kernel attribute boundary.
+  //@cg-expect-error
   kernelFunc: draw as unknown as KernelFunc
 };

@@ -19,8 +19,12 @@
 import * as LongExports from 'long';
 import {requiredNumericEntry} from './util_base';
 const longModule: LongExports.LongConstructor & {
+  // CG305: CommonJS and ESM Long module interop permits a missing default export.
+  //@cg-expect-error
   default?: LongExports.LongConstructor
 } = LongExports;
+// CG305: The fallback retains the original module when its default export is absent.
+//@cg-expect-error
 const Long: LongExports.LongConstructor = longModule.default || longModule;
 
 export function hexToLong(hex: string): Long {

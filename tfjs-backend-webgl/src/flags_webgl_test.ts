@@ -41,11 +41,15 @@ describe('WEBGL_FORCE_F16_TEXTURES', () => {
 
 const RENDER_FLOAT32_ENVS = {
   flags: {'WEBGL_RENDER_FLOAT32_CAPABLE': true},
+  // CG305: The environment constraint forwards the optional WebGL predicate.
+  //@cg-expect-error
   predicate: WEBGL_ENVS.predicate
 };
 
 const RENDER_FLOAT16_ENVS = {
   flags: {'WEBGL_RENDER_FLOAT32_CAPABLE': false},
+  // CG305: The environment constraint forwards the optional WebGL predicate.
+  //@cg-expect-error
   predicate: WEBGL_ENVS.predicate
 };
 
@@ -257,6 +261,8 @@ describe('WEBGL_MAX_TEXTURE_SIZE', () => {
   beforeEach(() => {
     tf.env().reset();
     webgl_util.resetMaxTextureSize();
+    // CG305: The WebGL mock implements just the context capabilities under test.
+    //@cg-expect-error
     canvas_util.setWebGLContext(2, {
       MAX_TEXTURE_SIZE: 101,
       isContextLost: () => false,
@@ -269,6 +275,8 @@ describe('WEBGL_MAX_TEXTURE_SIZE', () => {
         }
         throw new Error(`Got undefined param ${param}.`);
       }
+    // CG305: This partial context is a deliberate browser API test double.
+    //@cg-expect-error
     } as unknown as WebGLRenderingContext);
   });
   afterAll(() => {
@@ -288,6 +296,8 @@ describe('WEBGL_MAX_TEXTURES_IN_SHADER', () => {
     tf.env().reset();
     webgl_util.resetMaxTexturesInShader();
 
+    // CG305: The WebGL mock implements just the context capabilities under test.
+    //@cg-expect-error
     canvas_util.setWebGLContext(2, {
       MAX_TEXTURE_IMAGE_UNITS: 101,
       isContextLost: () => false,
@@ -300,6 +310,8 @@ describe('WEBGL_MAX_TEXTURES_IN_SHADER', () => {
         }
         throw new Error(`Got undefined param ${param}.`);
       }
+    // CG305: This partial context is a deliberate browser API test double.
+    //@cg-expect-error
     } as unknown as WebGLRenderingContext);
   });
   afterAll(() => {
@@ -322,10 +334,14 @@ describe('WEBGL_MAX_TEXTURES_IN_SHADER', () => {
 describe('WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE', () => {
   beforeEach(() => {
     tf.env().reset();
+    // CG305: Explicit undefined resets the mobile override.
+    //@cg-expect-error
     device_util.mockIsMobile(undefined);
   });
   afterAll(() => {
     tf.env().reset();
+    // CG305: Explicit undefined resets the mobile override.
+    //@cg-expect-error
     device_util.mockIsMobile(undefined);
   });
 

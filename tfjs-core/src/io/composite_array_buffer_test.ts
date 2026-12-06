@@ -349,7 +349,7 @@ describe('weight names are own data entries', () => {
       expect(Object.keys(map)).toEqual(['__proto__', 'constructor', 'ordinary']);
       expect(Reflect.getPrototypeOf(map)).toBe(Object.prototype);
       for (const [key, expected] of [['__proto__', 1], ['constructor', 2], ['ordinary', 3]] as const) {
-        expect(requiredTestProperty({values: valuesById.get(requiredTestEntry(map, key).id)}, 'values')).toEqual([expected]);
+        expect(requiredTestProperty({values: valuesById.get(requiredTestEntry(map, key).id) ?? null}, 'values')).toEqual([expected]);
       }
     };
     check(decodeWeights(data, specs));

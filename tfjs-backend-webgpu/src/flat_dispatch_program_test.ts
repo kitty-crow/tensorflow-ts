@@ -37,7 +37,7 @@ import {AddNPackedProgram} from './addn_packed_webgpu';
 import {GatherProgram} from './gather_webgpu';
 import {SliceProgram} from './slice_webgpu';
 import {MatMulSplitKProgram} from './matmul_splitK_webgpu';
-import {computeWorkgroupInfoForMatMul, MatMulProgramType, requiredWebGPUFeatures, selectMatMulProgramType} from './webgpu_util';
+import {computeDispatch, computeWorkgroupSizeForConv2d, computeWorkPerThreadForConv2d, computeWorkgroupInfoForMatMul, MatMulProgramType, requiredWebGPUFeatures, selectMatMulProgramType} from './webgpu_util';
 import {TileProgram} from './tile_webgpu';
 import {TransposeSharedProgram} from './transpose_shared_webgpu';
 import {TransposeProgram} from './transpose_webgpu';
@@ -746,5 +746,20 @@ describe('WebGPU forward resize dispatch', () => {
     //@cg-expect-error
     expect(bilinear.slice(1)).toEqual([[images], 'float32', [
       {type: 'float32', data: [0, 0]}, {type: 'float32', data: [0.5]}]]);
+  });
+});
+
+describe('optional WebGPU dispatch axes', () => {
+  it('retains absent axes and supplied empty axes as distinct inputs', () => {
+    expect(computeDispatch({x: [0]}, [8], [2, 2, 2])).toEqual([4, 1, 1]);
+    expect(computeDispatch({x: [0], y: [], z: []}, [8], [2, 2, 2])).toEqual([4, 1, 1]);
+    expect(computeDispatch({x: [0], y: [1], z: [2]}, [8, 6, 4],
+        [2, 2, 2])).toEqual([4, 3, 2]);
+  });
+  it('requires Y only on the non-vectorised Conv2D paths', () => {
+    expect(computeWorkgroupSizeForConv2d({x: [0]}, [8], true)).toEqual([8, 8, 1]);
+    expect(computeWorkPerThreadForConv2d({x: [0]}, [8], true)).toEqual([4, 4, 1]);
+    expect(() => computeWorkgroupSizeForConv2d({x: [0]}, [8])).toThrowError(/requires a y axis/);
+    expect(() => computeWorkPerThreadForConv2d({x: [0]}, [8])).toThrowError(/requires a y axis/);
   });
 });

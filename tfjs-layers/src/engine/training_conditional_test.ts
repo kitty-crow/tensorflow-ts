@@ -47,7 +47,7 @@ import {Dot} from '../layers/merge';
 import {TimeDistributed, Bidirectional} from '../layers/wrappers';
 import {LayerNormalization} from '../layers/normalization';
 import {GRUCell, LSTMCell, readRnnInitialState, readRnnMask, SimpleRNN, SimpleRNNCell, SimpleRNNLayerArgs, StackedRNNCells, standardizeArgs} from '../layers/recurrent';
-import {debounce, deserializeKerasObject, requiredElement, requiredEntry} from '../utils/generic_utils';
+import {debounce, deserializeKerasObject, objectListUid, requiredElement, requiredEntry} from '../utils/generic_utils';
 import {checkedTestConfig, cloneTestJsonDict, LayerForTest, parseTestJsonDict, parseTestModelTopology, requireTestJsonDict, testConfigBoolean, testConfigChoice, testConfigNumber, testConfigNumbers, testConfigPair, requiredTestProperty, splitRecurrentDropoutConfig} from '../utils/test_utils';
 import {convertPythonicToTs, convertTsToPythonic} from '../utils/serialization_utils';
 import {arrayProd, median, min, max, sum, variance} from '../utils/math_utils';
@@ -1516,5 +1516,26 @@ describe('regularizer coefficient defaults', () => {
     expect(new L1L2({l1: 0}).getConfig()).toEqual({l1: 0, l2: 0.01});
     expect(new L1L2({l2: 0}).getConfig()).toEqual({l1: 0.01, l2: 0});
     expect(l1().getConfig()).toEqual({l1: 0.01, l2: 0});
+  });
+});
+
+describe('dynamic UID contract', () => {
+  it('retains numeric coercion and order for arbitrary ID-bearing objects', () => {
+    expect(objectListUid([{id: -3}, {id: '-4'}, {id: false}])).toBe('3, 4, 0');
+    expect(objectListUid({id: {valueOf: () => -7}})).toBe('7');
+    expect(objectListUid({id: 'invalid'})).toBe('NaN');
+    expect(objectListUid([])).toBe('');
+  });
+  it('retains repeated reads of accessor-backed IDs', () => {
+    let reads = 0;
+    const item = {get id() { return ++reads; }};
+    expect(objectListUid(item)).toBe('2');
+    expect(reads).toBe(2);
+  });
+  it('retains missing-ID and native coercion failures', () => {
+    expect(() => objectListUid({})).toThrowError(/without an id/);
+    expect(() => objectListUid({id: null})).toThrowError(/without an id/);
+    expect(() => objectListUid(null)).toThrowError(TypeError);
+    expect(() => objectListUid({id: Symbol('id')})).toThrowError(TypeError);
   });
 });

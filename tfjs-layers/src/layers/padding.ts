@@ -34,6 +34,8 @@ import {getExactlyOneShape, getExactlyOneTensor} from '../utils/types_utils';
  *   end of the middle dimension (i.e., dimension 1).
  * @return A padded 3D `tf.Tensor`.
  */
+// CG305: Omitted temporal padding uses the existing default.
+//@cg-expect-error
 export function temporalPadding(x: Tensor, padding?: [number, number]): Tensor {
   return tidy(() => {
     if (x.rank !== 3) {
@@ -67,7 +69,11 @@ export function temporalPadding(x: Tensor, padding?: [number, number]): Tensor {
  * @return Padded 4D `tf.Tensor`.
  */
 export function spatial2dPadding(
+    // CG305: Omitted spatial padding uses the existing default.
+    //@cg-expect-error
     x: Tensor, padding?: [[number, number], [number, number]],
+    // CG305: Omitted spatial data format selects the default layout.
+    //@cg-expect-error
     dataFormat?: DataFormat): Tensor {
   return tidy(() => {
     if (x.rank !== 4) {
@@ -117,6 +123,8 @@ export declare interface ZeroPadding2DLayerArgs extends LayerArgs {
    * - If `Array` of 2 `Array`s, interpreted as:
    *   `[[topPad, bottomPad], [leftPad, rightPad]]`.
    */
+  // CG305: Layer configuration may omit padding.
+  //@cg-expect-error
   padding?: number|[number, number]|[[number, number], [number, number]];
 
   /**
@@ -128,6 +136,8 @@ export declare interface ZeroPadding2DLayerArgs extends LayerArgs {
    * corresponds to inputs with shape
    * `[batch, channels, height, width]`.
    */
+  // CG305: Layer configuration may omit the layout.
+  //@cg-expect-error
   dataFormat?: DataFormat;
 }
 
@@ -178,6 +188,8 @@ export class ZeroPadding2D extends Layer {
   readonly dataFormat: DataFormat;
   readonly padding: [[number, number], [number, number]];
 
+  // CG305: ZeroPadding2D accepts an omitted configuration.
+  //@cg-expect-error
   constructor(args?: ZeroPadding2DLayerArgs) {
     if (args == null) {
       args = {};

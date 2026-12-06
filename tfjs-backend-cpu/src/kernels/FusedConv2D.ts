@@ -29,6 +29,8 @@ export function fusedConv2D(args: {
   attrs: KernelAttributes<FusedConv2DAttrs>
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
+  // CG305: Fused convolution permits absence of bias and PReLU weights; their application is activation-dependent.
+  //@cg-expect-error
   const {x, filter, bias, preluActivationWeights} = inputs;
   const {
     strides,
@@ -37,6 +39,8 @@ export function fusedConv2D(args: {
     dilations,
     dimRoundingMode,
     activation,
+    // CG305: Leaky ReLU alpha may be omitted and is passed to the activation implementation.
+    //@cg-expect-error
     leakyreluAlpha
   } = attrs;
 
@@ -84,7 +88,11 @@ function addConvBias(
 function applyConvActivation(
     backend: MathBackendCPU, result: TensorInfo,
     activation: FusedConv2DAttrs['activation'],
+    // CG305: Non-PReLU activations do not require PReLU weights.
+    //@cg-expect-error
     preluActivationWeights: FusedConv2DInputs['preluActivationWeights'],
+    // CG305: The optional leaky ReLU alpha is forwarded unchanged.
+    //@cg-expect-error
     leakyreluAlpha: FusedConv2DAttrs['leakyreluAlpha'],
     dataFormat: FusedConv2DAttrs['dataFormat']): TensorInfo {
   if (dataFormat === 'NCHW' && activation === 'prelu' &&

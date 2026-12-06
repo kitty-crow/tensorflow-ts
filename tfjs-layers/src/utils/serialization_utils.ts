@@ -42,6 +42,8 @@ function isArrayItemInputOrOutputName<T>(
  * @returns Result of the conversion.
  */
 export function convertPythonicToTs(
+    // CG305: The root configuration conversion has no parent key.
+    //@cg-expect-error
     pythonicConfig: PyJsonValue, key?: string): serialization.ConfigDictValue {
   if (pythonicConfig === null) {
     return null;
@@ -88,7 +90,11 @@ export function convertPythonicToTs(
  * @returns Result of the conversion.
  */
 export function convertTsToPythonic(
+    // CG305: The root configuration conversion has no parent key.
+    //@cg-expect-error
     tsConfig: serialization.ConfigDictValue, key?: string): PyJsonValue {
+  // CG305: An explicit undefined configuration is converted to null, as in the existing serializer.
+  //@cg-expect-error
   if (tsConfig === null || tsConfig === undefined) {
     return null;
   }

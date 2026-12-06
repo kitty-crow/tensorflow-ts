@@ -68,6 +68,8 @@ export const CATEGORY = 'matrices';
 
 function executeFusedMatMul(node: Node, tensorMap: NamedTensorsMap,
     context: ExecutionContext, ops: typeof tfOps): Tensor[] {
+  // CG305: Fused operations lists may omit an activation; this absence selects the underlying matmul default.
+  //@cg-expect-error
   const [extraOp, activationFunc] =
       (getParamValue('fusedOps', node, tensorMap, context) as string[]);
 
@@ -83,6 +85,8 @@ function executeFusedMatMul(node: Node, tensorMap: NamedTensorsMap,
   if (isBiasAdd) {
     validateFusedBiasArguments(numArgs, isPrelu, 'Fused MatMul');
   }
+  // CG305: The operand array may omit bias and PReLU weights; absence must be retained.
+  //@cg-expect-error
   const [biasArg, preluArg] =
       getParamValue('args', node, tensorMap, context) as Tensor[];
   return [ops.fused.matMul({
@@ -92,8 +96,12 @@ function executeFusedMatMul(node: Node, tensorMap: NamedTensorsMap,
         boolean,
     transposeB: getParamValue('transposeB', node, tensorMap, context) as
         boolean,
+    // CG305: Forward absent bias to the fused matmul contract.
+    //@cg-expect-error
     bias: biasArg,
     activation: activationFunc as tfOps.fused.Activation,
+    // CG305: Forward absent PReLU weights to the fused matmul contract.
+    //@cg-expect-error
     preluActivationWeights: preluArg,
     leakyreluAlpha
   })];

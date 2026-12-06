@@ -60,7 +60,7 @@ describe('hash_table', () => {
         node.attrParams['valueDType'] = createDtypeAttr('float32');
 
         const before = memory().numTensors;
-        const handle = (await executeOp(node, {}, context, resourceManager))[0];
+        const handle = test_util.requiredTestElement(await executeOp(node, {}, context, resourceManager), 0);
         const after = memory().numTensors;
         // 1 handle is created.
         expect(after).toBe(before + 1);
@@ -83,7 +83,7 @@ describe('hash_table', () => {
         node.attrParams['valueDType'] = createDtypeAttr('float32');
 
         const before = memory().numTensors;
-        const handle = (await executeOp(node, {}, context, resourceManager))[0];
+        const handle = test_util.requiredTestElement(await executeOp(node, {}, context, resourceManager), 0);
         const after = memory().numTensors;
         // 1 handle is created.
         expect(after).toBe(before + 1);
@@ -135,6 +135,8 @@ describe('hash_table', () => {
           const input5 = [tfOps.tensor1d([5.5])];
 
           const before = memory().numTensors;
+          // CG305: Jasmine verifies rejection of mismatched hash table key dtype.
+          //@cg-expect-error
           await expectAsync(executeOp(node, {input3, input5}, context, resourceManager)).toBeRejectedWithError(/Expect key dtype/);
           const after = memory().numTensors;
           expect(after).toBe(before);
@@ -155,6 +157,8 @@ describe('hash_table', () => {
              const input5 = [tfOps.tensor1d([5.5])];
 
              const before = memory().numTensors;
+             // CG305: Jasmine verifies rejection of mismatched key and value lengths.
+             //@cg-expect-error
              await expectAsync(executeOp(node, {input3, input5}, context,
                                resourceManager)).toBeRejectedWithError(/The number of elements doesn't match/);
              const after = memory().numTensors;
@@ -250,6 +254,8 @@ describe('hash_table', () => {
         const input5 = [tfOps.scalar(0)];
 
         const before = memory().numTensors;
+        // CG305: Jasmine verifies rejection of the lookup key dtype.
+        //@cg-expect-error
         await expectAsync(executeOp(node, {input3, input5}, context, resourceManager)).toBeRejectedWithError(/Expect key dtype/);
         const after = memory().numTensors;
         expect(after).toBe(before);
@@ -342,6 +348,8 @@ describe('hash_table', () => {
         const input5 = [tfOps.scalar(0)];
 
         const before = memory().numTensors;
+        // CG305: Jasmine verifies rejection of the lookup key dtype.
+        //@cg-expect-error
         await expectAsync(executeOp(node, {input3, input5}, context, resourceManager)).toBeRejectedWithError(/Expect key dtype/);
         const after = memory().numTensors;
         expect(after).toBe(before);

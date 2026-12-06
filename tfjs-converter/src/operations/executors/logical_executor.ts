@@ -32,8 +32,8 @@ export const executeOp: InternalOpExecutor =
       if (binary != null) {
         const a = getParamValue('a', node, tensorMap, context) as Tensor;
         const b = getParamValue('b', node, tensorMap, context) as Tensor;
-        const execute: (a: Tensor, b: Tensor) => Tensor = ops[binary];
-        return [execute.call(ops, a, b)];
+        
+        return [ops[binary](a, b)];
       }
       switch (node.op) {
         case 'LogicalNot':

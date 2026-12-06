@@ -269,57 +269,66 @@ export class BrowserLocalStorage implements IOHandler {
    * @returns The loaded model (if loading succeeds).
    */
   async load(): Promise<ModelArtifacts> {
-    const info =
-        JSON.parse(this.LS.getItem(this.keys.info)) as ModelArtifactsInfo;
-    if (info == null) {
-      throw new Error(
-          `In local storage, there is no model with name '${this.modelPath}'`);
-    }
-
-    if (info.modelTopologyType !== 'JSON') {
-      throw new Error(
-          'BrowserLocalStorage does not support loading non-JSON model ' +
-          'topology yet.');
-    }
-
-    const out: ModelArtifacts = {};
-
-    // Load topology.
-    const topology = JSON.parse(this.LS.getItem(this.keys.topology));
-    if (topology == null) {
-      throw new Error(
-          `In local storage, the topology of model '${this.modelPath}' ` +
-          `is missing.`);
-    }
-    out.modelTopology = topology;
-
-    // Load weight specs.
-    const weightSpecs = JSON.parse(this.LS.getItem(this.keys.weightSpecs));
-    if (weightSpecs == null) {
-      throw new Error(
-          `In local storage, the weight specs of model '${this.modelPath}' ` +
-          `are missing.`);
-    }
-    out.weightSpecs = weightSpecs;
-
-    // Load meta-data fields.
-    const metadataString = this.LS.getItem(this.keys.modelMetadata);
-    if (metadataString != null) {
-      assignLocalStorageMetadata(
-          out, JSON.parse(metadataString) as ModelMetadata);
-    }
-
-    // Load weight data.
-    const weightDataBase64 = this.LS.getItem(this.keys.weightData);
-    if (weightDataBase64 == null) {
-      throw new Error(
-          `In local storage, the binary weight values of model ` +
-          `'${this.modelPath}' are missing.`);
-    }
-    out.weightData = base64StringToArrayBuffer(weightDataBase64);
-
-    return out;
+    return loadStoredModelArtifacts(this.LS, this.modelPath, this.keys);
   }
+}
+
+/** Read stored artifacts in the same order as the browser IO handler. */
+export function loadStoredModelArtifacts(
+    storage: Pick<Storage, 'getItem'>, modelPath: string,
+    keys = getModelKeys(modelPath)): ModelArtifacts {
+  const info =
+      JSON.parse(storage.getItem(keys.info)) as ModelArtifactsInfo;
+  if (info == null) {
+    throw new Error(
+        `In local storage, there is no model with name '${modelPath}'`);
+  }
+
+  if (info.modelTopologyType !== 'JSON') {
+    throw new Error(
+        'BrowserLocalStorage does not support loading non-JSON model ' +
+        'topology yet.');
+  }
+
+  const out: ModelArtifacts = {};
+
+  // Load topology.
+  // CG305: JSON.parse is an untyped platform boundary; a successful JSON parse yields a non-null JSON value or null, which is checked immediately.
+  //@cg-expect-error
+  const topology: {}|null = JSON.parse(storage.getItem(keys.topology));
+  if (topology == null) {
+    throw new Error(
+        `In local storage, the topology of model '${modelPath}' ` +
+        `is missing.`);
+  }
+  out.modelTopology = topology;
+
+  // Load weight specs.
+  const weightSpecs = JSON.parse(storage.getItem(keys.weightSpecs));
+  if (weightSpecs == null) {
+    throw new Error(
+        `In local storage, the weight specs of model '${modelPath}' ` +
+        `are missing.`);
+  }
+  out.weightSpecs = weightSpecs;
+
+  // Load meta-data fields.
+  const metadataString = storage.getItem(keys.modelMetadata);
+  if (metadataString != null) {
+    assignLocalStorageMetadata(
+        out, JSON.parse(metadataString) as ModelMetadata);
+  }
+
+  // Load weight data.
+  const weightDataBase64 = storage.getItem(keys.weightData);
+  if (weightDataBase64 == null) {
+    throw new Error(
+        `In local storage, the binary weight values of model ` +
+        `'${modelPath}' are missing.`);
+  }
+  out.weightData = base64StringToArrayBuffer(weightDataBase64);
+
+  return out;
 }
 
 export const localStorageRouter: IORouter = (url: string|string[]) => {

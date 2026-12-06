@@ -22,6 +22,7 @@ import {real} from './kernels/Real';
 import {gatherNd} from './kernels/GatherNd';
 import {cropAndResize} from './kernels/CropAndResize';
 import {fusedConv2D} from './kernels/FusedConv2D';
+import {draw} from './kernels/Draw';
 import {unpack} from './kernels/Unpack';
 import {splitV} from './kernels/SplitV';
 import {leakyRelu} from './kernels/LeakyRelu';
@@ -1597,6 +1598,42 @@ describe('shared string n-gram storage adapter', () => {
     expect(() => stringNGrams({inputs: {data, dataSplits: data}, backend, attrs}))
         .toThrowError('StringNGrams requires int32 data splits.');
     [data, dataSplits, grams, splits].forEach(t => backend.disposeIntermediateTensorInfo(t));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+describe('CPU fused convolution without optional operands', () => {
+  it('keeps convolution and activation output ownership without bias or PReLU', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([1, 1, 2, 1], 'float32', new Float32Array([-2, 3]));
+    const filter = backend.makeTensorInfo([1, 1, 1, 1], 'float32', new Float32Array([2]));
+    const out = fusedConv2D({inputs: {x, filter}, backend,
+      attrs: {strides: 1, pad: 0, dataFormat: 'NHWC', dilations: 1,
+        dimRoundingMode: 'floor', activation: 'relu'}});
+    expect(backend.readSync(out.dataId)).toEqual(new Float32Array([0, 6]));
+    [x, filter, out].forEach(tensor => backend.disposeData(tensor.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+describe('CPU draw context defaults', () => {
+  it('uses the default 2d context and rejects a missing or unsupported context', () => {
+    const backend = new MathBackendCPU();
+    const image = backend.makeTensorInfo([1, 1, 3], 'float32',
+        new Float32Array([0, 0, 0]));
+    const canvas = jasmine.createSpyObj<HTMLCanvasElement>('canvas', ['getContext']);
+    canvas.getContext.and.returnValue(null);
+    try {
+      expect(() => draw({inputs: {image}, backend, attrs: {canvas}}))
+          .toThrowError('Could not get the context with 2d type.');
+      expect(canvas.getContext).toHaveBeenCalledOnceWith('2d', {});
+      expect(() => draw({inputs: {image}, backend,
+        attrs: {canvas, options: {contextOptions: {contextType: 'webgl'}}}}))
+          .toThrowError('Context type webgl is not supported by the CPU backend.');
+      expect(canvas.getContext).toHaveBeenCalledTimes(1);
+    } finally {
+      backend.disposeData(image.dataId);
+    }
     expect(backend.numDataIds()).toBe(0);
   });
 });

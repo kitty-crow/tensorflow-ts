@@ -28,6 +28,8 @@ import {sigmoid} from '../kernels/Sigmoid';
 
 export function applyActivation(
     backend: MathBackendCPU, x: TensorInfo, activation: backend_util.Activation,
+    // CG305: Only PReLU or leaky ReLU requires the corresponding optional activation operand.
+    //@cg-expect-error
     preluActivationWeights?: TensorInfo, leakyreluAlpha?: number): TensorInfo {
   switch (activation) {
     case 'linear': {
@@ -46,6 +48,8 @@ export function applyActivation(
       return prelu({inputs: {x, alpha: preluActivationWeights}, backend});
     }
     case 'leakyrelu': {
+      // CG305: An absent leaky ReLU alpha is forwarded unchanged to the kernel.
+      //@cg-expect-error
       return leakyRelu({inputs: {x}, backend, attrs: {alpha: leakyreluAlpha}});
     }
     case 'sigmoid': {

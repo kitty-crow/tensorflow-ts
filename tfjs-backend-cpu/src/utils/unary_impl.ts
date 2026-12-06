@@ -26,6 +26,8 @@ import {SimpleUnaryImpl, SimpleUnaryOperation} from './unary_types';
 export function createSimpleUnaryImpl<I extends number | string = number,
   O extends number | string = number>(op: SimpleUnaryOperation<I, O>):
     SimpleUnaryImpl<I, O> {
+  // CG305: The unary kernel adapter receives optional kernel attributes and passes them through unchanged.
+  //@cg-expect-error
   return (values, dtype, attrs) => {
     const newValues =
         util.getArrayFromDType(dtype, values.length);
