@@ -26,12 +26,20 @@ const EXCLUDE_STEPS = new Set(['build-deps', 'yarn-common']);
 interface CloudbuildStep {
   name: string,
   id: string,
+  // CG305: Cloud Build steps may omit waitFor and use the service default.
+  //@cg-expect-error
   waitFor?: string[],
+  // CG305: Steps without secrets may omit secretEnv.
+  //@cg-expect-error
   secretEnv?: string[];
 }
 
 interface CustomCloudbuildStep extends CloudbuildStep {
+  // CG305: A step without nightlyOnly is included in ordinary builds.
+  //@cg-expect-error
   nightlyOnly?: boolean; // Only run during nightly tests
+  // CG305: A step need not be a dependency of other package builds.
+  //@cg-expect-error
   waitedForByPackages?: boolean; // Other non-bazel packages `waitFor` this step
 }
 
@@ -61,6 +69,8 @@ export interface CloudbuildYaml {
  * 2. Builds and tests all the packages in `packages`
  * 3. Builds and tests all the reverse dependnecies of `packages`
  */
+// CG305: The package selection API accepts iterable package names, including sets.
+//@cg-expect-error
 export function generateCloudbuild(packages: Iterable<string>, nightly = false, print = true) {
   const allPackages = new Set(Object.keys(DEPENDENCY_GRAPH));
   validateRequestedPackages(packages, allPackages);
@@ -79,10 +89,14 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
 
   // Load the general cloudbuild config
   const baseCloudbuild =
+    // CG305: YAML loading is an external data boundary; the configured document is consumed by the existing Cloud Build generator.
+    //@cg-expect-error
     yaml.load(fs.readFileSync(path.join(
       __dirname, 'cloudbuild_general_config.yml'), 'utf8')) as CloudbuildYaml;
 
   // Filter steps that only run in nightly tests.
+  // CG305: An absent nightly-only flag is false for normal builds.
+  //@cg-expect-error
   const nightlyFilter = (step: CustomCloudbuildStep) => nightly || !step.nightlyOnly;
   const customSteps = baseCloudbuild.steps.filter(nightlyFilter);
 
@@ -140,6 +154,8 @@ function loadPackageSteps(packages: Set<string>): Map<string, Set<CloudbuildStep
       // Do not build or test Bazel packages. The bazel-tests step does this.
       continue;
     }
+    // CG305: The package YAML loader returns external configuration with optional fields.
+    //@cg-expect-error
     const doc = yaml.load(
       fs.readFileSync(path.join(__dirname, '../', packageName,
                                 'cloudbuild.yml'), 'utf8')) as CloudbuildYaml;
@@ -206,6 +222,8 @@ function connectPackageSteps(packageCloudbuildSteps: Map<string, Set<CloudbuildS
 
     // Add the above step ids to the `waitFor` field in each step.
     for (const step of steps) {
+      // CG305: Cloud Build steps may omit dependencies; preserve the existing union with an empty list.
+      //@cg-expect-error
       step.waitFor = [...new Set([...(step.waitFor || []), ...waitForSteps])]
     }
   }

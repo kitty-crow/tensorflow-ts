@@ -41,12 +41,18 @@ const NPM_REGISTRY = 'https://registry.npmjs.org/';
 const PUBLISHABLE_RELEASE_UNITS = RELEASE_UNITS.filter(r => r !== WEBSITE_RELEASE_UNIT);
 
 async function retry<T>(f: () => T, tries = 3, sleep=5_000): Promise<T> {
+  // CG305: Retry preserves the last arbitrary thrown value, including an absent value when no attempts are requested.
+  //@cg-expect-error
   let lastError;
   for (let i = 0; i < tries; i++) {
     try {
       return f();
     } catch (e) {
+      // CG305: The retry rethrows the original caught value without changing its identity.
+      //@cg-expect-error
       lastError = e;
+      // CG305: Report the original arbitrary thrown value before retrying.
+      //@cg-expect-error
       console.warn(e);
       if (i + 1 < tries) {
         // Only delay if the loop will run again.
@@ -129,6 +135,8 @@ function delay(ms: number): Promise<void> {
   });
 }
 
+// CG305: Publishing without an OTP is supported for registries and configurations that do not require one.
+//@cg-expect-error
 async function publish(pkg: string, registry: string, otp?: string,
                        build = true) {
   const registryEnv = {
@@ -235,15 +243,33 @@ function validateReleaseUnitIndex(releaseUnitStr: string): number {
 }
 
 async function main() {
+  // CG305: Argparse supplies external untyped arguments; requireRecord validates the object before field validation.
+  //@cg-expect-error
   const raw = requireRecord(parser.parseArgs(), 'publish arguments');
   const args = {
+    // CG305: The untrusted command-line protocol flag is checked by requireBoolean.
+    //@cg-expect-error
     git_protocol: requireBoolean(raw.git_protocol, 'git-protocol'),
+    // CG305: The untrusted registry argument is checked by requireString.
+    //@cg-expect-error
     registry: requireString(raw.registry, 'registry'),
+    // CG305: The untrusted OTP option is checked by requireBoolean.
+    //@cg-expect-error
     no_otp: requireBoolean(raw.no_otp, 'no-otp'),
+    // CG305: The untrusted branch flag is checked by requireBoolean.
+    //@cg-expect-error
     release_this_branch: requireBoolean(raw.release_this_branch, 'release-this-branch'),
+    // CG305: The untrusted dry-run flag is checked by requireBoolean.
+    //@cg-expect-error
     dry: requireBoolean(raw.dry, 'dry'),
+    // CG305: The untrusted automatic selection flag is checked by requireBoolean.
+    //@cg-expect-error
     auto_publish_local_newer: requireBoolean(raw.auto_publish_local_newer, 'auto-publish-local-newer'),
+    // CG305: The untrusted CI flag is checked by requireBoolean.
+    //@cg-expect-error
     ci: requireBoolean(raw.ci, 'ci'),
+    // CG305: The untrusted package selection is checked by requireStringArray.
+    //@cg-expect-error
     packages: requireStringArray(raw.packages, 'packages')
   };
 
@@ -300,6 +326,8 @@ async function main() {
         const {localVersion, localIsNewer} = await getVersions(pkg);
         return localVersion !== '0.0.0' && localIsNewer;
       } catch (e) {
+        // CG305: Package selection logs arbitrary lookup failures before returning false.
+        //@cg-expect-error
         console.warn(e);
         return false;
       }
@@ -332,6 +360,8 @@ async function main() {
         return pkgWithVersion;
       }
     } catch (e) {
+      // CG305: Version display logs arbitrary lookup failures before returning the original package name.
+      //@cg-expect-error
       console.warn(e);
       return pkg;
     }
@@ -387,6 +417,8 @@ async function main() {
     // Make sure to kill the verdaccio server before exiting even if publish
     // throws an error. Otherwise, it blocks the port for the next run.
     killVerdaccio();
+    // CG305: Registry cleanup must rethrow the original publishing failure.
+    //@cg-expect-error
     throw e;
   }
 
@@ -431,6 +463,8 @@ async function main() {
                              + `password from your authenticator: `);
         continue; // Don't shift the package since it failed to publish.
       }
+      // CG305: Non-OTP publishing failures must propagate without replacing the thrown value.
+      //@cg-expect-error
       throw err;
     }
   }

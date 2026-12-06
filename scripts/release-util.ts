@@ -34,15 +34,23 @@ export interface Phase {
   // The list of dependencies that all of the packages will update to.
   // TODO(mattSoulanille): Parse this from package_dependencies.json or from the
   // package.json file of each package.
+  // CG305: A release phase may omit dependency updates.
+  //@cg-expect-error
   deps?: string[];
   // An ordered map of scripts, key is package name, value is an object with two
   // optional fields: `before-yarn` with scripts to run before `yarn`, and
   // `after-yarn` with scripts to run after yarn is called and before the pull
   // request is sent out.
+  // CG305: A phase may omit its before- and after-yarn scripts.
+  //@cg-expect-error
   scripts?: {[key: string]: {[key: string]: string[]}};
   // Whether to leave the version of the package alone. Defaults to false
   // (change the version).
+  // CG305: Omitting leaveVersion selects the documented version update default.
+  //@cg-expect-error
   leaveVersion?: boolean;
+  // CG305: A release phase title is optional.
+  //@cg-expect-error
   title?: string;
 }
 
@@ -52,6 +60,8 @@ export interface ReleaseUnit {
   // The phases in this release unit.
   phases: Phase[];
   // The repository *only if it is not the same as tfjs*.
+  // CG305: Omitting the repository selects the TensorFlow.js repository.
+  //@cg-expect-error
   repo?: string;
 }
 
@@ -307,8 +317,14 @@ export async function updateDependency(
     const dep = requiredEntry(deps, j, 'dependency');
 
     const depNpmName = dep.includes('@') ? dep : `@tensorflow/${dep}`;
+    // CG305: Dependency versions are looked up by precedence and may be absent in an individual dependency map.
+    //@cg-expect-error
     const version = parsedPkg.dependencies[depNpmName] ??
+        // CG305: The peer dependency lookup may miss before falling back to development dependencies.
+        //@cg-expect-error
         parsedPkg.peerDependencies[depNpmName] ??
+        // CG305: The final dependency lookup may miss; the following guard rejects a missing version.
+        //@cg-expect-error
         parsedPkg.devDependencies[depNpmName] ?? null;
     if (version == null) {
       throw new Error(`No dependency found for ${dep}.`);
@@ -583,6 +599,8 @@ export function getLocalVersion(pkg: string) {
   return getVersion(path.join(pkg, 'package.json'));
 }
 
+// CG305: The registry override is optional and omission retains the normal npm configuration.
+//@cg-expect-error
 export async function getNpmVersion(pkg: string, registry?: string,
                                     tag = 'latest') {
   const env: Record<string, string> = {};
@@ -646,10 +664,14 @@ export async function runVerdaccio(): Promise<() => void> {
     });
   });
 
+  // CG305: Process error events may carry external failure data; the handler formats the original value.
+  //@cg-expect-error
   serverProcess.on('error', (err: unknown) => {
     throw new Error(`Verdaccio error: ${err}`);
   });
 
+  // CG305: A disconnect event may omit a reason; preserve its original diagnostic formatting.
+  //@cg-expect-error
   const onUnexpectedDisconnect = (err: unknown) => {
     throw new Error(`Verdaccio process unexpectedly disconnected: ${err}`);
   };

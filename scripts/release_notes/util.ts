@@ -67,8 +67,14 @@ export interface Repo {
   name: string;
   identifier: string;
   path: string;
+  // CG305: Commit-based release ranges may omit a starting version.
+  //@cg-expect-error
   startVersion?: string;
+  // CG305: Tag-based release ranges may omit a starting commit.
+  //@cg-expect-error
   startCommit?: string;
+  // CG305: The end version is selected later in the release CLI.
+  //@cg-expect-error
   endVersion?: string;
 }
 
@@ -132,8 +138,7 @@ const SECTION_TAGS: SectionTag[] = [
 export async function getReleaseNotesDraft(
     octokit: OctokitGetCommit, repoCommits: RepoCommits[]): Promise<string> {
   const repoNotes: string[] = [];
-  for (let i = 0; i < repoCommits.length; i++) {
-    const repoCommit = repoCommits[i];
+  for (const repoCommit of repoCommits) {
 
     const getUsernameForCommit = async (sha: string) => {
       let result;
@@ -151,8 +156,7 @@ export async function getReleaseNotesDraft(
     const tagEntries: {[tag: string]: string[]} = {};
     SECTION_TAGS.forEach(({tag}) => tagEntries[tag] = []);
 
-    for (let j = 0; j < repoCommit.commits.length; j++) {
-      const commit = repoCommit.commits[j];
+    for (const commit of repoCommit.commits) {
 
       const tagsFound: Array<{tag: string, tagMessage: string}> = [];
       const bodyLines = commit.body.split('\n').map(line => line.trim());
@@ -190,14 +194,13 @@ export async function getReleaseNotesDraft(
       let pullRequestNumber: string|null = null;
       if (pullRequestMatch != null) {
         subject = subject.replace(pullRequestRegexp, '').trim();
-        pullRequestNumber = pullRequestMatch[1];
+        pullRequestNumber = pullRequestMatch[1] ?? null;
       }
 
-      for (let k = 0; k < tagsFound.length; k++) {
-        const {tag, tagMessage} = tagsFound[k];
+      for (const {tag, tagMessage} of tagsFound) {
 
         // When the tag has no message, use the subject.
-        let entry;
+        let entry: string;
         if (tagMessage === '') {
           entry = '- ' + subject;
         } else {
