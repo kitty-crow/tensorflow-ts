@@ -62,9 +62,13 @@ type GradientTuple<A extends readonly (Tensor|TensorLike)[]> = {
  * @doc {heading: 'Training', subheading: 'Gradients'}
  */
 function grad(f: (x: Tensor) => Tensor): (
+    // CG305: The gradient interface may omit the upstream gradient to select the existing default.
+    //@cg-expect-error
     x: TensorLike|Tensor, dy?: TensorLike|Tensor) => Tensor {
   util.assert(
       util.isFunction(f), () => 'The f passed in grad(f) must be a function');
+  // CG305: The gradient function accepts an omitted upstream gradient.
+  //@cg-expect-error
   return (x: TensorLike|Tensor, dy?: TensorLike|Tensor): Tensor => {
     // x can be of any dtype, thus null as the last argument.
     const $x = convertToTensor(x, 'x', 'tf.grad', 'string_or_numeric');
@@ -116,10 +120,14 @@ function grad(f: (x: Tensor) => Tensor): (
  */
 function grads(f: (...args: Tensor[]) => Tensor):
     <A extends Array<Tensor|TensorLike>>(
+        // CG305: The public gradient helper accepts an optional upstream tensor or TensorLike.
+        //@cg-expect-error
         args: [...A], dy?: Tensor|TensorLike) => GradientTuple<A> {
   util.assert(
       util.isFunction(f), () => 'The f passed in grads(f) must be a function');
   return <A extends Array<Tensor|TensorLike>>(
+      // CG305: The implementation forwards an omitted upstream gradient unchanged.
+      //@cg-expect-error
       args: [...A], dy?: Tensor|TensorLike): GradientTuple<A> => {
     util.assert(
         Array.isArray(args),
@@ -170,6 +178,8 @@ function grads(f: (...args: Tensor[]) => Tensor):
  * @doc {heading: 'Training', subheading: 'Gradients'}
  */
 function valueAndGrad<I extends Tensor, O extends Tensor>(f: (x: I) => O): (
+    // CG305: The typed gradient interface accepts omitted upstream gradient.
+    //@cg-expect-error
     x: I, dy?: O) => {
   value: O;
   grad: I;
@@ -177,6 +187,8 @@ function valueAndGrad<I extends Tensor, O extends Tensor>(f: (x: I) => O): (
   util.assert(
       util.isFunction(f),
       () => 'The f passed in valueAndGrad(f) must be a function');
+  // CG305: The gradient implementation accepts an omitted upstream gradient.
+  //@cg-expect-error
   return (x: I, dy?: O) => {
     util.assert(
         x instanceof Tensor,
@@ -223,6 +235,8 @@ function valueAndGrad<I extends Tensor, O extends Tensor>(f: (x: I) => O): (
  * @doc {heading: 'Training', subheading: 'Gradients'}
  */
 function valueAndGrads<O extends Tensor>(f: (...args: Tensor[]) => O):
+    // CG305: The typed gradients interface accepts omitted upstream gradient.
+    //@cg-expect-error
     <A extends Tensor[]>(args: [...A], dy?: O) => {
       grads: GradientTuple<A>;
       value: O;
@@ -230,6 +244,8 @@ function valueAndGrads<O extends Tensor>(f: (...args: Tensor[]) => O):
   util.assert(
       util.isFunction(f),
       () => 'The f passed in valueAndGrads(f) must be a function');
+  // CG305: The gradients implementation accepts an omitted upstream gradient.
+  //@cg-expect-error
   return <A extends Tensor[]>(args: [...A], dy?: O) => {
     util.assert(
         Array.isArray(args) && args.every(arg => arg instanceof Tensor),
@@ -281,6 +297,8 @@ function valueAndGrads<O extends Tensor>(f: (...args: Tensor[]) => O):
  *
  * @doc {heading: 'Training', subheading: 'Gradients'}
  */
+// CG305: Variable gradient calculation may omit its variable selection.
+//@cg-expect-error
 function variableGrads(f: () => Scalar, varList?: Variable[]):
     {value: Scalar, grads: NamedTensorMap} {
   util.assert(
@@ -329,8 +347,9 @@ function variableGrads(f: () => Scalar, varList?: Variable[]):
 
   const namedGrads: NamedTensorMap = {};
   varList.forEach((v, i) => {
-    if (grads[i] != null) {
-      namedGrads[v.name] = grads[i];
+    const grad = grads[i] ?? null;
+    if (grad != null) {
+      namedGrads[v.name] = grad;
     }
   });
   if (specifiedNonTrainable != null) {

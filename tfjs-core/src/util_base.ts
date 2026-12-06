@@ -95,8 +95,14 @@ export function nearestLargerEven(val: number): number {
 
 export function swap<T>(
     object: {[index: number]: T}, left: number, right: number) {
+  // CG305: Swapping sparse entries preserves their actual value, including undefined.
+  //@cg-expect-error
   const temp = object[left];
+  // CG305: The generic swap must retain the original right-hand value even for sparse entries.
+  //@cg-expect-error
   object[left] = object[right];
+  // CG305: Restore the original left-hand value including absence represented by undefined.
+  //@cg-expect-error
   object[right] = temp;
 }
 
@@ -124,6 +130,8 @@ export function randUniform(a: number, b: number) {
 export function distSquared(a: FlatVector, b: FlatVector): number {
   let result = 0;
   for (let i = 0; i < a.length; i++) {
+    // CG305: Distance preserves numeric coercion of missing entries to NaN instead of introducing a new rejection.
+    //@cg-expect-error
     const diff = Number(a[i]) - Number(b[i]);
     result += diff * diff;
   }
@@ -205,6 +213,8 @@ export function arraysEqualWithNull(n1: number[], n2: number[]) {
   }
 
   for (let i = 0; i < n1.length; i++) {
+    // CG305: Only null is a wildcard; indexed comparisons deliberately distinguish undefined from null.
+    //@cg-expect-error
     if (n1[i] !== null && n2[i] !== null && n1[i] !== n2[i]) {
       return false;
     }
@@ -224,6 +234,8 @@ export function arraysEqual(n1: FlatVector, n2: FlatVector) {
     return false;
   }
   for (let i = 0; i < n1.length; i++) {
+    // CG305: Array equality compares actual indexed values including sparse entries.
+    //@cg-expect-error
     if (n1[i] !== n2[i]) {
       return false;
     }

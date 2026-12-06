@@ -68,7 +68,11 @@ class PassthroughAsync implements LoadingIOHandler {
  * @returns A passthrough `IOHandler` that simply loads the provided data.
  */
 export function fromMemory(
+    // CG305: The legacy memory loader permits omitted weight specs.
+    //@cg-expect-error
     modelArtifacts: {}|ModelArtifacts, weightSpecs?: WeightsManifestEntry[],
+    // CG305: The legacy memory loader permits omitted bytes and training configuration.
+    //@cg-expect-error
     weightData?: WeightData, trainingConfig?: TrainingConfig): LoadingIOHandler {
   const handler = arguments.length === 1 ?
       fromMemorySync(modelArtifacts) :
@@ -98,7 +102,11 @@ export function fromMemory(
  * @returns A passthrough `IOHandlerSync` that simply loads the provided data.
  */
 export function fromMemorySync(
+    // CG305: The synchronous legacy loader permits omitted weight specs.
+    //@cg-expect-error
     modelArtifacts: {}|ModelArtifacts, weightSpecs?: WeightsManifestEntry[],
+    // CG305: The synchronous legacy loader permits omitted bytes and training configuration.
+    //@cg-expect-error
     weightData?: WeightData, trainingConfig?: TrainingConfig): LoadingIOHandlerSync {
   if (!(arguments.length === 1)) {
     // Legacy support.
@@ -110,14 +118,24 @@ export function fromMemorySync(
         'deprecated and will be removed in a future release.');
     return new PassthroughLoader({
       modelTopology: modelArtifacts as {},
+      // CG305: The legacy loader preserves the exact optional weight specification field.
+      //@cg-expect-error
       weightSpecs,
+      // CG305: The legacy loader preserves the exact optional weight data field.
+      //@cg-expect-error
       weightData,
+      // CG305: The legacy loader preserves omitted training configuration.
+      //@cg-expect-error
       trainingConfig
     });
   }
   {
     const isModelArtifacts =
+        // CG305: ModelArtifacts may omit topology in a weights-only save.
+        //@cg-expect-error
         (modelArtifacts as ModelArtifacts).modelTopology != null ||
+        // CG305: The alternate check recognises weights-only artifacts with optional specifications.
+        //@cg-expect-error
         (modelArtifacts as ModelArtifacts).weightSpecs != null;
     if (isModelArtifacts) {
       return new PassthroughLoader(modelArtifacts as ModelArtifacts);

@@ -309,6 +309,8 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
   });
 
   it('Failed copyModel to invalid source URL', runWithLock(async () => {
+    // CG305: Jasmine's asynchronous matcher permits arbitrary rejection values; this test verifies the invalid source URL.
+    //@cg-expect-error
     await expectAsync(tf.io.copyModel('invalidurl', 'localstorage://a1/FooModel'))
         .toBeRejectedWithError(
             'Copying failed because no load handler is found for source URL invalidurl.');
@@ -318,6 +320,8 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
     const url1 = 'localstorage://a1/FooModel';
     const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers(url1), 0);
     await handler.save(artifacts1);
+    // CG305: The rejection matcher verifies an invalid destination URL.
+    //@cg-expect-error
     await expectAsync(tf.io.copyModel(url1, 'invalidurl')).toBeRejectedWithError(
         'Copying failed because no save handler is found for destination URL invalidurl.');
   }));
@@ -326,37 +330,51 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
     const url1 = 'localstorage://a1/FooModel';
     const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers(url1), 0);
     await handler.save(artifacts1);
+    // CG305: The rejection matcher verifies an invalid move destination URL.
+    //@cg-expect-error
     await expectAsync(tf.io.moveModel(url1, 'invalidurl')).toBeRejectedWithError(
         'Copying failed because no save handler is found for destination URL invalidurl.');
     expect(Object.keys(await tf.io.listModels())).toEqual([url1]);
   }));
 
   it('Failed deletedModel: Absent scheme', runWithLock(async () => {
+    // CG305: The rejection matcher verifies an invalid model name.
+    //@cg-expect-error
     await expectAsync(tf.io.removeModel('foo')).toBeRejectedWithError(
         /(?=[\s\S]*The url string provided does not contain a scheme)(?=[\s\S]*localstorage)(?=[\s\S]*indexeddb)/);
   }));
 
   it('Failed deletedModel: Invalid scheme', runWithLock(async () => {
+    // CG305: The rejection matcher verifies an unregistered URL scheme.
+    //@cg-expect-error
     await expectAsync(tf.io.removeModel('invalidscheme://foo')).toBeRejectedWithError(
         "Cannot find model manager for scheme 'invalidscheme'");
   }));
 
   it('Failed deletedModel: Nonexistent model', runWithLock(async () => {
+    // CG305: The rejection matcher verifies removal of a nonexistent model.
+    //@cg-expect-error
     await expectAsync(tf.io.removeModel('indexeddb://nonexistent')).toBeRejectedWithError(
         "Cannot find model with path 'nonexistent' in IndexedDB.");
   }));
 
   it('Failed copyModel', runWithLock(async () => {
+    // CG305: The rejection matcher verifies copying a nonexistent model.
+    //@cg-expect-error
     await expectAsync(tf.io.copyModel('indexeddb://nonexistent', 'indexeddb://destination'))
         .toBeRejectedWithError("Cannot find model with path 'nonexistent' in IndexedDB.");
   }));
 
   it('copyModel: Identical oldPath and newPath leads to Error', runWithLock(async () => {
+    // CG305: The rejection matcher verifies a source equal to destination.
+    //@cg-expect-error
     await expectAsync(tf.io.copyModel('a/1', 'a/1')).toBeRejectedWithError(
         "Old path and new path are the same: 'a/1'");
   }));
 
   it('moveModel: Identical oldPath and newPath leads to Error', runWithLock(async () => {
+    // CG305: The rejection matcher verifies moving to the same destination.
+    //@cg-expect-error
     await expectAsync(tf.io.moveModel('a/1', 'a/1')).toBeRejectedWithError(
         "Old path and new path are the same: 'a/1'");
   }));

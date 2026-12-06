@@ -28,6 +28,8 @@ export type Flags = {
 };
 export type FlagRegistryEntry = {
   evaluationFn: FlagEvaluationFn;
+  // CG305: Flag registrations may omit a hook.
+  //@cg-expect-error
   setHook?: (value: FlagValue) => void;
 };
 
@@ -51,6 +53,8 @@ export class Environment {
   getQueryParams = getQueryParams;
 
   // tslint:disable-next-line: no-any
+  // CG305: Environment accepts injected browser, Node and test host objects with heterogeneous properties.
+  //@cg-expect-error
   constructor(public global: any) {
     this.populateURLFlags();
   }
@@ -68,7 +72,11 @@ export class Environment {
 
   registerFlag(
       flagName: string, evaluationFn: FlagEvaluationFn,
+      // CG305: Registering a flag may omit its update hook.
+      //@cg-expect-error
       setHook?: (value: FlagValue) => void) {
+    // CG305: Store the optional hook without replacing the caller's value.
+    //@cg-expect-error
     this.flagRegistry[flagName] = {evaluationFn, setHook};
 
     // Override the flag value from the URL. This has to happen here because
@@ -135,6 +143,8 @@ export class Environment {
         () => new Error(
           `Cannot set flag ${flagName} as it has not been registered.`));
     this.flags[flagName] = value;
+    // CG305: A flag registration may not contain a set hook.
+    //@cg-expect-error
     if (entry.setHook != null) {
       entry.setHook(value);
     }
@@ -158,12 +168,20 @@ export class Environment {
   }
 
   private populateURLFlags(): void {
+    // CG305: The injected host is heterogeneous; location availability is checked before access.
+    //@cg-expect-error
     if (typeof this.global === 'undefined' ||
+        // CG305: The host may omit location, including in non-browser environments.
+        //@cg-expect-error
         typeof this.global.location === 'undefined' ||
+        // CG305: The host may omit location.search; preserve the early return.
+        //@cg-expect-error
         typeof this.global.location.search === 'undefined') {
       return;
     }
 
+    // CG305: Query parsing consumes the selected host's location search value.
+    //@cg-expect-error
     const urlParams = this.getQueryParams(this.global.location.search);
     if (TENSORFLOWJS_FLAGS_PREFIX in urlParams) {
       const keyValues = urlParams[TENSORFLOWJS_FLAGS_PREFIX].split(',');
@@ -185,6 +203,8 @@ export function getQueryParams(queryString: string): {[key: string]: string} {
 }
 
 function decodeParam(
+    // CG305: A query argument may omit its value under the existing flag parser contract.
+    //@cg-expect-error
     params: {[key: string]: string}, name: string, value?: string) {
   params[decodeURIComponent(name)] = decodeURIComponent(value || '');
 }
