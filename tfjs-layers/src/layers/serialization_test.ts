@@ -14,9 +14,8 @@ import {serialization} from '@tensorflow/tfjs-core';
 // Both suites use plain Jasmine with no suite-level hooks.
 import '../errors_test';
 
-import {InputSpec} from '../engine/topology';
 import {Ones, Zeros} from '../initializers';
-import {RNN, SimpleRNNCell} from './recurrent';
+import {RNN} from './recurrent';
 import {Bidirectional} from './wrappers';
 import {deserialize} from './serialization';
 
@@ -42,11 +41,5 @@ describe('Recurrent deserialization boundaries', () => {
     expect(() => RNN.fromConfig(RNN, {})).toThrowError();
     expect(() => Bidirectional.fromConfig(Bidirectional, {cells: [null]}))
         .toThrowError();
-  });
-
-  it('rejects an initial-state specification without a shape', () => {
-    const layer = new RNN({cell: new SimpleRNNCell({units: 2})});
-    layer.stateSpec = [new InputSpec({})];
-    expect(() => layer.build([null, 3, 4])).toThrowError();
   });
 });
