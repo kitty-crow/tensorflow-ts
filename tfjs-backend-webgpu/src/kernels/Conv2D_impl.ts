@@ -21,7 +21,6 @@ import {WebGPUBackend} from '../backend_webgpu';
 import {Conv2DMMProgram} from '../conv2d_mm_webgpu';
 import {Conv2DNaiveProgram} from '../conv2d_naive_webgpu';
 import {Im2ColProgram} from '../im2col_webgpu';
-import {WebGPUProgram} from '../webgpu_program';
 
 import {batchMatMulImpl} from './BatchMatMul_impl';
 import {reshape} from './Reshape';
@@ -266,7 +265,7 @@ export function conv2DImpl({
     });
   }
 
-  let program: WebGPUProgram;
+  let program: Conv2DNaiveProgram|Conv2DMMProgram;
   const padInfo = [convInfo.padInfo.top, convInfo.padInfo.left];
   const dimensions = [
     {type: 'int32', data: [convInfo.filterHeight, convInfo.filterWidth]},
