@@ -37,6 +37,25 @@ import * as slice from './slice_util';
 import {depthToSpaceOutputShape, imageDimensions, matrixDimensions, matMulDimensions, batchMatMulGeometry, permutedShape, unpackShape, requiredKernelEntry, unbatchedShape, batchedImageShape, resizeAxisScale, shaderEntry, expandedShape} from './shape_dimension';
 
 describe('tensor-like shape inference contracts', () => {
+  it('uses indexed elements even when array iteration is overridden', () => {
+    const environment = env();
+    const previous = environment.getBool('TENSORLIKE_CHECK_SHAPE_CONSISTENCY');
+    environment.set('TENSORLIKE_CHECK_SHAPE_CONSISTENCY', true);
+    try {
+      const input = [[1, 2], [3, 4]];
+      const unexpected = () => { throw new Error('Unexpected array iteration'); };
+      Object.defineProperty(input, 'values', {value: unexpected});
+      Object.defineProperty(input, Symbol.iterator, {value: unexpected});
+      expect(inferShape(input)).toEqual([2, 2]);
+      const sparse = new Array<number>(2);
+      sparse[1] = 1;
+      expect(inferShape(sparse)).toEqual([2]);
+      expect(() => inferShape([[1], ...new Array<number[]>(1)]))
+          .toThrowError(/arr\[1\] is a primitive/);
+    } finally {
+      environment.set('TENSORLIKE_CHECK_SHAPE_CONSISTENCY', previous);
+    }
+  });
   it('preserves empty and nested shapes with consistency checking enabled', () => {
     const environment = env();
     const previous = environment.getBool('TENSORLIKE_CHECK_SHAPE_CONSISTENCY');
