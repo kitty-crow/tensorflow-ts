@@ -125,7 +125,7 @@ function softmaxCrossEntropyWithLogits_<T extends Tensor, O extends Tensor>(
  */
 function softmaxCrossEntropy_<T extends Tensor, O extends Tensor>(
     onehotLabels: T|TensorLike, logits: T|TensorLike,
-    weights?: Tensor|TensorLike, labelSmoothing = 0,
+    weights: Tensor|TensorLike|null = null, labelSmoothing = 0,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   let $onehotLabels =
       convertToTensor(onehotLabels, 'onehotLabels', 'softmaxCrossEntropy');
