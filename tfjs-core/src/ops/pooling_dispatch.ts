@@ -44,7 +44,7 @@ export function dispatchPool3D<T extends Tensor4D|Tensor5D>(
     attrs: KernelAttributes<AvgPool3DAttrs>): T {
   const {tensor: x, reshaped} = batchImage5D(input);
   const operation = kernel === AvgPool3D ? 'avgPool3d' : 'maxPool3d';
-  const {strides, pad, dimRoundingMode, dataFormat} = attrs;
+  const {strides, pad, dimRoundingMode = null, dataFormat} = attrs;
   validatePool3DRankAndFormat(operation, x.rank, dataFormat);
   if (kernel === AvgPool3D) {
     assert(
