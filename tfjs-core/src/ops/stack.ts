@@ -18,7 +18,6 @@
 import {ENGINE} from '../engine';
 import {Pack, PackAttrs, PackInputs} from '../kernel_names';
 import {Tensor} from '../tensor';
-import {NamedTensorMap} from '../tensor_types';
 import {convertToTensorArray} from '../tensor_util_env';
 import {TensorLike} from '../types';
 import * as util from '../util';
@@ -53,11 +52,11 @@ function stack_<T extends Tensor>(
   util.assert(
       axis <= firstTensor.rank, () => 'Axis must be <= rank of the tensor');
 
-  const inputs: PackInputs = $tensors;
+  const inputs = $tensors satisfies PackInputs;
   const attrs = {axis} satisfies PackAttrs;
 
   return ENGINE.runKernel(
-      Pack, inputs as unknown as NamedTensorMap,
+      Pack, inputs,
       attrs);
 }
 
