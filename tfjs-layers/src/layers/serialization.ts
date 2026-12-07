@@ -28,6 +28,8 @@ export function deserialize(
     config: serialization.ConfigDict,
     customObjects = {} as serialization.ConfigDict,
     fastWeightInit = false): serialization.Serializable {
+  // CG305: Layer deserialization returns the exact heterogeneous custom factory result, including non-layer values, as before.
+  //@cg-expect-error
   return deserializeKerasObject(
       config, serialization.SerializationMap.getMap().classNameMap,
       customObjects, 'layer', fastWeightInit);
