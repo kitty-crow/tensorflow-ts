@@ -29,7 +29,7 @@ export const tileGradConfig: GradConfig = {
   gradFunc: (dy: Tensor, saved: Tensor[], attrs: NamedAttrMap) => {
     assertArrayLength(saved, 1);
     const [x] = saved;
-    const {reps} = attrs;
+    const {reps = null} = attrs;
     if (!isNumericArray(reps)) {
       throw new Error('Tile gradient requires a numeric repetition vector.');
     }
