@@ -41,7 +41,7 @@ import {sum} from '../sum';
  * @doc {heading: 'Training', subheading: 'Losses', namespace: 'losses'}
  */
 function computeWeightedLoss_<T extends Tensor, O extends Tensor>(
-    losses: T|TensorLike, weights?: Tensor|TensorLike,
+    losses: T|TensorLike, weights: Tensor|TensorLike|null = null,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   const $losses = convertToTensor(losses, 'losses', 'computeWeightedLoss');
   let $weights: Tensor = null;
