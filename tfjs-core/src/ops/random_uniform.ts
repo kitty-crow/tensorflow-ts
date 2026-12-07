@@ -48,7 +48,7 @@ import {UniformRandom} from './rand_util';
  */
 function randomUniform_<R extends Rank>(
     shape: ShapeMap[R], minval = 0, maxval = 1, dtype: DataType = 'float32',
-    seed?: number|string): Tensor<R> {
+    seed: number|string|null = null): Tensor<R> {
   assertNonNegativeIntegerDimensions(shape);
   const res = buffer(shape, dtype);
   const random = new UniformRandom(minval, maxval, null, seed);
