@@ -26,6 +26,8 @@ export const maxPool3DGradConfig: GradConfig = {
   outputsToSave: [true],
   gradFunc: (dy: Tensor, saved: Tensor[], attrs: KernelAttributes<MaxPool3DAttrs>) => {
     const [x, y] = saved as [Tensor5D, Tensor5D];
+    // CG305: Preserve the supplied rounding value (including undefined) through deferred gradient dispatch.
+    //@cg-expect-error
     const {filterSize, strides, pad, dimRoundingMode} =
         attrs;
 
