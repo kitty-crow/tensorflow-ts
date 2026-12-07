@@ -690,9 +690,7 @@ export function convertConv2DDataFormat(dataFormat: 'NHWC'|'NCHW'):
  */
 export function checkPadOnDimRoundingMode(
     opDesc: string, pad: 'valid'|'same'|number|ExplicitPadding,
-    // CG305: The validation helper skips rounding checks when the mode is omitted.
-    //@cg-expect-error
-    dimRoundingMode?: 'floor'|'round'|'ceil') {
+    dimRoundingMode: 'floor'|'round'|'ceil'|null = null) {
   if (!(dimRoundingMode != null)) return;
   {
     if (typeof pad === 'string') {
