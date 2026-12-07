@@ -195,7 +195,7 @@ export abstract class Dataset<T extends tf.TensorContainer> {
    */
   filter(predicate: (value: T) => boolean): Dataset<T> {
     const base = this;
-    let size;
+    let size: number|null;
     if (this.size === Infinity) {
       // If the size of this dataset is infinity, new size is infinity
       size = Infinity;
