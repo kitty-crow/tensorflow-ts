@@ -595,3 +595,30 @@ describe('shared space/batch geometry', () => {
     expect(spatial).toEqual([[1, 2], [3, 4]]);
   });
 });
+
+
+describe('slice normalization presence contracts', () => {
+  it('normalizes omitted size without altering explicit zero or partial sizes', () => {
+    const x: TensorInfo = {shape: [2, 3], dtype: 'float32', dataId: {}};
+    expect(slice.parseSliceParams(x, 1)).toEqual([[1, 0], [1, 3]]);
+    expect(slice.parseSliceParams(x, 1, null)).toEqual([[1, 0], [1, 3]]);
+    expect(slice.parseSliceParams(x, [0, 1], [0])).toEqual([[0, 1], [0, 2]]);
+    expect(() => slice.parseSliceParams(x, -1)).toThrowError(/negative begin/);
+  });
+
+  it('preserves unknown-dimension missing bounds and validates stride first', () => {
+    const sparse = new Array<number>(1);
+    const unknown = slice.sliceInfo([-1], sparse, sparse, [1], 0, 0, 0, 0, 0);
+    expect(unknown.finalShape).toEqual([-1]);
+    expect(unknown.begin).toEqual(Array.from(sparse));
+    expect(unknown.end).toEqual(Array.from(sparse));
+    expect(Object.keys(unknown.begin)).toEqual(['0']);
+    const masked = slice.sliceInfo([4], [], [], [1], 1, 1, 0, 0, 0);
+    expect(masked.begin).toEqual([0]);
+    expect(masked.end).toEqual([4]);
+    expect(() => slice.sliceInfo([4], [], [], [0], 0, 0, 0, 0, 0))
+        .toThrowError('strides[0] must be non-zero');
+    expect(() => slice.sliceInfo([4], [], [], [1], 0, 0, 0, 0, 0))
+        .toThrowError(/Missing dimension/);
+  });
+});
