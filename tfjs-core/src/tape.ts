@@ -164,9 +164,9 @@ export function backpropagateGradients(
 
       // Call the gradient function.
       const gradient = util.requiredNamedEntry(inputGradients, inputName);
-      // CG305: Invoke the validated gradient with its original map receiver; Function.call is untyped by the existing compiler contract.
-      //@cg-expect-error
-      const dx = tidy(() => gradient.call(inputGradients));
+      // Invoke the validated callback with its original receiver, without reading
+      // a user-defined property named 'call' on the callback itself.
+      const dx = tidy(() => Reflect.apply(gradient, inputGradients, []));
       const x = validateInputGradient(node, inputName, dx);
 
       const curGradient = tensorAccumulatedGradientMap[x.id] ?? null;
