@@ -18,6 +18,7 @@
 import {env, KernelConfig, Neg, NegInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {negImplCPU} from '../kernel_utils/shared';
 import {CHECK_NAN_SNIPPET, UnaryOpProgram} from '../unaryop_gpu';
 import {UnaryOpPackedProgram} from '../unaryop_packed_gpu';
@@ -48,7 +49,7 @@ export function neg(args: {inputs: NegInputs, backend: MathBackendWebGL}):
   if (backend.shouldExecuteOnCPU([x])) {
     const xData = backend.texData.get(x.dataId);
     const [outValues, newShape] =
-        negImplCPU(xData.values as TypedArray, x.shape, x.dtype);
+        negImplCPU(requireTextureValues(xData) as TypedArray, x.shape, x.dtype);
     return backend.makeTensorInfo(newShape, x.dtype, outValues);
   }
 

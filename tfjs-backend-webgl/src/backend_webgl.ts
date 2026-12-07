@@ -758,7 +758,7 @@ export class MathBackendWebGL extends KernelBackend {
     // TODO: handle cases when x is complex.
     if (this.shouldExecuteOnCPU([x]) && x.dtype !== 'complex64') {
       const outValues =
-          simpleAbsImplCPU(this.texData.get(x.dataId).values as TypedArray);
+          simpleAbsImplCPU(tex_util.requireTextureValues(this.texData.get(x.dataId)) as TypedArray);
       return this.makeOutput(x.shape, x.dtype, outValues);
     }
 

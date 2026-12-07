@@ -18,6 +18,7 @@
 import {backend_util, KernelConfig, KernelAttributes, Prod, ProdAttrs, ProdInputs, sumOutType, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {reduce} from '../kernel_utils/reduce';
 import {prodImplCPU} from '../kernel_utils/shared';
 
@@ -48,7 +49,7 @@ export function prod(
 
   let res: TensorInfo;
   if (backend.shouldExecuteOnCPU([permutedX])) {
-    const xVals = backend.texData.get(permutedX.dataId).values as TypedArray;
+    const xVals = requireTextureValues(backend.texData.get(permutedX.dataId)) as TypedArray;
     const {outVals, outShape, outDtype} =
         prodImplCPU(permutedX.shape, permutedX.dtype, xVals, axes);
     res = backend.makeTensorInfo(outShape, outDtype, outVals);

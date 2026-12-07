@@ -18,6 +18,7 @@ import * as tf from '@tensorflow/tfjs-core';
 import {BinaryInputs, Cast, CastAttrs, CastInputs, KernelConfig, KernelAttributes, TensorInfo, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {castImplCPU} from '../kernel_utils/shared';
 import {complex} from './Complex';
 import {identity} from './Identity';
@@ -67,7 +68,7 @@ export function cast(
   }
 
   if (backend.shouldExecuteOnCPU([x])) {
-    const values = backend.texData.get(x.dataId).values as TypedArray;
+    const values = requireTextureValues(backend.texData.get(x.dataId)) as TypedArray;
     const [resultShape, resultType, resultData] =
         castImplCPU(values, x.shape, x.dtype, dtype);
     return backend.makeTensorInfo(resultShape, resultType, resultData);

@@ -18,6 +18,7 @@
 import {backend_util, KernelConfig, KernelAttributes, TensorInfo, Transpose, TransposeAttrs, TransposeInputs, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 
 import {transposeImpl} from './Transpose_impl';
 import {transposeImplCPU as cpuTranspose} from './Transpose_impl';
@@ -38,7 +39,7 @@ export function transpose(args: {
   let out: TensorInfo;
   if (webglBackend.shouldExecuteOnCPU([x])) {
     const xTexData = webglBackend.texData.get(x.dataId);
-    const values = xTexData.values as TypedArray;
+    const values = requireTextureValues(xTexData) as TypedArray;
     const outValues = cpuTranspose(values, x.shape, x.dtype, perm, newShape);
 
     out = webglBackend.makeTensorInfo(newShape, x.dtype);

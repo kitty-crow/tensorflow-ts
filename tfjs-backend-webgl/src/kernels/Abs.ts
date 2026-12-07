@@ -18,6 +18,7 @@
 import {Abs, AbsInputs, env, KernelConfig, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {simpleAbsImplCPU} from '../kernel_utils/shared';
 import {UnaryOpProgram} from '../unaryop_gpu';
 import {UnaryOpPackedProgram} from '../unaryop_packed_gpu';
@@ -33,7 +34,7 @@ export function abs(args: {inputs: AbsInputs, backend: MathBackendWebGL}):
   // can handle complex values, refactor to use unaryKernelFunc.
   if (backend.shouldExecuteOnCPU([x]) && x.dtype !== 'complex64') {
     const xData = backend.texData.get(x.dataId);
-    const outValues = simpleAbsImplCPU(xData.values as TypedArray);
+    const outValues = simpleAbsImplCPU(requireTextureValues(xData) as TypedArray);
     return backend.makeTensorInfo(x.shape, x.dtype, outValues);
   }
 

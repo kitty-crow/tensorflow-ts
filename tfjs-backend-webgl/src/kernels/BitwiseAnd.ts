@@ -17,6 +17,7 @@
 
 import {BitwiseAnd, BitwiseAndInputs, env, KernelConfig, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {BinaryOpProgram} from '../binaryop_gpu';
 import {BinaryOpPackedProgram} from '../binaryop_packed_gpu';
 import {bitwiseAndImplCPU as cpuBitwiseAnd} from '../kernel_utils/shared';
@@ -45,8 +46,8 @@ export function bitwiseAnd(args: {
   // The type of a and b are ensured to be `int32` in core, therefore no need to
   // consider other type situations.
   if ((backend.shouldExecuteOnCPU([a, b])) || versionNumber === 1) {
-    const aVals = backend.texData.get(a.dataId).values as TypedArray;
-    const bVals = backend.texData.get(b.dataId).values as TypedArray;
+    const aVals = requireTextureValues(backend.texData.get(a.dataId)) as TypedArray;
+    const bVals = requireTextureValues(backend.texData.get(b.dataId)) as TypedArray;
     const [outValues, outShape] =
         cpuBitwiseAnd(a.shape, b.shape, aVals, bVals, a.dtype);
 

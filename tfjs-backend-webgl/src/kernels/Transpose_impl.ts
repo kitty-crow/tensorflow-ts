@@ -18,6 +18,7 @@
 import {backend_util, env, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {transposeImplCPU} from '../kernel_utils/shared';
 import {TransposeProgram} from '../transpose_gpu';
 import {TransposePackedProgram} from '../transpose_packed_gpu';
@@ -37,7 +38,7 @@ export function transposeReductionInput(
   if (!shouldExecuteOnCPU) {
     return transposeImpl(x, perm, backend);
   }
-  const values = backend.texData.get(x.dataId).values as TypedArray;
+  const values = requireTextureValues(backend.texData.get(x.dataId)) as TypedArray;
   const shape = backend_util.permutedShape(x.shape, perm);
   const transposed = transposeImplCPU(values, x.shape, x.dtype, perm, shape);
   const result = backend.makeTensorInfo(shape, x.dtype);

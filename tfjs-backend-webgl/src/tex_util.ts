@@ -122,6 +122,12 @@ export function textureIsPacked(data: TextureData): boolean {
   return !!data.isPacked;
 }
 
+/** Read CPU-resident storage without copying, decoding or manufacturing values. */
+export function requireTextureValues(data: TextureData): backend_util.BackendValues {
+  return util.requiredProperty(data, 'values',
+      () => new Error('CPU tensor values are not available.'));
+}
+
 /** Require the texture allocated for a GPU operation. */
 export function requireTexture(data: TextureData): Texture {
   const texture = util.requiredProperty(data, 'texture',

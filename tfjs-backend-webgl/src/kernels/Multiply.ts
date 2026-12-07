@@ -18,6 +18,7 @@
 import {backend_util, BinaryInputs, env, KernelConfig, Multiply, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import * as binaryop_complex_gpu from '../binaryop_complex_gpu';
 import {BinaryOpComplexProgram} from '../binaryop_complex_gpu';
 import {BinaryOpProgram} from '../binaryop_gpu';
@@ -67,8 +68,8 @@ export function multiply(
     const aData = backend.texData.get(a.dataId);
     const bData = backend.texData.get(b.dataId);
     const [outValues, outShape] = cpuMultiply(
-        a.shape, b.shape, aData.values as TypedArray,
-        bData.values as TypedArray, dtype);
+        a.shape, b.shape, requireTextureValues(aData) as TypedArray,
+        requireTextureValues(bData) as TypedArray, dtype);
 
     const out = backend.makeTensorInfo(outShape, dtype);
     const outData = backend.texData.get(out.dataId);

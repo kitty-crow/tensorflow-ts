@@ -19,6 +19,7 @@ import {KernelAttributes, Max, MaxAttrs, MaxInputs, TensorInfo} from '@tensorflo
 import {backend_util, KernelConfig, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {requireTextureValues} from '../tex_util';
 import {maxImplCPU} from '../kernel_utils/shared';
 
 import {maxImpl} from './Max_impl';
@@ -59,7 +60,7 @@ export function max(
   let out: TensorInfo;
   if (shouldExecuteOnCPU) {
     const xTexData = backend.texData.get(maxInput.dataId);
-    const values = xTexData.values as TypedArray;
+    const values = requireTextureValues(xTexData) as TypedArray;
 
     const outValues =
         maxImplCPU(values, util.sizeFromShape(reduceShape), outShape, x.dtype);
