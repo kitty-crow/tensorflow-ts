@@ -181,11 +181,15 @@ export function getLossOrMetricName(fn: string|LossOrMetricFn): string {
     return fn;
   }
   for (const key of Object.keys(lossesMap)) {
+    // CG305: Registry entries may be accessor-backed or deleted after enumeration; preserve the single lookup and strict equality.
+    //@cg-expect-error
     if (lossesMap[key] === fn) {
       return key;
     }
   }
   for (const key of Object.keys(metricsMap)) {
+    // CG305: The mutable metric registry retains lookup order and strict equality, even for an absent entry.
+    //@cg-expect-error
     if (metricsMap[key] === fn) {
       return key;
     }
