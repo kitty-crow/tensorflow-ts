@@ -1250,8 +1250,9 @@ describe('ordered dispatch and optional kernel attribute contracts', () => {
     expect(einsum('i,i->i', b, a)).toBe(a);
     expect(received.slice(0, 3).every(inputs => Array.isArray(inputs) &&
         inputs.length === 4 && !(1 in inputs) &&
-        Object.is(inputs[0], b) && Object.is(inputs[2], a) &&
-        Object.is(inputs[3], b))).toBeTrue();
+        Object.is(requiredTestElement(inputs, 0), b) &&
+        Object.is(requiredTestElement(inputs, 2), a) &&
+        Object.is(requiredTestElement(inputs, 3), b))).toBeTrue();
     expect(requiredTestElement(received, 3)).toEqual([b, a]);
   });
 
@@ -1275,13 +1276,13 @@ describe('ordered dispatch and optional kernel attribute contracts', () => {
     maxPool(x, 1, 1, 0, 'floor');
     const keys = ['size', 'size', 'size', 'dims', 'dims', 'dims',
       'dimRoundingMode', 'dimRoundingMode', 'dimRoundingMode'];
-    const expected = Array.from(new Array<number|number[]|string|null>(9));
-    expected[1] = null;
-    expected[2] = 0;
-    expected[4] = null;
-    expected[5] = [];
-    expected[7] = null;
-    expected[8] = 'floor';
+    const expected = [
+      '{"begin":0}', '{"begin":0,"size":null}', '{"begin":0,"size":0}',
+      '{}', '{"dims":null}', '{"dims":[]}',
+      '{"filterSize":1,"strides":1,"pad":"valid"}',
+      '{"filterSize":1,"strides":1,"pad":"valid","dimRoundingMode":null}',
+      '{"filterSize":1,"strides":1,"pad":0,"dimRoundingMode":"floor"}'
+    ];
     const names = [Slice, Slice, Slice, 'Reverse', 'Reverse', 'Reverse',
       MaxPool, MaxPool, MaxPool];
     for (let i = 0; i < keys.length; i++) {
@@ -1290,12 +1291,7 @@ describe('ordered dispatch and optional kernel attribute contracts', () => {
       expect(name).toBe(requiredTestElement(names, i));
       expect(inputs).toEqual({x});
       expect(Object.keys(attrs)).toContain(key);
-      const descriptor = Object.getOwnPropertyDescriptor(attrs, key);
-      expect(descriptor).toBeDefined();
-      expect(JSON.stringify(attrs)).toContain(JSON.stringify({[key]: expected[i]}).slice(1, -1));
-      if (i === 0 || i === 3 || i === 6) {
-        expect(JSON.stringify(attrs)).not.toContain(JSON.stringify(key));
-      }
+      expect(JSON.stringify(attrs)).toBe(requiredTestElement(expected, i));
     }
     expect(() => maxPool(x, 1, 1, 'valid', 'floor')).toThrowError(/pad must be an integer/);
     expect(dispatch).toHaveBeenCalledTimes(9);
