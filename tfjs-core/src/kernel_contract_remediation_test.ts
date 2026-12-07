@@ -23,6 +23,7 @@ import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
 import {add, Engine, ENGINE} from './engine';
 import {split} from './ops/split';
+import {op} from './ops/operation';
 import {addN} from './ops/add_n';
 import {concat} from './ops/concat';
 import {stack} from './ops/stack';
@@ -1201,5 +1202,22 @@ describe('gradient accumulation validation', () => {
     expect(gradients).toEqual({[y.id]: dy});
     backpropagateGradients(gradients, [node], () => dy, add);
     expect(gradients).toEqual({[y.id]: dy, [x.id]: dy});
+  });
+});
+
+
+describe('operation wrapper lifecycle contracts', () => {
+  it('preserves the wrapper name and result without reading or copying function metadata', () => {
+    const source = (value: number) => value + 1;
+    Object.defineProperty(source, 'metadata', {enumerable: true,
+      get: (): never => { throw new Error('Unexpected metadata read'); }});
+    const wrapped = op({contract_: source});
+    expect(wrapped.name).toBe('contract__op');
+    expect(Object.keys(wrapped)).toEqual([]);
+    expect(wrapped(4)).toBe(5);
+    const originalScope = ENGINE.state.activeScope;
+    const failed = op({throwing_: (): never => { throw new Error('Original failure'); }});
+    expect(() => failed()).toThrowError('Original failure');
+    expect(ENGINE.state.activeScope).toBe(originalScope);
   });
 });
