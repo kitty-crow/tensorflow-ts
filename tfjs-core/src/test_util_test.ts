@@ -436,3 +436,33 @@ describeWithFlags('ordered kernel and gradient saving integration', ALL_ENVS, ()
     expect(tf.memory().numTensors).toBe(before);
   });
 });
+
+
+describeWithFlags('batch normalisation dispatch defaults', ALL_ENVS, () => {
+  it('preserves omitted and null inputs, zero epsilon, numeric gradients and disposal', () => {
+    const before = tf.memory().numTensors;
+    tf.tidy(() => {
+      const x2 = tf.tensor2d([[2]]);
+      const x3 = tf.tensor3d([2], [1, 1, 1]);
+      const x4 = tf.tensor4d([2], [1, 1, 1, 1]);
+      const mean = tf.tensor1d([1]);
+      const variance = tf.tensor1d([4]);
+      const offset = tf.tensor1d([3]);
+      const scale = tf.tensor1d([2]);
+      const same = (a: tf.Tensor, b: tf.Tensor) => {
+        expect(a.shape).toEqual(b.shape);
+        expectArraysClose(a.dataSync(), b.dataSync());
+      };
+      same(tf.batchNorm(x2, mean, variance), tf.batchNorm(x2, mean, variance, null, null, null));
+      same(tf.batchNorm2d(x2, mean, variance), tf.batchNorm2d(x2, mean, variance, null, null, null));
+      same(tf.batchNorm3d(x3, mean, variance), tf.batchNorm3d(x3, mean, variance, null, null, null));
+      same(tf.batchNorm4d(x4, mean, variance), tf.batchNorm4d(x4, mean, variance, null, null, null));
+      expectArraysClose(tf.batchNorm4d(x4, mean, variance, offset, scale, 0).dataSync(), [4]);
+      const gradient = tf.grad(v => tf.batchNorm(v, mean, variance, offset, scale, 0))(x4);
+      expectArraysClose(gradient.dataSync(), [1]);
+      expect(() => tf.batchNorm2d(x2, mean, variance, [[[2]]], [[[2]]]))
+          .toThrowError(/scale must be rank 2 or rank 1/);
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+});
