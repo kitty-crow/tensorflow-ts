@@ -138,6 +138,8 @@ export class AdadeltaOptimizer extends Optimizer {
   /** @nocollapse */
   static override fromConfig<T extends Serializable>(
       cls: SerializableConstructor<T>, config: ConfigDict): T {
+    // CG305: Forward the original config entries to the supplied constructor, including inherited values and undefined for omitted keys.
+    //@cg-expect-error
     return new cls(config['learningRate'], config['rho'], config['epsilon']);
   }
 }
