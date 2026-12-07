@@ -20,7 +20,8 @@ import * as tensorflow from '../../data/compiled_api';
 import {copyGraphEntries, ownGraphValue, ownGraphEntry, setGraphEntry} from '../../data/graph_entries';
 import {ExecutionContext} from '../../executor/execution_context';
 import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../executor/tensor_utils';
-import {Graph, Node} from '../types';
+import {Graph, Node, OpExecutor, OpMapper} from '../types';
+import {executeOp} from '../operation_executor';
 import {getExecutionSubgraph, topologicalNodes, getNodeLiveUntilMap} from '../../executor/model_analysis';
 import {GraphExecutor} from '../../executor/graph_executor';
 import {GraphModel} from '../../executor/graph_model';
@@ -830,5 +831,60 @@ describe('fused bias operand counts', () => {
         .toThrowError('FusedConv2d and DepthwiseConv2d with BiasAdd must have one extra argument: bias.');
     expect(() => validateFusedBiasArguments(1, true, 'FusedConv2d and DepthwiseConv2d'))
         .toThrowError('FusedConv2d and DepthwiseConv2d with BiasAdd and Prelu must have two extra arguments: bias and alpha.');
+  });
+});
+
+
+describe('validated custom operation dispatch', () => {
+  it('keeps registration misses, callback receiver, output order and async results', async () => {
+    const op = 'CG305CustomDispatchFixture';
+    const a = new Tensor<Rank.R0>([], 'float32', {}, 601);
+    const b = new Tensor<Rank.R0>([], 'float32', {}, 602);
+    const node: Node = {name: 'custom', op, category: 'custom', inputNames: [],
+      inputs: [], inputParams: {}, attrParams: {}, children: [],
+      rawAttrs: {zero: {i: 0}, disabled: {b: false}, absent: {}}};
+    const context = new ExecutionContext();
+    expect(() => executeOp(node, {}, context)).toThrowError(TypeError,
+        'Custom op CG305CustomDispatchFixture is not registered.');
+    let receiverMatches = false;
+    let reads = 0;
+    registerOp(op, () => [a, b]);
+    try {
+      const mapper = getRegisteredOp(op);
+      const callback: OpExecutor = function(this: OpMapper, value) {
+        receiverMatches = this === mapper;
+        expect(test_util.requiredTestEntry(value.attrs, 'zero')).toBe(0);
+        expect(test_util.requiredTestEntry(value.attrs, 'disabled')).toBeFalse();
+        expect(Object.keys(value.attrs)).toEqual(['zero', 'disabled', 'absent']);
+        expect(JSON.stringify(value.attrs)).toBe('{"zero":0,"disabled":false}');
+        return [a, b];
+      };
+      Object.defineProperty(mapper, 'customExecutor', {configurable: true,
+        get: () => { reads++; return callback; }});
+      expect(executeOp(node, {}, context)).toEqual([a, b]);
+      expect(receiverMatches).toBeTrue();
+      expect(reads).toBe(2);
+      registerOp(op, async () => [b, a]);
+      expect(await executeOp(node, {}, context)).toEqual([b, a]);
+      Reflect.deleteProperty(getRegisteredOp(op), 'customExecutor');
+      expect(() => executeOp(node, {}, context)).toThrowError(TypeError,
+          'Custom op CG305CustomDispatchFixture is not registered.');
+    } finally {
+      deregisterOp(op);
+    }
+  });
+
+  it('retains scalar precedence and does not read later protobuf fields', () => {
+    const raw: tensorflow.IAttrValue = {i: 0, f: null,
+      get s() { throw new Error('Unexpected string read'); },
+      get list() { throw new Error('Unexpected list read'); }};
+    const node: Node = {name: 'presence', op: 'custom', category: 'custom',
+      inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: [],
+      rawAttrs: {value: raw, nullScalar: {i: null, b: false}, empty: {list: {}}}};
+    const value = new NodeValueImpl(node, {}, new ExecutionContext());
+    expect(test_util.requiredTestEntry(value.attrs, 'value')).toBe(0);
+    expect(test_util.requiredTestEntry(value.attrs, 'nullScalar')).toBeFalse();
+    expect(Object.keys(value.attrs)).toEqual(['value', 'nullScalar', 'empty']);
+    expect(JSON.stringify(value.attrs)).toBe('{"value":0,"nullScalar":false}');
   });
 });
