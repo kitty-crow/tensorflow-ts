@@ -45,7 +45,7 @@ import {computeWeightedLoss} from './compute_weighted_loss';
  */
 function cosineDistance_<T extends Tensor, O extends Tensor>(
     labels: T|TensorLike, predictions: T|TensorLike, axis: number,
-    weights?: Tensor|TensorLike,
+    weights: Tensor|TensorLike|null = null,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   const $labels = convertToTensor(labels, 'labels', 'cosineDistance');
   const $predictions =
