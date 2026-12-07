@@ -24,7 +24,8 @@ import {computePool2DInfo, computePool3DInfo} from './conv_util';
 import {combineRaggedTensorToTensorShapes, getRaggedRank, RowPartitionType, validateDefaultValueShape} from './ragged_to_dense_util';
 import {pixelBytes, pixelGeometry, readCanvasPixels, unpackRgbaPixels} from './pixel_util';
 import * as complexUtil from '../backends/complex_util';
-import {nonMaxSuppressionV3Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
+import {nonMaxSuppressionV3Impl, nonMaxSuppressionV4Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
+import {binaryInsert, binarySearch} from '../backends/non_max_suppression_util';
 import {fingerPrint64, hexToLong} from '../hash_util';
 import * as broadcast from './broadcast_util';
 import {decodeEinsumEquation, getEinsumComputePath, getEinsumPermutation} from '../backends/einsum_util';
@@ -620,5 +621,42 @@ describe('slice normalization presence contracts', () => {
         .toThrowError('strides[0] must be non-zero');
     expect(() => slice.sliceInfo([4], [], [], [1], 0, 0, 0, 0, 0))
         .toThrowError(/Missing dimension/);
+  });
+});
+
+
+describe('shared suppression result and comparator contracts', () => {
+  it('preserves first duplicate insertion, absent comparator defaults and sparse indexed reads', () => {
+    const values = [1, 2, 2, 4];
+    expect(binarySearch(values, 2)).toBe(1);
+    expect(binarySearch(values, 2, null)).toBe(1);
+    binaryInsert(values, 2, null);
+    expect(values).toEqual([1, 2, 2, 2, 4]);
+    const sparse = new Array<number>(1);
+    const seen: number[] = [];
+    const compare = (target: number, entry: number) => {seen.push(entry); return 0;};
+    expect(binarySearch(sparse, 1, compare)).toBe(0);
+    expect(seen.length).toBe(1);
+    expect(Object.is(seen[0], void 0)).toBeTrue();
+    const proto = [7];
+    Object.setPrototypeOf(sparse, proto);
+    expect(binarySearch(sparse, 1, compare)).toBe(0);
+    expect(seen[1]).toBe(7);
+    expect(Object.keys(sparse)).toEqual([]);
+  });
+
+  it('returns only the keys for each NMS version and retains zero padding', () => {
+    const boxes = new Float32Array([0, 0, 1, 1]);
+    const scores = new Float32Array([0.75]);
+    const v3 = nonMaxSuppressionV3Impl(boxes, scores, 3, 0.5, 0);
+    const v4 = nonMaxSuppressionV4Impl(boxes, scores, 3, 0.5, 0, true);
+    const v5 = nonMaxSuppressionV5Impl(boxes, scores, 3, 0.5, 0, 0);
+    expect(Object.keys(v3)).toEqual(['selectedIndices']);
+    expect(v3.selectedIndices).toEqual([0]);
+    expect(Object.keys(v4)).toEqual(['selectedIndices', 'validOutputs']);
+    expect(v4.selectedIndices).toEqual([0, 0, 0]);
+    expect(v4.validOutputs).toBe(1);
+    expect(Object.keys(v5)).toEqual(['selectedIndices', 'selectedScores']);
+    expect(v5.selectedScores).toEqual([0.75]);
   });
 });
