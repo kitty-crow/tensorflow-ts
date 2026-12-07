@@ -203,13 +203,21 @@ export interface WebGPUData {
   zeroCopy?: boolean;
 }
 
+// CG305: This public type guard must accept arbitrary caller input before checking its shape.
+//@cg-expect-error
 export function isWebGLData(values: unknown): values is WebGLData {
   return values != null && typeof values === 'object' && 'texture' in values &&
+      // CG305: The untrusted texture property is narrowed by the original instanceof check.
+      //@cg-expect-error
       values.texture instanceof WebGLTexture;
 }
+// CG305: This public type guard must accept arbitrary caller input before checking its shape.
+//@cg-expect-error
 export function isWebGPUData(values: unknown): values is WebGPUData {
   return typeof GPUBuffer !== 'undefined' && values != null &&
       typeof values === 'object' && 'buffer' in values &&
+      // CG305: The untrusted buffer property is narrowed by the original instanceof check.
+      //@cg-expect-error
       values.buffer instanceof GPUBuffer;
 }
 
