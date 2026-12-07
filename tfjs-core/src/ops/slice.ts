@@ -58,6 +58,8 @@ import {op} from './operation';
  * @doc {heading: 'Tensors', subheading: 'Slicing and Joining'}
  */
 function slice_<R extends Rank, T extends Tensor<R>>(
+    // CG305: Slice supports omitted size; custom kernels receive the original undefined or null attribute.
+    //@cg-expect-error
     x: T|TensorLike, begin: number|number[], size?: number|number[]): T {
   const $x = convertToTensor(x, 'x', 'slice', 'string_or_numeric');
 
@@ -66,6 +68,8 @@ function slice_<R extends Rank, T extends Tensor<R>>(
   }
 
   const inputs = {x: $x} satisfies SliceInputs;
+  // CG305: Preserve the size property even when its value was omitted.
+  //@cg-expect-error
   const attrs = {begin, size} satisfies SliceAttrs;
 
   return ENGINE.runKernel(
