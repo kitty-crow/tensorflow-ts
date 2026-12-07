@@ -72,8 +72,9 @@ export function op<T extends (...args: never[]) => TensorContainer>(
   };
   Object.defineProperty(f2, 'name', {value: opName, configurable: true});
 
-  // Retain generic/overloaded call signatures and enumerable function metadata.
-  return Object.assign(f2, fn);
+  // The wrapper forwards the original arguments and return value. Keep its
+  // call signatures without copying user-defined properties or invoking getters.
+  return f2 as T;
 }
 
 /** Converts a unary operand before dispatching its specific kernel. */
