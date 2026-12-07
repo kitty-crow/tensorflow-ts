@@ -28,6 +28,8 @@ function dwConvInputGrad<T extends Tensor3D|Tensor4D>(
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|ExplicitPadding,
     dilations: [number, number]|number = [1, 1],
+    // CG305: Preserve omission through to the registered kernel; an own undefined rounding attribute is observable and distinct from null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   let dy4D = dy as Tensor4D;
   let reshapedTo4D = false;
@@ -37,6 +39,8 @@ function dwConvInputGrad<T extends Tensor3D|Tensor4D>(
   }
 
   const inputs = {dy: dy4D, filter} satisfies DepthwiseConv2dNativeBackpropInputInputs;
+  // CG305: Preserve the original optional rounding value in the kernel attribute object.
+  //@cg-expect-error
   const attrs = {strides, pad, dimRoundingMode, dilations, inputShape: xShape} satisfies DepthwiseConv2dNativeBackpropInputAttrs;
 
   const res =
