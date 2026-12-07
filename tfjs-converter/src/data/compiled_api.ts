@@ -501,6 +501,8 @@ export declare interface ITensorInfo {
   tensorShape?: (ITensorShape|null);
 
   /** Resource id tensor was originally assigned to.  */
+  // CG305: Captured-resource identifiers are optional protobuf fields; absent, null and zero have distinct wire representations.
+  //@cg-expect-error
   resourceId?: (number|null);
 }
 
