@@ -16,6 +16,7 @@
  */
 
 import * as tf from './index';
+import {ENGINE} from './engine';
 import {flatten, toTypedArray} from './util';
 import {isWebGLData, isWebGPUData} from './types';
 import {ALL_ENVS, describeWithFlags} from './jasmine_util';
@@ -360,6 +361,78 @@ describeWithFlags('Core tensor creation and axis defaults', ALL_ENVS, () => {
       entropy.and.returnValue(0.625);
       same(seeded, tf.randomUniform([4], 0, 1, 'float32', 0));
     });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+});
+
+
+describeWithFlags('ordered kernel and gradient saving integration', ALL_ENVS, () => {
+  it('passes the actual ordered array unchanged to a registered kernel', () => {
+    const name = 'CG305OrderedIdentityFixture';
+    const backendName = tf.getBackend();
+    const a = tf.tensor1d([2]);
+    const b = tf.tensor1d([3]);
+    const ordered = new Array<tf.Tensor>(3);
+    ordered[0] = b;
+    ordered[2] = a;
+    tf.registerKernel({kernelName: name, backendName, kernelFunc: ({inputs}) => {
+      expect(Object.is(inputs, ordered)).toBeTrue();
+      expect(Object.keys(inputs)).toEqual(['0', '2']);
+      return a;
+    }});
+    try {
+      expect(ENGINE.runKernel(name, ordered)).toBe(a);
+    } finally {
+      tf.unregisterKernel(name, backendName);
+      tf.dispose([a, b]);
+    }
+  });
+
+  it('saves named and inherited tensors in requested order and cleans up saved clones', () => {
+    const name = 'CG305GradientSaveFixture';
+    const backendName = tf.getBackend();
+    const before = tf.memory().numTensors;
+    const x = tf.tensor1d([2]);
+    const other = tf.tensor1d([7]);
+    const output = tf.tensor1d([9]);
+    const reads: string[] = [];
+    const inputs = {x};
+    Object.defineProperty(inputs, 'first', {get: () => { reads.push('first'); return x; }});
+    const proto = {};
+    Object.defineProperty(proto, 'last', {get: () => { reads.push('last'); return other; }});
+    Object.setPrototypeOf(inputs, proto);
+    let savedCopies: tf.Tensor[] = [];
+    tf.registerKernel({kernelName: name, backendName, kernelFunc: () => output});
+    tf.registerGradient({kernelName: name, inputsToSave: ['last', 'first', 'last'],
+      gradFunc: (dy: tf.Tensor, saved: tf.Tensor[]) => {
+        savedCopies = saved.slice();
+        expect(saved.map(t => Array.from(t.dataSync()))).toEqual([[7], [2], [7]]);
+        return {x: () => dy};
+      }});
+    try {
+      const gradient = tf.grad(() => ENGINE.runKernel<tf.Tensor>(name, inputs))(x);
+      expect(Array.from(gradient.dataSync())).toEqual([1]);
+      expect(reads).toEqual(['last', 'first', 'last']);
+      expect(savedCopies.length).toBe(3);
+      expect(savedCopies.every(t => t.isDisposed)).toBeTrue();
+      gradient.dispose();
+      reads.length = 0;
+      const failedInputs = {x};
+      Object.defineProperty(failedInputs, 'first', {get: () => { reads.push('first'); return x; }});
+      Object.defineProperty(failedInputs, 'last', {get: () => {
+        reads.push('last');
+        throw new Error('Late input getter');
+      }});
+      tf.registerGradient({kernelName: name, inputsToSave: ['first', 'missing', 'last'],
+        gradFunc: (dy: tf.Tensor) => ({x: () => dy})});
+      expect(() => tf.grad(() => ENGINE.runKernel<tf.Tensor>(name, failedInputs))(x))
+          .toThrowError('Late input getter');
+      expect(reads).toEqual(['first', 'last']);
+    } finally {
+      tf.unregisterGradient(name);
+      tf.unregisterKernel(name, backendName);
+      tf.dispose([x, other, output]);
+    }
     expect(tf.memory().numTensors).toBe(before);
   });
 });
