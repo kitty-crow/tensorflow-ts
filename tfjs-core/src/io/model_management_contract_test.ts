@@ -405,7 +405,8 @@ describe('browser storage request and removal contracts', () => {
       success(opened);
       success(getModel);
       expect(Object.is(await loading, artifacts)).toBeTrue();
-      expect(modelStore.get).toHaveBeenCalledOnceWith('probe');
+      expect(modelStore.get.calls.count()).toBe(1);
+      expect(Object.is(modelStore.get.calls.mostRecent().args[0], 'probe')).toBeTrue();
 
       const manager = new BrowserIndexedDBManager();
       const listing = manager.listModels();
@@ -426,8 +427,10 @@ describe('browser storage request and removal contracts', () => {
       storedInfo.modelArtifactsInfo = later;
       success(deleteModel);
       expect(await removing).toBe(later);
-      expect(infoStore.delete).toHaveBeenCalledOnceWith('probe');
-      expect(modelStore.delete).toHaveBeenCalledOnceWith('probe');
+      expect(infoStore.delete.calls.count()).toBe(1);
+      expect(Object.is(infoStore.delete.calls.mostRecent().args[0], 'probe')).toBeTrue();
+      expect(modelStore.delete.calls.count()).toBe(1);
+      expect(Object.is(modelStore.delete.calls.mostRecent().args[0], 'probe')).toBeTrue();
     });
   });
 });
