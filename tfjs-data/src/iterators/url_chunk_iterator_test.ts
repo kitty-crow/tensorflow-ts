@@ -85,7 +85,7 @@ describe('URLChunkIterator', () => {
   it('forwards the request and preserves fetch failure text', async () => {
     const request = new Request('https://example.test/chunks', {method: 'POST'});
     let fetchCalls = 0;
-    const failingFetch = (path: string, init?: RequestInit): {ok: false, statusText: string} => {
+    const failingFetch = (path: string, init: RequestInit|null = null): {ok: false, statusText: string} => {
       fetchCalls++;
       expect(path).toBe(request.url);
       if (init == null) {
