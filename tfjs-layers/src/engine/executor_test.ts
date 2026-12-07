@@ -392,10 +392,22 @@ describeMathCPU('Recovered executor and preprocessing contracts', () => {
 describeMathCPU('training variable gradient lookup', () => {
   it('preserves requested order and absent disconnected gradients', () => {
     const before = memory().numTensors;
-    const first = tidy(() => new LayerVariable(tensor1d([2]), 'float32', 'gradient_first'));
-    const second = tidy(() => new LayerVariable(tensor1d([3]), 'float32', 'gradient_second'));
-    const disconnected = tidy(() => new LayerVariable(tensor1d([4]), 'float32', 'gradient_disconnected'));
+    const firstInput = tensor1d([2]);
+    const secondInput = tensor1d([3]);
+    const disconnectedInput = tensor1d([4]);
+    const variables: LayerVariable[] = [];
     try {
+      const first: LayerVariable = new LayerVariable(firstInput, 'float32', 'gradient_first');
+      variables.push(first);
+      const second: LayerVariable = new LayerVariable(secondInput, 'float32', 'gradient_second');
+      variables.push(second);
+      const disconnected: LayerVariable = new LayerVariable(disconnectedInput, 'float32', 'gradient_disconnected');
+      variables.push(disconnected);
+      expect(Object.is(first.read(), firstInput)).toBeFalse();
+      expect(Object.is(second.read(), secondInput)).toBeFalse();
+      expect(Object.is(disconnected.read(), disconnectedInput)).toBeFalse();
+      // Each variable retains its own reference to the underlying data.
+      dispose([firstInput, secondInput, disconnectedInput]);
       tidy(() => {
         const result = gradients(
             () => first.read().square().add(second.read().mul(3)).sum() as Scalar,
@@ -406,9 +418,14 @@ describeMathCPU('training variable gradient lookup', () => {
         expectTensorsClose(requiredTestElement(result, 2), [4]);
       });
     } finally {
-      first.dispose();
-      second.dispose();
-      disconnected.dispose();
+      for (const variable of variables) {
+        variable.dispose();
+      }
+      for (const input of [firstInput, secondInput, disconnectedInput]) {
+        if (!input.isDisposed) {
+          input.dispose();
+        }
+      }
     }
     expect(memory().numTensors).toBe(before);
   });
