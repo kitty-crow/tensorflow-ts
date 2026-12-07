@@ -64,6 +64,8 @@ export function toTypedArray(a: TensorLike, dtype: DataType): TypedArray {
     case 'bool': {
       const bool = new Uint8Array((a as number[]).length);
       for (let i = 0; i < bool.length; ++i) {
+        // CG305: A sparse input slot reaches Math.round as undefined (NaN); retain native boolean conversion.
+        //@cg-expect-error
         if (Math.round((a as number[])[i]) !== 0) {
           bool[i] = 1;
         }
@@ -183,6 +185,8 @@ flatten<T extends number|boolean|string|Promise<number>|TypedArray>(
   }
   if (Array.isArray(arr) || isTypedArray(arr)) {
     for (let i = 0; i < arr.length; ++i) {
+      // CG305: Indexed flattening preserves sparse slots and does not invoke a custom iterator.
+      //@cg-expect-error
       flatten(arr[i], result, skipTypedArray);
     }
     return result;
@@ -193,6 +197,8 @@ flatten<T extends number|boolean|string|Promise<number>|TypedArray>(
   }
   for (let i = 0; i <= maxIndex; i++) {
     // tslint:disable-next-line: no-unnecessary-type-assertion
+    // CG305: Array-like objects retain missing numeric slots in the flattened result.
+    //@cg-expect-error
     flatten((arr as RecursiveArray<T>)[i], result, skipTypedArray);
   }
   return result;
