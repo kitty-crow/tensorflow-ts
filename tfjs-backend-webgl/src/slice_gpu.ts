@@ -35,7 +35,8 @@ export class SliceProgram implements GPGPUProgram {
 
     let body: string;
     const coordSum = destSize.map((_, i) => {
-      return `sourceLoc.${coords[i]} = start[${i}] + coords.${coords[i]};`;
+      const coord = coords[i] ?? 'undefined';
+      return `sourceLoc.${coord} = start[${i}] + coords.${coord};`;
     });
     body = `
         ${dtype} sourceLoc;
