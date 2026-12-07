@@ -1159,11 +1159,12 @@ describe('registry and gradient callback boundaries', () => {
     const dy = new Tensor<Rank.R1>([1], 'float32', {}, 403);
     const gradients: {[id: number]: Tensor} = {[y.id]: dy};
     let reads = 0;
+    let correctReceiver = false;
     const callbacks: NamedGradientMap = {
       get x() {
         reads++;
         return function(this: NamedGradientMap) {
-          expect(this).toBe(callbacks);
+          correctReceiver = this === callbacks;
           return dy;
         };
       }
@@ -1171,6 +1172,7 @@ describe('registry and gradient callback boundaries', () => {
     const node: TapeNode = {id: 1, kernelName: 'Receiver', inputs: {x}, outputs: [y],
       gradient: () => callbacks};
     backpropagateGradients(gradients, [node], (fn: () => Tensor) => fn(), add);
+    expect(correctReceiver).toBeTrue();
     expect(reads).toBe(1);
     expect(gradients).toEqual({[y.id]: dy, [x.id]: dy});
     const absent: TapeNode = {id: 2, kernelName: 'Absent', inputs: {x}, outputs: [y]};
