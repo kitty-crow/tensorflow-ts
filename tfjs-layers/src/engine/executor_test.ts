@@ -12,10 +12,11 @@
  * Unit tests for executor_test.ts.
  */
 
-import {dispose, env, memory, ones, Tensor, tensor1d, tensor2d, tensor3d, zeros} from '@tensorflow/tfjs-core';
+import {dispose, env, memory, ones, Scalar, Tensor, tensor1d, tensor2d, tensor3d, tidy, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {LruCache} from '../utils/executor_utils';
+import {gradients, LayerVariable} from '../variables';
 import {Softmax} from '../layers/advanced_activations';
 import {RandomHeight} from '../layers/preprocessing/random_height';
 import {RandomWidth} from '../layers/preprocessing/random_width';
@@ -384,5 +385,31 @@ describeMathCPU('Recovered executor and preprocessing contracts', () => {
     } finally {
       input.dispose();
     }
+  });
+});
+
+
+describeMathCPU('training variable gradient lookup', () => {
+  it('preserves requested order and absent disconnected gradients', () => {
+    const before = memory().numTensors;
+    const first = tidy(() => new LayerVariable(tensor1d([2]), 'float32', 'gradient_first'));
+    const second = tidy(() => new LayerVariable(tensor1d([3]), 'float32', 'gradient_second'));
+    const disconnected = tidy(() => new LayerVariable(tensor1d([4]), 'float32', 'gradient_disconnected'));
+    try {
+      tidy(() => {
+        const result = gradients(
+            () => first.read().square().add(second.read().mul(3)).sum() as Scalar,
+            [second, disconnected, first]);
+        expect(result.length).toBe(3);
+        expectTensorsClose(requiredTestElement(result, 0), [3]);
+        expect(Object.is(result[1], void 0)).toBeTrue();
+        expectTensorsClose(requiredTestElement(result, 2), [4]);
+      });
+    } finally {
+      first.dispose();
+      second.dispose();
+      disconnected.dispose();
+    }
+    expect(memory().numTensors).toBe(before);
   });
 });
