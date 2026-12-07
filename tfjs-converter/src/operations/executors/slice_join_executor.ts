@@ -61,7 +61,7 @@ export const executeOp: InternalOpExecutor =
               getParamValue('dims', node, tensorMap, context) as boolean[];
           const axis: number[] = [];
           for (let i = 0; i < dims.length; i++) {
-            if (dims[i]) {
+            if (dims[i] ?? false) {
               axis.push(i);
             }
           }
