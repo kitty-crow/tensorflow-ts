@@ -65,6 +65,8 @@ export function registerOp(name: string, opFunc: OpExecutor) {
  * @doc {heading: 'Models', subheading: 'Op Registry'}
  */
 export function getRegisteredOp(name: string): OpMapper {
+  // CG305: An unregistered public op name returns undefined; do not replace it with null or a thrown error.
+  //@cg-expect-error
   return CUSTOM_OPS.get(name);
 }
 
