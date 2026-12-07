@@ -187,11 +187,13 @@ export function getMainHeaderString(...params: string[]): string {
         fn main()
       `;
       break;
-    case 1:
+    case 1: {
+      const [index = 'undefined'] = params;
       snippet = `
-        fn main(${params[0]} : i32)
+        fn main(${index} : i32)
       `;
       break;
+    }
     default:
       throw Error('Unreachable');
   }
