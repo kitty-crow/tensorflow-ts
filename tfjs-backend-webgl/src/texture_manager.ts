@@ -120,7 +120,7 @@ export class TextureManager {
 
     this.numUsedTextures--;
 
-    const texList = this.usedTextures[shapeKey];
+    const texList = this.usedTextures[shapeKey] ?? null;
     const texIndex = texList == null ? null : texList.indexOf(texture);
     if (texIndex == null || texIndex < 0) {
       throw new Error(
@@ -190,7 +190,7 @@ export class TextureManager {
 }
 
 function numBytesForInternalFormat(
-    gl: WebGLRenderingContext, internalFormat: number): number {
+    gl: WebGLRenderingContext|WebGL2RenderingContext, internalFormat: number): number {
   if ('R32F' in gl && internalFormat === gl.R32F) {
     return 4;
   }
