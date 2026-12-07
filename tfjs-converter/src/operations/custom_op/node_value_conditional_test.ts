@@ -876,8 +876,8 @@ describe('validated custom operation dispatch', () => {
 
   it('retains scalar precedence and does not read later protobuf fields', () => {
     const raw: tensorflow.IAttrValue = {i: 0, f: null,
-      get s() { throw new Error('Unexpected string read'); },
-      get list() { throw new Error('Unexpected list read'); }};
+      get s(): never { throw new Error('Unexpected string read'); },
+      get list(): never { throw new Error('Unexpected list read'); }};
     const node: Node = {name: 'presence', op: 'custom', category: 'custom',
       inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: [],
       rawAttrs: {value: raw, nullScalar: {i: null, b: false}, empty: {list: {}}}};
