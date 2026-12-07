@@ -40,11 +40,8 @@ import {tile} from './tile';
  */
 function eye_(
     numRows: number, numColumns = numRows,
-    batchShape?:
-        [
-          number
-        ]|[number,
-           number]|[number, number, number]|[number, number, number, number],
+    batchShape: [number]|[number, number]|[number, number, number]|
+        [number, number, number, number]|null = null,
     dtype: DataType = 'float32'): Tensor2D {
   if (numColumns == null) {
     numColumns = numRows;
