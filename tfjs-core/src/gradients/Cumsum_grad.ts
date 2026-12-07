@@ -29,8 +29,7 @@ export const cumsumGradConfig: GradConfig = {
   gradFunc: (dy: Tensor, saved: Tensor[], attrs: KernelAttributes<CumsumAttrs>) => {
     assertArrayLength(saved, 1);
     const [x] = saved;
-    const {axis, exclusive, reverse}: CumsumAttrs =
-        attrs;
+    const {axis, exclusive, reverse} = attrs;
 
     return {
       x: () => {
