@@ -29,7 +29,7 @@ import {stack} from './ops/stack';
 import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
-import {GradConfig, KernelAttributes, KernelConfig, KernelFunc, orderedKernelArgs, requireOrderedKernelInputs} from './kernel_registry';
+import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, orderedKernelArgs, registerKernel, requireOrderedKernelInputs, unregisterKernel} from './kernel_registry';
 import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
 import {tileGradConfig} from './gradients/Tile_grad';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
@@ -46,7 +46,7 @@ import {maximumGradConfig} from './gradients/Maximum_grad';
 import {Tensor} from './tensor';
 import {Logger, Profiler} from './profiler';
 import {getTensorsInContainer} from './tensor_util';
-import {backpropagateGradients, getFilteredNodesXToY, TapeNode} from './tape';
+import {backpropagateGradients, getFilteredNodesXToY, NamedGradientMap, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
 import {TensorInfo} from './tensor_info';
 import {complexComponentViews, requiredComplexParts, retainComplexComponent, retainTensorInfo} from './backends/complex_util';
@@ -1134,6 +1134,48 @@ describe('kernel profile formatting', () => {
     expect(message).toContain('scalar: 0D  matrix: 2D 2,3 ');
     expect(message).not.toContain('absent:');
     expect(message).toContain('%cdetail');
+  });
+});
+
+describe('registry and gradient callback boundaries', () => {
+  it('retains the first underscore-delimited registry key component', () => {
+    const kernelFunc: KernelFunc = () => ({dataId: {}, shape: [], dtype: 'float32'});
+    const a: KernelConfig = {kernelName: 'CheckedA', backendName: 'cg305fixture', kernelFunc};
+    const b: KernelConfig = {kernelName: 'CheckedB', backendName: 'cg305fixture_suffix', kernelFunc};
+    registerKernel(a);
+    registerKernel(b);
+    try {
+      expect(getKernelsForBackend('cg305fixture')).toEqual([a, b]);
+      expect(getKernelsForBackend('cg305fixture_suffix')).toEqual([]);
+    } finally {
+      unregisterKernel(a.kernelName, a.backendName);
+      unregisterKernel(b.kernelName, b.backendName);
+    }
+  });
+
+  it('reads a gradient callback once and invokes it with the original map receiver', () => {
+    const x = new Tensor<Rank.R1>([1], 'float32', {}, 401);
+    const y = new Tensor<Rank.R1>([1], 'float32', {}, 402);
+    const dy = new Tensor<Rank.R1>([1], 'float32', {}, 403);
+    const gradients: {[id: number]: Tensor} = {[y.id]: dy};
+    let reads = 0;
+    const callbacks: NamedGradientMap = {
+      get x() {
+        reads++;
+        return function(this: NamedGradientMap) {
+          expect(this).toBe(callbacks);
+          return dy;
+        };
+      }
+    };
+    const node: TapeNode = {id: 1, kernelName: 'Receiver', inputs: {x}, outputs: [y],
+      gradient: () => callbacks};
+    backpropagateGradients(gradients, [node], (fn: () => Tensor) => fn(), add);
+    expect(reads).toBe(1);
+    expect(gradients).toEqual({[y.id]: dy, [x.id]: dy});
+    const absent: TapeNode = {id: 2, kernelName: 'Absent', inputs: {x}, outputs: [y]};
+    expect(() => backpropagateGradients(gradients, [absent], (fn: () => Tensor) => fn(), add))
+        .toThrowError('Cannot compute gradient: gradient function not found for Absent.');
   });
 });
 
