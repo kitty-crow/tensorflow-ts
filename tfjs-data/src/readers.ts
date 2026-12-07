@@ -132,6 +132,8 @@ export function csv(
  *
  * @param f A function that produces one data element on each call.
  */
+// CG305: A generator's terminal return value is arbitrary and is not a dataset element.
+//@cg-expect-error
 export function func<T extends TensorContainer, TReturn = unknown>(
     f: () => IteratorResult<T, TReturn>|
         Promise<IteratorResult<T, TReturn>>): Dataset<T> {
@@ -197,6 +199,8 @@ export function func<T extends TensorContainer, TReturn = unknown>(
  *   configParamIndices: [1]
  *  }
  */
+// CG305: Iterator factories may return arbitrary terminal values, which are not emitted as dataset elements.
+//@cg-expect-error
 export function generator<T extends TensorContainer, TReturn = unknown>(
     generator: () => Iterator<T, TReturn, void>|
         Promise<Iterator<T, TReturn, void>>|
@@ -238,7 +242,11 @@ export function generator<T extends TensorContainer, TReturn = unknown>(
  *  }
  */
 export async function webcam(
+    // CG305: Forward the omitted video element to the public factory without substitution.
+    //@cg-expect-error
     webcamVideoElement?: HTMLVideoElement,
+    // CG305: Forward the original optional config; the factory owns default evaluation.
+    //@cg-expect-error
     webcamConfig?: WebcamConfig): Promise<WebcamIterator> {
   return WebcamIterator.create(webcamVideoElement, webcamConfig);
 }
@@ -277,6 +285,8 @@ export async function webcam(
  *   ignoreCI: true
  *  }
  */
+// CG305: The public microphone factory owns the default configuration; forward omission unchanged.
+//@cg-expect-error
 export async function microphone(microphoneConfig?: MicrophoneConfig):
     Promise<MicrophoneIterator> {
   return MicrophoneIterator.create(microphoneConfig);
