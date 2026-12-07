@@ -38,7 +38,10 @@ function readSpatialVector(value: ValueType, rank: 4|5): number[] {
 
 function fusedConvAndDepthWiseParams(
     node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext) {
-  const [extraOp, activationFunc] =
+  const [extraOp = '',
+    // CG305: A fused-op list may omit its activation; preserve undefined for the injected fused operation and its default argument handling.
+    //@cg-expect-error
+    activationFunc] =
       (getParamValue('fusedOps', node, tensorMap, context) as string[]);
 
   const isBiasAdd = extraOp === 'biasadd';
