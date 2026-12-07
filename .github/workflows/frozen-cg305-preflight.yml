@@ -45,12 +45,12 @@ jobs:
         if: success() || failure()
         working-directory: candidate
         run: bun run check:source-policy
-      - name: Three additional TypeScript projects
+      - name: All eight TypeScript projects
         if: success() || failure()
         working-directory: candidate
         run: |
           failed=0
-          for config in tfjs-converter/tsconfig.json tfjs-backend-webgpu/tsconfig.source-check.json tfjs-node/tsconfig.source-check.json; do
+          for config in tfjs-core/tsconfig.json tfjs-layers/tsconfig.json tfjs-data/tsconfig.json tfjs-backend-cpu/tsconfig.json tfjs-backend-webgl/tsconfig.json tfjs-converter/tsconfig.json tfjs-backend-webgpu/tsconfig.source-check.json tfjs-node/tsconfig.source-check.json; do
             echo "::group::$config"
             if bun x tsc --noEmit --pretty false --project "$config"; then
               echo "PASSED: $config"
