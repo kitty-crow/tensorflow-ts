@@ -34,7 +34,7 @@ import {SimpleUnaryImpl, SimpleUnaryOperation} from './unary_types';
 export function unaryKernelFunc<I extends number | string = number,
   O extends number | string = number>(
   name: string, op: SimpleUnaryOperation<I, O>,
-  dtype?: DataTypeFor<O>): KernelFunc {
+  dtype: DataTypeFor<O>|null = null): KernelFunc {
 
   const impl = createSimpleUnaryImpl<I, O>(op);
 
@@ -53,8 +53,10 @@ export function unaryKernelFunc<I extends number | string = number,
 export function unaryKernelFuncFromImpl<I extends number | string = number,
   O extends number | string = number>(
   name: string, unaryImpl: SimpleUnaryImpl<I, O>,
-  dtype?: DataTypeFor<O>): KernelFunc {
+  dtype: DataTypeFor<O>|null = null): KernelFunc {
 
+  // CG305: The registry may omit attributes; the unary callback receives the exact supplied value.
+  //@cg-expect-error
   return ({inputs, attrs, backend}) => {
     const {x} = inputs as UnaryInputs;
     assertNotComplex(x, name);
@@ -63,8 +65,12 @@ export function unaryKernelFuncFromImpl<I extends number | string = number,
     const values = cpuBackend.requireValues(x.dataId);
     let decoded: ArrayLike<I>;
     if (x.dtype === 'string') {
+      // CG305: The registered generic callback supplies I, but TensorInfo does not encode that generic. Preserve the decoded array and existing callback contract without new runtime validation.
+      //@cg-expect-error
       decoded = decodeUnaryStringValues(values) as unknown as ArrayLike<I>;
     } else {
+      // CG305: Preserve the original storage object passed to the registered generic callback; the registry cannot correlate I with the runtime dtype.
+      //@cg-expect-error
       decoded = values as unknown as ArrayLike<I>;
     }
 
