@@ -2373,6 +2373,8 @@ function resolveLossFunctions(
           `this was done on purpose, and we will not be expecting data ` +
           `to be passed to ${name} during training`);
     }
+    // CG305: Re-read the original loss entry after the missing-output warning; preserve getter order and the resolver's native error.
+    //@cg-expect-error
     lossFunctions.push(losses.get(loss[name]));
   }
   return lossFunctions;
