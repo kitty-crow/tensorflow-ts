@@ -26,7 +26,7 @@ import * as util from '../util';
  *   an array of numbers. Optional.
  * @returns Normalized noise shape.
  */
-export function getNoiseShape(x: Tensor, noiseShape?: number[]): number[] {
+export function getNoiseShape(x: Tensor, noiseShape: number[]|null = null): number[] {
   if (noiseShape == null) {
     return x.shape.slice();
   }
