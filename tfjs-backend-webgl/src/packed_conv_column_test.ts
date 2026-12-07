@@ -1104,12 +1104,12 @@ describe('WebGL CPU-forwarded payload contract', () => {
     const resultValues = (info: TensorInfo) => Array.from(
         backend_util.numericStorage(requireTextureValues(lookup(info.dataId))));
     expect(resultValues(abs({inputs: {x}, backend}))).toEqual([2, 0, 3, 4]);
-    expect(resultValues(neg({inputs: {x}, backend}))).toEqual([2, 0, -3, -4]);
+    expect(resultValues(neg({inputs: {x}, backend}))).toEqual([2, -0, -3, -4]);
     expect(resultValues(multiply({inputs: {a: x, b}, backend}))).toEqual([-4, 0, 12, 20]);
     expect(resultValues(max({inputs: {x}, backend,
       attrs: {reductionIndices: [1], keepDims: false}}))).toEqual([0, 4]);
     expect(resultValues(prod({inputs: {x}, backend,
-      attrs: {axis: [1], keepDims: false}}))).toEqual([0, 12]);
+      attrs: {axis: [1], keepDims: false}}))).toEqual([-0, 12]);
     expect(resultValues(transpose({inputs: {x}, backend, attrs: {perm: [1, 0]}})))
         .toEqual([-2, 3, 0, 4]);
     expect(resultValues(transposeReductionInput(x, [1, 0], backend, true)))
