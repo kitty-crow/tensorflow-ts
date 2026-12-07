@@ -37,7 +37,7 @@ import {randomNormal} from './random_normal';
  * @doc {heading: 'Tensors', subheading: 'Random'}
  */
 function randomStandardNormal_<R extends Rank>(
-    shape: ShapeMap[R], dtype: 'float32'|'int32' = 'float32', seed?: number): Tensor<R> {
+    shape: ShapeMap[R], dtype: 'float32'|'int32' = 'float32', seed: number|null = null): Tensor<R> {
   if (dtype != null && (dtype as DataType) === 'bool') {
     throw new Error(`Unsupported data type ${dtype}`);
   }
