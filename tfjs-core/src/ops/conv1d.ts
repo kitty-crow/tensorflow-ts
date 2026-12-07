@@ -56,6 +56,8 @@ function conv1d_<T extends Tensor2D|Tensor3D>(
     x: T|TensorLike, filter: Tensor3D|TensorLike, stride: number,
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
     dataFormat: 'NWC'|'NCW' = 'NWC', dilation = 1,
+    // CG305: Preserve omission through to the registered kernel; an own undefined rounding attribute is observable and distinct from null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $x = convertToTensor(x, 'x', 'conv1d');
   const $filter = convertToTensor(filter, 'filter', 'conv1d');
