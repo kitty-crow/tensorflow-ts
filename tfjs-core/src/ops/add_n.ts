@@ -17,7 +17,6 @@
 import {ENGINE} from '../engine';
 import {AddN, AddNInputs} from '../kernel_names';
 import {Tensor} from '../tensor';
-import {NamedTensorMap} from '../tensor_types';
 import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 import * as util from '../util';
@@ -65,9 +64,9 @@ function addN_<T extends Tensor>(tensors: Array<T|TensorLike>): T {
     }
   });
 
-  const inputs: AddNInputs = $tensors;
+  const inputs = $tensors satisfies AddNInputs;
 
-  return ENGINE.runKernel(AddN, inputs as unknown as NamedTensorMap);
+  return ENGINE.runKernel(AddN, inputs);
 }
 
 export const addN = /* @__PURE__ */ op({addN_});
