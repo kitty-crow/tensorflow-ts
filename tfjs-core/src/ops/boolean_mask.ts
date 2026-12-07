@@ -45,7 +45,7 @@ import {whereAsync} from './where_async';
  */
 async function booleanMaskAsync_(
     tensor: Tensor|TensorLike, mask: Tensor|TensorLike,
-    axis?: number): Promise<Tensor> {
+    axis: number|null = null): Promise<Tensor> {
   const $tensor = convertToTensor(tensor, 'tensor', 'boolMask');
   const $mask = convertToTensor(mask, 'mask', 'boolMask', 'bool');
 
