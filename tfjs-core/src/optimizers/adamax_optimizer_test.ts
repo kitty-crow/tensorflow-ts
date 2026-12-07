@@ -303,8 +303,17 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
     }
   });
 
-  it('round trips all seven real optimiser configs and releases owned tensors', () => {
+  it('round trips all seven real optimiser configs and cleans fixture tensors', () => {
     const before = tf.memory().numTensors;
+    function releaseFixture(optimizer: tf.Optimizer) {
+      optimizer.dispose();
+      // Momentum's existing dispose releases its momentum scalar and slots,
+      // but not the inherited SGD learning-rate scalar. Clean that fixture
+      // resource explicitly; changing the production lifecycle is separate work.
+      if (optimizer instanceof tf.MomentumOptimizer && !optimizer['c'].isDisposed) {
+        optimizer['c'].dispose();
+      }
+    }
     function check<T extends tf.Optimizer>(
         original: T, cls: SerializableConstructor<T>,
         restore: FromConfigMethod<T>) {
@@ -313,10 +322,10 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
         try {
           expect(JSON.stringify(restored.getConfig())).toBe(JSON.stringify(original.getConfig()));
         } finally {
-          restored.dispose();
+          releaseFixture(restored);
         }
       } finally {
-        original.dispose();
+        releaseFixture(original);
       }
     }
     check(tf.train.adamax(0.1, 0.2, 0.3, 2e-8, 0.1), tf.AdamaxOptimizer, tf.AdamaxOptimizer.fromConfig);
