@@ -266,9 +266,15 @@ export function getConstraint(identifier: ConstraintIdentifier|
     return null;
   }
   if (typeof identifier === 'string') {
+    // CG305: Mutable alias registries distinguish absent keys from present undefined values, including inherited entries.
+    //@cg-expect-error
     const className = identifier in CONSTRAINT_IDENTIFIER_REGISTRY_SYMBOL_MAP ?
+        // CG305: Read the original alias exactly once, without coercion or fallback.
+        //@cg-expect-error
         CONSTRAINT_IDENTIFIER_REGISTRY_SYMBOL_MAP[identifier] :
         identifier;
+    // CG305: Preserve the own className property even if a registered alias resolves to undefined.
+    //@cg-expect-error
     const config = {className, config: {}};
     return deserializeConstraint(config);
   }
