@@ -20,6 +20,7 @@ import {KernelConfig, KernelAttributes, Reshape, ReshapeAttrs, ReshapeInputs, Te
 import {MathBackendWebGL} from '../backend_webgl';
 import {packedReshape} from '../kernel_utils/reshape';
 import {isReshapeFree} from '../webgl_util';
+import {textureIsPacked} from '../tex_util';
 
 export function reshape(args: {
   inputs: ReshapeInputs,
@@ -42,7 +43,9 @@ export function reshape(args: {
           `shape must have the same number of elements.`);
 
   const xTexData = webglBackend.texData.get(x.dataId);
-  if (xTexData.isPacked && !isReshapeFree(x.shape, $shape) &&
+  if (textureIsPacked(xTexData) && !isReshapeFree(x.shape, $shape) &&
+      // CG305: This legacy storage-view check distinguishes explicit null from an omitted texture; preserve its exact short-circuit condition.
+      //@cg-expect-error
       !(xTexData.texture !== null && isReshapeFree(xTexData.shape, $shape))) {
     return packedReshape(x, $shape, webglBackend);
   }
