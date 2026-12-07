@@ -48,10 +48,12 @@ export class EncodeMatrixProgram implements GPGPUProgram {
     let mainLoop = '';
     for (let usedChannelIndex = 0; usedChannelIndex < usedChannels.length;
          usedChannelIndex++) {
-      const curChannel = usedChannels[usedChannelIndex];
+      const curChannel = usedChannels.charAt(usedChannelIndex);
+      // Unrecognised channels historically emit the literal 'undefined' in GLSL.
+      const {[curChannel]: channelIndex = 'undefined'} = CHANNEL_CHAR_TO_INDEX_MAP;
       mainLoop += `
           if(offset == ${usedChannelIndex}) {
-            result = values[${CHANNEL_CHAR_TO_INDEX_MAP[curChannel]}];
+            result = values[${channelIndex}];
           }`;
     }
 
