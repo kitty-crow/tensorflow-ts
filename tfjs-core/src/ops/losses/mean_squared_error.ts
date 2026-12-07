@@ -42,7 +42,7 @@ import {computeWeightedLoss} from './compute_weighted_loss';
  */
 function meanSquaredError_<T extends Tensor, O extends Tensor>(
     labels: T|TensorLike, predictions: T|TensorLike,
-    weights?: Tensor|TensorLike,
+    weights: Tensor|TensorLike|null = null,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   const $labels = convertToTensor(labels, 'labels', 'meanSquaredError');
   const $predictions =
