@@ -49,7 +49,7 @@ import {computeWeightedLoss} from './compute_weighted_loss';
  */
 function huberLoss_<T extends Tensor, O extends Tensor>(
     labels: T|TensorLike, predictions: T|TensorLike,
-    weights?: Tensor|TensorLike, delta = 1.0,
+    weights: Tensor|TensorLike|null = null, delta = 1.0,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   const $labels = convertToTensor(labels, 'labels', 'huberLoss');
   const $predictions = convertToTensor(predictions, 'predictions', 'huberLoss');
