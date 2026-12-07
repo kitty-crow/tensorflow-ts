@@ -376,7 +376,7 @@ describeMathCPU('Recovered executor and preprocessing contracts', () => {
       const config = resizing.getConfig();
       expect(requiredTestEntry(config, 'interpolation')).toBe('bilinear');
       expect(requiredTestEntry(config, 'cropToAspectRatio')).toBe(false);
-      const restored = deserialize({className: Resizing.className, config});
+      const restored = deserialize({className: Resizing.className, config: {...config}});
       if (!(restored instanceof Resizing)) {
         throw new Error('Expected a Resizing layer.');
       }
