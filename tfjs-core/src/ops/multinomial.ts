@@ -45,7 +45,7 @@ import {reshape} from './reshape';
  * @doc {heading: 'Tensors', subheading: 'Random'}
  */
 function multinomial_(
-    logits: Tensor1D|Tensor2D|TensorLike, numSamples: number, seed?: number,
+    logits: Tensor1D|Tensor2D|TensorLike, numSamples: number, seed: number|null = null,
     normalized = false): Tensor1D|Tensor2D {
   const $logits = convertToTensor(logits, 'logits', 'multinomial');
   const numOutcomes = $logits.size;
