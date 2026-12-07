@@ -44,7 +44,7 @@ import {computeWeightedLoss} from './compute_weighted_loss';
  */
 function hingeLoss_<T extends Tensor, O extends Tensor>(
     labels: T|TensorLike, predictions: T|TensorLike,
-    weights?: Tensor|TensorLike,
+    weights: Tensor|TensorLike|null = null,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   let $labels = convertToTensor(labels, 'labels', 'hingeLoss');
   const $predictions = convertToTensor(predictions, 'predictions', 'hingeLoss');
