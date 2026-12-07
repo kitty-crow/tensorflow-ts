@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 73069bd7c7d20411acd9f253f1114006902a392d
+          ref: 35b31225638f10b32d4bdfd40c11231151b66420
           path: candidate
           fetch-depth: 0
           submodules: recursive
@@ -25,7 +25,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Verify frozen revisions and identical audit script
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = '73069bd7c7d20411acd9f253f1114006902a392d'
+          test "$(git -C candidate rev-parse HEAD)" = '35b31225638f10b32d4bdfd40c11231151b66420'
           test "$(git -C candidate/vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
           test "$(git hash-object harness/.github/scripts/frozen-audit-cg001.mjs)" = 'f7a0b43de2961738fe664621cda3db695ab176bd'
       - name: Install candidate dependencies
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           audit_json="$RUNNER_TEMP/frozen-cg001-audit.json"
-          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a 73069bd7c7d20411acd9f253f1114006902a392d | tee "$audit_json"
+          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a 35b31225638f10b32d4bdfd40c11231151b66420 | tee "$audit_json"
           bun -e '
             const audit = await Bun.file(process.argv[1]).json();
             if (audit.baseline !== process.argv[2] || audit.candidate !== process.argv[3]) {
@@ -60,7 +60,7 @@ jobs:
               throw new Error("CG001 audited file count mismatch");
             }
             console.log("CG001 zero-finding assertion passed for both revisions");
-          ' "$audit_json" '7236e9da5507f7990d834ed7c43915cd7f54a41a' '73069bd7c7d20411acd9f253f1114006902a392d'
+          ' "$audit_json" '7236e9da5507f7990d834ed7c43915cd7f54a41a' '35b31225638f10b32d4bdfd40c11231151b66420'
       - name: Source policy
         if: success() || failure()
         working-directory: candidate
