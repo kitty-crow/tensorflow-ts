@@ -48,7 +48,7 @@ import {computeWeightedLoss} from './compute_weighted_loss';
  */
 function logLoss_<T extends Tensor, O extends Tensor>(
     labels: T|TensorLike, predictions: T|TensorLike,
-    weights?: Tensor|TensorLike, epsilon = 1e-7,
+    weights: Tensor|TensorLike|null = null, epsilon = 1e-7,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   const $labels = convertToTensor(labels, 'labels', 'logLoss');
   const $predictions = convertToTensor(predictions, 'predictions', 'logLoss');
