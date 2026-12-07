@@ -55,7 +55,7 @@ import {_fusedMatMul} from './kernels/_FusedMatMul';
 import {SoftmaxProgram} from './softmax_webgpu';
 import {Pool2DProgram, Pool3DProgram} from './pool_webgpu';
 import {CropAndResizeProgram} from './crop_and_resize_webgpu';
-import {backend_util, DataType, env, TensorInfo, test_util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, env, FusedConv2DAttrs, KernelAttributes, TensorInfo, test_util} from '@tensorflow/tfjs-core';
 import {pool2DBackpropUniforms, pool3DBackpropUniforms} from './kernels/pool_backprop_uniforms';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {ClipVec4Program} from './clip_vec4_webgpu';
@@ -590,8 +590,10 @@ describe('WebGPU fused convolution and matmul defaults', () => {
     const filter: TensorInfo = {dataId: {}, shape: [2, 2, 2, 2], dtype: 'float32'};
     const result: TensorInfo = {dataId: {}, shape: x.shape.slice(), dtype: 'float32'};
     backend.runWebGPUProgram.and.returnValue(result);
-    const attrs = {strides: 1, pad: 'same', dataFormat: 'NHWC', dilations: 1,
-      dimRoundingMode: null, activation: 'leakyrelu'} as const;
+    const attrs: KernelAttributes<FusedConv2DAttrs> = {
+      strides: 1, pad: 'same', dataFormat: 'NHWC', dilations: 1,
+      dimRoundingMode: null, activation: 'leakyrelu'
+    };
     expect(fusedConv2d({inputs: {x, filter}, backend, attrs})).toBe(result);
     const call = backend.runWebGPUProgram.calls.mostRecent().args;
     expect(call[0].variableNames).toEqual(['x', 'W']);
