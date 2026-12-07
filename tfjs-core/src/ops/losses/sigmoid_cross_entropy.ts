@@ -92,7 +92,7 @@ function sigmoidCrossEntropyWithLogits_<T extends Tensor, O extends Tensor>(
  */
 function sigmoidCrossEntropy_<T extends Tensor, O extends Tensor>(
     multiClassLabels: T|TensorLike, logits: T|TensorLike,
-    weights?: Tensor|TensorLike, labelSmoothing = 0,
+    weights: Tensor|TensorLike|null = null, labelSmoothing = 0,
     reduction = Reduction.SUM_BY_NONZERO_WEIGHTS): O {
   let $multiClassLabels = convertToTensor(
       multiClassLabels, 'multiClassLabels', 'sigmoidCrossEntropy');
