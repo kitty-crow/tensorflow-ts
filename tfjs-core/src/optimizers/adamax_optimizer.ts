@@ -184,7 +184,11 @@ export class AdamaxOptimizer extends Optimizer {
   static override fromConfig<T extends Serializable>(
       cls: SerializableConstructor<T>, config: ConfigDict): T {
     return new cls(
+        // CG305: Forward the original config entries to the supplied constructor, including inherited values and undefined for omitted keys.
+        //@cg-expect-error
         config['learningRate'], config['beta1'], config['beta2'],
+        // CG305: Forward the original config entries to the supplied constructor, including inherited values and undefined for omitted keys.
+        //@cg-expect-error
         config['epsilon'], config['decay']);
   }
 }
