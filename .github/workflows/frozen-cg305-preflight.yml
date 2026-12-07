@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: eef957dedd2d26d098e8127b75b501f6b32e6476
+          ref: 5b2581a50d18b77b6146f2ab3c0689f1929bfab2
           path: candidate
           fetch-depth: 0
           submodules: recursive
@@ -25,7 +25,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Verify frozen revisions and identical audit script
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = 'eef957dedd2d26d098e8127b75b501f6b32e6476'
+          test "$(git -C candidate rev-parse HEAD)" = '5b2581a50d18b77b6146f2ab3c0689f1929bfab2'
           test "$(git -C candidate/vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
           test "$(git hash-object harness/.github/scripts/frozen-audit-cg001.mjs)" = 'f7a0b43de2961738fe664621cda3db695ab176bd'
       - name: Install candidate dependencies
@@ -40,7 +40,27 @@ jobs:
           bun install --cwd vendor/code-guards --frozen-lockfile --ignore-scripts
       - name: Unmodified raw CG001 audit
         run: |
-          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a eef957dedd2d26d098e8127b75b501f6b32e6476
+          set -euo pipefail
+          audit_json="$RUNNER_TEMP/frozen-cg001-audit.json"
+          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a 5b2581a50d18b77b6146f2ab3c0689f1929bfab2 | tee "$audit_json"
+          bun -e '
+            const audit = await Bun.file(process.argv[1]).json();
+            if (audit.baseline !== process.argv[2] || audit.candidate !== process.argv[3]) {
+              throw new Error("CG001 audit revision mismatch");
+            }
+            for (const side of ["before", "after"]) {
+              const result = audit[side];
+              if (!result || !Number.isInteger(result.files) || result.files <= 0 ||
+                  !["raw", "expected", "ignored", "visible"].every(key => result[key] === 0) ||
+                  !Array.isArray(result.findings) || result.findings.length !== 0) {
+                throw new Error("CG001 audit failed zero-finding assertion: " + side);
+              }
+            }
+            if (audit.before.files !== audit.after.files) {
+              throw new Error("CG001 audited file count mismatch");
+            }
+            console.log("CG001 zero-finding assertion passed for both revisions");
+          ' "$audit_json" '7236e9da5507f7990d834ed7c43915cd7f54a41a' '5b2581a50d18b77b6146f2ab3c0689f1929bfab2'
       - name: Source policy
         if: success() || failure()
         working-directory: candidate
