@@ -47,6 +47,8 @@ function conv2dTranspose_<T extends Tensor3D|Tensor4D>(
     outputShape: [number, number, number, number]|[number, number, number],
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|ExplicitPadding,
+    // CG305: Preserve omission through to the registered kernel; an own undefined rounding attribute is observable and distinct from null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $x = convertToTensor(x, 'x', 'conv2dTranspose');
   const $filter = convertToTensor(filter, 'filter', 'conv2dTranspose');
