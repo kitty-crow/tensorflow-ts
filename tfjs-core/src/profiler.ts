@@ -33,13 +33,8 @@ export type KernelProfile = {
 export class Profiler {
   private logger: Logger;
 
-  // CG305: Callers may omit the logger; the constructor installs a concrete default.
-  //@cg-expect-error
-  constructor(private backendTimer: BackendTimer, logger?: Logger) {
-    this.logger = logger;
-    if (logger == null) {
-      this.logger = new Logger();
-    }
+  constructor(private backendTimer: BackendTimer, logger: Logger|null = null) {
+    this.logger = logger ?? new Logger();
   }
 
   profileKernel(kernelName: string, inputs: NamedTensorMap, f: () => Tensor[]):
@@ -104,6 +99,8 @@ export function checkComputationForErrors<D extends DataType>(
     return false;
   }
   for (let i = 0; i < vals.length; i++) {
+    // CG305: A sparse value is diagnosed using the original undefined value, including its warning text.
+    //@cg-expect-error
     const num = vals[i] as number;
     if (isNaN(num) || !isFinite(num)) {
       // Throwing custom exception so behavior is testable.
