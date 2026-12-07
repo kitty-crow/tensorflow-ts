@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 6bdd643b756829fcfc833a0ab83181140f7d9a5d
+          ref: c20fd1955c92eebb588f41f237cde92f9245bbcf
           path: candidate
           fetch-depth: 0
           submodules: recursive
@@ -25,7 +25,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Verify frozen revisions and identical audit script
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = '6bdd643b756829fcfc833a0ab83181140f7d9a5d'
+          test "$(git -C candidate rev-parse HEAD)" = 'c20fd1955c92eebb588f41f237cde92f9245bbcf'
           test "$(git -C candidate/vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
           test "$(git hash-object harness/.github/scripts/frozen-audit-cg001.mjs)" = 'f7a0b43de2961738fe664621cda3db695ab176bd'
       - name: Install candidate dependencies
@@ -40,7 +40,7 @@ jobs:
           bun install --cwd vendor/code-guards --frozen-lockfile --ignore-scripts
       - name: Unmodified raw CG001 audit
         run: |
-          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a 6bdd643b756829fcfc833a0ab83181140f7d9a5d
+          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a c20fd1955c92eebb588f41f237cde92f9245bbcf
       - name: Source policy
         if: success() || failure()
         working-directory: candidate
