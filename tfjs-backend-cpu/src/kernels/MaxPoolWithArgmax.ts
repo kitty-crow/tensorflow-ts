@@ -25,11 +25,13 @@ import {maxPoolWithArgmaxImpl} from './MaxPoolWithArgmax_impl';
 export const maxPoolWithArgmaxConfig: KernelConfig = {
   kernelName: MaxPoolWithArgmax,
   backendName: 'cpu',
-  kernelFunc: ({inputs, attrs, backend}) => {
-    const {x} = inputs as MaxPoolWithArgmaxInputs;
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: MaxPoolWithArgmaxInputs, attrs: KernelAttributes<MaxPoolWithArgmaxAttrs>, backend: MathBackendCPU
+  }) => {
+    const {x} = inputs;
     const {filterSize, strides, pad, includeBatchInIndex} =
-        attrs as KernelAttributes<MaxPoolWithArgmaxAttrs>;
-    const cpuBackend = backend as MathBackendCPU;
+        attrs;
+    const cpuBackend = backend;
     assertNotComplex(x, 'MaxPoolWithArgmax');
 
     const values = cpuBackend.requireValues(x.dataId) as TypedArray;

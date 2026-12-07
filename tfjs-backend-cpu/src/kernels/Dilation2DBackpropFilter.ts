@@ -24,11 +24,13 @@ import {accumulateDilationGradients, dilationFilterRow} from './Dilation2D_impl'
 export const dilation2DBackpropFilterConfig: KernelConfig = {
   kernelName: Dilation2DBackpropFilter,
   backendName: 'cpu',
-  kernelFunc: ({inputs, backend, attrs}) => {
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: {x: Tensor4D, filter: Tensor3D, dy: Tensor4D}, attrs: KernelAttributes<Dilation2DAttrs>, backend: MathBackendCPU
+  }) => {
     const {x, filter, dy} =
-        inputs as {x: Tensor4D, filter: Tensor3D, dy: Tensor4D};
-    const {strides, pad, dilations} = attrs as KernelAttributes<Dilation2DAttrs>;
-    const cpuBackend = backend as MathBackendCPU;
+        inputs;
+    const {strides, pad, dilations} = attrs;
+    const cpuBackend = backend;
 
     const $x =
         util.toNestedArray(

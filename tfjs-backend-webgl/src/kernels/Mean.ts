@@ -25,10 +25,12 @@ import {transposeReductionInput} from './Transpose_impl';
 export const meanConfig: KernelConfig = {
   kernelName: Mean,
   backendName: 'webgl',
-  kernelFunc: ({inputs, attrs, backend}) => {
-    const {x} = inputs as MeanInputs;
-    const {keepDims, axis} = attrs as KernelAttributes<MeanAttrs>;
-    const webglBackend = backend as MathBackendWebGL;
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: MeanInputs, attrs: KernelAttributes<MeanAttrs>, backend: MathBackendWebGL
+  }) => {
+    const {x} = inputs;
+    const {keepDims, axis} = attrs;
+    const webglBackend = backend;
 
     const xRank = x.shape.length;
     const origAxes = util.parseAxisParam(axis, x.shape);

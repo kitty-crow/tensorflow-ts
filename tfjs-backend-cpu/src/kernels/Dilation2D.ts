@@ -24,10 +24,12 @@ import {dilation2DWindow} from './Dilation2D_impl';
 export const dilation2DConfig: KernelConfig = {
   kernelName: Dilation2D,
   backendName: 'cpu',
-  kernelFunc: ({inputs, backend, attrs}) => {
-    const {x, filter} = inputs as Dilation2DInputs;
-    const {strides, pad, dilations} = attrs as KernelAttributes<Dilation2DAttrs>;
-    const cpuBackend = backend as MathBackendCPU;
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: Dilation2DInputs, attrs: KernelAttributes<Dilation2DAttrs>, backend: MathBackendCPU
+  }) => {
+    const {x, filter} = inputs;
+    const {strides, pad, dilations} = attrs;
+    const cpuBackend = backend;
 
     const xVals = cpuBackend.requireValues(x.dataId) as TypedArray;
     const xRank = x.shape.length;

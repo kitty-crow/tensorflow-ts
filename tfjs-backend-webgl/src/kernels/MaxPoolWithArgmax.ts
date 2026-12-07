@@ -25,11 +25,13 @@ import {maxPoolWithArgmaxImpl} from './MaxPoolWithArgmax_impl';
 export const maxPoolWithArgmaxConfig: KernelConfig = {
   kernelName: MaxPoolWithArgmax,
   backendName: 'webgl',
-  kernelFunc: ({inputs, attrs, backend}) => {
-    const {x} = inputs as MaxPoolWithArgmaxInputs;
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: MaxPoolWithArgmaxInputs, attrs: KernelAttributes<MaxPoolWithArgmaxAttrs>, backend: MathBackendWebGL
+  }) => {
+    const {x} = inputs;
     const {filterSize, strides, pad, includeBatchInIndex} =
-        attrs as KernelAttributes<MaxPoolWithArgmaxAttrs>;
-    const webglBackend = backend as MathBackendWebGL;
+        attrs;
+    const webglBackend = backend;
 
     util.assert(
         x.shape.length === 4,

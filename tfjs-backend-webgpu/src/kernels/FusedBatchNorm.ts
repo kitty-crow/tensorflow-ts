@@ -24,10 +24,12 @@ import {BatchNormProgram} from '../batchnorm_webgpu';
 export const fusedBatchNormConfig: KernelConfig = {
   kernelName: FusedBatchNorm,
   backendName: 'webgpu',
-  kernelFunc: ({inputs, attrs, backend}) => {
-    const {x, scale = null, offset = null, mean, variance} = inputs as FusedBatchNormInputs;
-    const {varianceEpsilon} = attrs as KernelAttributes<FusedBatchNormAttrs>;
-    const webGPUBackend = backend as WebGPUBackend;
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: FusedBatchNormInputs, attrs: KernelAttributes<FusedBatchNormAttrs>, backend: WebGPUBackend
+  }) => {
+    const {x, scale = null, offset = null, mean, variance} = inputs;
+    const {varianceEpsilon} = attrs;
+    const webGPUBackend = backend;
     const batchNormInputs = [x as Tensor, mean as Tensor, variance as Tensor];
     let offsetShape: number[]|null = null;
     if (offset != null) {

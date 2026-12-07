@@ -24,10 +24,12 @@ import {MirrorPadProgram} from '../mirror_pad_webgpu';
 export const mirrorPadConfig: KernelConfig = {
   kernelName: MirrorPad,
   backendName: 'webgpu',
-  kernelFunc: ({inputs, attrs, backend}) => {
-    const {x} = inputs as MirrorPadInputs;
-    const {paddings, mode} = attrs as KernelAttributes<MirrorPadAttrs>;
-    const webGPUBackend = backend as WebGPUBackend;
+  kernelFunc: ({inputs, attrs, backend}: {
+    inputs: MirrorPadInputs, attrs: KernelAttributes<MirrorPadAttrs>, backend: WebGPUBackend
+  }) => {
+    const {x} = inputs;
+    const {paddings, mode} = attrs;
+    const webGPUBackend = backend;
 
     const uniformData = paddings.map(p => {
       return {type: 'int32', data: [p[0], p[1]]};
