@@ -122,7 +122,7 @@ function reduceOnGPU(plan: ReductionPlan, backend: WebGPUBackend,
   const batchSize = xSize / inSize;
 
   const reduceInfo = {windowSize: inSize, inSize, batchSize, outSize: 1};
-  const dtype = RETURN_TYPES[reduceType] || sumOutType(plan.dtype);
+  const dtype = (RETURN_TYPES[reduceType] ?? null) || sumOutType(plan.dtype);
   const uniformData = [
     {type: 'int32', data: [inSize]},
   ];
