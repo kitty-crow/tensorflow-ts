@@ -916,12 +916,12 @@ describe('graph model loader field and ownership contracts', () => {
     };
     Object.setPrototypeOf(artifacts, {
       get weightData(): null {
-        expect(this).toBe(artifacts);
+        expect(Object.is(this, artifacts)).toBeTrue();
         reads.push('data');
         return null;
       },
       get weightSpecs() {
-        expect(this).toBe(artifacts);
+        expect(Object.is(this, artifacts)).toBeTrue();
         reads.push('specs');
         return specs;
       }
@@ -1000,7 +1000,7 @@ describe('graph model loader field and ownership contracts', () => {
       get getWeightStream() {
         reads.push('stream getter');
         return function(this: io.ModelArtifacts) {
-          expect(this).toBe(artifacts);
+          expect(Object.is(this, artifacts)).toBeTrue();
           reads.push('stream call');
           return stream;
         };
