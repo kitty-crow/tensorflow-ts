@@ -74,7 +74,7 @@ export function getExactlyOneShape(shapes: Shape|Shape[]): Shape {
     if (shapes.length !== 1) {
       throw new ValueError(`Expected exactly 1 Shape; got ${shapes.length}`);
     }
-    const shape = shapes[0];
+    const shape = shapes[0] ?? null;
     if (!Array.isArray(shape)) {
       throw new ValueError('Expected a shape array.');
     }
