@@ -489,6 +489,8 @@ describeWithFlags('loss weight default contracts', ALL_ENVS, () => {
       check(losses.logLoss(labels, predictions), losses.logLoss(labels, predictions, null));
       check(losses.meanSquaredError(labels, predictions), losses.meanSquaredError(labels, predictions, null));
       check(losses.sigmoidCrossEntropy(labels, predictions), losses.sigmoidCrossEntropy(labels, predictions, null));
+      check(losses.softmaxCrossEntropy(labels, predictions), losses.softmaxCrossEntropy(labels, predictions, null));
+      expectArraysClose(losses.softmaxCrossEntropy(labels, predictions, 0, 0, tf.Reduction.NONE).dataSync(), [0, 0]);
       const reduction = tf.Reduction;
       expectArraysClose(losses.computeWeightedLoss(predictions, 0, reduction.NONE).dataSync(), [0, 0, 0, 0]);
       expectArraysClose(losses.computeWeightedLoss(predictions, weights, reduction.SUM).dataSync(), [1.85]);
