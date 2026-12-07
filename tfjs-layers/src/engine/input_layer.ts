@@ -226,8 +226,11 @@ export function Input(config: InputConfig): SymbolicTensor {
         'Please provide either a `shape` or `batchShape` ' +
         'argument to Input, but not both.');
   }
-  const batchShape: Shape = suppliedBatchShape != null ?
-      suppliedBatchShape : [null, ...shape];
+  let batchShape = suppliedBatchShape;
+  if (batchShape == null) {
+    // The mutually exclusive input validation above guarantees a shape here.
+    batchShape = [null, ...(shape ?? [])];
+  }
   const dtype = config.dtype ?? 'float32';
 
   const inputLayer = new InputLayer({
