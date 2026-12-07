@@ -26,8 +26,8 @@ export function _fusedMatMul(args: {
   backend: WebGPUBackend
 }) {
   const {inputs, backend, attrs} = args;
-  const {a, b, bias, preluActivationWeights} = inputs;
-  const {transposeA, transposeB, activation, leakyreluAlpha} = attrs;
+  const {a, b, bias = null, preluActivationWeights = null} = inputs;
+  const {transposeA, transposeB, activation, leakyreluAlpha = 0} = attrs;
 
   return batchMatMulImpl({
     a,
