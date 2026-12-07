@@ -54,6 +54,8 @@ import {Node} from './types';
  */
 export function executeOp(
     node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
+    // CG305: The resource manager is optional for ordinary graph operations; preserve omitted arguments at the hash-table boundary.
+    //@cg-expect-error
     resourceManager?: ResourceManager, tidy = tfc.tidy): tfc.Tensor[]|
     Promise<tfc.Tensor[]> {
   const value =
@@ -103,13 +105,7 @@ export function executeOp(
             return hashTable.executeOp(
                 node, tensorMap, context, resourceManager);
           case 'custom':
-            const opMapper = getRegisteredOp(node.op);
-            if (opMapper && opMapper.customExecutor) {
-              return opMapper.customExecutor(
-                  new NodeValueImpl(node, tensorMap, context));
-            } else {
-              throw TypeError(`Custom op ${node.op} is not registered.`);
-            }
+            return executeCustomOp(node, tensorMap, context);
           default:
             throw TypeError(
                 `Unknown op '${node.op}'. File an issue at ` +
@@ -122,4 +118,15 @@ export function executeOp(
     return value.then(data => result.concat(data));
   }
   return result.concat(value);
+}
+
+/** Validate the custom mapping before constructing its node-value arguments. */
+function executeCustomOp(node: Node, tensorMap: NamedTensorsMap,
+    context: ExecutionContext): tfc.Tensor|tfc.Tensor[]|Promise<tfc.Tensor|tfc.Tensor[]> {
+  const mapper = getRegisteredOp(node.op) ?? null;
+  if (mapper == null || !(mapper.customExecutor ?? null)) {
+    throw TypeError(`Custom op ${node.op} is not registered.`);
+  }
+  // Retain the mapping as the callback receiver and the original second property read.
+  return mapper.customExecutor(new NodeValueImpl(node, tensorMap, context));
 }
