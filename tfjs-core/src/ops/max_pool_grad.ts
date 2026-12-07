@@ -51,6 +51,8 @@ function maxPoolGrad_(
     output: Tensor4D|TensorLike, filterSize: [number, number]|number,
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
+    // CG305: Omission is forwarded as undefined to the registered pooling gradient kernel.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): Tensor4D {
   const $dy = convertToTensor(dy, 'dy', 'maxPoolGrad');
   const $input = convertToTensor(input, 'input', 'maxPoolGrad');
@@ -71,6 +73,8 @@ function maxPoolGrad_(
           `${$input.rank}.`);
   conv_util.checkPadOnDimRoundingMode('maxPoolGrad', pad, dimRoundingMode);
   const inputs = {dy: $dy, input: $input, output: $output} satisfies MaxPoolGradInputs;
+  // CG305: Keep the own rounding attribute and its original value.
+  //@cg-expect-error
   const attrs = {filterSize, strides, pad, dimRoundingMode} satisfies MaxPoolGradAttrs;
 
   // tslint:disable-next-line: no-unnecessary-type-assertion
