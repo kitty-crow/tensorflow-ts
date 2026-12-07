@@ -52,7 +52,7 @@ function getSourceCoords(aShape: GatherShape, axis: number): string {
     if (i === 2) {
       sourceCoords.push('index');
     } else {
-      sourceCoords.push(`${currentCoords[i]}`);
+      sourceCoords.push(`${currentCoords[i] ?? 'undefined'}`);
     }
   }
   return sourceCoords.join();
