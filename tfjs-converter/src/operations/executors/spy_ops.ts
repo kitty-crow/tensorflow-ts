@@ -21,10 +21,8 @@ type Without<T, U> = T extends U ? never : T;
 // Do not spy on CompositeArrayBuffer because it is a class constructor.
 type NotSpiedOn = 'CompositeArrayBuffer';
 
-type TypedSpy<T> = T extends (...args: never[]) => void ? jasmine.Spy<T> : jasmine.Spy;
-
 export type RecursiveSpy<T> =
-  T extends Function ? TypedSpy<T> :
+  T extends Function ? jasmine.Spy :
   {[K in Without<keyof T, NotSpiedOn>]: RecursiveSpy<T[K]>} &
   {[K in Extract<keyof T, NotSpiedOn>]: T[K]};
 
