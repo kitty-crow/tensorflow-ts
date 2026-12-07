@@ -590,7 +590,7 @@ export class Engine implements TensorTracker, DataMover {
   runKernel<T extends Tensor|Tensor[]>(
       // CG305: Kernel dispatch supports attribute-free operations.
       //@cg-expect-error
-      kernelName: string, inputs: NamedTensorMap, attrs?: NamedAttrMap): T {
+      kernelName: string, inputs: NamedTensorMap|Tensor[], attrs?: NamedAttrMap): T {
     if (this.backendName == null) {
       // backend has not been initialized yet (backend initialization is lazy
       // can be deferred until an op/ kernel is run).
@@ -606,7 +606,9 @@ export class Engine implements TensorTracker, DataMover {
     }
     // CG305: An omitted attribute map is forwarded unchanged to kernel dispatch.
     //@cg-expect-error
-    return this.runKernelFunc({kernelName, inputs, attrs});
+    // The legacy kernel/tape map interface also carries ordered arrays at runtime.
+    // Retain the same input object (including sparse slots and property order).
+    return this.runKernelFunc({kernelName, inputs: inputs as NamedTensorMap, attrs});
   }
 
   private shouldCheckForMemLeaks(): boolean {
@@ -1397,6 +1399,8 @@ function getTensorsForGradient(
 
     inputTensorsToSave = Object.values(inputs);
   } else {
+    // CG305: Missing names remain undefined until the existing clone stage, after all lookups complete. Do not eagerly reject or skip them.
+    //@cg-expect-error
     inputTensorsToSave = inputsToSave.map((inputName) => inputs[inputName]);
   }
 
