@@ -59,7 +59,7 @@ import {sub} from './sub';
  */
 function movingAverage_<T extends Tensor>(
     v: T|TensorLike, x: T|TensorLike, decay: number|Scalar,
-    step?: number|Scalar, zeroDebias = true): T {
+    step: number|Scalar|null = null, zeroDebias = true): T {
   const $v = convertToTensor(v, 'v', 'movingAverage');
   const $x = convertToTensor(x, 'x', 'movingAverage');
   const $decay = convertToTensor(decay, 'decay', 'movingAverage');
