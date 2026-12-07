@@ -15,7 +15,7 @@
 import {eye, randomNormal, serialization, Tensor, Tensor2D, tensor2d} from '@tensorflow/tfjs-core';
 
 import * as tfl from './index';
-import {checkDistribution, checkFanMode, getInitializer, Initializer, serializeInitializer, VarianceScaling} from './initializers';
+import {checkDistribution, checkFanMode, getInitializer, Initializer, Orthogonal, serializeInitializer, VarianceScaling} from './initializers';
 import {VALID_DISTRIBUTION_VALUES, VALID_FAN_MODE_VALUES} from './keras_format/initializer_config';
 import {deserialize} from './layers/serialization';
 import {LayerForTest} from './utils/test_utils';
@@ -916,5 +916,41 @@ describeMathCPUAndWebGL2('Orthogonal Initializer', () => {
     expect(actual.shape).toEqual(expected.shape);
     expect(actual.dtype).toEqual(expected.dtype);
     expectTensorsClose(actual, expected);
+  });
+});
+
+
+describeMathCPU('initializer constructor and detached fill contracts', () => {
+  it('preserves Orthogonal constructor error, getter order and wire configuration', () => {
+    expect(() => new Orthogonal()).toThrowError(TypeError);
+    expect(() => new Orthogonal(null)).toThrowError(TypeError);
+    const reads: string[] = [];
+    const init = new Orthogonal({
+      get gain() { reads.push('gain'); return 0; },
+      get seed() { reads.push('seed'); return 19; }
+    });
+    expect(reads).toEqual(['gain', 'seed']);
+    expect(init.getConfig()).toEqual({gain: 0, seed: 19});
+    expect(getInitializer({className: 'Orthogonal', config: init.getConfig()}).getConfig())
+        .toEqual(init.getConfig());
+    const omitted = new Orthogonal({});
+    expect(Object.keys(omitted.getConfig())).toEqual(['gain', 'seed']);
+    expect(JSON.stringify(omitted.getConfig())).toBe('{"gain":1}');
+    expect(JSON.stringify(new Orthogonal({seed: null}).getConfig())).toBe('{"gain":1,"seed":null}');
+  });
+
+  it('retains detached fill strategy defaults and explicit dtype', () => {
+    const fill = getInitializer('ones').apply;
+    const a = fill([2]);
+    const b = fill([2], 'int32');
+    try {
+      expect(a.dtype).toBe('float32');
+      expect(b.dtype).toBe('int32');
+      expect(Array.from(a.dataSync())).toEqual([1, 1]);
+      expect(Array.from(b.dataSync())).toEqual([1, 1]);
+    } finally {
+      a.dispose();
+      b.dispose();
+    }
   });
 });
