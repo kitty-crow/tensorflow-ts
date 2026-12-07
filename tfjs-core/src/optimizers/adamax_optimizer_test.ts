@@ -27,6 +27,8 @@ describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
     const beta2 = 0.9;
     const decay = 0.1;
     const optimizer =
+        // CG305: Omit epsilon in its positional slot while supplying decay; the default must be selected.
+        //@cg-expect-error
         tf.train.adamax(learningRate, beta1, beta2, undefined, decay);
 
     const x = tf.tensor1d([2, 4]).variable();
