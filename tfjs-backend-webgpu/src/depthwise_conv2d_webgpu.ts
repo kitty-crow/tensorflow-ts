@@ -24,7 +24,7 @@ import {computeDispatch, flatDispatchLayout} from './webgpu_util';
 export class DepthwiseConv2DProgram implements WebGPUProgram {
   outputShape: number[];
   shaderKey: string;
-  dispatchLayout: {x: number[], y?: number[], z?: number[]};
+  dispatchLayout: WebGPUProgram['dispatchLayout'];
   dispatch: [number, number, number];
   variableNames = ['x', 'W'];
   uniforms = `pads : vec2<i32>, inDims : vec2<i32>, filterHeight : i32,
