@@ -25,6 +25,8 @@ export const avgPool3DGradConfig: GradConfig = {
   inputsToSave: ['x'],
   gradFunc: (dy: Tensor, saved: Tensor[], attrs: KernelAttributes<AvgPool3DAttrs>) => {
     const [x] = saved as [Tensor5D];
+    // CG305: Preserve the supplied rounding value (including undefined) through deferred gradient dispatch.
+    //@cg-expect-error
     const {filterSize, strides, pad, dimRoundingMode} =
         attrs;
 
