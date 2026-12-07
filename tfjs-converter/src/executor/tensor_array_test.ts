@@ -112,6 +112,8 @@ describe('TensorArray', () => {
       expect(() => tensorArray.write(0, tensor)).toThrow();
     });
     it('should allow unknown shape', () => {
+      // CG305: The original omitted-shape fixture checks an explicit undefined constructor argument.
+      //@cg-expect-error
       const unknownShape: number[] = undefined;
       tensorArray = new TensorArray(
           NAME, DTYPE, SIZE, unknownShape, IDENTICAL_SHAPE, DYNAMIC_SIZE,
