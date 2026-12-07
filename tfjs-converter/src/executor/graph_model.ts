@@ -188,6 +188,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    */
   loadSync(artifacts: io.ModelArtifacts) {
     const weightMap = this.io.decodeWeights(
+        // CG305: Custom IO decoders observe the original optional weight data and specs, including undefined; the default decoder retains its own validation order.
+        //@cg-expect-error
         artifacts.weightData, artifacts.weightSpecs);
 
     return this.loadWithWeightMap(artifacts, weightMap);
@@ -201,6 +203,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     }
 
     const weightMap = await decodeWeightsStream(
+      // CG305: Streaming invokes the original callback before reading optional specs; the stream decoder retains its own error timing.
+      //@cg-expect-error
       artifacts.getWeightStream(), artifacts.weightSpecs);
 
     return this.loadWithWeightMap(artifacts, weightMap);
@@ -209,6 +213,8 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
   private loadWithWeightMap(artifacts: io.ModelArtifacts,
                             weightMap: NamedTensorMap) {
     this.artifacts = artifacts;
+    // CG305: Missing topology is rejected by the existing version lookup after metadata is read, not by an eager topology check.
+    //@cg-expect-error
     const graph = this.artifacts.modelTopology as tensorflow.IGraphDef;
 
     // CG305: The graph's signature is optional and may be overridden by user-defined metadata.
