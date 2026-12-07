@@ -16,6 +16,11 @@ import {dispose, env, memory, ones, Tensor, tensor1d, tensor2d, tensor3d, zeros}
 
 import * as tfl from '../index';
 import {LruCache} from '../utils/executor_utils';
+import {Softmax} from '../layers/advanced_activations';
+import {RandomHeight} from '../layers/preprocessing/random_height';
+import {RandomWidth} from '../layers/preprocessing/random_width';
+import {Resizing} from '../layers/preprocessing/image_resizing';
+import {deserialize} from '../layers/serialization';
 import {describeMathCPU, describeMathCPUAndGPU, expectTensorsClose, requiredTestElement, requiredTestEntry, requiredTestProperty} from '../utils/test_utils';
 
 import {cachedRecipientCounts, execute, ExecutionProbe, FeedDict, analyzeFetchGraph} from './executor';
@@ -273,5 +278,111 @@ describe('LruCache contracts', () => {
   it('preserves the existing default and zero-value fallback', () => {
     expect(new LruCache<string>().getMaxEntries()).toBe(100);
     expect(new LruCache<string>(0).getMaxEntries()).toBe(100);
+  });
+});
+
+describeMathCPU('Recovered executor and preprocessing contracts', () => {
+  it('preserves caller-owned probe fields removed during a layer call and ordered reused outputs', () => {
+    const input = tfl.input({shape: [2]});
+    const firstLayer = tfl.layers.dense({units: 2, useBias: false, kernelInitializer: 'ones'});
+    const secondLayer = tfl.layers.dense({units: 1, useBias: false, kernelInitializer: 'ones'});
+    const first = firstLayer.apply(input) as tfl.SymbolicTensor;
+    const second = secondLayer.apply(first) as tfl.SymbolicTensor;
+    const value = tensor2d([[1, 2]]);
+    const feeds = new FeedDict().add(input, value);
+    expect(feeds.getMask(input)).toBeUndefined();
+    expect(() => feeds.getValue(second)).toThrowError(/Nonexistent key/);
+    const probe: ExecutionProbe = {};
+    firstLayer.setCallHook(() => {
+      Reflect.deleteProperty(probe, 'maxNumTensors');
+      Reflect.deleteProperty(probe, 'minNumTensors');
+    });
+    try {
+      const outputs = execute([second, input, first], feeds, null, probe) as Tensor[];
+      try {
+        expect(requiredTestElement(outputs, 1)).toBe(value);
+        expect(Array.from(requiredTestElement(outputs, 0).dataSync())).toEqual([6]);
+        expect(Array.from(requiredTestElement(outputs, 2).dataSync())).toEqual([3, 3]);
+        expect(value.isDisposed).toBeFalse();
+        expect(Object.keys(probe).sort()).toEqual(['maxNumTensors', 'minNumTensors']);
+        expect(JSON.stringify(probe)).toBe('{}');
+      } finally {
+        dispose(outputs);
+      }
+    } finally {
+      firstLayer.clearCallHook();
+      firstLayer.dispose();
+      secondLayer.dispose();
+    }
+  });
+
+  it('retains last-axis Softmax defaults for empty and sparse axes and serializes the axis', () => {
+    const input = tensor2d([[0, 0], [0, 0]]);
+    try {
+      const sparse = new Array<number>(1);
+      Object.defineProperty(sparse, Symbol.iterator, {
+        value: () => { throw new Error('Unexpected axis iteration'); }
+      });
+      for (const axis of [[], sparse, [-1]]) {
+        const layer = new Softmax({axis});
+        const output = layer.call(input, {}) as Tensor;
+        try {
+          expect(Array.from(output.dataSync())).toEqual([0.5, 0.5, 0.5, 0.5]);
+        } finally {
+          output.dispose();
+        }
+      }
+      const original = new Softmax({axis: [0, 1]});
+      const restored = deserialize({className: Softmax.className, config: original.getConfig()});
+      if (!(restored instanceof Softmax)) {
+        throw new Error('Expected a Softmax layer.');
+      }
+      expect(restored.getConfig()).toEqual(original.getConfig());
+      const output = restored.call(input, {}) as Tensor;
+      try {
+        expect(Array.from(output.dataSync())).toEqual([0.25, 0.25, 0.25, 0.25]);
+      } finally {
+        output.dispose();
+      }
+    } finally {
+      input.dispose();
+    }
+  });
+
+  it('retains resizing defaults, unseeded randomness and seeded progression', () => {
+    const input = tensor3d([1, 2, 3, 4], [2, 2, 1]);
+    try {
+      for (const LayerClass of [RandomHeight, RandomWidth]) {
+        const seeded = new LayerClass({factor: [0, 0], seed: 3, interpolation: 'nearest'});
+        const unseeded = new LayerClass({factor: [0, 0]});
+        for (const layer of [seeded, unseeded]) {
+          const output = layer.call(input, {}) as Tensor;
+          try {
+            expect(output.shape).toEqual(input.shape);
+            expect(Array.from(output.dataSync())).toEqual([1, 2, 3, 4]);
+          } finally {
+            output.dispose();
+          }
+        }
+        expect(requiredTestEntry(seeded.getConfig(), 'seed')).toBe(4);
+        expect(JSON.stringify(unseeded.getConfig())).not.toContain('"seed"');
+        const absent = new LayerClass({factor: [0, 0], interpolation: null});
+        const config = absent.getConfig();
+        expect(Object.keys(config)).toContain('interpolation');
+        expect(JSON.stringify(config)).not.toContain('"interpolation"');
+        expect(() => absent.call(input, {})).toThrowError(/Interpolation is undefined/);
+      }
+      const resizing = new Resizing({height: 2, width: 2});
+      const config = resizing.getConfig();
+      expect(requiredTestEntry(config, 'interpolation')).toBe('bilinear');
+      expect(requiredTestEntry(config, 'cropToAspectRatio')).toBe(false);
+      const restored = deserialize({className: Resizing.className, config});
+      if (!(restored instanceof Resizing)) {
+        throw new Error('Expected a Resizing layer.');
+      }
+      expect(restored.getConfig()).toEqual(config);
+    } finally {
+      input.dispose();
+    }
   });
 });
