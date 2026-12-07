@@ -278,3 +278,88 @@ describeWithFlags('public tensor construction defaults', ALL_ENVS, () => {
     expect(tf.memory().numTensors).toBe(before);
   });
 });
+
+
+describeWithFlags('Core tensor creation and axis defaults', ALL_ENVS, () => {
+  it('preserves typed-array views, sparse values and indexed nested input', () => {
+    const view = new Float32Array([99, 2, 3, 88]).subarray(1, 3);
+    expect(toTypedArray(view, 'float32')).toBe(view);
+    const nested = [[1, 2], [3, 4]];
+    Object.defineProperty(nested, Symbol.iterator, {
+      value: () => { throw new Error('Unexpected input iteration'); }
+    });
+    const sparse = new Array<number>(3);
+    sparse[1] = 0;
+    sparse[2] = 2;
+    const before = tf.memory().numTensors;
+    tf.tidy(() => {
+      const a = tf.tensor(view);
+      const b = tf.tensor2d(nested);
+      const c = tf.tensor(sparse, [3]);
+      const encoded = tf.scalar(new Uint8Array([98, 97, 99]).subarray(1, 2), 'string');
+      expect(a.dtype).toBe('float32');
+      expect(a.shape).toEqual([2]);
+      expect(Array.from(a.dataSync())).toEqual([2, 3]);
+      expect(b.shape).toEqual([2, 2]);
+      expect(Array.from(b.dataSync())).toEqual([1, 2, 3, 4]);
+      expect(c.shape).toEqual([3]);
+      expect(Number.isNaN(requiredTestElement(c.dataSync(), 0))).toBeTrue();
+      expect(Array.from(c.dataSync()).slice(1)).toEqual([0, 2]);
+      expect(encoded.dataSync<'string'>()).toEqual(['a']);
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+
+  it('retains omitted and null axes, scalar and empty shapes, and validation order', () => {
+    const before = tf.memory().numTensors;
+    let generated = 0;
+    const next = () => ++generated;
+    tf.tidy(() => {
+      const x = tf.tensor3d([1, 2], [1, 2, 1]);
+      expect(tf.squeeze(x).shape).toEqual([2]);
+      expect(tf.squeeze(x, null).shape).toEqual([2]);
+      expect(tf.squeeze(x, []).shape).toEqual([2]);
+      const matrix = tf.tensor2d([[1, 2, 3], [4, 5, 6]]);
+      expect(Array.from(tf.transpose(matrix).dataSync())).toEqual([1, 4, 2, 5, 3, 6]);
+      expect(tf.transpose(matrix, null).shape).toEqual([3, 2]);
+      expect(tf.transpose(tf.scalar(7), []).shape).toEqual([]);
+      expect(() => tf.transpose(matrix, [])).toThrowError(/rank of input/);
+      expect(tf.eye(2, null, null, 'int32').shape).toEqual([2, 2]);
+      expect(tf.eye(2, 3, [2]).shape).toEqual([2, 2, 3]);
+      expect(() => tf.eye(2, 2, [1, 1, 1, 1])).toThrowError(/batchShapes/);
+      expect(tf.rand([0, 2], next).shape).toEqual([0, 2]);
+      expect(generated).toBe(0);
+      expect(tf.rand([], next, null).dtype).toBe('float32');
+      expect(generated).toBe(1);
+      expect(() => tf.rand([-1], next)).toThrowError(/positive integers/);
+      expect(generated).toBe(1);
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+
+  it('preserves random seed omission, zero and explicit null without changing dtype defaults', () => {
+    const entropy = spyOn(Math, 'random').and.returnValue(0.375);
+    const before = tf.memory().numTensors;
+    tf.tidy(() => {
+      const same = (a: tf.Tensor, b: tf.Tensor) => {
+        expect(a.dtype).toBe(b.dtype);
+        expect(a.shape).toEqual(b.shape);
+        expect(Array.from(a.dataSync())).toEqual(Array.from(b.dataSync()));
+      };
+      same(tf.randomNormal([4]), tf.randomNormal([4], 0, 1, 'float32', null));
+      same(tf.randomNormal([4]), tf.randomNormal([4], 0, 1, 'float32', 0));
+      same(tf.randomStandardNormal([4]), tf.randomStandardNormal([4], 'float32', null));
+      same(tf.truncatedNormal([4]), tf.truncatedNormal([4], 0, 1, 'float32', null));
+      same(tf.randomGamma([4], 2), tf.randomGamma([4], 2, 1, 'float32', null));
+      same(tf.randomUniform([4]), tf.randomUniform([4], 0, 1, 'float32', null));
+      same(tf.randomUniformInt([4], 0, 8), tf.randomUniformInt([4], 0, 8, null));
+      same(tf.multinomial([1, 2, 3], 4), tf.multinomial([1, 2, 3], 4, null));
+      const x = tf.tensor2d([[1, 2], [3, 4]]);
+      same(tf.dropout(x, 0.5), tf.dropout(x, 0.5, null, null));
+      const seeded = tf.randomUniform([4], 0, 1, 'float32', 0);
+      entropy.and.returnValue(0.625);
+      same(seeded, tf.randomUniform([4], 0, 1, 'float32', 0));
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+});
