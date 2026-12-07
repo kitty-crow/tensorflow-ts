@@ -171,7 +171,7 @@ export function getKernelsForBackend(backendName: string): KernelConfig[] {
   const result: KernelConfig[] = [];
 
   for (const [key, config] of kernelRegistry) {
-    const [backend, ] = key.split('_');
+    const [backend = ''] = key.split('_');
     if (backend === backendName) {
       result.push(config);
     }
