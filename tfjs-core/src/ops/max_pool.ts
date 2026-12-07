@@ -55,6 +55,8 @@ function maxPool_<T extends Tensor3D|Tensor4D>(
     x: T|TensorLike, filterSize: [number, number]|number,
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
+    // CG305: A caller may omit rounding; registered kernels observe an own undefined attribute, distinct from explicit null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $x = convertToTensor(x, 'x', 'maxPool');
   const dilations = 1;
@@ -69,6 +71,8 @@ function maxPool_<T extends Tensor3D|Tensor4D>(
       () => 'Error in maxPool: Either strides or dilations must be 1. ' +
           `Got strides ${strides} and dilations '${dilations}'`);
   conv_util.checkPadOnDimRoundingMode('maxPool', pad, dimRoundingMode);
+  // CG305: Preserve the exact rounding attribute value and property presence at kernel dispatch.
+  //@cg-expect-error
   const attrs = {filterSize, strides, pad, dimRoundingMode} satisfies MaxPoolAttrs;
   return dispatchPool2D<T>(MaxPool, x4D, attrs, reshapedTo4D);
 }
