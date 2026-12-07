@@ -55,10 +55,14 @@ import {op} from './operation';
  * @doc {heading: 'Tensors', subheading: 'Slicing and Joining'}
  */
 function reverse_<T extends Tensor>(
+    // CG305: Reverse supports omitted axes; custom kernels receive the original undefined or null attribute.
+    //@cg-expect-error
     x: T|TensorLike, axis?: number|number[]): T {
   const $x = convertToTensor(x, 'x', 'reverse');
 
   const inputs = {x: $x} satisfies ReverseInputs;
+  // CG305: Keep the original axes value and the own dims property at dispatch.
+  //@cg-expect-error
   const attrs = {dims: axis} satisfies ReverseAttrs;
 
   return ENGINE.runKernel(
