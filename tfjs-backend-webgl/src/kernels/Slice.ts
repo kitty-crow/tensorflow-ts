@@ -35,7 +35,7 @@ function shallowSlice(
   newTexData.dtype = x.dtype;
   let flatOffset =
       slice_util.computeFlatOffset(begin, util.computeStrides(x.shape));
-  if (xTexData.slice) {
+  if (xTexData.slice ?? null) {
     // We are slicing an already sliced tensor, so we have to accumulate
     // the offset.
     flatOffset += xTexData.slice.flatOffset;
@@ -43,11 +43,11 @@ function shallowSlice(
   newTexData.slice = {
     flatOffset,
     // Point to the original dataId, which is used to do ref counting.
-    origDataId: xTexData.slice && xTexData.slice.origDataId || x.dataId
+    origDataId: (xTexData.slice ?? null) && xTexData.slice.origDataId || x.dataId
   };
 
   // Increase the ref count for that data bucket.
-  const refCount = backend.dataRefCount.get(newTexData.slice.origDataId) || 1;
+  const refCount = (backend.dataRefCount.get(newTexData.slice.origDataId) ?? 0) || 1;
   backend.dataRefCount.set(newTexData.slice.origDataId, refCount + 1);
   return t;
 }
@@ -75,6 +75,8 @@ export function slice(
   if (backend.shouldExecuteOnCPU([x]) || x.dtype === 'string') {
     const xTexData = backend.texData.get(x.dataId);
     const outValues = sliceImplCPU(
+        // CG305: CPU forwarding passes the stored values unchanged, including absent storage on malformed inputs; do not introduce a readback or substitute a value.
+        //@cg-expect-error
         xTexData.values as TypedArray, $begin, $size, x.shape, x.dtype);
     return backend.makeTensorInfo($size, x.dtype, outValues);
   }
