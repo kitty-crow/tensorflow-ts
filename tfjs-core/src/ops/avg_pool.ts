@@ -52,6 +52,8 @@ function avgPool_<T extends Tensor3D|Tensor4D>(
     x: T|TensorLike, filterSize: [number, number]|number,
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
+    // CG305: A caller may omit rounding; registered kernels observe an own undefined attribute, distinct from explicit null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $x = convertToTensor(x, 'x', 'avgPool', 'float32');
   const dilations = 1;
@@ -67,6 +69,8 @@ function avgPool_<T extends Tensor3D|Tensor4D>(
       x4D.rank === 4,
       () => `Error in avgPool: x must be rank 4 but got rank ${x4D.rank}.`);
   conv_util.checkPadOnDimRoundingMode('avgPool', pad, dimRoundingMode);
+  // CG305: Preserve the exact rounding attribute value and property presence at kernel dispatch.
+  //@cg-expect-error
   const attrs = {filterSize, strides, pad, dimRoundingMode} satisfies AvgPoolAttrs;
   return dispatchPool2D<T>(AvgPool, x4D, attrs, reshapedTo4D);
 }
