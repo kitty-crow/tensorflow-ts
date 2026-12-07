@@ -28,7 +28,10 @@ export function fusedDepthwiseConv2D(args: {
   attrs: KernelAttributes<FusedDepthwiseConv2DAttrs>
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
-  const {x, filter, bias, preluActivationWeights} = inputs;
+  const {x, filter, bias = null,
+    // CG305: Preserve missing PReLU weights for the existing activation error path.
+    //@cg-expect-error
+    preluActivationWeights} = inputs;
   const {
     strides,
     pad,
@@ -36,6 +39,8 @@ export function fusedDepthwiseConv2D(args: {
     dilations,
     dimRoundingMode,
     activation,
+    // CG305: Missing alpha differs from explicit null for negative CPU operands (NaN versus zero).
+    //@cg-expect-error
     leakyreluAlpha
   } = attrs;
 
