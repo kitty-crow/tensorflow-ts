@@ -21,7 +21,18 @@ import {FileChunkIterator} from './file_chunk_iterator';
 import {iteratorFromConcatenated, LazyIterator, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, ZipMismatchMode} from './lazy_iterator';
 import {test_util} from '@tensorflow/tfjs-core';
 import {RingBuffer} from '../util/ring_buffer';
+import {array, datasetFromIteratorFn} from '../dataset';
 import {GrowingRingBuffer} from '../util/growing_ring_buffer';
+
+describe('dataset filter size contracts', () => {
+  it('retains unbounded size and treats a finite filtered size as unknown', () => {
+    expect(array([1, 2]).filter(value => value > 1).size).toBeNull();
+    const infinite = datasetFromIteratorFn(
+        async () => iteratorFromFunction(() => ({value: 1, done: false})),
+        Infinity);
+    expect(infinite.filter(value => value > 1).size).toBe(Infinity);
+  });
+});
 
 describe('chained iterator stream transitions', () => {
   it('skips empty streams and preserves concurrent read order and exhaustion', async () => {
@@ -106,7 +117,7 @@ describe('ring storage and array iteration presence contracts', () => {
     items[1] = 7;
     const iterator = iteratorFromItems(items);
     const first = await iterator.next();
-    expect(first.done).toBeFalse();
+    expect(first.done ?? null).toBeFalse();
     expect(first.value).toBeNull();
     expect(await iterator.next()).toEqual({value: 7, done: false});
     expect(await iterator.next()).toEqual({value: null, done: true});
