@@ -26,7 +26,7 @@ export class Conv2DDerInputProgram implements WebGPUProgram {
       'filterDims : vec2<i32>, pads : vec2<i32>, strides : vec2<i32>, outBackprop : vec4<i32>,';
   outputShape: number[];
   shaderKey: string;
-  dispatchLayout: {x: number[], y?: number[], z?: number[]};
+  dispatchLayout: WebGPUProgram['dispatchLayout'];
   dispatch: [number, number, number];
   workgroupSize: [number, number, number] = [64, 1, 1];
   isChannelsLast: boolean;
