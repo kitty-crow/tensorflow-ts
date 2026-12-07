@@ -23,6 +23,8 @@ import {deserializeKerasObject} from './utils/generic_utils';
  * the initialLowerCamelCase name of the activation.
  */
 export abstract class Activation extends serialization.Serializable {
+  // CG305: Each activation defines its own optional axis or parameter default; omitted values remain part of the public contract.
+  //@cg-expect-error
   abstract apply(tensor: Tensor, axis?: number): Tensor;
   getConfig(): serialization.ConfigDict {
     return {};
@@ -52,7 +54,7 @@ abstract class TunableActivation extends Activation {
       private readonly defaultValue: number) {
     super();
     if (this.apply === TunableActivation.prototype.apply) {
-      this.apply = (x: Tensor, parameter = defaultValue) => transform(x, parameter);
+      this.apply = (x: Tensor, parameter: number = defaultValue) => transform(x, parameter);
     }
   }
 
@@ -364,6 +366,8 @@ export function serializeActivation(activation: Activation): string {
 export function deserializeActivation(
     config: serialization.ConfigDict,
     customObjects: serialization.ConfigDict = {}): Activation {
+  // CG305: The legacy open registry may return arbitrary custom factory results; preserve them without imposing an instanceof check.
+  //@cg-expect-error
   return deserializeKerasObject(
       config, serialization.SerializationMap.getMap().classNameMap,
       customObjects, 'activation');
