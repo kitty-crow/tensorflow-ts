@@ -45,11 +45,8 @@ export function inferShape(
   while (Array.isArray(firstElem) ||
          isTypedArray(firstElem) && dtype !== 'string') {
     shape.push(firstElem.length);
-    const nextElement = firstElem.values().next();
-    if (nextElement.done) {
-      break;
-    }
-    firstElem = nextElement.value;
+    // Only the first indexed element determines the next shape dimension.
+    firstElem = firstElem[0] ?? null;
   }
   if (Array.isArray(val) &&
       env().getBool('TENSORLIKE_CHECK_SHAPE_CONSISTENCY')) {
@@ -81,10 +78,8 @@ function deepAssertShapeConsistency(
       () => `Element arr[${indices.join('][')}] should have ${expectedLength} ` +
           `elements, but has ${val.length} elements`);
   const subShape = shape.slice(1);
-  let index = 0;
-  for (const element of val) {
-    deepAssertShapeConsistency(element, subShape, indices.concat(index));
-    index++;
+  for (let i = 0; i < val.length; ++i) {
+    deepAssertShapeConsistency(val[i] ?? null, subShape, indices.concat(i));
   }
 }
 
