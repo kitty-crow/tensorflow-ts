@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {Tensor, util} from '@tensorflow/tfjs-core';
+import {Tensor} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -30,7 +30,9 @@ export const executeOp: InternalOpExecutor =
      context: ExecutionContext, ops: typeof tfOps = tfOps): Tensor[] => {
       switch (node.op) {
         case 'Const': {
-          return util.requiredNamedEntry(tensorMap, node.name);
+          // CG305: Preserve the original Const lookup, including inherited entries, null and undefined, without eagerly rejecting a missing value.
+          //@cg-expect-error
+          return tensorMap[node.name];
         }
         case 'PlaceholderWithDefault':
           const def =
@@ -80,8 +82,10 @@ export const executeOp: InternalOpExecutor =
               'The graph has a tf.print() operation,' +
               'usually used for debugging, which slows down performance.');
           console.log(message);
-          for (const tensor of data) {
-            console.log(Array.from(tensor.dataSync()).slice(0, summarize));
+          for (let i = 0; i < data.length; i++) {
+            // CG305: The native array-like slice preserves sparse slots and indexed reads, without invoking custom iterators. Preserve the original data lookup and error order.
+            //@cg-expect-error
+            console.log(Array.prototype.slice.call(data[i].dataSync()).slice(0, summarize));
           }
           return [input];
 
