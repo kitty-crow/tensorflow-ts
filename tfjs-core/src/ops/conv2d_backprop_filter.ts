@@ -48,6 +48,8 @@ function conv2DBackpropFilter_<T extends Tensor3D|Tensor4D>(
     strides: [number, number]|number,
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
     dataFormat: 'NHWC'|'NCHW' = 'NHWC',
+    // CG305: Preserve omission through to the registered kernel; an own undefined rounding attribute is observable and distinct from null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): Tensor4D {
   let x4D = x as Tensor4D;
   if (x.rank === 3) {
@@ -81,6 +83,8 @@ function conv2DBackpropFilter_<T extends Tensor3D|Tensor4D>(
           `match output depth for filter (${filterShape[3]}).`);
   conv_util.checkPadOnDimRoundingMode('conv2dDerFilter', pad, dimRoundingMode);
   const inputs = {x: x4D, dy: dy4D} satisfies Conv2DBackpropFilterInputs;
+  // CG305: Preserve the original optional rounding value in the kernel attribute object.
+  //@cg-expect-error
   const attrs = {strides, pad, dataFormat, dimRoundingMode, filterShape} satisfies Conv2DBackpropFilterAttrs;
 
   // tslint:disable-next-line: no-unnecessary-type-assertion
