@@ -15,6 +15,8 @@
  * =============================================================================
  */
 
+// Standalone shape-inference specs need the standard platform registration.
+import '../base_side_effects';
 import * as axis from './axis_util';
 import {env} from '../environment';
 import {inferShape} from '../tensor_util_env';
