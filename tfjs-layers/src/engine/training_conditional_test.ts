@@ -16,7 +16,7 @@ import {Optimizer, Rank, Scalar, Tensor} from '@tensorflow/tfjs-core';
 import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
 import {Identity, VarianceScaling} from '../initializers';
-import {getUniqueTensorName} from '../common';
+import {checkDataFormat, checkInterpolationFormat, checkPaddingMode, checkPoolMode, getScopedTensorName, getUniqueTensorName, nameScope} from '../common';
 import {BaseLogger, CallbackConstructorRegistry, CustomCallback, History, standardizeCallbacks} from '../base_callbacks';
 import {EarlyStopping} from '../callbacks';
 import {Resizing} from '../layers/preprocessing/image_resizing';
@@ -726,6 +726,31 @@ describe('optimizer name dispatch', () => {
 });
 
 describe('omitted public layer configuration', () => {
+  it('accepts absent and null enum values while rejecting invalid strings', () => {
+    for (const validate of [checkDataFormat, checkInterpolationFormat,
+      checkPaddingMode, checkPoolMode]) {
+      expect(() => validate()).not.toThrow();
+      expect(() => validate(null)).not.toThrow();
+      expect(() => validate('')).toThrowError(/not a valid/);
+    }
+    expect(() => checkDataFormat('channelsLast')).not.toThrow();
+    expect(() => checkInterpolationFormat('nearest')).not.toThrow();
+    expect(() => checkPaddingMode('valid')).not.toThrow();
+    expect(() => checkPoolMode('avg')).not.toThrow();
+  });
+
+  it('restores outer name scope on nested failure and returns callback results', () => {
+    const initialName = getScopedTensorName('weight');
+    expect(nameScope('outer', () => {
+      expect(getScopedTensorName('weight')).toBe('outer/' + initialName);
+      expect(() => nameScope('inner', () => {
+        expect(getScopedTensorName('weight')).toBe('outer/inner/' + initialName);
+        throw new Error('scope failure');
+      })).toThrowError('scope failure');
+      return getScopedTensorName('weight');
+    })).toBe('outer/' + initialName);
+    expect(getScopedTensorName('weight')).toBe(initialName);
+  });
   it('retains defaults and explicit false or zero overrides', () => {
     const recurrent = new SimpleRNNCell({units: 2}).getConfig();
     expect(requiredEntry(recurrent, 'useBias')).toBe(true);

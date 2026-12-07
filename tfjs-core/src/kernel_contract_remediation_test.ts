@@ -412,6 +412,18 @@ describe('optional backend and I/O extension contracts', () => {
 
 
 describe('checked engine storage and tape membership', () => {
+  it('retains tidy overload defaults and scope cleanup on failure', () => {
+    const engine = new Engine(new Environment({}));
+    expect(engine.tidy(() => 3)).toBe(3);
+    expect(engine.tidy(() => 4, null)).toBe(4);
+    expect(engine.tidy('named', () => 5)).toBe(5);
+    expect(() => engine.tidy('missing')).toThrowError('Please provide a function to tidy()');
+    expect(() => engine.tidy('throwing', () => {
+      throw new Error('tidy failure');
+    })).toThrowError('tidy failure');
+    expect(engine.state.activeScope).toBeNull();
+    expect(engine.state.scopeStack).toEqual([]);
+  });
   it('restores parent scope identity and clears the final scope', () => {
     const engine = new Engine(new Environment({}));
     engine.startScope('outer');

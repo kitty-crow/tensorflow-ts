@@ -19,20 +19,20 @@ import {checkStringTypeUnionValue} from './utils/generic_utils';
 // an incrementing index, e.g. scope/name, scope/name_1, scope/name_2, etc.
 const nameMap: Map<string, number> = new Map<string, number>();
 
-export function checkDataFormat(value?: string): void {
+export function checkDataFormat(value: string|null = null): void {
   checkStringTypeUnionValue(VALID_DATA_FORMAT_VALUES, 'DataFormat', value);
 }
 
-export function checkInterpolationFormat(value?: string): void {
+export function checkInterpolationFormat(value: string|null = null): void {
   checkStringTypeUnionValue(
       VALID_INTERPOLATION_FORMAT_VALUES, 'InterpolationFormat', value);
 }
 
-export function checkPaddingMode(value?: string): void {
+export function checkPaddingMode(value: string|null = null): void {
   checkStringTypeUnionValue(VALID_PADDING_MODE_VALUES, 'PaddingMode', value);
 }
 
-export function checkPoolMode(value?: string): void {
+export function checkPoolMode(value: string|null = null): void {
   checkStringTypeUnionValue(VALID_POOL_MODE_VALUES, 'PoolMode', value);
 }
 
@@ -45,12 +45,9 @@ const _nameScopeDivider = '/';
 export function nameScope<T>(name: string, fn: () => T): T {
   _nameScopeStack.push(name);
   try {
-    const val: T = fn();
+    return fn();
+  } finally {
     _nameScopeStack.pop();
-    return val;
-  } catch (e) {
-    _nameScopeStack.pop();
-    throw e;
   }
 }
 

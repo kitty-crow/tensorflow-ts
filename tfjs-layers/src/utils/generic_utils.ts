@@ -470,7 +470,7 @@ export function isObjectEmpty(obj: {}): boolean {
  * @throws ValueError: If the value is not in values nor `undefined`/`null`.
  */
 export function checkStringTypeUnionValue(
-    values: string[], label: string, value: string): void {
+    values: string[], label: string, value: string|null): void {
   if (value == null) {
     return;
   }

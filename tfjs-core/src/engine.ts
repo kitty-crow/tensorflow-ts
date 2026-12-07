@@ -493,7 +493,7 @@ export class Engine implements TensorTracker, DataMover {
     }
   }
 
-  tidy<T extends TensorContainer>(nameOrFn: string|ScopeFn<T>, fn?: ScopeFn<T>):
+  tidy<T extends TensorContainer>(nameOrFn: string|ScopeFn<T>, fn: ScopeFn<T>|null = null):
       T {
     let name: string = null;
     const singleArgument = fn == null;
