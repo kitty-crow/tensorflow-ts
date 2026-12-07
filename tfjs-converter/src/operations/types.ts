@@ -99,6 +99,8 @@ export interface InternalOpExecutor {
 
 export interface InternalOpAsyncExecutor {
   (node: Node, tensorMap: NamedTensorsMap, context: ExecutionContext,
+   // CG305: Async executor callers can omit resources or injected ops; each executor retains its own defaults.
+   //@cg-expect-error
    resourceManager?: ResourceManager, ops?: typeof tfOps): Promise<Tensor[]>;
 }
 
