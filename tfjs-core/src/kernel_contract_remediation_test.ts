@@ -27,6 +27,9 @@ import {op} from './ops/operation';
 import {addN} from './ops/add_n';
 import {concat} from './ops/concat';
 import {stack} from './ops/stack';
+import {einsum} from './ops/einsum';
+import {reverse} from './ops/reverse';
+import {slice} from './ops/slice';
 import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
@@ -1219,5 +1222,104 @@ describe('operation wrapper lifecycle contracts', () => {
     const failed = op({throwing_: (): never => { throw new Error('Original failure'); }});
     expect(() => failed()).toThrowError('Original failure');
     expect(ENGINE.state.activeScope).toBe(originalScope);
+  });
+});
+
+
+describe('ordered dispatch and optional kernel attribute contracts', () => {
+  it('retains ordered sparse operands and tensor identity at dispatch', () => {
+    const a = new Tensor<Rank.R1>([2], 'float32', {}, 701);
+    const b = new Tensor<Rank.R1>([2], 'float32', {}, 702);
+    const ordered = new Array<Tensor>(4);
+    ordered[0] = b;
+    ordered[2] = a;
+    ordered[3] = b;
+    Object.defineProperty(ordered, Symbol.iterator, {
+      value: () => { throw new Error('Unexpected ordered iteration'); }
+    });
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const received: Array<NamedTensorMap|Tensor[]> = [];
+    spyOn(ENGINE, 'runKernel').and.callFake((_name, inputs) => {
+      received.push(inputs);
+      return a;
+    });
+    expect(addN(ordered)).toBe(a);
+    expect(concat(ordered)).toBe(a);
+    expect(stack(ordered)).toBe(a);
+    expect(einsum('i,i->i', b, a)).toBe(a);
+    expect(received.slice(0, 3).every(inputs => Array.isArray(inputs) &&
+        inputs.length === 4 && !(1 in inputs) &&
+        Object.is(inputs[0], b) && Object.is(inputs[2], a) &&
+        Object.is(inputs[3], b))).toBeTrue();
+    expect(requiredTestElement(received, 3)).toEqual([b, a]);
+  });
+
+  it('retains own absent, null and explicit attributes at the kernel boundary', () => {
+    const x = new Tensor<Rank.R4>([1, 2, 2, 1], 'float32', {}, 703);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const received: Array<{name: string, inputs: NamedTensorMap|Tensor[], attrs: object}> = [];
+    const dispatch = spyOn(ENGINE, 'runKernel').and.callFake((name, inputs, attrs) => {
+      received.push({name, inputs, attrs: attrs ?? {}});
+      return x;
+    });
+    slice(x, 0);
+    slice(x, 0, null);
+    slice(x, 0, 0);
+    reverse(x);
+    reverse(x, null);
+    reverse(x, []);
+    maxPool(x, 1, 1, 'valid');
+    maxPool(x, 1, 1, 'valid', null);
+    maxPool(x, 1, 1, 0, 'floor');
+    const keys = ['size', 'size', 'size', 'dims', 'dims', 'dims',
+      'dimRoundingMode', 'dimRoundingMode', 'dimRoundingMode'];
+    const expected = Array.from(new Array<number|number[]|string|null>(9));
+    expected[1] = null;
+    expected[2] = 0;
+    expected[4] = null;
+    expected[5] = [];
+    expected[7] = null;
+    expected[8] = 'floor';
+    const names = [Slice, Slice, Slice, 'Reverse', 'Reverse', 'Reverse',
+      MaxPool, MaxPool, MaxPool];
+    for (let i = 0; i < keys.length; i++) {
+      const {name, inputs, attrs} = requiredTestElement(received, i);
+      const key = requiredTestElement(keys, i);
+      expect(name).toBe(requiredTestElement(names, i));
+      expect(inputs).toEqual({x});
+      expect(Object.keys(attrs)).toContain(key);
+      const descriptor = Object.getOwnPropertyDescriptor(attrs, key);
+      expect(descriptor).toBeDefined();
+      expect(JSON.stringify(attrs)).toContain(JSON.stringify({[key]: expected[i]}).slice(1, -1));
+      if (i === 0 || i === 3 || i === 6) {
+        expect(JSON.stringify(attrs)).not.toContain(JSON.stringify(key));
+      }
+    }
+    expect(() => maxPool(x, 1, 1, 'valid', 'floor')).toThrowError(/pad must be an integer/);
+    expect(dispatch).toHaveBeenCalledTimes(9);
+  });
+
+  it('calls the gradient with its receiver without accessing a shadowed call property', () => {
+    const x = new Tensor<Rank.R1>([1], 'float32', {}, 704);
+    const y = new Tensor<Rank.R1>([1], 'float32', {}, 705);
+    const dy = new Tensor<Rank.R1>([1], 'float32', {}, 706);
+    const accumulated: {[id: number]: Tensor} = {[y.id]: dy};
+    let reads = 0;
+    const callbacks: NamedGradientMap = {};
+    const callback = function(this: NamedGradientMap) {
+      expect(this === callbacks).toBeTrue();
+      return dy;
+    };
+    Object.defineProperty(callback, 'call', {
+      get: (): never => { throw new Error('Unexpected call property read'); }
+    });
+    Object.defineProperty(callbacks, 'x', {get: () => { reads++; return callback; }});
+    const node: TapeNode = {id: 1, kernelName: 'ShadowedCall',
+      inputs: {x}, outputs: [y], gradient: () => callbacks};
+    backpropagateGradients(accumulated, [node], (fn: () => Tensor) => fn(), add);
+    expect(reads).toBe(1);
+    expect(requiredTestProperty(accumulated, x.id)).toBe(dy);
   });
 });
