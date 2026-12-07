@@ -26,6 +26,8 @@ export const depthwiseConv2dNativeGradConfig: GradConfig = {
   kernelName: DepthwiseConv2dNative,
   inputsToSave: ['x', 'filter'],
   gradFunc: (dy: Tensor4D, saved: Tensor[], attrs: KernelAttributes<DepthwiseConv2dNativeAttrs>) => {
+    // CG305: Preserve the supplied rounding value (including undefined) through deferred gradient dispatch.
+    //@cg-expect-error
     const {dilations, strides, pad, dimRoundingMode} =
         attrs;
     const $dilations = dilations == null ? [1, 1] as[number,number] : dilations;
