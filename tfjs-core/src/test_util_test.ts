@@ -16,6 +16,8 @@
  */
 
 import * as tf from './index';
+import {flatten, toTypedArray} from './util';
+import {isWebGLData, isWebGPUData} from './types';
 import {ALL_ENVS, describeWithFlags} from './jasmine_util';
 import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty} from './test_util';
 
@@ -187,6 +189,33 @@ describeWithFlags('expectArraysClose', ALL_ENVS, () => {
         () => expectArraysClose(
             new Float32Array([1, 2, 3.08]), [1, 2, 3], epsilon))
         .toThrowError(/Arrays differ/);
+  });
+});
+
+describeWithFlags('indexed tensor conversion contracts', ALL_ENVS, () => {
+  it('retains sparse slots and ignores an overridden array iterator', () => {
+    const sparse = new Array<number>(3);
+    sparse[1] = 0;
+    sparse[2] = null;
+    const expected = Array.from(sparse);
+    Object.defineProperty(sparse, Symbol.iterator, {
+      value: () => { throw new Error('Unexpected iteration'); }
+    });
+    const flattened = flatten(sparse);
+    expect(flattened).toEqual(expected);
+    expect(Object.keys(flattened)).toEqual(['0', '1', '2']);
+    const indexed = {2: 7};
+    const expectedIndexed = Array.from(new Array<number>(3));
+    expectedIndexed[2] = 7;
+    expect(flatten(indexed)).toEqual(expectedIndexed);
+    expect(Array.from(toTypedArray(sparse, 'bool'))).toEqual([1, 0, 0]);
+  });
+
+  it('rejects arbitrary values that lack GPU resource properties', () => {
+    for (const value of [null, false, 0, 'texture', {}, [], {width: 3}]) {
+      expect(isWebGLData(value)).toBeFalse();
+      expect(isWebGPUData(value)).toBeFalse();
+    }
   });
 });
 
