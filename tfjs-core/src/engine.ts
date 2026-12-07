@@ -1337,7 +1337,10 @@ function ones(shape: number[]): Tensor {
 }
 
 export function getOrMakeEngine(): Engine {
-  const ns = getGlobalNamespace() as unknown as {_tfengine: Engine};
+  // The engine slot is installed on the same host object as the singleton map.
+  // Keep the existing host identity and all property reads/writes in place.
+  const ns = getGlobalNamespace() as ReturnType<typeof getGlobalNamespace> &
+      {_tfengine: Engine};
   if (ns._tfengine == null) {
     const environment = new Environment(ns);
     ns._tfengine = new Engine(environment);
