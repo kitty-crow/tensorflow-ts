@@ -15,7 +15,8 @@ import type {LeakyReLULayerArgs, ELULayerArgs} from '../layers/advanced_activati
 import {Optimizer, Rank, Scalar, Tensor} from '@tensorflow/tfjs-core';
 import {concatenate} from '../backend/tfjs_backend';
 import {LayerVariable} from '../variables';
-import {Identity, VarianceScaling} from '../initializers';
+import {getInitializer, Identity, INITIALIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP, VarianceScaling} from '../initializers';
+import {CONSTRAINT_IDENTIFIER_REGISTRY_SYMBOL_MAP, getConstraint} from '../constraints';
 import {checkDataFormat, checkInterpolationFormat, checkPaddingMode, checkPoolMode, getScopedTensorName, getUniqueTensorName, nameScope} from '../common';
 import {BaseLogger, CallbackConstructorRegistry, CustomCallback, History, standardizeCallbacks} from '../base_callbacks';
 import {EarlyStopping} from '../callbacks';
@@ -60,7 +61,7 @@ import {PyJsonDict} from '../keras_format/types';
 import * as publicRegularizers from '../exports_regularizers';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
 import {getOptimizer} from '../optimizers';
-import {L1L2, l1} from '../regularizers';
+import {getRegularizer, L1L2, l1, REGULARIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP} from '../regularizers';
 import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData, standardizeLossWeights} from './training';
 import {standardizeClassWeights} from './training_utils';
 import {Dataset} from './dataset_stub';
@@ -1648,5 +1649,123 @@ describe('shape and serialization presence contracts', () => {
     sparse[1] = 0;
     expect(convertTsToPythonic(sparse)).toEqual([null, 0]);
     expect(() => convertPythonicToTs(sparse)).toThrowError(TypeError);
+  });
+});
+
+
+describe('mutable factory alias contracts', () => {
+  it('distinguishes inherited aliases, present undefined and null from absent names', () => {
+    const name = 'CG305AliasFixture';
+    const registries = [
+      {registry: INITIALIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP, resolve: getInitializer,
+        target: 'Zeros'},
+      {registry: CONSTRAINT_IDENTIFIER_REGISTRY_SYMBOL_MAP, resolve: getConstraint,
+        target: 'NonNeg'},
+      {registry: REGULARIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP, resolve: getRegularizer,
+        target: 'L1L2'}
+    ];
+    for (const {registry, resolve, target} of registries) {
+      const original = Reflect.getPrototypeOf(registry);
+      const inherited = {};
+      let reads = 0;
+      Object.defineProperty(inherited, name, {get: function() {
+        expect(this === registry).toBeTrue();
+        reads++;
+        return target;
+      }});
+      Object.setPrototypeOf(registry, inherited);
+      try {
+        expect(resolve(name).getClassName()).toBe(target);
+        expect(reads).toBe(1);
+        Object.defineProperty(registry, name, {configurable: true});
+        expect(() => resolve(name)).toThrowError(/Improper config format: {"config":{}}/);
+        Object.defineProperty(registry, name, {value: null});
+        expect(() => resolve(name)).toThrowError(/Improper config format: {"className":null,"config":{}}/);
+        expect(reads).toBe(1);
+        Reflect.deleteProperty(registry, name);
+        Object.setPrototypeOf(registry, original);
+        expect(() => resolve(name)).toThrowError(/Unknown .*CG305AliasFixture/);
+        expect(resolve(target).getClassName()).toBe(target);
+      } finally {
+        Reflect.deleteProperty(registry, name);
+        Object.setPrototypeOf(registry, original);
+      }
+    }
+  });
+});
+
+describe('metadata reflection contracts', () => {
+  it('preserves proxy prototype and property read order, including the first invalid value', () => {
+    const events: string[] = [];
+    const metadata = new Proxy({first: false, second: new Date(0), later: 7}, {
+      getPrototypeOf(target) {
+        events.push('prototype');
+        return Reflect.getPrototypeOf(target);
+      },
+      ownKeys(target) {
+        events.push('keys');
+        return Reflect.ownKeys(target);
+      },
+      get(target, key, receiver) {
+        events.push(String(key));
+        return Reflect.get(target, key, receiver);
+      }
+    });
+    expect(() => checkUserDefinedMetadata(metadata, 'fixture')).toThrowError(
+        /expected to be a JSON object/);
+    expect(events).toEqual(['prototype', 'prototype', 'keys', 'first', 'second']);
+  });
+
+  it('validates values yielded by custom array iterators rather than indexed contents', () => {
+    const values = [new Date(0)];
+    Object.defineProperty(values, Symbol.iterator, {
+      configurable: true,
+      value: function*() { yield false; yield null; }
+    });
+    expect(plainObjectCheck(values)).toBeTrue();
+    Object.defineProperty(values, Symbol.iterator, {
+      value: function*() { yield new Date(0); }
+    });
+    expect(plainObjectCheck(values)).toBeFalse();
+  });
+});
+
+describe('class weight presence and evaluation order', () => {
+  it('retains undefined, null and inherited entries in output order', () => {
+    const first = {0: 2};
+    const inherited = {1: 3};
+    const reads: string[] = [];
+    const map = {
+      get first() { reads.push('first'); return first; }
+    };
+    Object.defineProperty(map, 'unset', {get() { reads.push('unset'); }});
+    Object.defineProperty(map, 'empty', {get() { reads.push('empty'); return null; }});
+    Object.setPrototypeOf(map, {get inherited() { reads.push('inherited'); return inherited; }});
+    const result = standardizeClassWeights(map, ['inherited', 'missing', 'unset', 'empty', 'first']);
+    expect(reads).toEqual(['first', 'inherited', 'unset', 'empty', 'first']);
+    expect(requiredElement(result, 0)).toBe(inherited);
+    expect(JSON.stringify(result)).toBe('[{"1":3},null,null,null,{"0":2}]');
+    expect(Object.keys(result)).toEqual(['0', '1', '2', '3', '4']);
+    expect(Object.getOwnPropertyDescriptor(result, '1')).toEqual(
+        {value: null, writable: true, enumerable: true, configurable: true});
+    expect(Object.getOwnPropertyDescriptor(result, '2')).toEqual(
+        Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0'));
+    const single = standardizeClassWeights(map, ['unset']);
+    expect(JSON.stringify(single)).toBe('[null]');
+    expect(Object.getOwnPropertyDescriptor(single, '0')).toEqual(
+        Object.getOwnPropertyDescriptor(result, '2'));
+  });
+
+  it('accepts null as an object-valued first weight and rejects an undefined first weight', () => {
+    expect(standardizeClassWeights({first: null}, ['first', 'second'])).toEqual([null, null]);
+    const map = {};
+    Object.defineProperty(map, 'first', {enumerable: true});
+    expect(() => standardizeClassWeights(map, ['first', 'second']))
+        .toThrowError(/model has multiple/);
+    const thrown = new Error('first weight getter');
+    Object.defineProperty(map, 'throwing', {enumerable: true, get() { throw thrown; }});
+    // The first undefined weight triggers the existing diagnostic serialization,
+    // which subsequently reads the throwing getter.
+    expect(() => standardizeClassWeights(map, ['first', 'second'])).toThrow(thrown);
   });
 });
