@@ -910,6 +910,9 @@ describe('metadata and sequential serialization contracts', () => {
     const config = original.getConfig();
     const expected = JSON.stringify(config);
     const restored = Sequential.fromConfig(Sequential, config);
+    if (!(restored instanceof Sequential)) {
+      throw new Error('Expected Sequential configuration to restore a Sequential model.');
+    }
     expect(JSON.stringify(restored.getConfig())).toBe(expected);
     expect(restored.layers.map(layer => layer.name))
         .toEqual(['first_roundtrip', 'second_roundtrip']);
