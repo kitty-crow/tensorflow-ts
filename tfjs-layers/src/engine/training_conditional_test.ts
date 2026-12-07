@@ -36,7 +36,7 @@ import {ReLULayerConfig, SoftmaxLayerConfig} from '../keras_format/layers/advanc
 import {ConcatenateLayerConfig} from '../keras_format/layers/merge_serialization';
 import {RepeatVectorLayerConfig} from '../keras_format/layers/core_serialization';
 import {LayerMetadata} from '../keras_format/topology_config';
-import {ReLU} from '../layers/advanced_activations';
+import {ELU, LeakyReLU, ReLU} from '../layers/advanced_activations';
 import {Dense, Dropout, Flatten, FlattenLayerArgs, RepeatVector, Reshape} from '../layers/core';
 import {Embedding} from '../layers/embeddings';
 import {get as getMetric, getLossOrMetricName, metricsMap} from '../metrics';
@@ -55,7 +55,9 @@ import {arrayProd, median, min, max, sum, variance} from '../utils/math_utils';
 import {Conv1D, Conv2D, Conv3D, Cropping2D, SeparableConv2D} from '../layers/convolutional';
 import {DepthwiseConv2D} from '../layers/convolutional_depthwise';
 import {ConvLSTM2DCell} from '../layers/convolutional_recurrent';
-import {Sequential} from '../models';
+import {Sequential, loadLayersModelFromIOHandler} from '../models';
+import {PyJsonDict} from '../keras_format/types';
+import * as publicRegularizers from '../exports_regularizers';
 import {plainObjectCheck, checkUserDefinedMetadata} from '../user_defined_metadata';
 import {getOptimizer} from '../optimizers';
 import {L1L2, l1} from '../regularizers';
@@ -900,6 +902,62 @@ describe('reshape dimension validation regressions', () => {
 });
 
 describe('metadata and sequential serialization contracts', () => {
+  it('round-trips named Sequential config and retains the layers-field contract', () => {
+    const original = new Sequential({name: 'roundtrip_config', layers: [
+      new ReLU({name: 'first_roundtrip', inputShape: [2]}),
+      new ReLU({name: 'second_roundtrip'})
+    ]});
+    const config = original.getConfig();
+    const expected = JSON.stringify(config);
+    const restored = Sequential.fromConfig(Sequential, config);
+    expect(JSON.stringify(restored.getConfig())).toBe(expected);
+    expect(restored.layers.map(layer => layer.name))
+        .toEqual(['first_roundtrip', 'second_roundtrip']);
+    expect(Object.prototype.hasOwnProperty.call(config, 'layers')).toBeFalse();
+    expect(() => Sequential.fromConfig(Sequential, {name: 'missing_layers'}))
+        .toThrowError(/it must be an Object that contains the 'layers' field/);
+  });
+
+  it('loads unwrapped and wrapped JSON topology with the same layer order', async () => {
+    const topology: PyJsonDict = {
+      class_name: 'Sequential',
+      config: {name: 'io_topology', layers: [
+        {class_name: 'ReLU', config: {name: 'io_first',
+          batch_input_shape: [null, 2], dtype: 'float32', trainable: true}},
+        {class_name: 'ReLU', config: {name: 'io_second'}}
+      ]}
+    };
+    const variants: PyJsonDict[] = [
+      topology, {...topology, model_config: null}, {model_config: topology}
+    ];
+    for (const modelTopology of variants) {
+      const loaded = await loadLayersModelFromIOHandler({
+        load: async () => ({modelTopology})
+      });
+      expect(loaded.name).toBe('io_topology');
+      expect(loaded.layers.map(layer => layer.name)).toEqual(['io_first', 'io_second']);
+      expect(loaded.layers.map(layer => layer.getClassName())).toEqual(['ReLU', 'ReLU']);
+    }
+  });
+
+  it('retains omitted and explicit null public regularizer defaults and zero coefficients', () => {
+    expect(publicRegularizers.l1().getConfig()).toEqual({l1: 0.01, l2: 0});
+    expect(publicRegularizers.l1(null).getConfig()).toEqual({l1: 0.01, l2: 0});
+    expect(publicRegularizers.l2().getConfig()).toEqual({l1: 0, l2: 0.01});
+    expect(publicRegularizers.l2(null).getConfig()).toEqual({l1: 0, l2: 0.01});
+    expect(publicRegularizers.l1l2().getConfig()).toEqual({l1: 0.01, l2: 0.01});
+    expect(publicRegularizers.l1l2(null).getConfig()).toEqual({l1: 0.01, l2: 0.01});
+    expect(publicRegularizers.l1l2({l1: 0, l2: 0}).getConfig()).toEqual({l1: 0, l2: 0});
+  });
+
+  it('preserves null and omitted advanced-activation defaults', () => {
+    expect(new ReLU(null).maxValue).toBeUndefined();
+    expect(new ReLU().maxValue).toBeUndefined();
+    expect(requiredEntry(new LeakyReLU(null).getConfig(), 'alpha')).toBe(0.3);
+    expect(requiredEntry(new LeakyReLU().getConfig(), 'alpha')).toBe(0.3);
+    expect(requiredEntry(new ELU(null).getConfig(), 'alpha')).toBe(1);
+    expect(requiredEntry(new ELU().getConfig(), 'alpha')).toBe(1);
+  });
   it('retains valid nested values and rejects sparse and non-plain values', () => {
     const metadata = {labels: ['zero', null, false], count: 0};
     expect(plainObjectCheck(metadata)).toBe(true);

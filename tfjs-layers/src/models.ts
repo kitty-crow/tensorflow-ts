@@ -294,8 +294,9 @@ export async function loadLayersModelFromIOHandler(
   }
   const artifacts = await handler.load();
   let modelTopology = artifacts.modelTopology as PyJsonDict;
-  if (modelTopology['model_config'] != null) {
-    modelTopology = modelTopology['model_config'] as PyJsonDict;
+  const wrappedTopology = modelTopology['model_config'] ?? null;
+  if (wrappedTopology != null) {
+    modelTopology = wrappedTopology as PyJsonDict;
   }
 
   // CG305: Strict loading defaults to true when the option is absent.
@@ -1159,13 +1160,14 @@ function readSequentialConfig(config: serialization.ConfigDict): {
     throw new ValueError('Legacy serialization format not supported yet.');
   }
   if (config instanceof Array) {
-    return {configArray: config, extraModelConfig: {}};
+    return {configArray: config as serialization.ConfigDictArray, extraModelConfig: {}};
   }
+  const layers = config['layers'] ?? null;
   util.assert(
-      config['layers'] != null,
+      layers != null,
       () => `When the config data for a Sequential model is not an Array, ` +
           `it must be an Object that contains the 'layers' field.`);
-  const configArray = config['layers'] as serialization.ConfigDictArray;
+  const configArray = layers as serialization.ConfigDictArray;
   delete config['layers'];
   return {configArray, extraModelConfig: config};
 }

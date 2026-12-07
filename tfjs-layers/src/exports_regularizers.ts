@@ -19,7 +19,7 @@ import {L1Args, L1L2, L1L2Args, L2Args, Regularizer} from './regularizers';
  *
  * @doc {heading: 'Regularizers', namespace: 'regularizers'}
  */
-export function l1l2(config?: L1L2Args): Regularizer {
+export function l1l2(config: L1L2Args|null = null): Regularizer {
   return new L1L2(config);
 }
 
@@ -32,7 +32,7 @@ export function l1l2(config?: L1L2Args): Regularizer {
  *
  * @doc {heading: 'Regularizers', namespace: 'regularizers'}
  */
-export function l1(config?: L1Args): Regularizer {
+export function l1(config: L1Args|null = null): Regularizer {
   return regularizers.l1(config);
 }
 
@@ -45,6 +45,6 @@ export function l1(config?: L1Args): Regularizer {
  *
  * @doc {heading: 'Regularizers', namespace: 'regularizers'}
  */
-export function l2(config?: L2Args): Regularizer {
+export function l2(config: L2Args|null = null): Regularizer {
   return regularizers.l2(config);
 }

@@ -40,7 +40,7 @@ export class ReLU extends Layer {
   static className = 'ReLU';
   maxValue: number;
 
-  constructor(args?: ReLULayerArgs) {
+  constructor(args: ReLULayerArgs|null = null) {
     super(args == null ? {} : args);
     this.supportsMasking = true;
     if (args != null) {
@@ -88,7 +88,7 @@ export class LeakyReLU extends Layer {
 
   readonly DEFAULT_ALPHA = 0.3;
 
-  constructor(args?: LeakyReLULayerArgs) {
+  constructor(args: LeakyReLULayerArgs|null = null) {
     super(args == null ? {} : args);
     if (args == null) {
       args = {};
@@ -254,7 +254,7 @@ export class ELU extends Layer {
 
   readonly DEFAULT_ALPHA = 1.0;
 
-  constructor(args?: ELULayerArgs) {
+  constructor(args: ELULayerArgs|null = null) {
     super(args == null ? {} : args);
     if (args == null) {
       args = {};
