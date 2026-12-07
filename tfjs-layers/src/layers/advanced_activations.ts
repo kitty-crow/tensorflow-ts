@@ -382,15 +382,15 @@ export class Softmax extends Layer {
         // is effectively the same as removing these entirely.
         x = add(x, adder);
       }
-      if (this.axis instanceof Array) {
-        if (this.axis.length > 1) {
-          return exp(sub(x, logSumExp(x, this.axis, true)));
-        }
-        // CG305: An empty or sparse axis array forwards an absent axis to the activation's default parameter.
-        //@cg-expect-error
-        return this.softmax(x, this.axis[0]);
+      if (!(this.axis instanceof Array)) {
+        return this.softmax(x, this.axis);
       }
-      return this.softmax(x, this.axis);
+      if (this.axis.length > 1) {
+        return exp(sub(x, logSumExp(x, this.axis, true)));
+      }
+      // CG305: An empty or sparse axis array forwards an absent axis to the activation's default parameter.
+      //@cg-expect-error
+      return this.softmax(x, this.axis[0]);
     });
   }
 
