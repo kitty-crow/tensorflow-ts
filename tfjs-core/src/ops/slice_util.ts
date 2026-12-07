@@ -364,7 +364,7 @@ export function computeFlatOffset(begin: number[], strides: number[]): number {
 }
 
 export function parseSliceParams(
-    x: TensorInfo, begin: number|number[], size?: number|number[]):
+    x: TensorInfo, begin: number|number[], size: number|number[]|null = null):
     [number[], number[]] {
   // The following logic allows for more ergonomic calls.
   const xRank = x.shape.length;
