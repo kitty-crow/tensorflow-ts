@@ -1961,7 +1961,10 @@ describe('summary and shape bounds compatibility', () => {
     const rows: string[] = [];
     printSummary(model, () => 0, 80, positions, line => rows.push(line));
     expect(Object.keys(positions)).toEqual(before);
-    expect(requiredElement(rows, 1)).toContain('Input Shape');
+    // A missing column end leaves the field unpadded; the following field
+    // replaces its final character, as in the published baseline.
+    expect(requiredElement(rows, 1)).toBe(
+        'Layer (type)        Input Shap Output shape                 Param #             ');
     expect(rows).toContain('Total params: 0');
     expect(arrayProd([2, 3, 4], null, null)).toBe(24);
     expect(arrayProd([2, 3, 4], 0, 0)).toBe(1);
