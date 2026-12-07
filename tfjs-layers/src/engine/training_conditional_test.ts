@@ -64,6 +64,8 @@ import {getOptimizer} from '../optimizers';
 import {getRegularizer, L1L2, l1, REGULARIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP} from '../regularizers';
 import {collectMetrics, LayersModel, selectValidationMode, standardizeInputData, standardizeLossWeights} from './training';
 import {standardizeClassWeights} from './training_utils';
+import {trainingMode, Kwargs} from '../types';
+import {printSummary} from '../utils/layer_utils';
 import {Dataset} from './dataset_stub';
 import {fitDataset} from './training_dataset';
 import {disposeNewTensors, ensureTensorsRank2OrHigher} from './training_tensors';
@@ -1767,5 +1769,201 @@ describe('class weight presence and evaluation order', () => {
     // The first undefined weight triggers the existing diagnostic serialization,
     // which subsequently reads the throwing getter.
     expect(() => standardizeClassWeights(map, ['first', 'second'])).toThrow(thrown);
+  });
+});
+
+
+describe('training-mode and callback lookup contracts', () => {
+  it('reads inherited training once and validates only present non-null values', () => {
+    expect(trainingMode(null)).toBeFalse();
+    expect(trainingMode({})).toBeFalse();
+    expect(trainingMode({training: null})).toBeFalse();
+    const unset = {training: true};
+    Object.defineProperty(unset, 'training', {value: void 0});
+    expect(trainingMode(unset)).toBeFalse();
+    const reads: string[] = [];
+    const kwargs: Kwargs = {};
+    const proto = {};
+    Object.defineProperty(proto, 'training', {
+      get() {
+        expect(Object.is(this, kwargs)).toBeTrue();
+        reads.push('training');
+        return false;
+      }
+    });
+    Object.setPrototypeOf(kwargs, proto);
+    expect(trainingMode(kwargs)).toBeFalse();
+    expect(reads).toEqual(['training']);
+    expect(trainingMode({training: true})).toBeTrue();
+    for (const value of [0, '', [], {}]) {
+      expect(() => trainingMode({training: value}))
+          .toThrowError('The training argument must be a boolean.');
+    }
+  });
+
+  it('does not read metrics for absent logs and retains inherited metric order', async () => {
+    const logger = new BaseLogger();
+    await logger.onEpochBegin(0);
+    await logger.onBatchEnd(0, {size: 2, loss: 4, acc: 0});
+    const reads: string[] = [];
+    const params = {};
+    const proto = {};
+    Object.defineProperty(proto, 'metrics', {
+      get() {
+        expect(Object.is(this, params)).toBeTrue();
+        reads.push('metrics');
+        return ['acc', 'loss', 'missing'];
+      }
+    });
+    Object.setPrototypeOf(params, proto);
+    logger.setParams(params);
+    await logger.onEpochEnd(0);
+    expect(reads).toEqual([]);
+    const logs: UnresolvedLogs = {};
+    await logger.onEpochEnd(0, logs);
+    expect(reads).toEqual(['metrics']);
+    expect(Object.keys(logs)).toEqual(['acc', 'loss']);
+    expect(logs).toEqual({acc: 0, loss: 4});
+    logger.setParams({});
+    await expectAsync(logger.onEpochEnd(0, {})).toBeRejectedWithError(TypeError);
+  });
+
+  it('preserves the bind receiver, clock order and rejected frame callback', async () => {
+    const events: string[] = [];
+    const failure = new Error('frame failure');
+    const method = CustomCallback.prototype.maybeWait;
+    const original = Object.getOwnPropertyDescriptor(method, 'bind') ?? null;
+    Object.defineProperty(method, 'bind', {
+      configurable: true,
+      value(receiver: CustomCallback) {
+        expect(Object.is(this, method)).toBeTrue();
+        events.push('bind');
+        return (epoch: number, batch: number, logs: UnresolvedLogs) =>
+            method.call(receiver, epoch, batch, logs);
+      }
+    });
+    try {
+      let now = 0;
+      const callback = new CustomCallback({
+        nowFunc: () => {events.push('clock'); return now;},
+        onYield: function(this: CustomCallback) {
+          expect(Object.is(this, callback)).toBeTrue();
+          events.push('yield');
+        },
+        nextFrameFunc: function(this: CustomCallback) {
+          expect(Object.is(this, callback)).toBeTrue();
+          events.push('frame');
+          return Promise.reject(failure);
+        }
+      }, 10);
+      expect(events).toEqual(['bind', 'clock']);
+      now = 10;
+      await expectAsync(callback.onBatchEnd(1, {})).toBeRejectedWith(failure);
+      expect(events).toEqual(['bind', 'clock', 'clock', 'yield', 'frame']);
+    } finally {
+      if (original == null) {Reflect.deleteProperty(method, 'bind');}
+      else {Object.defineProperty(method, 'bind', original);}
+    }
+  });
+});
+
+describe('training lookup and cleanup ordering', () => {
+  it('retains loss registry priority and stops before a later metric getter', () => {
+    const marker = (actual: Tensor, predicted: Tensor) => actual;
+    const reads: string[] = [];
+    Object.defineProperty(lossesMap, 'fixtureLoss', {
+      configurable: true, enumerable: true,
+      get() {reads.push('loss'); return marker;}
+    });
+    Object.defineProperty(metricsMap, 'fixtureMetric', {
+      configurable: true, enumerable: true,
+      get() {reads.push('metric'); return marker;}
+    });
+    try {
+      expect(getLossOrMetricName(marker)).toBe('fixtureLoss');
+      expect(reads).toEqual(['loss']);
+      Reflect.deleteProperty(lossesMap, 'fixtureLoss');
+      expect(getLossOrMetricName(marker)).toBe('fixtureMetric');
+      expect(reads).toEqual(['loss', 'metric']);
+    } finally {
+      Reflect.deleteProperty(lossesMap, 'fixtureLoss');
+      Reflect.deleteProperty(metricsMap, 'fixtureMetric');
+    }
+  });
+
+  it('re-reads a loss after its missing warning, in output order', () => {
+    const input = Input({shape: [2]});
+    const left = new ReLU({name: 'loss_left'}).apply(input) as SymbolicTensor;
+    const right = new ReLU({name: 'loss_right'}).apply(input) as SymbolicTensor;
+    const model = new LayersModel({inputs: input, outputs: [left, right]});
+    const optimizer = jasmine.createSpyObj<Optimizer>('optimizer',
+        ['minimize', 'computeGradients', 'applyGradients']);
+    const reads: string[] = [];
+    let first = true;
+    const loss: {[key: string]: string} = {};
+    const leftName = requiredElement(model.outputNames, 0);
+    const rightName = requiredElement(model.outputNames, 1);
+    const proto = {};
+    Object.defineProperty(proto, leftName, {
+      enumerable: true,
+      get(): string {
+        expect(Object.is(this, loss)).toBeTrue();
+        reads.push('left');
+        if (first) {first = false; return null;}
+        return 'meanSquaredError';
+      }
+    });
+    Object.setPrototypeOf(loss, proto);
+    Object.defineProperty(loss, rightName, {
+      enumerable: true,
+      get() {reads.push('right'); return 'meanAbsoluteError';}
+    });
+    const warn = spyOn(console, 'warn').and.callFake(() => {reads.push('warn');});
+    model.compile({optimizer, loss});
+    expect(reads).toEqual(['left', 'warn', 'left', 'right', 'right']);
+    expect(warn.calls.count()).toBe(1);
+    expect(model.lossFunctions).toEqual([getLoss('meanSquaredError'), getLoss('meanAbsoluteError')]);
+    expect(model.metricsNames).toEqual(['loss', leftName + '_loss', rightName + '_loss']);
+  });
+
+  it('visits inherited tensor entries before disposal and retains native missing-value errors', () => {
+    const retained = new Tensor([1], 'float32', {}, 801);
+    const added = new Tensor([1], 'float32', {}, 802);
+    const events: string[] = [];
+    const disposed = spyOn(added, 'dispose').and.callFake(() => {events.push('dispose');});
+    const container = {added};
+    const proto = {};
+    Object.defineProperty(proto, 'retained', {
+      enumerable: true,
+      get() {events.push('inherited'); return retained;}
+    });
+    Object.setPrototypeOf(container, proto);
+    disposeNewTensors(container, retained);
+    expect(events).toEqual(['inherited', 'dispose']);
+    disposed.calls.reset();
+    Object.defineProperty(proto, 'missing', {enumerable: true});
+    expect(() => disposeNewTensors(container, retained)).toThrowError(TypeError);
+    expect(disposed.calls.count()).toBe(0);
+  });
+});
+
+describe('summary and shape bounds compatibility', () => {
+  it('keeps defaults and sparse columns without changing supplied positions', () => {
+    const model = new Sequential({layers: [new ReLU({inputShape: [2], name: 'bounds_relu'})]});
+    const defaults: string[] = [];
+    const explicit: string[] = [];
+    printSummary(model, () => 0, null, null, line => defaults.push(line));
+    printSummary(model, () => 0, 0, null, line => explicit.push(line));
+    expect(defaults).toEqual(explicit);
+    const positions = [20, 40, 60, 80];
+    Reflect.deleteProperty(positions, '1');
+    const before = Object.keys(positions);
+    const rows: string[] = [];
+    printSummary(model, () => 0, 80, positions, line => rows.push(line));
+    expect(Object.keys(positions)).toEqual(before);
+    expect(requiredElement(rows, 1)).toContain('Input Shape');
+    expect(rows).toContain('Total params: 0');
+    expect(arrayProd([2, 3, 4], null, null)).toBe(24);
+    expect(arrayProd([2, 3, 4], 0, 0)).toBe(1);
   });
 });
