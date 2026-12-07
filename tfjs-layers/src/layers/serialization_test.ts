@@ -19,6 +19,10 @@ import {deserializeActivation} from '../activations';
 import {RNN} from './recurrent';
 import {Bidirectional} from './wrappers';
 import {deserialize} from './serialization';
+import {CategoryEncoding} from './preprocessing/category_encoding';
+import {Rescaling} from './preprocessing/image_preprocessing';
+import {PositionEmbedding} from './nlp/modeling/position_embedding';
+import {requiredTestEntry} from '../utils/test_utils';
 
 describe('Deserialization', () => {
   it('Zeros Initialzer', () => {
@@ -69,5 +73,56 @@ describe('public heterogeneous factory deserialization', () => {
     } finally {
       Reflect.deleteProperty(map, name);
     }
+  });
+});
+
+describe('preprocessing configuration defaults', () => {
+  it('preserves categorical default and explicit modes through config restoration', () => {
+    const defaultLayer = new CategoryEncoding({numTokens: 4});
+    const countLayer = new CategoryEncoding({numTokens: 4, outputMode: 'count'});
+    expect(requiredTestEntry(defaultLayer.getConfig(), 'outputMode'))
+        .toBe('multiHot');
+    const restored = CategoryEncoding.fromConfig(
+        CategoryEncoding, countLayer.getConfig());
+    expect(requiredTestEntry(restored.getConfig(), 'outputMode')).toBe('count');
+  });
+
+  it('preserves scalar, singleton and symbolic one-hot shape mutation', () => {
+    const layer = new CategoryEncoding({numTokens: 4, outputMode: 'oneHot'});
+    const scalar: number[] = [];
+    const singleton = [1];
+    const symbolic: Array<number|null> = [null, 2];
+    expect(layer.computeOutputShape(scalar)).toBe(scalar);
+    expect(scalar).toEqual([4]);
+    expect(layer.computeOutputShape(singleton)).toBe(singleton);
+    expect(singleton).toEqual([4]);
+    expect(layer.computeOutputShape(symbolic)).toBe(symbolic);
+    expect(symbolic).toEqual([null, 2, 4]);
+  });
+
+  it('preserves rescaling offset defaults and explicit nonzero offsets', () => {
+    const omitted = new Rescaling({scale: 2});
+    const zero = new Rescaling({scale: 2, offset: 0});
+    const notANumber = new Rescaling({scale: 2, offset: NaN});
+    const negative = new Rescaling({scale: 2, offset: -1});
+    expect(requiredTestEntry(omitted.getConfig(), 'offset')).toBe(0);
+    expect(requiredTestEntry(zero.getConfig(), 'offset')).toBe(0);
+    expect(requiredTestEntry(notANumber.getConfig(), 'offset')).toBe(0);
+    const restored = Rescaling.fromConfig(Rescaling, negative.getConfig());
+    expect(requiredTestEntry(restored.getConfig(), 'offset')).toBe(-1);
+  });
+
+  it('preserves the default position initializer and explicit initializer config', () => {
+    const omitted = new PositionEmbedding({sequenceLength: 4});
+    const explicit = new PositionEmbedding({
+      sequenceLength: 4, initializer: 'glorotUniform'
+    });
+    const ones = new PositionEmbedding({sequenceLength: 4, initializer: 'ones'});
+    expect(requiredTestEntry(omitted.getConfig(), 'initializer'))
+        .toEqual(requiredTestEntry(explicit.getConfig(), 'initializer'));
+    const restored = PositionEmbedding.fromConfig(
+        PositionEmbedding, ones.getConfig());
+    expect(requiredTestEntry(restored.getConfig(), 'initializer'))
+        .toEqual(requiredTestEntry(ones.getConfig(), 'initializer'));
   });
 });

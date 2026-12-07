@@ -88,7 +88,11 @@ export class GPT2Tokenizer extends BytePairTokenizer {
       );
     }
 
-    this._endTokenId = this.tokenToId(endToken);
+    const endTokenId = this.tokenToId(endToken) ?? null;
+    if (endTokenId === null) {
+      throw new ValueError(`Cannot find a numeric id for token '${endToken}'.`);
+    }
+    this._endTokenId = endTokenId;
     this._startTokenId = this._endTokenId;
     this._padTokenId = 0;
   }

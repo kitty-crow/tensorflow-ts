@@ -21,6 +21,8 @@ import { OutputMode } from './preprocessing_utils';
 
 export declare interface CategoryEncodingArgs extends LayerArgs {
   numTokens: number;
+  // CG305: Public callers may omit the mode to select multiHot.
+  //@cg-expect-error
   outputMode?: OutputMode;
  }
 
@@ -34,11 +36,8 @@ export class CategoryEncoding extends Layer {
     super(args);
     this.numTokens = args.numTokens;
 
-    if(args.outputMode) {
-    this.outputMode = args.outputMode;
-    } else {
-      this.outputMode = 'multiHot';
-    }
+    const {outputMode = 'multiHot'} = args;
+    this.outputMode = outputMode || 'multiHot';
   }
 
   override getConfig(): serialization.ConfigDict {
@@ -59,7 +58,8 @@ export class CategoryEncoding extends Layer {
       return [this.numTokens];
     }
 
-    if(this.outputMode === 'oneHot' && inputShape[inputShape.length - 1] !== 1){
+    if (this.outputMode === 'oneHot' &&
+        (inputShape[inputShape.length - 1] ?? null) !== 1) {
       inputShape.push(this.numTokens);
       return inputShape;
     }

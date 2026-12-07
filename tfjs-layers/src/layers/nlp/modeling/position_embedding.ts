@@ -40,6 +40,8 @@ export declare interface PositionEmbeddingArgs extends LayerArgs {
    * The initializer to use for the embedding weights.
    * Defaults to `"glorotUniform"`.
    */
+  // CG305: The public initializer option may be omitted for the documented default.
+  //@cg-expect-error
   initializer?: Initializer|InitializerIdentifier;
 }
 
@@ -48,6 +50,8 @@ export declare interface PositionEmbeddingOptions {
    * Integer. Index to start the position embeddings at.
    * Defaults to 0.
    */
+  // CG305: A missing call-specific start index selects zero.
+  //@cg-expect-error
   startIndex?: number;
 }
 
@@ -98,7 +102,8 @@ export class PositionEmbedding extends Layer {
         '`sequenceLength` must be an Integer, received `null`.');
     }
     this.sequenceLength = args.sequenceLength;
-    this.initializer = getInitializer(args.initializer || 'glorotUniform');
+    const {initializer = 'glorotUniform'} = args;
+    this.initializer = getInitializer(initializer || 'glorotUniform');
   }
 
   override getConfig(): serialization.ConfigDict {

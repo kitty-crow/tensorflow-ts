@@ -59,6 +59,20 @@ describe('GPT2Preprocessor', () => {
     });
   });
 
+  it('preserves a zero special-token id and rejects an absent special token', () => {
+    const zeroVocabulary = new Map(vocabulary);
+    zeroVocabulary.set('!', 6);
+    zeroVocabulary.set('<|endoftext|>', 0);
+    const zeroTokenizer = new GPT2Tokenizer({vocabulary: zeroVocabulary, merges});
+    expect(zeroTokenizer.startTokenId).toBe(0);
+    expect(zeroTokenizer.endTokenId).toBe(0);
+    expect(zeroTokenizer.padTokenId).toBe(0);
+    const missingVocabulary = new Map(vocabulary);
+    missingVocabulary.delete('<|endoftext|>');
+    expect(() => new GPT2Tokenizer({vocabulary: missingVocabulary, merges}))
+        .toThrowError(/Cannot find token/);
+  });
+
   it('tokenize', () => {
     const inputData = tensor(['airplane at airport']);
 
@@ -74,13 +88,13 @@ describe('GPT2Preprocessor', () => {
     const inputData = tensor(['airplane at airport']);
     const scalarInput = preprocessor.callAndPackArgs(inputData, {});
     const arrayInput = preprocessor.callAndPackArgs([inputData], {});
-    expect(arrayInput).toEqual(jasmine.objectContaining({
-      tokenIds: jasmine.any(Tensor),
-      paddingMask: jasmine.any(Tensor)
-    }));
     if (Array.isArray(scalarInput) || Array.isArray(arrayInput)) {
       throw new Error('Expected packed tensor maps.');
     }
+    expect(requiredTestEntry(arrayInput, 'tokenIds') instanceof Tensor)
+        .toBeTrue();
+    expect(requiredTestEntry(arrayInput, 'paddingMask') instanceof Tensor)
+        .toBeTrue();
     expectTensorsClose(requiredTestEntry(arrayInput, 'tokenIds'), requiredTestEntry(scalarInput, 'tokenIds'));
     expectTensorsClose(requiredTestEntry(arrayInput, 'paddingMask'), requiredTestEntry(scalarInput, 'paddingMask'));
     expect(() => preprocessor.callAndPackArgs(new Array<Tensor>(1), {}))

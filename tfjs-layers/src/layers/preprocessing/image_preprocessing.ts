@@ -16,6 +16,8 @@ import { Kwargs } from '../../types';
 
 export declare interface RescalingArgs extends LayerArgs {
   scale: number;
+  // CG305: Public callers may omit the offset to select zero.
+  //@cg-expect-error
   offset?: number;
 }
 
@@ -34,11 +36,8 @@ export class Rescaling extends Layer {
 
     this.scale = args.scale;
 
-    if(args.offset) {
-    this.offset = args.offset;
-    } else {
-      this.offset = 0;
-    }
+    const {offset = 0} = args;
+    this.offset = offset || 0;
   }
 
   override getConfig(): serialization.ConfigDict {
