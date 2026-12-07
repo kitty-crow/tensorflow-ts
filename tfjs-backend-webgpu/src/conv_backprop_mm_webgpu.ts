@@ -118,7 +118,7 @@ export class Conv2DDerInputMMProgram implements WebGPUProgram {
       'filterDims : vec2<i32>, pads : vec2<i32>, strides : vec2<i32>, outBackprop : vec4<i32>, dimAOuter : i32, dimBOuter : i32, dimInner : i32,';
   workgroupSize: [number, number, number];
   elementsPerThread: [number, number, number];
-  isVec4?: boolean;
+  isVec4: boolean;
   outputComponent: number;
 
   constructor(convInfo: backend_util.Conv2DInfo) {
