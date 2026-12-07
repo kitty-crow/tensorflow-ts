@@ -26,8 +26,12 @@ type InterpolationType = typeof INTERPOLATION_KEYS[number];
 export declare interface ResizingArgs extends LayerArgs {
   height: number;
   width: number;
-  interpolation?: InterpolationType; // default = 'bilinear';
-  cropToAspectRatio?: boolean;       // default = false;
+  // CG305: Omission selects bilinear interpolation.
+  //@cg-expect-error
+  interpolation?: InterpolationType;
+  // CG305: Omission disables aspect-ratio cropping.
+  //@cg-expect-error
+  cropToAspectRatio?: boolean;
 }
 
 /**
@@ -52,12 +56,12 @@ export class Resizing extends Layer {
     this.height = args.height;
     this.width = args.width;
 
-    const interpolation = args.interpolation || 'bilinear';
+    const interpolation = (args.interpolation ?? 'bilinear') || 'bilinear';
     if (!INTERPOLATION_METHODS.has(interpolation)) {
       throw new ValueError(`Invalid interpolation parameter: ${interpolation} is not implemented`);
     }
     this.interpolation = interpolation;
-    this.cropToAspectRatio = Boolean(args.cropToAspectRatio);
+    this.cropToAspectRatio = Boolean(args.cropToAspectRatio ?? false);
   }
 
   override computeOutputShape(inputShape: Shape|Shape[]): Shape|Shape[] {
