@@ -1,0 +1,68 @@
+name: Frozen CG305 hosted preflight
+on:
+  push:
+    branches: [preflight/cg305-263-efb6c177]
+    paths: ['.github/workflows/frozen-cg305-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.repository == 'kitty-crow/tensorflow-ts' && github.ref == 'refs/heads/preflight/cg305-263-efb6c177'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: efb6c1778356bbf7132a378a511deee2d5581037
+          path: candidate
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Verify frozen revisions and identical audit script
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = 'efb6c1778356bbf7132a378a511deee2d5581037'
+          test "$(git -C candidate/vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
+          test "$(git hash-object harness/.github/scripts/frozen-audit-cg001.mjs)" = 'f7a0b43de2961738fe664621cda3db695ab176bd'
+      - name: Install candidate dependencies
+        working-directory: candidate
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          deps="$RUNNER_TEMP/tfjs-node-source-deps"
+          mkdir -p "$deps"
+          printf '%s\n' '{"private":true,"dependencies":{"progress":"2.0.3","yargs":"17.7.2","@types/progress":"2.0.7","@types/yargs":"17.0.33","@types/node":"18.11.15"}}' > "$deps/package.json"
+          bun install --cwd "$deps" --ignore-scripts
+          ln -s "$deps/node_modules" tfjs-node/node_modules
+          bun install --cwd vendor/code-guards --frozen-lockfile --ignore-scripts
+      - name: Unmodified raw CG001 audit
+        run: |
+          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a efb6c1778356bbf7132a378a511deee2d5581037
+      - name: Source policy
+        if: success() || failure()
+        working-directory: candidate
+        run: bun run check:source-policy
+      - name: Three additional TypeScript projects
+        if: success() || failure()
+        working-directory: candidate
+        run: |
+          failed=0
+          for config in tfjs-converter/tsconfig.json tfjs-backend-webgpu/tsconfig.source-check.json tfjs-node/tsconfig.source-check.json; do
+            echo "::group::$config"
+            if bun x tsc --noEmit --pretty false --project "$config"; then
+              echo "PASSED: $config"
+            else
+              echo "FAILED: $config"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Focused changed approved Jasmine suites
+        if: success() || failure()
+        working-directory: candidate
+        shell: bash
+        run: bun ../harness/.github/scripts/frozen-focused-regressions.mjs
