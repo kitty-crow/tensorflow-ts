@@ -21,7 +21,9 @@ import './passthrough_test';
 
 import {ModelStoreManagerRegistry, moveModel} from './model_management';
 import {getModelArtifactsForJSONSync, getModelArtifactsInfoForJSON, getModelJSONForModelArtifacts} from './io_utils';
-import {listStoredModels, loadStoredModelArtifacts, purgeStoredModelArtifacts} from './local_storage';
+import {BrowserLocalStorageManager, listStoredModels, loadStoredModelArtifacts, purgeStoredModelArtifacts} from './local_storage';
+import {BrowserIndexedDB, BrowserIndexedDBManager} from './indexed_db';
+import {env} from '../environment';
 import {IORouterRegistry} from './router_registry';
 import {ModelArtifacts, ModelArtifactsInfo, ModelJSON} from './types';
 import {HTTPRequest, httpRouter} from './http';
@@ -318,5 +320,114 @@ describe('stored artifact load boundaries', () => {
     });
     expect(JSON.stringify(requiredTestEntry(info, 'probe')))
         .toBe('{"modelTopologyType":"JSON","dateSaved":"1970-01-01T00:00:00.000Z"}');
+  });
+});
+
+
+describe('browser storage request and removal contracts', () => {
+  function withWindowFixture<T>(fixture: object, action: () => Promise<T>): Promise<T> {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'window') ?? null;
+    Object.defineProperty(globalThis, 'window', {value: fixture, configurable: true});
+    return Promise.resolve().then(action).finally(() => {
+      if (original == null) {
+        Reflect.deleteProperty(globalThis, 'window');
+      } else {
+        Object.defineProperty(globalThis, 'window', original);
+      }
+    });
+  }
+
+  it('reads local-storage metadata twice and preserves removal order and JSON errors', async () => {
+    const events: string[] = [];
+    const info = '{"dateSaved":"1970-01-01T00:00:00.000Z","modelTopologyType":"JSON"}';
+    const storage = jasmine.createSpyObj<Storage>('storage', ['getItem', 'removeItem']);
+    storage.getItem.and.callFake(key => {events.push('get:' + key); return info;});
+    storage.removeItem.and.callFake(key => {events.push('remove:' + key);});
+    spyOn(env(), 'getBool').and.callThrough().withArgs('IS_BROWSER').and.returnValue(true);
+    await withWindowFixture({localStorage: storage}, async () => {
+      const manager = new BrowserLocalStorageManager();
+      expect(JSON.stringify(await manager.removeModel('localstorage://probe'))).toBe(info);
+      const prefix = 'tensorflowjs_models/probe/';
+      expect(events).toEqual(['get:' + prefix + 'info', 'get:' + prefix + 'info',
+        ...['info', 'model_topology', 'weight_specs', 'weight_data', 'model_metadata'].map(key => 'remove:' + prefix + key)]);
+      events.length = 0;
+      storage.getItem.and.returnValues(info, '{');
+      await expectAsync(manager.removeModel('probe')).toBeRejectedWithError(SyntaxError);
+      expect(storage.removeItem.calls.count()).toBe(5);
+      storage.getItem.and.returnValues(info, null);
+      expect(await manager.removeModel('probe')).toBeNull();
+      expect(storage.removeItem.calls.count()).toBe(10);
+    });
+  });
+
+  it('retains IndexedDB request identity, own metadata paths and delayed deletion result', async () => {
+    const events: string[] = [];
+    const info: ModelArtifactsInfo = {dateSaved: new Date(0), modelTopologyType: 'JSON'};
+    const later: ModelArtifactsInfo = {dateSaved: new Date(1), modelTopologyType: 'JSON'};
+    const artifacts: ModelArtifacts = {modelTopology: {}};
+    const stored = {modelPath: 'probe', modelArtifactsInfo: info, modelArtifacts: artifacts};
+    const storedInfo = {modelPath: 'probe', modelArtifactsInfo: info};
+    const request = <T>(result: T): IDBRequest<T> =>
+        jasmine.createSpyObj<IDBRequest<T>>('request', [], {result});
+    const getModel = request(stored);
+    const all = request([{modelPath: '__proto__', modelArtifactsInfo: info}]);
+    const getInfo = request(storedInfo);
+    const deleteInfo = request<void>(null);
+    const deleteModel = request<void>(null);
+    const modelStore = jasmine.createSpyObj<IDBObjectStore>('model store', ['get', 'delete']);
+    const infoStore = jasmine.createSpyObj<IDBObjectStore>('info store', ['getAll', 'get', 'delete']);
+    modelStore.get.and.returnValue(getModel);
+    infoStore.getAll.and.returnValue(all);
+    infoStore.get.and.returnValue(getInfo);
+    infoStore.delete.and.callFake(() => {events.push('delete info'); return deleteInfo;});
+    modelStore.delete.and.callFake(() => {events.push('delete model'); return deleteModel;});
+    const infoTx = jasmine.createSpyObj<IDBTransaction>('info tx', ['objectStore']);
+    const modelTx = jasmine.createSpyObj<IDBTransaction>('model tx', ['objectStore']);
+    infoTx.objectStore.and.returnValue(infoStore);
+    modelTx.objectStore.and.returnValue(modelStore);
+    const db = jasmine.createSpyObj<IDBDatabase>('database', ['transaction', 'close']);
+    db.transaction.and.callFake(name => {
+      events.push(String(name));
+      return name === 'model_info_store' ? infoTx : modelTx;
+    });
+    const opened = jasmine.createSpyObj<IDBOpenDBRequest>('open', [], {result: db});
+    const factory = jasmine.createSpyObj<IDBFactory>('factory', ['open']);
+    factory.open.and.returnValue(opened);
+    const success = <T>(req: IDBRequest<T>) => {
+      const fn = req.onsuccess;
+      if (fn == null) {throw new Error('Missing request success callback');}
+      fn.call(req, new Event('success'));
+    };
+    spyOn(env(), 'getBool').and.callThrough().withArgs('IS_BROWSER').and.returnValue(true);
+    await withWindowFixture({indexedDB: factory}, async () => {
+      const handler = new BrowserIndexedDB('probe');
+      const loading = handler.load();
+      success(opened);
+      success(getModel);
+      expect(await loading).toBe(artifacts);
+      expect(modelStore.get).toHaveBeenCalledOnceWith('probe');
+
+      const manager = new BrowserIndexedDBManager();
+      const listing = manager.listModels();
+      success(opened);
+      success(all);
+      const models = await listing;
+      expect(Object.keys(models)).toEqual(['__proto__']);
+      expect(Reflect.getPrototypeOf(models)).toBe(Object.prototype);
+      expect(requiredTestEntry(models, '__proto__')).toBe(info);
+
+      events.length = 0;
+      const removing = manager.removeModel('indexeddb://probe');
+      success(opened);
+      success(getInfo);
+      expect(events).toEqual(['model_info_store', 'delete info']);
+      success(deleteInfo);
+      expect(events).toEqual(['model_info_store', 'delete info', 'models_store', 'delete model']);
+      storedInfo.modelArtifactsInfo = later;
+      success(deleteModel);
+      expect(await removing).toBe(later);
+      expect(infoStore.delete).toHaveBeenCalledOnceWith('probe');
+      expect(modelStore.delete).toHaveBeenCalledOnceWith('probe');
+    });
   });
 });
