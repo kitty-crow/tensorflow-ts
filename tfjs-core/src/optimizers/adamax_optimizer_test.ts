@@ -18,6 +18,7 @@
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose, rejectedErrorMessage} from '../test_util';
+import {ConfigDict, ConfigDictValue, FromConfigMethod, Serializable, SerializableConstructor} from '../serialization';
 
 describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
   it('basic', async () => {
@@ -204,5 +205,127 @@ describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
     const reserialized = tf.AdamaxOptimizer.fromConfig(
         tf.AdamaxOptimizer, originalOpt.getConfig());
     expect(reserialized.getConfig()).toEqual(originalOpt.getConfig());
+  });
+});
+
+
+describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () => {
+  class CapturedConfig extends Serializable {
+    static className = 'CapturedOptimiserConfigFixture';
+    static constructions = 0;
+    readonly args: ConfigDictValue[];
+    constructor(...args: ConfigDictValue[]) {
+      super();
+      CapturedConfig.constructions++;
+      this.args = args;
+    }
+    getConfig(): ConfigDict {
+      return {};
+    }
+  }
+  const cases: Array<{restore: FromConfigMethod<CapturedConfig>, keys: string[]}> = [
+    {restore: tf.AdamaxOptimizer.fromConfig, keys: ['learningRate', 'beta1', 'beta2', 'epsilon', 'decay']},
+    {restore: tf.RMSPropOptimizer.fromConfig, keys: ['learningRate', 'decay', 'momentum', 'epsilon', 'centered']},
+    {restore: tf.AdamOptimizer.fromConfig, keys: ['learningRate', 'beta1', 'beta2', 'epsilon']},
+    {restore: tf.AdadeltaOptimizer.fromConfig, keys: ['learningRate', 'rho', 'epsilon']},
+    {restore: tf.MomentumOptimizer.fromConfig, keys: ['learningRate', 'momentum', 'useNesterov']},
+    {restore: tf.AdagradOptimizer.fromConfig, keys: ['learningRate', 'initialAccumulatorValue']},
+    {restore: tf.SGDOptimizer.fromConfig, keys: ['learningRate']}
+  ];
+
+  it('preserves positional arguments, inherited getters and arbitrary config value identity', () => {
+    for (const {restore, keys} of cases) {
+      const reads: string[] = [];
+      const marker: ConfigDict = {nested: [0, false, null]};
+      const proto: ConfigDict = {};
+      const config: ConfigDict = {};
+      Object.setPrototypeOf(config, proto);
+      keys.forEach((key, i) => {
+        Object.defineProperty(i === 0 ? proto : config, key, {
+          get() {
+            expect(Object.is(this, config)).toBeTrue();
+            reads.push(key);
+            return marker;
+          }
+        });
+      });
+      const result = restore(CapturedConfig, config);
+      expect(reads).toEqual(keys);
+      expect(result.args.length).toBe(keys.length);
+      for (const arg of result.args) {
+        expect(Object.is(arg, marker)).toBeTrue();
+      }
+    }
+  });
+
+  it('preserves omitted, own undefined, null, zero and false config values', () => {
+    for (const {restore, keys} of cases) {
+      const absent = restore(CapturedConfig, {});
+      expect(absent.args.length).toBe(keys.length);
+      for (const arg of absent.args) {
+        expect(Object.is(arg, void 0)).toBeTrue();
+      }
+      const config: ConfigDict = {};
+      const values: ConfigDictValue[] = [null, 0, false, '', 5];
+      keys.forEach((key, i) => {
+        Object.defineProperty(config, key, {value: values[i], configurable: true});
+      });
+      const supplied = restore(CapturedConfig, config);
+      expect(supplied.args.length).toBe(keys.length);
+      supplied.args.forEach((arg, i) => {
+        expect(Object.is(arg, values[i])).toBeTrue();
+      });
+      Object.defineProperty(config, 'learningRate', {value: void 0});
+      const explicit = restore(CapturedConfig, config);
+      expect(Object.is(explicit.args[0], absent.args[0])).toBeTrue();
+      expect(Object.prototype.hasOwnProperty.call(config, 'learningRate')).toBeTrue();
+    }
+  });
+
+  it('throws getter errors before constructing and before reading later fields', () => {
+    for (const {restore, keys} of cases) {
+      const reads: string[] = [];
+      const error = new Error('config getter failure');
+      const config: ConfigDict = {};
+      keys.forEach((key, i) => {
+        Object.defineProperty(config, key, {
+          get() {
+            reads.push(key);
+            if (i === 0) {throw error;}
+            return 1;
+          }
+        });
+      });
+      const before = CapturedConfig.constructions;
+      expect(() => restore(CapturedConfig, config)).toThrow(error);
+      expect(reads).toEqual(['learningRate']);
+      expect(CapturedConfig.constructions).toBe(before);
+    }
+  });
+
+  it('round trips all seven real optimiser configs and releases owned tensors', () => {
+    const before = tf.memory().numTensors;
+    function check<T extends tf.Optimizer>(
+        original: T, cls: SerializableConstructor<T>,
+        restore: FromConfigMethod<T>) {
+      try {
+        const restored = restore(cls, original.getConfig());
+        try {
+          expect(JSON.stringify(restored.getConfig())).toBe(JSON.stringify(original.getConfig()));
+        } finally {
+          restored.dispose();
+        }
+      } finally {
+        original.dispose();
+      }
+    }
+    check(tf.train.adamax(0.1, 0.2, 0.3, 2e-8, 0.1), tf.AdamaxOptimizer, tf.AdamaxOptimizer.fromConfig);
+    check(tf.train.rmsprop(0.1, 0.8, 0.2, 2e-8, true), tf.RMSPropOptimizer, tf.RMSPropOptimizer.fromConfig);
+    check(tf.train.adam(0.1, 0.2, 0.3, 2e-8), tf.AdamOptimizer, tf.AdamOptimizer.fromConfig);
+    check(tf.train.adadelta(0.1, 0.8, 2e-8), tf.AdadeltaOptimizer, tf.AdadeltaOptimizer.fromConfig);
+    check(tf.train.momentum(0.1, 0.8, true), tf.MomentumOptimizer, tf.MomentumOptimizer.fromConfig);
+    check(tf.train.adagrad(0.1, 0.2), tf.AdagradOptimizer, tf.AdagradOptimizer.fromConfig);
+    check(tf.train.sgd(0.1), tf.SGDOptimizer, tf.SGDOptimizer.fromConfig);
+    expect(tf.memory().numTensors).toBe(before);
   });
 });
