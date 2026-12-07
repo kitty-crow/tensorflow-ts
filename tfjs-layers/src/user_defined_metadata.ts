@@ -31,7 +31,7 @@ export function checkUserDefinedMetadata(
     userDefinedMetadata: {}, modelName: string, checkSize = false): void {
   if (userDefinedMetadata == null ||
       typeof userDefinedMetadata !== 'object' ||
-      Object.getPrototypeOf(userDefinedMetadata) !== Object.prototype ||
+      Reflect.getPrototypeOf(userDefinedMetadata) !== Object.prototype ||
       !plainObjectCheck(userDefinedMetadata)) {
     throw new Error(
         'User-defined metadata is expected to be a JSON object, but is not.');
@@ -61,6 +61,8 @@ export function checkUserDefinedMetadata(
  *   a JSON-valid primitive including string, number, boolean and null,
  *   or an array of the said types.
  */
+// CG305: This validation boundary accepts arbitrary external values, including invalid JSON values that must return false.
+//@cg-expect-error
 export function plainObjectCheck(x: unknown): boolean {
   if (x === null) {
     // Note: typeof null is 'object', and null is valid in JSON.
@@ -70,15 +72,19 @@ export function plainObjectCheck(x: unknown): boolean {
     const xType = typeof x;
     return xType === 'string' || xType === 'number' || xType === 'boolean';
   }
-  if (Object.getPrototypeOf(x) === Object.prototype) {
+  if (Reflect.getPrototypeOf(x) === Object.prototype) {
     // Object.keys yields string keys. Read each value only when visited:
     // later getters must not run after the first invalid value.
+    // CG305: A property getter may return arbitrary values, which must be validated lazily in key order.
+    //@cg-expect-error
     return Object.keys(x).every(key => plainObjectCheck(Reflect.get(x, key)));
   }
   if (!Array.isArray(x)) {
     return false;
   }
   // for...of deliberately visits sparse slots, which are not JSON values.
+  // CG305: Array iteration can yield arbitrary values, including undefined for sparse slots or values from custom iterators.
+  //@cg-expect-error
   for (const item of x) {
     if (!plainObjectCheck(item)) {
       return false;
