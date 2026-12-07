@@ -36,7 +36,7 @@ import {op} from './operation';
  */
 function rand_<R extends Rank>(
     shape: ShapeMap[R], randFunction: () => number,
-    dtype?: DataType): Tensor<R> {
+    dtype: DataType|null = null): Tensor<R> {
   assertNonNegativeIntegerDimensions(shape);
   const size = sizeFromShape(shape);
   let values: Float32Array|Int32Array|Uint8Array;
