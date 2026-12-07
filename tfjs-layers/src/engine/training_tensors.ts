@@ -350,6 +350,8 @@ function visitTensorContainer(
     return;
   }
   for (const name in tensors) {
+    // CG305: Preserve inherited entries and native failure for an absent or malformed tensor, before any disposal is performed.
+    //@cg-expect-error
     visit(tensors[name]);
   }
 }
