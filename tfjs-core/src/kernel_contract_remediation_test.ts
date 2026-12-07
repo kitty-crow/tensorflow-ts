@@ -33,7 +33,7 @@ import {slice} from './ops/slice';
 import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
-import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, orderedKernelArgs, registerKernel, requireOrderedKernelInputs, unregisterKernel} from './kernel_registry';
+import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, NamedAttrMap, orderedKernelArgs, registerKernel, requireOrderedKernelInputs, unregisterKernel} from './kernel_registry';
 import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
 import {tileGradConfig} from './gradients/Tile_grad';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
@@ -1240,9 +1240,10 @@ describe('ordered dispatch and optional kernel attribute contracts', () => {
     spyOn(ENGINE, 'startScope');
     spyOn(ENGINE, 'endScope');
     const received: Array<NamedTensorMap|Tensor[]> = [];
-    spyOn(ENGINE, 'runKernel').and.callFake((_name, inputs) => {
+    spyOn(ENGINE, 'runKernel').and.callFake(<T extends Tensor|Tensor[]>(
+        _name: string, inputs: NamedTensorMap|Tensor[]): T => {
       received.push(inputs);
-      return a;
+      return a as T;
     });
     expect(addN(ordered)).toBe(a);
     expect(concat(ordered)).toBe(a);
@@ -1261,10 +1262,12 @@ describe('ordered dispatch and optional kernel attribute contracts', () => {
     spyOn(ENGINE, 'startScope');
     spyOn(ENGINE, 'endScope');
     const received: Array<{name: string, inputs: NamedTensorMap|Tensor[], attrs: object}> = [];
-    const dispatch = spyOn(ENGINE, 'runKernel').and.callFake((name, inputs, attrs) => {
-      received.push({name, inputs, attrs: attrs ?? {}});
-      return x;
-    });
+    const dispatch = spyOn(ENGINE, 'runKernel').and.callFake(
+        <T extends Tensor|Tensor[]>(name: string, inputs: NamedTensorMap|Tensor[],
+            attrs: NamedAttrMap = null): T => {
+          received.push({name, inputs, attrs: attrs ?? {}});
+          return x as T;
+        });
     slice(x, 0);
     slice(x, 0, null);
     slice(x, 0, 0);
