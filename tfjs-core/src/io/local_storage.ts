@@ -410,6 +410,8 @@ export class BrowserLocalStorageManager implements ModelStoreManager {
     if (this.LS.getItem(keys.info) == null) {
       throw new Error(`Cannot find model at path '${path}'`);
     }
+    // CG305: Preserve the second storage read and native JSON parser semantics, including a value removed since the first read.
+    //@cg-expect-error
     const info = JSON.parse(this.LS.getItem(keys.info)) as ModelArtifactsInfo;
     removeItems(keys);
     return info;
