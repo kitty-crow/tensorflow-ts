@@ -28,7 +28,13 @@ import {TransposePackedProgram} from './transpose_packed_gpu';
 import {TransposeProgram} from './transpose_gpu';
 import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
-import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked} from './tex_util';
+import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked, Texture, TextureConfig, PhysicalTextureType, TextureUsage} from './tex_util';
+import {computeBytes, TextureManager} from './texture_manager';
+import {reshape} from './kernels/Reshape';
+import {slice} from './kernels/Slice';
+import {EncodeMatrixProgram} from './encode_matrix_gpu';
+import {SliceProgram} from './slice_gpu';
+import {GatherProgram} from './gather_gpu';
 import {getUniformLocations, GPGPUProgram, makeShaderKey, requiredCustomUniformLocation, shaderKeyShapeFlags, TensorData} from './gpgpu_math';
 import {GPGPUContext, linearSearchLastTrue} from './gpgpu_context';
 import {dotify, logicalCoords, logicalCoordsUniform, outputCoordsUniform} from './shader_compiler_util';
@@ -871,5 +877,151 @@ describe('WebGL ordered kernel attribute boundary', () => {
     expect(() => einsum({inputs: {}, backend}))
         .toThrowError('Einsum requires a string equation attribute.');
     expect(backend.readSync).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('WebGL texture ownership and format accounting', () => {
+  const config: TextureConfig = {
+    internalFormatFloat: 0x822e, textureFormatFloat: 0x1903,
+    internalFormatPackedHalfFloat: 0x881a, internalFormatHalfFloat: 0x822d,
+    internalFormatPackedFloat: 0x8814, downloadTextureFormat: 0x8058,
+    downloadUnpackNumChannels: 4, defaultNumChannels: 1,
+    textureTypeHalfFloat: 0x140b, textureTypeFloat: 0x1406
+  };
+  function context() {
+    return jasmine.createSpyObj<WebGLRenderingContext>('GL2 constants', [], {
+      R32F: 0x822e, R16F: 0x822d, RGBA32F: 0x8814, RGBA16F: 0x881a,
+      RGBA: 0x1908, RGBA8: 0x8058
+    });
+  }
+
+  it('accounts for each physical format and keeps WebGL1 RGBA fallback', () => {
+    const gl = context();
+    const shape: [number, number] = [3, 5];
+    expect(computeBytes(shape, PhysicalTextureType.UNPACKED_FLOAT32, gl, config, false)).toBe(60);
+    expect(computeBytes(shape, PhysicalTextureType.UNPACKED_FLOAT16, gl, config, false)).toBe(30);
+    expect(computeBytes(shape, PhysicalTextureType.PACKED_2X2_FLOAT32, gl, config, true)).toBe(96);
+    expect(computeBytes(shape, PhysicalTextureType.PACKED_2X2_FLOAT16, gl, config, true)).toBe(48);
+    expect(computeBytes(shape, PhysicalTextureType.PACKED_4X1_UNSIGNED_BYTE, gl, config, false)).toBe(60);
+    const gl1 = jasmine.createSpyObj<WebGLRenderingContext>('GL1 constants', [], {RGBA: 0x1908});
+    expect(computeBytes(shape, PhysicalTextureType.UNPACKED_FLOAT16, gl1,
+        {...config, internalFormatHalfFloat: gl1.RGBA}, false)).toBe(240);
+    expect(() => computeBytes(shape, PhysicalTextureType.UNPACKED_FLOAT32, gl1, config, false))
+        .toThrowError(/Unknown internal format/);
+  });
+
+  it('reuses released textures in order and deletes only owned resources', () => {
+    spyOn(env(), 'getBool').and.returnValue(true);
+    const threshold = spyOn(env(), 'getNumber').and.returnValue(-1);
+    const a: Texture = {texture: {}, texShape: [2, 2]};
+    const b: Texture = {texture: {}, texShape: [2, 2]};
+    const gpgpu = jasmine.createSpyObj<GPGPUContext>('texture context',
+        ['createFloat32MatrixTexture', 'deleteMatrixTexture'], {gl: context(), textureConfig: config});
+    gpgpu.createFloat32MatrixTexture.and.returnValues(a, b);
+    const manager = new TextureManager(gpgpu);
+    expect(manager.acquireTexture([2, 2], TextureUsage.RENDER, false)).toBe(a);
+    expect(manager.acquireTexture([2, 2], TextureUsage.RENDER, false)).toBe(b);
+    expect(manager.numBytesAllocated).toBe(32);
+    manager.releaseTexture(a, [2, 2], TextureUsage.RENDER, false);
+    manager.releaseTexture(b, [2, 2], TextureUsage.RENDER, false);
+    expect(manager.getNumFreeTextures()).toBe(2);
+    expect(manager.numBytesFree).toBe(32);
+    const recycled = manager.acquireTexture([2, 2], TextureUsage.RENDER, false);
+    expect(recycled).toBe(b);
+    expect(manager.numBytesFree).toBe(16);
+    expect(manager.getNumUsedTextures()).toBe(1);
+    threshold.and.returnValue(0);
+    manager.releaseTexture(recycled, [2, 2], TextureUsage.RENDER, false);
+    expect(gpgpu.deleteMatrixTexture).toHaveBeenCalledOnceWith(b.texture);
+    expect(manager.numBytesAllocated).toBe(16);
+    manager.dispose();
+    manager.dispose();
+    expect(gpgpu.deleteMatrixTexture.calls.count()).toBe(2);
+    expect(gpgpu.deleteMatrixTexture).toHaveBeenCalledWith(a.texture);
+    expect(manager.numBytesAllocated).toBe(0);
+    expect(manager.numBytesFree).toBe(0);
+    expect(manager.getNumUsedTextures()).toBe(0);
+  });
+});
+
+describe('WebGL slice and reshape storage views', () => {
+  it('retains shallow slice offsets, original ownership and CPU string fallback', () => {
+    const source: TensorInfo = {dataId: {}, shape: [6], dtype: 'float32'};
+    const original: TextureData = {shape: source.shape, dtype: source.dtype, refCount: 1,
+      texture: {texture: {}, texShape: [1, 6]}};
+    const storage = new Map<TensorInfo['dataId'], TextureData>([[source.dataId, original]]);
+    const lookup = (id: TensorInfo['dataId']): TextureData => {
+      const data = storage.get(id) ?? null;
+      if (data == null) { throw new Error('Missing storage fixture'); }
+      return data;
+    };
+    const texData = jasmine.createSpyObj<DataStorage<TextureData>>('slice storage', ['get']);
+    texData.get.and.callFake(lookup);
+    const dataRefCount = new Map<TensorInfo['dataId'], number>([[source.dataId, 0]]);
+    const backend = jasmine.createSpyObj<MathBackendWebGL>('slice backend',
+        ['makeTensorInfo', 'shouldExecuteOnCPU', 'uploadToGPU', 'runWebGLProgram'], {texData, dataRefCount});
+    const created: Array<{shape: number[], dtype: string, values: object|null}> = [];
+    backend.makeTensorInfo.and.callFake((shape, dtype, values = null) => {
+      const t: TensorInfo = {dataId: {}, shape, dtype};
+      storage.set(t.dataId, {shape, dtype, refCount: 1});
+      created.push({shape, dtype, values});
+      return t;
+    });
+    backend.shouldExecuteOnCPU.and.returnValue(false);
+    const first = slice({inputs: {x: source}, backend, attrs: {begin: [1], size: [4]}});
+    const second = slice({inputs: {x: first}, backend, attrs: {begin: [2], size: [2]}});
+    expect(lookup(first.dataId).slice).toEqual({flatOffset: 1, origDataId: source.dataId});
+    expect(lookup(second.dataId).slice).toEqual({flatOffset: 3, origDataId: source.dataId});
+    expect(lookup(second.dataId).texture).toBe(original.texture);
+    expect(dataRefCount.get(source.dataId)).toBe(3);
+    expect(original.shape).toBe(source.shape);
+    expect(backend.runWebGLProgram).not.toHaveBeenCalled();
+    const strings: TensorInfo = {dataId: {}, shape: [2], dtype: 'string'};
+    storage.set(strings.dataId, {shape: strings.shape, dtype: 'string', refCount: 1,
+      values: [new Uint8Array([65]), new Uint8Array([66])]});
+    slice({inputs: {x: strings}, backend, attrs: {begin: [1], size: [1]}});
+    expect(created.slice(-1)).toEqual([{shape: [1], dtype: 'string', values: [new Uint8Array([66])]}]);
+    expect(backend.uploadToGPU.calls.count()).toBe(2);
+  });
+
+  it('keeps omitted texture distinct from explicit null in packed reshape', () => {
+    const x: TensorInfo = {dataId: {}, shape: [6], dtype: 'int32'};
+    const shape = [2, 3];
+    const storage: TextureData = {shape, dtype: x.dtype, refCount: 1, isPacked: true};
+    const texData = jasmine.createSpyObj<DataStorage<TextureData>>('reshape storage', ['get']);
+    texData.get.and.returnValue(storage);
+    const backend = jasmine.createSpyObj<MathBackendWebGL>('reshape backend',
+        ['incRef', 'runWebGLProgram'], {texData});
+    const output: TensorInfo = {dataId: {}, dtype: x.dtype, shape: [1, 2, 3]};
+    backend.runWebGLProgram.and.returnValue(output);
+    const args = {inputs: {x}, backend, attrs: {shape}};
+    expect(reshape(args)).toEqual({dataId: x.dataId, shape, dtype: x.dtype});
+    expect(backend.incRef).toHaveBeenCalledOnceWith(x.dataId);
+    expect(backend.runWebGLProgram).not.toHaveBeenCalled();
+    storage.texture = null;
+    expect(reshape(args)).toEqual({dataId: output.dataId, shape, dtype: x.dtype});
+    expect(backend.runWebGLProgram.calls.count()).toBe(1);
+    expect(backend.incRef.calls.count()).toBe(1);
+    expect(storage.shape).toBe(shape);
+    expect(x.shape).toEqual([6]);
+  });
+});
+
+describe('WebGL indexed shader source contracts', () => {
+  it('keeps channel order, rounding and legacy invalid-channel source', () => {
+    spyOn(env(), 'getNumber').and.returnValue(2);
+    spyOn(env(), 'getBool').and.returnValue(false);
+    const program = new EncodeMatrixProgram([1, 2, 3], true, 'BAR');
+    expect(program.userCode).toContain('if(offset == 0)');
+    expect(program.userCode).toContain('result = values[2]');
+    expect(program.userCode).toContain('result = values[3]');
+    expect(program.userCode).toContain('result = values[0]');
+    expect(program.userCode).toContain('floor(result * 255. + 0.5)');
+    expect(new EncodeMatrixProgram([1, 1, 1], false, '?').userCode)
+        .toContain('result = values[undefined]');
+    expect(new SliceProgram([2, 3]).userCode).toContain('sourceLoc.y = start[1] + coords.y');
+    expect(new GatherProgram([1, 2, 3, 4], [1, 2, 3, 4]).userCode)
+        .toContain('getA(resRC.x,resRC.y,index,resRC.w)');
   });
 });
