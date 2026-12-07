@@ -17,6 +17,9 @@
 
 import {copyPixelChannels, copyReadbackChannels} from './kernels/pixel_channels';
 import {BatchNormProgram} from './batchnorm_webgpu';
+import {fusedBatchNormConfig} from './kernels/FusedBatchNorm';
+import {mirrorPadConfig} from './kernels/MirrorPad';
+import {MirrorPadProgram} from './mirror_pad_webgpu';
 import {BincountProgram} from './bincount_webgpu';
 import {DepthToSpaceProgram} from './depth_to_space_webgpu';
 import {FromPixelsProgram} from './from_pixels_webgpu';
@@ -960,5 +963,50 @@ describe('WebGPU dispatch layout and entry point contracts', () => {
     const missing: [string] = ['index'];
     Reflect.deleteProperty(missing, '0');
     expect(getMainHeaderString(...missing)).toContain('fn main(undefined : i32)');
+  });
+});
+
+describe('WebGPU required kernel attribute dispatch', () => {
+  it('preserves batchnorm operand order and explicit epsilon', () => {
+    const backend = jasmine.createSpyObj<WebGPUBackend>(
+        'batchnorm backend', ['runWebGPUProgram']);
+    const x: TensorInfo = {dataId: {}, shape: [1, 2, 2, 2], dtype: 'float32'};
+    const mean: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const variance: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const scale: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    const offset: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms) => {
+      expect(program instanceof BatchNormProgram).toBeTrue();
+      expect(inputs).toEqual([x, mean, variance, offset, scale]);
+      expect(dtype).toBe('float32');
+      expect(uniforms).toEqual([{type: 'float32', data: [0]}]);
+      return x;
+    });
+    expect(fusedBatchNormConfig.kernelFunc({
+      inputs: {x, mean, variance, offset, scale}, backend,
+      attrs: {varianceEpsilon: 0}
+    })).toBe(x);
+    expect(backend.runWebGPUProgram).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains mirror padding axis order and dtype', () => {
+    const backend = jasmine.createSpyObj<WebGPUBackend>(
+        'mirror pad backend', ['runWebGPUProgram']);
+    const x: TensorInfo = {dataId: {}, shape: [3, 4], dtype: 'int32'};
+    const result: TensorInfo = {dataId: {}, shape: [4, 7], dtype: 'int32'};
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms) => {
+      expect(program instanceof MirrorPadProgram).toBeTrue();
+      expect(program.outputShape).toEqual(result.shape);
+      expect(inputs).toEqual([x]);
+      expect(dtype).toBe('int32');
+      expect(uniforms).toEqual([
+        {type: 'int32', data: [1, 0]}, {type: 'int32', data: [1, 2]}
+      ]);
+      return result;
+    });
+    expect(mirrorPadConfig.kernelFunc({
+      inputs: {x}, backend, attrs: {paddings: [[1, 0], [1, 2]], mode: 'reflect'}
+    })).toBe(result);
+    expect(backend.runWebGPUProgram).toHaveBeenCalledTimes(1);
   });
 });

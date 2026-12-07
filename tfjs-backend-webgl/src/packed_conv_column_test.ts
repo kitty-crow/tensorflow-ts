@@ -57,6 +57,7 @@ import {pack} from './kernels/Pack';
 import {einsum} from './kernels/Einsum';
 import {avgPool, avgPoolConfig} from './kernels/AvgPool';
 import {maxPool, maxPoolConfig} from './kernels/MaxPool';
+import {maxPoolWithArgmaxConfig} from './kernels/MaxPoolWithArgmax';
 import {batchNorm, batchNormConfig} from './kernels/BatchNorm';
 import {relu, reluConfig} from './kernels/Relu';
 import {fill, fillConfig} from './kernels/Fill';
@@ -1025,5 +1026,29 @@ describe('WebGL indexed shader source contracts', () => {
     expect(new SliceProgram([2, 3]).userCode).toContain('sourceLoc.y = start[1] + coords.y');
     expect(new GatherProgram([1, 2, 3, 4], [1, 2, 3, 4]).userCode)
         .toContain('getA(resRC.x,resRC.y,index,resRC.w)');
+  });
+});
+
+describe('WebGL required pooling attribute dispatch', () => {
+  it('retains the value and index program ordering and output geometry', () => {
+    const backend = jasmine.createSpyObj<MathBackendWebGL>(
+        'pool pair backend', ['runWebGLProgram']);
+    const x: TensorInfo = {dataId: {}, shape: [2, 2, 2, 1], dtype: 'float32'};
+    const outputs: TensorInfo[] = [];
+    backend.runWebGLProgram.and.callFake((program, inputs, dtype) => {
+      expect(program.outputShape).toEqual([2, 1, 1, 1]);
+      expect(inputs).toEqual([x]);
+      expect(dtype).toBe('float32');
+      const result: TensorInfo = {dataId: {}, shape: program.outputShape, dtype};
+      outputs.push(result);
+      return result;
+    });
+    const pair = maxPoolWithArgmaxConfig.kernelFunc({
+      inputs: {x}, backend,
+      attrs: {filterSize: 2, strides: 2, pad: 'valid', includeBatchInIndex: true}
+    });
+    expect(pair).toEqual(outputs);
+    expect(outputs.length).toBe(2);
+    expect(backend.runWebGLProgram).toHaveBeenCalledTimes(2);
   });
 });
