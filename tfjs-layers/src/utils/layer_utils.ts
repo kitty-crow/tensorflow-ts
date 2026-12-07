@@ -32,7 +32,7 @@ type SummaryPrinter = (message: string) => void;
  */
 export function printSummary(
     model: Container, countTrainable: () => number,
-    lineLength?: number, positions?: number[],
+    lineLength: number|null = null, positions: number[]|null = null,
     printFn: SummaryPrinter = console.log): void {
   const sequentialLike = isModelSequentialLike(model);
 
@@ -47,7 +47,8 @@ export function printSummary(
     // Header names for different log elements.
   }
 
-  if (positions[positions.length - 1] <= 1) {
+  const {[positions.length - 1]: lastPosition = NaN} = positions;
+  if (lastPosition <= 1) {
     // `positions` is relative. Convert it to absolute positioning.
     positions = positions.map(p => Math.floor(lineLength * p));
   }
@@ -122,8 +123,10 @@ function printRow(
       line = line.slice(0, line.length - 1) + ' ';
     }
     line += field;
-    line = line.slice(0, positions[i]);
-    line += ' '.repeat(positions[i] - line.length);
+    const {[i]: end = line.length} = positions;
+    line = line.slice(0, end);
+    const {[i]: paddingEnd = NaN} = positions;
+    line += ' '.repeat(paddingEnd - line.length);
   }
   printFn(line);
 }
