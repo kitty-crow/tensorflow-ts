@@ -305,12 +305,16 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
 
   it('round trips all seven real optimiser configs and cleans fixture tensors', () => {
     const before = tf.memory().numTensors;
+    function isMomentumFixture(optimizer: tf.Optimizer): optimizer is tf.MomentumOptimizer {
+      // Optimizer has a structural Symbol.hasInstance; use the exact prototype.
+      return Object.is(Reflect.getPrototypeOf(optimizer), tf.MomentumOptimizer.prototype);
+    }
     function releaseFixture(optimizer: tf.Optimizer) {
       optimizer.dispose();
       // Momentum's existing dispose releases its momentum scalar and slots,
       // but not the inherited SGD learning-rate scalar. Clean that fixture
       // resource explicitly; changing the production lifecycle is separate work.
-      if (optimizer instanceof tf.MomentumOptimizer && !optimizer['c'].isDisposed) {
+      if (isMomentumFixture(optimizer) && !optimizer['c'].isDisposed) {
         optimizer['c'].dispose();
       }
     }
