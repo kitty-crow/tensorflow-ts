@@ -33,6 +33,11 @@ import {getPadding, parseNodeName, getParamValue, getTensor, getTensorsForCurren
 import {deregisterOp, getRegisteredOp, registerOp} from './register';
 import {ResourceManager} from '../../executor/resource_manager';
 import {validateParam} from '../executors/test_helper';
+// tslint:disable-next-line: no-imports-from-dist
+import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
+import {executeOp as executeGraphOp} from '../executors/graph_executor';
+import {executeOp as executeConvolution} from '../executors/convolution_executor';
+import {executeOp as executeSliceJoin} from '../executors/slice_join_executor';
 
 describe('custom node attribute conditional dispatch', () => {
   it('preserves scalar/list precedence and all list representations', () => {
@@ -886,5 +891,263 @@ describe('validated custom operation dispatch', () => {
     expect(test_util.requiredTestEntry(value.attrs, 'nullScalar')).toBeFalse();
     expect(Object.keys(value.attrs)).toEqual(['value', 'nullScalar', 'empty']);
     expect(JSON.stringify(value.attrs)).toBe('{"value":0,"nullScalar":false}');
+  });
+});
+
+
+describe('graph model loader field and ownership contracts', () => {
+  it('passes inherited and omitted decoder inputs unchanged, then reads topology and metadata', () => {
+    const reads: string[] = [];
+    const first = new Tensor<Rank.R0>([], 'float32', {}, 931);
+    const second = new Tensor<Rank.R0>([], 'float32', {}, 932);
+    spyOn(first, 'dispose').and.callFake(() => {reads.push('first.dispose');});
+    spyOn(second, 'dispose').and.callFake(() => {reads.push('second.dispose');});
+    const specs: io.WeightsManifestEntry[] = [];
+    const artifacts: io.ModelArtifacts = {
+      get modelTopology() {
+        reads.push('topology');
+        return {versions: {producer: 3, minConsumer: 0}, node: [
+          {name: 'first', op: 'Const'}, {name: 'second', op: 'Const'}]};
+      },
+      get userDefinedMetadata() {
+        reads.push('metadata');
+        return {structuredOutputKeys: ['first', 'second']};
+      }
+    };
+    Object.setPrototypeOf(artifacts, {
+      get weightData() {
+        expect(this).toBe(artifacts);
+        reads.push('data');
+        return null;
+      },
+      get weightSpecs() {
+        expect(this).toBe(artifacts);
+        reads.push('specs');
+        return specs;
+      }
+    });
+    const seen: Array<{data: io.WeightData, specs: io.WeightsManifestEntry[]}> = [];
+    const model = new GraphModel({load: () => artifacts}, {}, {
+      ...io, decodeWeights: (data, weights) => {
+        reads.push('decode');
+        seen.push({data, specs: weights});
+        return {first, second};
+      }
+    });
+    expect(model.load()).toBeTrue();
+    expect(reads).toEqual(['data', 'specs', 'decode', 'topology', 'metadata']);
+    expect(test_util.requiredTestElement(seen, 0).data).toBeNull();
+    expect(test_util.requiredTestElement(seen, 0).specs).toBe(specs);
+    expect(model.modelVersion).toBe('3.0');
+    expect(Object.keys(model.weights)).toEqual(['first', 'second']);
+    expect(test_util.requiredTestEntry(model.weights, 'first')).toEqual([first]);
+    model.dispose();
+    expect(reads.slice(-2)).toEqual(['first.dispose', 'second.dispose']);
+
+    const omitted: io.ModelArtifacts = {
+      modelTopology: {versions: {producer: 1, minConsumer: 0}, node: []}
+    };
+    const decoder = new GraphModel('unused', {}, {
+      ...io, decodeWeights: (data, weights) => {
+        seen.push({data, specs: weights});
+        return {};
+      }
+    });
+    expect(decoder.loadSync(omitted)).toBeTrue();
+    Object.defineProperty(omitted, 'weightData', {enumerable: true});
+    Object.defineProperty(omitted, 'weightSpecs', {enumerable: true});
+    expect(decoder.loadSync(omitted)).toBeTrue();
+    expect(test_util.requiredTestElement(seen, 1).data).toBeUndefined();
+    expect(test_util.requiredTestElement(seen, 1).specs).toBeUndefined();
+    expect(test_util.requiredTestElement(seen, 2)).toEqual(test_util.requiredTestElement(seen, 1));
+    decoder.dispose();
+  });
+
+  it('retains the original decoder failure and missing-topology error order', () => {
+    const reads: string[] = [];
+    const original = new Error('decode fixture');
+    const artifacts: io.ModelArtifacts = {
+      get weightData(): ArrayBuffer {reads.push('data'); return new ArrayBuffer(0);},
+      get weightSpecs(): io.WeightsManifestEntry[] {reads.push('specs'); return [];},
+      get userDefinedMetadata() {reads.push('metadata'); return {};}
+    };
+    const broken = new GraphModel('unused', {}, {
+      ...io, decodeWeights: () => {reads.push('decode'); throw original;}
+    });
+    expect(() => broken.loadSync(artifacts)).toThrow(original);
+    expect(reads).toEqual(['data', 'specs', 'decode']);
+    const model = new GraphModel('unused', {}, {
+      ...io, decodeWeights: () => {reads.push('decode'); return {};}
+    });
+    expect(() => model.loadSync(artifacts)).toThrowError(TypeError);
+    expect(reads).toEqual(['data', 'specs', 'decode', 'data', 'specs', 'decode', 'metadata']);
+  });
+
+  it('retains streaming callback receiver, getter order and decoder error timing', async () => {
+    const reads: string[] = [];
+    const stream = new ReadableStream<ArrayBuffer>({start(controller) {controller.close();}});
+    const reader = stream.getReader;
+    spyOn(stream, 'getReader').and.callFake(() => {
+      reads.push('reader');
+      return reader.call(stream);
+    });
+    const artifacts: io.ModelArtifacts = {
+      get modelTopology() {
+        reads.push('topology');
+        return {versions: {producer: 1, minConsumer: 0}, node: []};
+      },
+      get weightSpecs() {reads.push('specs'); return [];},
+      get getWeightStream() {
+        reads.push('stream getter');
+        return function(this: io.ModelArtifacts) {
+          expect(this).toBe(artifacts);
+          reads.push('stream call');
+          return stream;
+        };
+      }
+    };
+    const model = new GraphModel({load: async () => artifacts});
+    expect(await model.load()).toBeTrue();
+    expect(reads).toEqual(['stream getter', 'stream getter', 'stream getter',
+      'stream call', 'specs', 'reader', 'topology']);
+    expect(stream.locked).toBeTrue();
+    model.dispose();
+
+    const missing = new ReadableStream<ArrayBuffer>({start(controller) {controller.close();}});
+    const invalid: io.ModelArtifacts = {getWeightStream: () => missing,
+      get modelTopology(): {} {throw new Error('Topology must not be read');}};
+    const failing = new GraphModel({load: async () => invalid});
+    await expectAsync(failing.load()).toBeRejectedWithError(TypeError);
+    expect(missing.locked).toBeTrue();
+  });
+});
+
+describe('legacy graph executor lookup and print contracts', () => {
+  it('preserves Const direct inherited access and absent versus null results', () => {
+    const value = new Tensor<Rank.R0>([], 'float32', {}, 933);
+    const values = [value];
+    const node: Node = {name: 'entry', op: 'Const', category: 'graph',
+      inputNames: [], inputs: [], inputParams: {}, attrParams: {}, children: []};
+    const context = new ExecutionContext();
+    let reads = 0;
+    const entries: {[key: string]: Tensor[]} = {};
+    Object.setPrototypeOf(entries, {get entry() {
+      expect(this).toBe(entries);
+      reads++;
+      return values;
+    }});
+    expect(executeGraphOp(node, entries, context)).toBe(values);
+    expect(reads).toBe(1);
+    Object.defineProperty(entries, 'entry', {value: null, configurable: true});
+    expect(executeGraphOp(node, entries, context)).toBeNull();
+    Object.defineProperty(entries, 'entry', {configurable: true});
+    Reflect.deleteProperty(entries, 'entry');
+    Object.defineProperty(entries, 'entry', {configurable: true});
+    expect(executeGraphOp(node, entries, context)).toBeUndefined();
+    expect(executeGraphOp(node, {}, context)).toBeUndefined();
+    expect(reads).toBe(1);
+  });
+
+  it('prints indexed data in order without using custom tensor or value iterators', () => {
+    const input = new Tensor<Rank.R0>([], 'float32', {}, 934);
+    const first = new Tensor<Rank.R1>([3], 'float32', {}, 935);
+    const second = new Tensor<Rank.R1>([3], 'float32', {}, 936);
+    const data = [first, second];
+    const values = new Float32Array([3, 7, 9]);
+    Object.defineProperty(data, Symbol.iterator, {value: () => {throw new Error('tensor iterator');}});
+    Object.defineProperty(values, Symbol.iterator, {value: () => {throw new Error('value iterator');}});
+    const firstRead = spyOn(first, 'dataSync').and.returnValue(values);
+    const secondRead = spyOn(second, 'dataSync').and.returnValue(new Float32Array([4, 6, 8]));
+    const node: Node = {name: 'print', op: 'Print', category: 'graph',
+      inputNames: [], inputs: [], inputParams: {}, children: [], attrParams: {
+        x: {type: 'tensor', value: input}, data: {type: 'tensors', value: data},
+        message: {type: 'string', value: 'fixture'}, summarize: {type: 'number', value: 2}
+      }};
+    const log = spyOn(console, 'log');
+    spyOn(console, 'warn');
+    expect(executeGraphOp(node, {}, new ExecutionContext())).toEqual([input]);
+    expect(log.calls.allArgs()).toEqual([['fixture'], [[3, 7]], [[4, 6]]]);
+    expect(firstRead).toHaveBeenCalledBefore(secondRead);
+    secondRead.and.throwError('second read failure');
+    log.calls.reset();
+    expect(() => executeGraphOp(node, {}, new ExecutionContext())).toThrowError('second read failure');
+    expect(log.calls.allArgs()).toEqual([['fixture'], [[3, 7]]]);
+  });
+});
+
+describe('mapped convolution and reverse parameter resolution', () => {
+  it('preserves omitted activation and bias, operand identities and validation order', () => {
+    const x = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 937);
+    const filter = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 938);
+    const bias = new Tensor<Rank.R1>([1], 'float32', {}, 939);
+    const ops = {...tfOps, fused: {...tfOps.fused}};
+    const conv = spyOn(ops.fused, 'conv2d').and.returnValue(x);
+    const depth = spyOn(ops.fused, 'depthwiseConv2d').and.returnValue(x);
+    const node: Node = {name: 'fused', op: '_FusedConv2D', category: 'convolution',
+      inputNames: [], inputs: [], children: [], inputParams: {}, attrParams: {
+        x: {type: 'tensor', value: x}, filter: {type: 'tensor', value: filter},
+        args: {type: 'tensors', value: [bias]},
+        fusedOps: {type: 'string[]', value: ['biasadd']},
+        numArgs: {type: 'number', value: 1},
+        strides: {type: 'number[]', value: [1, 1, 1, 1]},
+        dilations: {type: 'number[]', value: [1, 1, 1, 1]},
+        pad: {type: 'string', value: 'same'}, dataFormat: {type: 'string', value: 'nhwc'},
+        leakyreluAlpha: {type: 'number', value: 0}
+      }};
+    const context = new ExecutionContext();
+    expect(executeConvolution(node, {}, context, ops)).toEqual([x]);
+    expect(conv).toHaveBeenCalledOnceWith({
+      x, filter, strides: [1, 1], pad: 'same', dataFormat: 'NHWC',
+      dilations: [1, 1], bias, activation: undefined,
+      preluActivationWeights: undefined, leakyreluAlpha: 0
+    });
+    node.op = 'FusedDepthwiseConv2dNative';
+    node.attrParams.fusedOps = {type: 'string[]', value: []};
+    node.attrParams.args = {type: 'tensors', value: []};
+    expect(executeConvolution(node, {}, context, ops)).toEqual([x]);
+    expect(depth).toHaveBeenCalledOnceWith({
+      x, filter, strides: [1, 1], pad: 'same', dataFormat: 'NHWC',
+      dilations: [1, 1], bias: undefined, activation: undefined,
+      preluActivationWeights: undefined, leakyreluAlpha: 0
+    });
+    node.attrParams.fusedOps = {type: 'string[]', value: ['fusedbatchnorm']};
+    Object.defineProperty(node.attrParams, 'strides', {get: () => {
+      throw new Error('stride read too early');
+    }});
+    expect(() => executeConvolution(node, {}, context, ops))
+        .toThrowError('FusedConv2d and DepthwiseConv2d with FusedBatchNorm is not supported');
+    expect(depth.calls.count()).toBe(1);
+  });
+
+  it('skips sparse false reverse dimensions but respects inherited true entries', () => {
+    const x = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 940);
+    const dims = new Array<boolean>(4);
+    dims[0] = true;
+    dims[2] = false;
+    const proto = [false, false, false, true];
+    Reflect.deleteProperty(proto, '0');
+    Reflect.deleteProperty(proto, '1');
+    Reflect.deleteProperty(proto, '2');
+    Object.setPrototypeOf(dims, proto);
+    const ops = {...tfOps};
+    const reverse = spyOn(ops, 'reverse').and.returnValue(x);
+    const node: Node = {name: 'reverse', op: 'Reverse', category: 'slice_join',
+      inputNames: [], inputs: [], inputParams: {}, children: [],
+      attrParams: {dims: {type: 'bool[]', value: dims}, x: {type: 'tensor', value: x}}};
+    expect(executeSliceJoin(node, {}, new ExecutionContext(), ops)).toEqual([x]);
+    expect(reverse).toHaveBeenCalledOnceWith(x, [0, 3]);
+  });
+});
+
+describe('captured resource identifier wire representation', () => {
+  it('retains omitted, explicit undefined, null and zero identifiers', () => {
+    const absent: tensorflow.ITensorInfo = {name: 'input:0'};
+    const unset: tensorflow.ITensorInfo = {...absent};
+    Object.defineProperty(unset, 'resourceId', {enumerable: true});
+    expect(Object.keys(absent)).toEqual(['name']);
+    expect(Object.keys(unset)).toEqual(['name', 'resourceId']);
+    expect(JSON.stringify(unset)).toBe(JSON.stringify(absent));
+    expect(JSON.stringify({...absent, resourceId: null})).toBe('{"name":"input:0","resourceId":null}');
+    expect(JSON.stringify({...absent, resourceId: 0})).toBe('{"name":"input:0","resourceId":0}');
   });
 });
