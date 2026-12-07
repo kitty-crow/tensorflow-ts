@@ -44,7 +44,9 @@ export class RandomHeight extends BaseRandomLayer {
   /** @nocollapse */
   static override className = 'RandomHeight';
   private readonly factor: number | [number, number];
-  private readonly interpolation?: InterpolationType;  // default = 'bilinear
+  // CG305: An explicitly falsy interpolation leaves the field absent, unlike omission which selects bilinear.
+  //@cg-expect-error
+  private readonly interpolation?: InterpolationType;
   private heightLower: number;
   private heightUpper: number;
   private imgWidth: number;
@@ -67,6 +69,8 @@ export class RandomHeight extends BaseRandomLayer {
   override getConfig(): serialization.ConfigDict {
     const config: serialization.ConfigDict = {
       'factor': this.factor,
+      // CG305: Preserve the original absent config value, including JSON omission for explicit null input.
+      //@cg-expect-error
       'interpolation': this.interpolation,
     };
 
@@ -91,7 +95,7 @@ export class RandomHeight extends BaseRandomLayer {
 
       this.heightFactor = randomUniform([1],
         (1.0 + this.heightLower), (1.0 + this.heightUpper),
-        'float32', this.randomGenerator.next()
+        'float32', this.randomGenerator.next() ?? null
       );
 
       let adjustedHeight = util.requiredNumericEntry(this.heightFactor.dataSync(), 0) * imgHeight;
@@ -99,14 +103,16 @@ export class RandomHeight extends BaseRandomLayer {
 
       const size:[number, number] = [adjustedHeight, this.imgWidth];
 
-      switch (this.interpolation) {
+      switch (this.interpolation ?? null) {
         case 'bilinear':
           return image.resizeBilinear(inputs, size);
         case 'nearest':
           return image.resizeNearestNeighbor(inputs, size);
-        default:
-          throw new Error(`Interpolation is ${this.interpolation}
+        default: {
+          const {interpolation = 'undefined'} = this;
+          throw new Error(`Interpolation is ${interpolation}
           but only ${[...INTERPOLATION_METHODS]} are supported`);
+        }
       }
     });
   }
