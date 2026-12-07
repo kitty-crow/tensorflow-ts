@@ -378,5 +378,7 @@ export function gradients(
   const variableList =
       variables.map(variable => variable.read() as tfc.Variable);
   const valudAndGrads = variableGrads(lossFn, variableList);
+  // CG305: Disconnected variables have absent gradients; preserve positional undefined entries, repeated names and the original lookup order.
+  //@cg-expect-error
   return variables.map(variable => valudAndGrads.grads[variable.name]);
 }
