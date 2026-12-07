@@ -26,8 +26,8 @@ export class LruCache<T> {
    * Get the entry for the key and mark it as used recently.
    */
   public get(key: string): T|undefined {
-    const entry = this.cache.get(key);
-    if (entry === undefined) {
+    const entry = this.cache.get(key) ?? null;
+    if (entry === null) {
       return undefined;
     }
     this.cache.delete(key);
