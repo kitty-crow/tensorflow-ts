@@ -134,6 +134,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
       });
     } catch (e) {
       throw new Error(
+          // CG305: The browser may reject with arbitrary values; retain the legacy message property access, including its null failure.
+          //@cg-expect-error
           `Error thrown while initializing video stream: ${e.message}`);
     }
 
@@ -234,7 +236,7 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
   private collectFrequencyFrame(
       queue: Float32Array[], onInitialising: () => void): void {
     this.analyser.getFloatFrequencyData(this.freqData);
-    if (this.freqData[0] === -Infinity) {
+    if ((this.freqData[0] ?? 0) === -Infinity) {
       onInitialising();
     }
     queue.push(this.freqData.slice(0, this.columnTruncateLength));
@@ -253,6 +255,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
         console.error('Could not close microphone audio context:', error);
       });
       if (this.stream != null && this.stream.getTracks().length > 0) {
+        // CG305: Preserve the second track-list read and original failure if it no longer contains the first track.
+        //@cg-expect-error
         this.stream.getTracks()[0].stop();
       }
     }
@@ -269,6 +273,8 @@ export class MicrophoneIterator extends LazyIterator<MicrophoneFrame> {
   }
 
   private flattenQueue(queue: Float32Array[]): Float32Array {
+    // CG305: The existing queue contract throws on an empty or sparse first frame; preserve native access and error timing.
+    //@cg-expect-error
     const frameSize = queue[0].length;
     const freqData = new Float32Array(queue.length * frameSize);
     queue.forEach((data, i) => freqData.set(data, i * frameSize));
