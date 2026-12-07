@@ -518,3 +518,50 @@ describeWithFlags('loss weight default contracts', ALL_ENVS, () => {
     expect(tf.memory().numTensors).toBe(before);
   });
 });
+
+
+describeWithFlags('internal operation defaults', ALL_ENVS, () => {
+  it('retains FFT padding, cropping and moving-average validation order', () => {
+    const before = tf.memory().numTensors;
+    tf.tidy(() => {
+      const input = tf.tensor1d([1, 2, 3, 4]);
+      const original = tf.spectral.rfft(input);
+      const omitted = tf.spectral.rfft(input, null);
+      expect(original.shape).toEqual([3]);
+      expectArraysClose(original.dataSync(), omitted.dataSync());
+      expectArraysClose(tf.real(original).dataSync(), [10, -2, -2]);
+      expectArraysClose(tf.real(tf.spectral.rfft(input, 2)).dataSync(), [3, -1]);
+      expect(tf.spectral.rfft(input, 8).shape).toEqual([5]);
+      expectArraysClose(tf.movingAverage([0], [4], 0.5, null, false).dataSync(), [2]);
+      expectArraysClose(tf.movingAverage([0], [4], 0.5, 1).dataSync(), [4]);
+      expect(() => tf.movingAverage([0], [4], 0.5)).toThrowError(/step is required/);
+      expect(() => tf.movingAverage([0], [4, 5], 0.5, null)).toThrowError(/Shape mismatch/);
+      expect(input.isDisposed).toBeFalse();
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+
+  it('retains asynchronous boolean-mask axes and caller tensor ownership', async () => {
+    const before = tf.memory().numTensors;
+    const input = tf.tensor2d([[1, 2], [3, 4]]);
+    const mask = tf.tensor1d([true, false], 'bool');
+    const outputs: tf.Tensor[] = [];
+    try {
+      outputs.push(await tf.booleanMaskAsync(input, mask));
+      outputs.push(await tf.booleanMaskAsync(input, mask, null));
+      outputs.push(await tf.booleanMaskAsync(input, mask, 0));
+      outputs.push(await tf.booleanMaskAsync(input, mask, 1));
+      for (const output of outputs.slice(0, 3)) {
+        expect(output.shape).toEqual([1, 2]);
+        expectArraysClose(output.dataSync(), [1, 2]);
+      }
+      expect(requiredTestElement(outputs, 3).shape).toEqual([2, 1]);
+      expectArraysClose(requiredTestElement(outputs, 3).dataSync(), [1, 3]);
+      expect(input.isDisposed).toBeFalse();
+      expect(mask.isDisposed).toBeFalse();
+    } finally {
+      tf.dispose([input, mask, ...outputs]);
+    }
+    expect(tf.memory().numTensors).toBe(before);
+  });
+});
