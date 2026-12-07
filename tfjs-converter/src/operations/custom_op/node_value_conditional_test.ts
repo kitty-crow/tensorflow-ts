@@ -317,8 +317,9 @@ describe('converter spy module entries', () => {
     expect(Object.is(spies.array, array)).toBeTrue();
     expect(Object.is(spies.label, 'module')).toBeTrue();
     expect(Object.is(spies.absent, null)).toBeTrue();
-    expect(spies.nested.add(2, 3)).toBe(5);
-    expect(spies.nested.add).toHaveBeenCalledWith(2, 3);
+    const nestedAdd: jasmine.Spy<typeof source.nested.add> = spies.nested.add;
+    expect(nestedAdd(2, 3)).toBe(5);
+    expect(nestedAdd).toHaveBeenCalledWith(2, 3);
   });
 });
 
