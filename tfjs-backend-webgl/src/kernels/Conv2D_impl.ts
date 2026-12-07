@@ -23,7 +23,7 @@ import {MathBackendWebGL} from '../backend_webgl';
 import {Im2ColPackedProgram} from '../im2col_packed_gpu';
 import {mapActivationToShaderProgram} from '../kernel_utils/kernel_funcs_utils';
 import {MatMulPackedProgram} from '../mulmat_packed_gpu';
-import {TextureData} from '../tex_util';
+import {TextureData, textureIsPacked} from '../tex_util';
 import * as webgl_util from '../webgl_util';
 
 import {batchMatMulImpl, MATMUL_SHARED_DIM_THRESHOLD} from './BatchMatMul_impl';
@@ -115,7 +115,7 @@ function packedPointwiseMatMul(
 
   const pointwiseConvTexData = backend.texData.get(pointwiseConv.dataId);
   util.assert(
-      Boolean(pointwiseConvTexData.isPacked),
+      textureIsPacked(pointwiseConvTexData),
       () => 'batchMatMul result is expected to be packed');
   // Restore the input shape to original.
   xTexData.shape = originalXTexDataShape;
@@ -214,7 +214,7 @@ export function conv2dByMatMul({
   // (2) x is packed, (3) x isChannelsLast, (4)  x's packed texture is already
   // on GPU, (5) col is odd, (6) the width, height and inChannels are the same
   // for xTexData.shape and xShape.
-  const canOptimize = !batchMatMulWillBeUnpacked && Boolean(xTexData.isPacked) &&
+  const canOptimize = !batchMatMulWillBeUnpacked && textureIsPacked(xTexData) &&
       isChannelsLast && (xTexData.texture ?? null) !== null && cols % 2 !== 0 &&
       util.arraysEqual(xTexData.shape.slice(-3), xShape.slice(-3));
 
