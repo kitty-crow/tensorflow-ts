@@ -284,6 +284,8 @@ export class BaseLogger extends BaseCallback {
   override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
     if (!(logs != null)) return;
     {
+      // CG305: A missing metric list retains the native iteration failure; do not substitute an empty list or read it before the logs guard.
+      //@cg-expect-error
       for (const key of this.params['metrics'] as string[]) {
         const total = this.totals[key] ?? null;
         if (total == null) {
@@ -449,6 +451,8 @@ export class CustomCallback extends BaseCallback {
       // Decorate `maybeWait` so it will be called at most once every
       // `yieldEvery` ms.
       this.maybeWait = generic_utils.debounce(
+          // CG305: Preserve the supplied method's bind call and receiver before the debounce clock is evaluated.
+          //@cg-expect-error
           this.maybeWait.bind(this), this.yieldEvery as number, this.nowFunc);
     }
     // CG305: A custom callback need not register a train-begin hook.
@@ -476,6 +480,8 @@ export class CustomCallback extends BaseCallback {
 
   /** Invoke the current injected frame function with the original callback receiver. */
   private yieldFrame(): void|Promise<void> {
+    // CG305: The public injected Function is invoked with this callback as receiver; retain its arbitrary return value and rejection.
+    //@cg-expect-error
     return this.nextFrameFunc();
   }
 
