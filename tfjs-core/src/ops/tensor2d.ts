@@ -46,8 +46,8 @@ import {makeTensor} from './tensor_ops_util';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function tensor2d(
-    values: TensorLike2D, shape?: [number, number],
-    dtype?: DataType): Tensor2D {
+    values: TensorLike2D, shape: [number, number]|null = null,
+    dtype: DataType|null = null): Tensor2D {
   assertNonNull(values);
   if (shape != null && shape.length !== 2) {
     throw new Error('tensor2d() requires shape to have two numbers');

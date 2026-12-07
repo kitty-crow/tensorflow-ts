@@ -87,12 +87,16 @@ export abstract class Optimizer extends Serializable {
    *
    * @doc {heading: 'Training', subheading: 'Optimizers'}
    */
+  // CG305: Keep the optional list unchanged when forwarding to an overridable computeGradients method.
+  //@cg-expect-error
   minimize(f: () => Scalar, returnCost = false, varList?: Variable[]): Scalar
       |null {
     const {value, grads} = this.computeGradients(f, varList);
 
     if (varList != null) {
       const gradArray: NamedTensor[] =
+          // CG305: An explicitly listed disconnected variable has an absent gradient; custom optimisers receive the original ordered entry.
+          //@cg-expect-error
           varList.map(v => ({name: v.name, tensor: grads[v.name]}));
       this.applyGradients(gradArray);
     } else {
@@ -137,7 +141,7 @@ export abstract class Optimizer extends Serializable {
    *
    * @doc {heading: 'Training', subheading: 'Optimizers'}
    */
-  computeGradients(f: () => Scalar, varList?: Variable[]):
+  computeGradients(f: () => Scalar, varList: Variable[]|null = null):
       {value: Scalar, grads: NamedTensorMap} {
     return variableGrads(f, varList);
   }

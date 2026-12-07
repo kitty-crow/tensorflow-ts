@@ -153,6 +153,50 @@ describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
     }
   });
 
+  it('preserves explicit variable order and disconnected-gradient skips', async () => {
+    const optimizer = tf.train.adamax(0.1, 0.8, 0.9);
+    const x = tf.tidy(() => tf.scalar(2).variable());
+    const disconnected = tf.tidy(() => tf.scalar(5).variable());
+    try {
+      const apply = spyOn(optimizer, 'applyGradients').and.callThrough();
+      const loss = () => x.square();
+      const cost = optimizer.minimize(loss, true, [disconnected, x]);
+      try {
+        expect(cost).not.toBeNull();
+        if (cost != null) {
+          expectArraysClose(await cost.data(), [4]);
+        }
+        const grads = tf.test_util.requiredTestElement(apply.calls.mostRecent().args, 0);
+        if (!Array.isArray(grads)) {
+          throw new Error('Expected ordered gradient entries.');
+        }
+        expect(grads.map(grad => grad.name)).toEqual([disconnected.name, x.name]);
+        expect(tf.test_util.requiredTestElement(grads, 0).tensor).toBeUndefined();
+        expect(tf.test_util.requiredTestElement(grads, 1).tensor.isDisposed).toBeTrue();
+        expectArraysClose(await disconnected.data(), [5]);
+        expectArraysClose(await x.data(), [1.9]);
+      } finally {
+        if (cost != null) {
+          cost.dispose();
+        }
+      }
+      const weights = await optimizer.getWeights();
+      try {
+        expect(weights.map(weight => weight.name)).toEqual([
+          'iter', disconnected.name + '/m', x.name + '/m',
+          disconnected.name + '/v', x.name + '/v'
+        ]);
+      } finally {
+        tf.test_util.requiredTestElement(weights, 0).tensor.dispose();
+      }
+      expect(optimizer.iterations).toBe(1);
+    } finally {
+      optimizer.dispose();
+      disconnected.dispose();
+      x.dispose();
+    }
+  });
+
   it('serialization round-trip', () => {
     const originalOpt = tf.train.adamax(0.1, 0.2, 0.3, 2e-8, 0.1);
     const reserialized = tf.AdamaxOptimizer.fromConfig(

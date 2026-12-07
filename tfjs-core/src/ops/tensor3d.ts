@@ -46,8 +46,8 @@ import {makeTensor} from './tensor_ops_util';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function tensor3d(
-    values: TensorLike3D, shape?: [number, number, number],
-    dtype?: DataType): Tensor3D {
+    values: TensorLike3D, shape: [number, number, number]|null = null,
+    dtype: DataType|null = null): Tensor3D {
   assertNonNull(values);
   if (shape != null && shape.length !== 3) {
     throw new Error('tensor3d() requires shape to have three numbers');

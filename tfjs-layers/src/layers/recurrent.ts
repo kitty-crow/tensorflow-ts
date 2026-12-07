@@ -560,22 +560,21 @@ export class RNN extends Layer {
   private buildStateSpec(): void {
     const cellStateSize = this.cell.stateSize;
     const stateSize = Array.isArray(cellStateSize) ? cellStateSize : [cellStateSize];
-    if (this.stateSpec != null) {
-      const stateSpecSizes = this.stateSpec.map(spec => {
-        const shape = spec.shape;
-        return shape == null || shape.length === 0 ? null :
-            requiredElement(shape, shape.length - 1);
-      });
-      if (!util.arraysEqual(stateSpecSizes, stateSize)) {
-        throw new ValueError(
-            `An initialState was passed that is not compatible with ` +
-            `cell.stateSize. Received stateSpec=${this.stateSpec}; ` +
-            `However cell.stateSize is ${this.cell.stateSize}`);
-      }
-    }
     if (this.stateSpec == null) {
       this.stateSpec =
           stateSize.map(dim => new InputSpec({shape: [null, dim]}));
+      return;
+    }
+    const stateSpecSizes = this.stateSpec.map(spec => {
+      const shape = spec.shape;
+      return shape == null || shape.length === 0 ? null :
+          requiredElement(shape, shape.length - 1);
+    });
+    if (!util.arraysEqual(stateSpecSizes, stateSize)) {
+      throw new ValueError(
+          `An initialState was passed that is not compatible with ` +
+          `cell.stateSize. Received stateSpec=${this.stateSpec}; ` +
+          `However cell.stateSize is ${this.cell.stateSize}`);
     }
   }
 

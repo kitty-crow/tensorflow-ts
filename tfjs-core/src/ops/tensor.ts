@@ -202,8 +202,8 @@ import {makeTensor} from './tensor_ops_util';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function tensor<R extends Rank>(
-    values: TensorLike|WebGLData|WebGPUData, shape?: ShapeMap[R],
-    dtype?: DataType): Tensor<R> {
+    values: TensorLike|WebGLData|WebGPUData, shape: ShapeMap[R]|null = null,
+    dtype: DataType|null = null): Tensor<R> {
   const inferredShape = inferShape(values, dtype);
   return makeTensor(values, shape, inferredShape, dtype) as Tensor<R>;
 }

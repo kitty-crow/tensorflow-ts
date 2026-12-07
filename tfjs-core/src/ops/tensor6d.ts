@@ -47,8 +47,8 @@ import {makeTensor} from './tensor_ops_util';
  */
 export function tensor6d(
     values: TensorLike6D,
-    shape?: [number, number, number, number, number, number],
-    dtype?: DataType): Tensor6D {
+    shape: [number, number, number, number, number, number]|null = null,
+    dtype: DataType|null = null): Tensor6D {
   assertNonNull(values);
   if (shape != null && shape.length !== 6) {
     throw new Error('tensor6d() requires shape to have six numbers');

@@ -36,7 +36,7 @@ import {makeTensor} from './tensor_ops_util';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function scalar(
-    value: number|boolean|string|Uint8Array, dtype?: DataType): Scalar {
+    value: number|boolean|string|Uint8Array, dtype: DataType|null = null): Scalar {
   if (((isTypedArray(value) && dtype !== 'string') || Array.isArray(value)) &&
       dtype !== 'complex64') {
     throw new Error(

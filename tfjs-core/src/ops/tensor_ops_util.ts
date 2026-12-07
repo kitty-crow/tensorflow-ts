@@ -24,7 +24,7 @@ import {assert, assertNonNegativeIntegerDimensions, flatten, inferDtype, isTyped
 /** This is shared code across all tensor creation methods. */
 export function makeTensor(
     values: TensorLike|WebGLData|WebGPUData, shape: number[],
-    inferredShape: number[], dtype?: DataType): Tensor {
+    inferredShape: number[], dtype: DataType|null = null): Tensor {
   if (dtype === 'complex64') {
     throw new Error(
         `Cannot construct a complex64 tensor directly. ` +
@@ -62,7 +62,7 @@ export function makeTensor(
           inferred !== sizeFromShape(shape.slice(i)) :
           true;
       assert(
-          inferred === shape[i] || !flatDimsDontMatch,
+          inferred === (shape[i] ?? null) || !flatDimsDontMatch,
           () => `Error creating a new Tensor. Inferred shape ` +
               `(${inferredShape}) does not match the provided ` +
               `shape (${shape}). `);

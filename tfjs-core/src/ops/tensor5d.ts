@@ -46,8 +46,8 @@ import {makeTensor} from './tensor_ops_util';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function tensor5d(
-    values: TensorLike5D, shape?: [number, number, number, number, number],
-    dtype?: DataType): Tensor5D {
+    values: TensorLike5D, shape: [number, number, number, number, number]|null = null,
+    dtype: DataType|null = null): Tensor5D {
   assertNonNull(values);
   if (shape != null && shape.length !== 5) {
     throw new Error('tensor5d() requires shape to have five numbers');

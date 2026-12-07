@@ -46,8 +46,8 @@ import {makeTensor} from './tensor_ops_util';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function tensor4d(
-    values: TensorLike4D, shape?: [number, number, number, number],
-    dtype?: DataType): Tensor4D {
+    values: TensorLike4D, shape: [number, number, number, number]|null = null,
+    dtype: DataType|null = null): Tensor4D {
   assertNonNull(values);
   if (shape != null && shape.length !== 4) {
     throw new Error('tensor4d() requires shape to have four numbers');

@@ -37,7 +37,7 @@ import {assertNonNegativeIntegerDimensions} from '../util_base';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 function fill<R extends Rank>(
-    shape: ShapeMap[R], value: number|string, dtype?: DataType): Tensor<R> {
+    shape: ShapeMap[R], value: number|string, dtype: DataType|null = null): Tensor<R> {
   assertNonNegativeIntegerDimensions(shape);
 
   dtype = dtype || inferDtype(value);

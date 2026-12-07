@@ -38,7 +38,7 @@ import {makeTensor} from './tensor_ops_util';
  *
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
-export function tensor1d(values: TensorLike1D, dtype?: DataType): Tensor1D {
+export function tensor1d(values: TensorLike1D, dtype: DataType|null = null): Tensor1D {
   assertNonNull(values);
   const inferredShape = inferShape(values, dtype);
   if (inferredShape.length !== 1) {

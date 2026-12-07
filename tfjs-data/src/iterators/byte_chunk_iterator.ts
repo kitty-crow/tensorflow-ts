@@ -94,14 +94,10 @@ class Utf8IteratorImpl extends OneToManyIterator<string> {
       const decoder = new TextDecoder('utf-8');
       this.decodeChunk = chunk => decoder.decode(chunk, {stream: true});
     } else {
-      // tslint:disable-next-line:no-require-imports
-      // CG305: Keep the Node-only decoder load lazy; its CommonJS module boundary is untyped.
+      // CG305: The Node-only require must stay lazy; the CommonJS boundary is untyped.
       //@cg-expect-error
-      const {StringDecoder}: typeof import('string_decoder') =
-          // CG305: The Node-only require is intentionally evaluated only outside browsers.
-          //@cg-expect-error
-          require('string_decoder');
-      const decoder = new StringDecoder('utf8');
+      const decoderModule: typeof import('string_decoder') = require('string_decoder');
+      const decoder = new decoderModule.StringDecoder('utf8');
       this.decodeChunk = chunk => decoder.write(Buffer.from(chunk.buffer));
     }
   }
