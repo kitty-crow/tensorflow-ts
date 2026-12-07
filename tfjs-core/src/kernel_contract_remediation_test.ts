@@ -1456,7 +1456,7 @@ describe('Core gradient and optional dispatch contracts', () => {
     const x = new Tensor<Rank.R1>([2], 'float32', {}, 821);
     const dy = new Tensor<Rank.R1>([2], 'float32', {}, 822);
     const reads: string[] = [];
-    const attrs = {get reps() { reads.push('reps'); return null; }};
+    const attrs = {get reps(): null { reads.push('reps'); return null; }};
     expect(() => tileGradConfig.gradFunc(dy, [], attrs)).toThrowError(/exactly 1 elements/);
     expect(reads).toEqual([]);
     expect(() => tileGradConfig.gradFunc(dy, [x], attrs))
@@ -1482,7 +1482,7 @@ describe('Core gradient and optional dispatch contracts', () => {
   it('retains the global engine identity and sparse profile warning text', () => {
     expect(getOrMakeEngine()).toBe(ENGINE);
     const warning = spyOn(console, 'warn');
-    expect(checkComputationForErrors(new Array<number>(1) as ArrayLike<number> as Float32Array,
+    expect(checkComputationForErrors<'float32'|'string'>(new Array<string>(1),
         'float32', 'SparseProfile')).toBeTrue();
     expect(warning).toHaveBeenCalledOnceWith("Found undefined in the result of 'SparseProfile'");
   });
