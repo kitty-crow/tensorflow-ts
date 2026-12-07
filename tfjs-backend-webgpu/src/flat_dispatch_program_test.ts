@@ -44,7 +44,11 @@ import {computeDispatch, computeWorkgroupSizeForConv2d, computeWorkPerThreadForC
 import {TileProgram} from './tile_webgpu';
 import {TransposeSharedProgram} from './transpose_shared_webgpu';
 import {TransposeProgram} from './transpose_webgpu';
-import {getCoordsFromIndexSnippet, shouldPrintShader} from './webgpu_program';
+import {getCoordsFromIndexSnippet, getMainHeaderString, shouldPrintShader} from './webgpu_program';
+import {BufferManager} from './buffer_manager';
+import {TextureManager} from './texture_manager';
+import {Conv2DDerInputProgram} from './conv_backprop_webgpu';
+import {DepthwiseConv2DProgram} from './depthwise_conv2d_webgpu';
 import {binaryVariableComponents} from './binary_op_webgpu';
 import {BinaryOpType, getBinaryOpString} from './binary_op_util';
 import {UnaryOpType, getUnaryOpString} from './unary_op_util';
@@ -846,5 +850,115 @@ describe('WebGPU ordered kernel attribute boundary', () => {
     expect(() => einsum({inputs: {}, backend}))
         .toThrowError('Einsum requires a string equation attribute.');
     expect(backend.readSync).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('WebGPU resource pool reuse', () => {
+  it('reuses buffers in LIFO order, respects no-reuse and balances allocation counters', () => {
+    const usage = 128;
+    const buffer = (name: string) => jasmine.createSpyObj<GPUBuffer>(
+        name, ['destroy'], {size: 16, usage});
+    const a = buffer('a');
+    const b = buffer('b');
+    const c = buffer('c');
+    const device = jasmine.createSpyObj<GPUDevice>('device', ['createBuffer']);
+    device.createBuffer.and.returnValues(a, b, c);
+    const manager = new BufferManager(device);
+    expect(manager.acquireBuffer(16, usage)).toBe(a);
+    expect(manager.acquireBuffer(16, usage)).toBe(b);
+    manager.releaseBuffer(a);
+    manager.releaseBuffer(b);
+    expect(manager.getNumFreeBuffers()).toBe(2);
+    expect(manager.numBytesUsed).toBe(0);
+    expect(manager.numBytesAllocated).toBe(32);
+    expect(manager.acquireBuffer(16, usage, true, false)).toBe(c);
+    expect(device.createBuffer).toHaveBeenCalledWith({size: 16, usage, mappedAtCreation: true});
+    expect(manager.acquireBuffer(16, usage)).toBe(b);
+    expect(manager.acquireBuffer(16, usage)).toBe(a);
+    expect(manager.getNumFreeBuffers()).toBe(0);
+    expect(manager.numBytesUsed).toBe(48);
+    manager.releaseBuffer(c, false);
+    expect(c.destroy).toHaveBeenCalledTimes(1);
+    expect(manager.numBytesAllocated).toBe(32);
+    manager.releaseBuffer(b);
+    manager.dispose();
+    manager.dispose();
+    expect(a.destroy).toHaveBeenCalledTimes(1);
+    expect(b.destroy).toHaveBeenCalledTimes(1);
+    expect(c.destroy).toHaveBeenCalledTimes(1);
+    expect(manager.numBytesAllocated).toBe(0);
+    expect(manager.numBytesUsed).toBe(0);
+    expect(manager.getNumUsedBuffers()).toBe(0);
+  });
+
+  it('reuses textures in FIFO order and retains per-format accounting and destruction', () => {
+    const usage = 4;
+    const format: GPUTextureFormat = 'rgba8unorm';
+    const texture = (name: string) => jasmine.createSpyObj<GPUTexture>(
+        name, ['destroy'], {width: 2, height: 3, usage, format});
+    const a = texture('a');
+    const b = texture('b');
+    const c = texture('c');
+    const device = jasmine.createSpyObj<GPUDevice>('device', ['createTexture']);
+    device.createTexture.and.returnValues(a, b, c);
+    const manager = new TextureManager(device);
+    expect(manager.acquireTexture(2, 3, format, usage)).toBe(a);
+    expect(manager.acquireTexture(2, 3, format, usage)).toBe(b);
+    manager.releaseTexture(a);
+    manager.releaseTexture(b);
+    expect(manager.numBytesAllocated).toBe(192);
+    expect(manager.numBytesUsed).toBe(0);
+    expect(manager.acquireTexture(2, 3, format, usage)).toBe(a);
+    expect(manager.acquireTexture(2, 3, format, usage)).toBe(b);
+    expect(manager.acquireTexture(2, 3, format, usage)).toBe(c);
+    expect(manager.getNumFreeTextures()).toBe(0);
+    expect(manager.numBytesUsed).toBe(288);
+    expect(device.createTexture.calls.count()).toBe(3);
+    expect(() => manager.acquireTexture(2, 3, 'r32float', usage)).toThrowError(/not supported/);
+    manager.releaseTexture(a);
+    manager.dispose();
+    manager.dispose();
+    for (const t of [a, b, c]) {
+      expect(t.destroy).toHaveBeenCalledTimes(1);
+    }
+    expect(manager.numBytesUsed).toBe(0);
+    expect(manager.numBytesAllocated).toBe(0);
+    expect(manager.getNumUsedTextures()).toBe(0);
+  });
+});
+
+describe('WebGPU dispatch layout and entry point contracts', () => {
+  it('retains flat and vector axes without adding absent axis properties', () => {
+    const vector = backend_util.computeConv2DInfo(
+        [1, 4, 4, 4], [1, 1, 4, 4], 1, 1, 'same');
+    const scalar = backend_util.computeConv2DInfo(
+        [1, 4, 4, 2], [1, 1, 2, 2], 1, 1, 'same');
+    const depthInfo = backend_util.computeConv2DInfo(
+        [1, 4, 4, 2], [1, 1, 2, 1], 1, 1, 'same', null, true);
+    const scalarProgram = new Conv2DDerInputProgram(scalar);
+    const vectorProgram = new Conv2DDerInputProgram(vector);
+    expect(scalarProgram.dispatchLayout).toEqual({x: [0, 1, 2, 3]});
+    expect(vectorProgram.dispatchLayout).toEqual({x: [3], y: [2], z: [0, 1]});
+    expect(scalarProgram.dispatch).toEqual([1, 1, 1]);
+    expect(vectorProgram.dispatch).toEqual([1, 1, 1]);
+    const depth = new DepthwiseConv2DProgram(depthInfo);
+    expect(depth.outputShape).toBe(depthInfo.outShape);
+    expect(depth.dispatchLayout).toEqual({x: [0, 1, 2, 3]});
+    expect(depth.dispatch).toEqual([1, 1, 1]);
+    const batch = new BatchNormProgram(scalar.inShape, [2], [2], null, null);
+    expect(batch.dispatchLayout).toEqual({x: [0, 1, 2, 3]});
+    for (const p of [scalarProgram, depth, batch]) {
+      expect(Object.keys(p.dispatchLayout)).toEqual(['x']);
+    }
+  });
+
+  it('preserves entry point interpolation including empty and missing indices', () => {
+    expect(getMainHeaderString()).toContain('fn main()');
+    expect(getMainHeaderString('index')).toContain('fn main(index : i32)');
+    expect(getMainHeaderString('')).toContain('fn main( : i32)');
+    const missing: [string] = ['index'];
+    Reflect.deleteProperty(missing, '0');
+    expect(getMainHeaderString(...missing)).toContain('fn main(undefined : i32)');
   });
 });
