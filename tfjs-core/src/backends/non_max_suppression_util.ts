@@ -29,7 +29,7 @@
  * zero, or a positive number.
  */
 export function binaryInsert<T>(
-    arr: T[], element: T, comparator?: (a: T, b: T) => number) {
+    arr: T[], element: T, comparator: ((a: T, b: T) => number)|null = null) {
   const index = binarySearch(arr, element, comparator);
   const insertionPoint = index < 0 ? -(index + 1) : index;
   arr.splice(insertionPoint, 0, element);
@@ -51,7 +51,7 @@ export function binaryInsert<T>(
  *    (-insertionPoint - 1).
  */
 export function binarySearch<T>(
-    arr: T[], target: T, comparator?: (a: T, b: T) => number) {
+    arr: T[], target: T, comparator: ((a: T, b: T) => number)|null = null) {
   return binarySearch_(arr, target, comparator || defaultComparator);
 }
 
@@ -74,6 +74,8 @@ function binarySearch_<T>(
   let found = false;
   while (left < right) {
     middle = left + ((right - left) >>> 1);
+    // CG305: A caller-supplied comparator may receive a sparse or inherited array entry; retain the original indexed read.
+    //@cg-expect-error
     const compareResult = comparator(target, arr[middle]);
     if (compareResult > 0) {
       left = middle + 1;
