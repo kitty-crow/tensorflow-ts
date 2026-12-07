@@ -41,7 +41,7 @@ import {RandGamma} from './rand_util';
  */
 function randomGamma_<R extends Rank>(
     shape: ShapeMap[R], alpha: number, beta = 1,
-    dtype: 'float32'|'int32' = 'float32', seed?: number): Tensor<R> {
+    dtype: 'float32'|'int32' = 'float32', seed: number|null = null): Tensor<R> {
   assertNonNegativeIntegerDimensions(shape);
   if (beta == null) {
     beta = 1;
