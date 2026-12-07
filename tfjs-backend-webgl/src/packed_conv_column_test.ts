@@ -1095,11 +1095,18 @@ describe('WebGL CPU-forwarded payload contract', () => {
           'disposeIntermediateTensorInfo'], {texData});
     backend.shouldExecuteOnCPU.and.returnValue(true);
     backend.makeTensorInfo.and.callFake((shape, dtype, values = null) => {
+      if (Array.isArray(values)) {
+        throw new Error('Numeric-only storage fixture cannot accept string arrays.');
+      }
       const info: TensorInfo = {dataId: {}, shape, dtype};
       storage.set(info.dataId, {shape, dtype, values, refCount: 1});
       return info;
     });
-    const x = backend.makeTensorInfo([2, 2], 'float32', new Float32Array([-2, 0, 3, 4]));
+    expect(() => backend.makeTensorInfo([1], 'string', ['test']))
+        .toThrowError(/Numeric-only storage fixture/);
+    const input = new Float32Array([-2, 0, 3, 4]);
+    const x = backend.makeTensorInfo([2, 2], 'float32', input);
+    expect(requireTextureValues(lookup(x.dataId))).toBe(input);
     const b = backend.makeTensorInfo([2, 2], 'float32', new Float32Array([2, 3, 4, 5]));
     const resultValues = (info: TensorInfo) => Array.from(
         backend_util.numericStorage(requireTextureValues(lookup(info.dataId))));
