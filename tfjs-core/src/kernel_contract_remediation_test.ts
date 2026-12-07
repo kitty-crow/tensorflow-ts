@@ -21,7 +21,7 @@ import {BackendTimer, BackendTimingInfo, KernelBackend} from './backends/backend
 import {runBitonicTopKIndices, finishTopK, computeConcatMatrices, reshapeConcatInputs2D, concatComplexTensorInfos, runNmsV3Kernel, runNmsV4Kernel, runNmsV5Kernel, binaryInputPair, binaryInputValues, packTensorInfos, concatGpuTensorInfos, bufferFromBackendValues, isUnencodedStringStorage, fromStringArrayToUint8} from './backends/backend_util';
 import {IOHandler, ModelArtifacts, WeightsManifestEntry} from './io/types';
 import {FloorDiv, Mod, RealDiv, AvgPool, AvgPool3D, Cast, MaxPool, MaxPool3D, Add, SplitV, ArgMax, ArgMin, Dilation2DBackpropFilter, Dilation2DBackpropInput, EluGrad, Max, MaxAttrs, Reshape, ResizeBilinearGrad, ResizeNearestNeighborGrad, Slice, Sum} from './kernel_names';
-import {add, Engine, ENGINE} from './engine';
+import {add, Engine, ENGINE, getOrMakeEngine} from './engine';
 import {split} from './ops/split';
 import {op} from './ops/operation';
 import {addN} from './ops/add_n';
@@ -36,6 +36,22 @@ import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} f
 import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, NamedAttrMap, orderedKernelArgs, registerKernel, requireOrderedKernelInputs, unregisterKernel} from './kernel_registry';
 import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
 import {tileGradConfig} from './gradients/Tile_grad';
+import {cumsumGradConfig} from './gradients/Cumsum_grad';
+import {avgPool3DGradConfig} from './gradients/AvgPool3D_grad';
+import {maxPool3DGradConfig} from './gradients/MaxPool3D_grad';
+import {conv2DBackpropInputGradConfig} from './gradients/Conv2DBackpropInput_grad';
+import {depthwiseConv2dNativeGradConfig} from './gradients/DepthwiseConv2dNative_grad';
+import {conv1d} from './ops/conv1d';
+import {conv2d} from './ops/conv2d';
+import {conv2dTranspose} from './ops/conv2d_transpose';
+import {conv2DBackpropInput} from './ops/conv2d_backprop_input';
+import {conv2DBackpropFilter} from './ops/conv2d_backprop_filter';
+import {depthwiseConv2dNativeBackpropInput} from './ops/dw_conv2d_input_grad';
+import {depthwiseConv2dNativeBackpropFilter} from './ops/dw_conv2d_filter_grad';
+import {avgPool3dGrad} from './ops/avg_pool_3d_grad';
+import {maxPool3dGrad} from './ops/max_pool_3d_grad';
+import {maxPoolGrad} from './ops/max_pool_grad';
+import {batchNorm4d} from './ops/batchnorm4d';
 import {argMaxGradConfig} from './gradients/ArgMax_grad';
 import {dilation2dGradConfig} from './gradients/Dilation2D_grad';
 import {eluGradConfig} from './gradients/Elu_grad';
@@ -48,7 +64,7 @@ import {argMinGradConfig} from './gradients/ArgMin_grad';
 import {getShapeForBatchMatMul} from './ops/conv_util';
 import {maximumGradConfig} from './gradients/Maximum_grad';
 import {Tensor} from './tensor';
-import {Logger, Profiler} from './profiler';
+import {checkComputationForErrors, Logger, Profiler} from './profiler';
 import {getTensorsInContainer} from './tensor_util';
 import {backpropagateGradients, getFilteredNodesXToY, NamedGradientMap, TapeNode} from './tape';
 import {getFloat16Decoder} from './io/io_utils';
@@ -1320,5 +1336,154 @@ describe('ordered dispatch and optional kernel attribute contracts', () => {
     backpropagateGradients(accumulated, [node], (fn: () => Tensor) => fn(), add);
     expect(reads).toBe(1);
     expect(requiredTestProperty(accumulated, x.id)).toBe(dy);
+  });
+});
+
+
+describe('Core gradient and optional dispatch contracts', () => {
+  it('retains exact rounding attributes in convolution and pooling wrappers and deferred gradients', () => {
+    const x = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 801);
+    const dy = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 802);
+    const filter = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 803);
+    const x3 = new Tensor<Rank.R3>([1, 1, 1], 'float32', {}, 804);
+    const x5 = new Tensor<Rank.R5>([1, 1, 1, 1, 1], 'float32', {}, 805);
+    const dy5 = new Tensor<Rank.R5>([1, 1, 1, 1, 1], 'float32', {}, 806);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const received: Array<{name: string, inputs: NamedTensorMap|Tensor[], attrs: object}> = [];
+    spyOn(ENGINE, 'runKernel').and.callFake(
+        <T extends Tensor|Tensor[]>(name: string, inputs: NamedTensorMap|Tensor[],
+            attrs: NamedAttrMap = null): T => {
+          if (name !== Reshape) {
+            received.push({name, inputs, attrs: attrs ?? {}});
+          }
+          return x as T;
+        });
+    const modes = new Array<'floor'|null>(3);
+    modes[1] = null;
+    modes[2] = 'floor';
+    const expectedNames = [
+      'Conv2D', 'Conv2D', 'Conv2DBackpropInput', 'Conv2DBackpropInput',
+      'Conv2DBackpropFilter', 'DepthwiseConv2dNativeBackpropInput',
+      'DepthwiseConv2dNativeBackpropFilter', 'AvgPool3DGrad', 'MaxPool3DGrad',
+      'MaxPoolGrad', 'AvgPool3DGrad', 'MaxPool3DGrad', 'Conv2D',
+      'Conv2DBackpropFilter', 'DepthwiseConv2dNativeBackpropInput',
+      'DepthwiseConv2dNativeBackpropFilter'
+    ];
+    for (const mode of modes) {
+      received.length = 0;
+      const shape: [number, number, number, number] = [1, 1, 1, 1];
+      expect(conv2d(x, filter, 1, 0, 'NHWC', 1, mode)).toBe(x);
+      conv1d(x3, x3, 1, 0, 'NWC', 1, mode);
+      conv2dTranspose(dy, filter, shape, 1, 0, mode);
+      conv2DBackpropInput(shape, dy, filter, 1, 0, 'NHWC', mode);
+      conv2DBackpropFilter(x, dy, shape, 1, 0, 'NHWC', mode);
+      depthwiseConv2dNativeBackpropInput(shape, dy, filter, 1, 0, 1, mode);
+      depthwiseConv2dNativeBackpropFilter(x, dy, shape, 1, 0, 1, mode);
+      avgPool3dGrad(dy5, x5, 1, 1, 0, mode);
+      maxPool3dGrad(dy5, x5, x5, 1, 1, 0, mode);
+      maxPoolGrad(dy, x, x, 1, 1, 0, mode);
+      const poolAttrs = {filterSize: 1, strides: 1, pad: 0,
+        dataFormat: 'NDHWC', dimRoundingMode: mode};
+      const before = received.length;
+      const avg = avgPool3DGradConfig.gradFunc(dy5, [x5], poolAttrs);
+      const max = maxPool3DGradConfig.gradFunc(dy5, [x5, x5], poolAttrs);
+      const conv = conv2DBackpropInputGradConfig.gradFunc(x, [dy, filter],
+          {strides: 1, pad: 0, dataFormat: 'NHWC', dimRoundingMode: mode});
+      const depth = depthwiseConv2dNativeGradConfig.gradFunc(dy, [x, filter],
+          {strides: 1, pad: 0, dilations: 1, dimRoundingMode: mode});
+      expect(received.length).toBe(before);
+      avg.x();
+      max.x();
+      conv.dy();
+      conv.filter();
+      depth.x();
+      depth.filter();
+      expect(received.map(entry => entry.name)).toEqual(expectedNames);
+      expect(requiredTestElement(received, 0).inputs).toEqual({x, filter});
+      expect(requiredTestElement(received, 2).inputs).toEqual({dy, filter});
+      expect(requiredTestElement(received, 7).inputs).toEqual({dy: dy5, input: x5});
+      for (const entry of received) {
+        expect(Object.keys(entry.attrs)).toContain('dimRoundingMode');
+        expect(Object.getOwnPropertyDescriptor(entry.attrs, 'dimRoundingMode'))
+            .toEqual({value: mode, writable: true, enumerable: true, configurable: true});
+      }
+    }
+    received.length = 0;
+    expect(() => conv2d(x, filter, 1, 'valid', 'NHWC', 1, 'floor'))
+        .toThrowError(/pad must be an integer/);
+    expect(() => avgPool3dGrad(dy5, x5, 1, 1, 'valid', 'floor'))
+        .toThrowError(/pad must be an integer/);
+    expect(received.length).toBe(0);
+  });
+
+  it('keeps batch normalisation kernel operand identity and own absent fields', () => {
+    const x = new Tensor<Rank.R4>([1, 1, 1, 1], 'float32', {}, 811);
+    const mean = new Tensor<Rank.R1>([1], 'float32', {}, 812);
+    const variance = new Tensor<Rank.R1>([1], 'float32', {}, 813);
+    const scale = new Tensor<Rank.R1>([1], 'float32', {}, 814);
+    const offset = new Tensor<Rank.R1>([1], 'float32', {}, 815);
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const received: Array<{inputs: NamedTensorMap|Tensor[], attrs: object}> = [];
+    spyOn(ENGINE, 'runKernel').and.callFake(
+        <T extends Tensor|Tensor[]>(name: string, inputs: NamedTensorMap|Tensor[],
+            attrs: NamedAttrMap = null): T => {
+          if (name === 'FusedBatchNorm') {
+            received.push({inputs, attrs: attrs ?? {}});
+          }
+          return x as T;
+        });
+    batchNorm4d(x, mean, variance);
+    batchNorm4d(x, mean, variance, null, null, null);
+    batchNorm4d(x, mean, variance, offset, scale, 0);
+    expect(received.length).toBe(3);
+    const omitted = requiredTestElement(received, 0);
+    const explicit = requiredTestElement(received, 1);
+    expect(omitted).toEqual(explicit);
+    expect(Object.keys(omitted.inputs)).toEqual(['x', 'scale', 'offset', 'mean', 'variance']);
+    expect(JSON.stringify(omitted.attrs)).toBe('{"varianceEpsilon":0.001}');
+    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'scale'))
+        .toEqual(Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0'));
+    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'offset'))
+        .toEqual(Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0'));
+    expect(requiredTestElement(received, 2)).toEqual({
+      inputs: {x, scale, offset, mean, variance}, attrs: {varianceEpsilon: 0}
+    });
+  });
+
+  it('preserves Tile validation order and deferred Cumsum flags', () => {
+    const x = new Tensor<Rank.R1>([2], 'float32', {}, 821);
+    const dy = new Tensor<Rank.R1>([2], 'float32', {}, 822);
+    const reads: string[] = [];
+    const attrs = {get reps() { reads.push('reps'); return null; }};
+    expect(() => tileGradConfig.gradFunc(dy, [], attrs)).toThrowError(/exactly 1 elements/);
+    expect(reads).toEqual([]);
+    expect(() => tileGradConfig.gradFunc(dy, [x], attrs))
+        .toThrowError('Tile gradient requires a numeric repetition vector.');
+    expect(reads).toEqual(['reps']);
+    expect(() => tileGradConfig.gradFunc(dy, [x], {}))
+        .toThrowError('Tile gradient requires a numeric repetition vector.');
+    spyOn(ENGINE, 'startScope');
+    spyOn(ENGINE, 'endScope');
+    const dispatch = spyOn(ENGINE, 'runKernel').and.returnValue(dy);
+    const result = cumsumGradConfig.gradFunc(dy, [x], {
+      get axis() { reads.push('axis'); return 0; },
+      get exclusive() { reads.push('exclusive'); return true; },
+      get reverse() { reads.push('reverse'); return false; }
+    });
+    expect(reads).toEqual(['reps', 'axis', 'exclusive', 'reverse']);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(result.x()).toBe(dy);
+    expect(dispatch).toHaveBeenCalledOnceWith('Cumsum', {x: dy},
+        {axis: 0, exclusive: true, reverse: true});
+  });
+
+  it('retains the global engine identity and sparse profile warning text', () => {
+    expect(getOrMakeEngine()).toBe(ENGINE);
+    const warning = spyOn(console, 'warn');
+    expect(checkComputationForErrors(new Array<number>(1) as ArrayLike<number> as Float32Array,
+        'float32', 'SparseProfile')).toBeTrue();
+    expect(warning).toHaveBeenCalledOnceWith("Found undefined in the result of 'SparseProfile'");
   });
 });
