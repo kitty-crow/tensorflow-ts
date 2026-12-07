@@ -372,8 +372,8 @@ describe('browser storage request and removal contracts', () => {
     const getModel = request(stored);
     const all = request([{modelPath: '__proto__', modelArtifactsInfo: info}]);
     const getInfo = request(storedInfo);
-    const deleteInfo = request<void>(null);
-    const deleteModel = request<void>(null);
+    const deleteInfo = request<undefined>(undefined);
+    const deleteModel = request<undefined>(undefined);
     const modelStore = jasmine.createSpyObj<IDBObjectStore>('model store', ['get', 'delete']);
     const infoStore = jasmine.createSpyObj<IDBObjectStore>('info store', ['getAll', 'get', 'delete']);
     modelStore.get.and.returnValue(getModel);
@@ -404,7 +404,7 @@ describe('browser storage request and removal contracts', () => {
       const loading = handler.load();
       success(opened);
       success(getModel);
-      expect(await loading).toBe(artifacts);
+      expect(Object.is(await loading, artifacts)).toBeTrue();
       expect(modelStore.get).toHaveBeenCalledOnceWith('probe');
 
       const manager = new BrowserIndexedDBManager();
