@@ -173,7 +173,9 @@ describe('model move storage boundary', () => {
     IORouterRegistry.registerSaveRouter(url => url === destination ? {
       save: async () => { events.push('save'); throw failure; }
     } : null);
-    await expectAsync(moveModel(source, destination)).toBeRejectedWith(failure);
+    await moveModel(source, destination).then(
+        () => { throw new Error('Expected move to reject.'); },
+        (error: Error) => { expect(error).toBe(failure); });
     expect(events).toEqual(['load', 'save']);
   });
 
