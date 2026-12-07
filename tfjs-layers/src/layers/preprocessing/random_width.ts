@@ -44,7 +44,9 @@ export class RandomWidth extends BaseRandomLayer {
   /** @nocollapse */
   static override className = 'RandomWidth';
   private readonly factor: number | [number, number];
-  private readonly interpolation?: InterpolationType;  // default = 'bilinear
+  // CG305: An explicitly falsy interpolation leaves the field absent, unlike omission which selects bilinear.
+  //@cg-expect-error
+  private readonly interpolation?: InterpolationType;
   private widthLower: number;
   private widthUpper: number;
   private imgHeight: number;
@@ -67,6 +69,8 @@ export class RandomWidth extends BaseRandomLayer {
   override getConfig(): serialization.ConfigDict {
     const config: serialization.ConfigDict = {
       'factor': this.factor,
+      // CG305: Preserve the original absent config value, including JSON omission for explicit null input.
+      //@cg-expect-error
       'interpolation': this.interpolation,
     };
 
@@ -91,7 +95,7 @@ export class RandomWidth extends BaseRandomLayer {
 
       this.widthFactor = randomUniform([1],
         (1.0 + this.widthLower), (1.0 + this.widthUpper),
-        'float32', this.randomGenerator.next()
+        'float32', this.randomGenerator.next() ?? null
       );
 
       let adjustedWidth = util.requiredNumericEntry(this.widthFactor.dataSync(), 0) * imgWidth;
@@ -99,14 +103,16 @@ export class RandomWidth extends BaseRandomLayer {
 
       const size:[number, number] = [this.imgHeight, adjustedWidth];
 
-      switch (this.interpolation) {
+      switch (this.interpolation ?? null) {
         case 'bilinear':
           return image.resizeBilinear(inputs, size);
         case 'nearest':
           return image.resizeNearestNeighbor(inputs, size);
-        default:
-          throw new Error(`Interpolation is ${this.interpolation}
+        default: {
+          const {interpolation = 'undefined'} = this;
+          throw new Error(`Interpolation is ${interpolation}
           but only ${[...INTERPOLATION_METHODS]} are supported`);
+        }
       }
     });
   }
