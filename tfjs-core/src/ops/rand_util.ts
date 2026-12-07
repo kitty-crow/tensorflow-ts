@@ -52,7 +52,7 @@ export class MPRandGauss implements RandomBase {
 
   constructor(
       mean: number, stdDeviation: number, dtype: keyof RandNormalDataTypes = 'float32',
-      truncated = false, seed?: number) {
+      truncated = false, seed: number|null = null) {
     this.mean = mean;
     this.stdDev = stdDeviation;
     this.dtype = dtype ?? 'float32';
@@ -125,7 +125,7 @@ export class RandGamma implements RandomGamma {
 
   constructor(
       alpha: number, beta: number, dtype: keyof RandGammaDataTypes,
-      seed?: number) {
+      seed: number|null = null) {
     this.alpha = alpha;
     this.beta = 1 / beta;  // convert rate to scale parameter
     this.dtype = dtype;
@@ -182,7 +182,7 @@ export class UniformRandom implements RandomBase {
 
   constructor(
       min = 0, max = 1, dtype: keyof RandNormalDataTypes = 'float32',
-      seed?: string|number) {
+      seed: string|number|null = null) {
     this.min = min;
     this.range = max - min;
     this.dtype = dtype ?? 'float32';
