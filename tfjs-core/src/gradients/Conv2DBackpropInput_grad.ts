@@ -26,6 +26,8 @@ export const conv2DBackpropInputGradConfig: GradConfig = {
   gradFunc: (ddx: Tensor4D, saved: Tensor[], attrs: KernelAttributes<Conv2DBackpropInputAttrs>) => {
     const [dy, filter] = saved as [Tensor4D, Tensor4D];
 
+    // CG305: Preserve the supplied rounding value (including undefined) through deferred gradient dispatch.
+    //@cg-expect-error
     const {strides, pad, dataFormat, dimRoundingMode} =
         attrs;
 
