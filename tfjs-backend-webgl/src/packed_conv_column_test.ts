@@ -890,7 +890,9 @@ describe('WebGL texture ownership and format accounting', () => {
     textureTypeHalfFloat: 0x140b, textureTypeFloat: 0x1406
   };
   function context() {
-    return jasmine.createSpyObj<WebGLRenderingContext>('GL2 constants', [], {
+    return jasmine.createSpyObj<WebGLRenderingContext & {
+      R32F: number; R16F: number; RGBA32F: number; RGBA16F: number; RGBA8: number;
+    }>('GL2 constants', [], {
       R32F: 0x822e, R16F: 0x822d, RGBA32F: 0x8814, RGBA16F: 0x881a,
       RGBA: 0x1908, RGBA8: 0x8058
     });
