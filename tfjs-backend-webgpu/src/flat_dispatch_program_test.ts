@@ -49,10 +49,13 @@ import {binaryVariableComponents} from './binary_op_webgpu';
 import {BinaryOpType, getBinaryOpString} from './binary_op_util';
 import {UnaryOpType, getUnaryOpString} from './unary_op_util';
 import {Conv2DMMProgram} from './conv2d_mm_webgpu';
+import {Conv2DDerInputMMProgram} from './conv_backprop_mm_webgpu';
+import {fusedConv2d} from './kernels/FusedConv2D';
+import {_fusedMatMul} from './kernels/_FusedMatMul';
 import {SoftmaxProgram} from './softmax_webgpu';
 import {Pool2DProgram, Pool3DProgram} from './pool_webgpu';
 import {CropAndResizeProgram} from './crop_and_resize_webgpu';
-import {backend_util, DataType, TensorInfo, test_util} from '@tensorflow/tfjs-core';
+import {backend_util, DataType, env, TensorInfo, test_util} from '@tensorflow/tfjs-core';
 import {pool2DBackpropUniforms, pool3DBackpropUniforms} from './kernels/pool_backprop_uniforms';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {ClipVec4Program} from './clip_vec4_webgpu';
@@ -559,6 +562,68 @@ describe('shader selection contracts', () => {
     const plain = new Conv2DMMProgram(info, 16, 4, 4);
     expect(plain.variableNames).toEqual(['x', 'W']);
     expect(plain.variableComponents).toEqual([4, 4]);
+  });
+});
+
+describe('WebGPU fused convolution and matmul defaults', () => {
+  it('selects concrete scalar and vector convolution metadata', () => {
+    const vectorInfo = backend_util.computeConv2DInfo(
+        [1, 4, 4, 4], [1, 1, 4, 4], 1, 1, 'same');
+    const scalarInfo = backend_util.computeConv2DInfo(
+        [1, 4, 4, 2], [1, 1, 2, 2], 1, 1, 'same');
+    expect(new Conv2DMMProgram(vectorInfo, 16, 4, 4).isVec4).toBe(true);
+    expect(new Conv2DMMProgram(scalarInfo, 16, 2, 2).isVec4).toBe(false);
+    const vectorGrad = new Conv2DDerInputMMProgram(vectorInfo);
+    const scalarGrad = new Conv2DDerInputMMProgram(scalarInfo);
+    expect(vectorGrad.isVec4).toBe(true);
+    expect(scalarGrad.isVec4).toBe(false);
+    expect(vectorGrad.getUserCode()).not.toBe(scalarGrad.getUserCode());
+  });
+
+  it('preserves omitted fused convolution operands and zero alpha', () => {
+    spyOn(env(), 'getBool').and.callFake(name =>
+      name === 'WEBGPU_USE_NAIVE_CONV2D_DEBUG');
+    spyOn(env(), 'getNumber').and.returnValue(0);
+    const backend = jasmine.createSpyObj<WebGPUBackend>(
+        'fused convolution', ['runWebGPUProgram']);
+    const x: TensorInfo = {dataId: {}, shape: [1, 4, 4, 2], dtype: 'float32'};
+    const filter: TensorInfo = {dataId: {}, shape: [2, 2, 2, 2], dtype: 'float32'};
+    const result: TensorInfo = {dataId: {}, shape: x.shape.slice(), dtype: 'float32'};
+    backend.runWebGPUProgram.and.returnValue(result);
+    const attrs = {strides: 1, pad: 'same', dataFormat: 'NHWC', dilations: 1,
+      dimRoundingMode: null, activation: 'leakyrelu'} as const;
+    expect(fusedConv2d({inputs: {x, filter}, backend, attrs})).toBe(result);
+    const call = backend.runWebGPUProgram.calls.mostRecent().args;
+    expect(call[0].variableNames).toEqual(['x', 'W']);
+    expect(call[1]).toEqual([x, filter]);
+    expect(call[3]).toContain({type: 'float32', data: [0]});
+    const bias: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
+    fusedConv2d({inputs: {x, filter, bias}, backend,
+      attrs: {...attrs, leakyreluAlpha: 0.25}});
+    const biased = backend.runWebGPUProgram.calls.mostRecent().args;
+    expect(biased[1]).toEqual([x, filter, bias]);
+    expect(biased[3]).toContain({type: 'float32', data: [0.25]});
+  });
+
+  it('keeps fused matmul defaults and the supplied bias and slope', () => {
+    spyOn(env(), 'get').and.returnValue(MatMulProgramType.MatMulReduceProgram);
+    const backend = jasmine.createSpyObj<WebGPUBackend>(
+        'fused matmul', ['runWebGPUProgram', 'incRef', 'disposeData']);
+    const a: TensorInfo = {dataId: {}, shape: [1, 2, 3], dtype: 'float32'};
+    const b: TensorInfo = {dataId: {}, shape: [1, 3, 4], dtype: 'float32'};
+    const result: TensorInfo = {dataId: {}, shape: [1, 2, 4], dtype: 'float32'};
+    backend.runWebGPUProgram.and.returnValue(result);
+    const attrs = {transposeA: false, transposeB: false, activation: 'leakyrelu'} as const;
+    expect(_fusedMatMul({inputs: {a, b}, backend, attrs})).toEqual(result);
+    const call = backend.runWebGPUProgram.calls.mostRecent().args;
+    expect(call[1]).toEqual([a, b]);
+    expect(call[3]).toContain({type: 'float32', data: [0]});
+    const bias: TensorInfo = {dataId: {}, shape: [4], dtype: 'float32'};
+    _fusedMatMul({inputs: {a, b, bias}, backend,
+      attrs: {...attrs, leakyreluAlpha: 0.25}});
+    const biased = backend.runWebGPUProgram.calls.mostRecent().args;
+    expect(biased[1]).toEqual([a, b, bias]);
+    expect(biased[3]).toContain({type: 'float32', data: [0.25]});
   });
 });
 
