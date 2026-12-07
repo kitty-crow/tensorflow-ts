@@ -45,6 +45,8 @@ export function applyActivation(
       return relu6({inputs: {x}, backend}) as TensorInfo;
     }
     case 'prelu': {
+      // CG305: Missing PReLU weights reach the original kernel unchanged and retain its native error.
+      //@cg-expect-error
       return prelu({inputs: {x, alpha: preluActivationWeights}, backend});
     }
     case 'leakyrelu': {
