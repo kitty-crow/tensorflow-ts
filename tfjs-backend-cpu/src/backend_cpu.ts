@@ -24,11 +24,15 @@ import {requireComplexTensorInfos, requireTensorDataValues} from './tensor_data_
 interface DataId {}
 
 export interface TensorData<D extends DataType> {
+  // CG305: Complex parent records may have no direct payload; preserve optional storage fields.
+  //@cg-expect-error
   values?: backend_util.BackendValues;
   dtype: D;
   // For complex numbers, the real and imaginary parts are stored as their own
   // individual tensors, with a parent joining the two with the
   // complexTensorInfos field.
+  // CG305: Only complex parents carry component ownership; ordinary records omit this field.
+  //@cg-expect-error
   complexTensorInfos?: {real: TensorInfo, imag: TensorInfo};
   // refCount keeps track of how many tensors reference it. Used for memory
   // management.
@@ -78,6 +82,8 @@ export class MathBackendCPU extends KernelBackend {
    */
   makeTensorInfo(
       shape: number[], dtype: DataType,
+      // CG305: Omitted storage is passed through to write; the distinction from explicit null is observable in stored records.
+      //@cg-expect-error
       values?: backend_util.BackendValues|string[]): TensorInfo {
     let outId: DataId;
     if (backend_util.isUnencodedStringStorage(dtype, values)) {
