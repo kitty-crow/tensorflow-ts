@@ -36,7 +36,7 @@ import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {conv2dByMatMul, packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo, squeezeInputInfo} from './shader_compiler';
 import {logShaderSourceAndInfoLog, getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
-import {backend_util, env, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, DataStorage, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
 import {packedConvColumnSource} from './packed_conv_column';
@@ -833,9 +833,14 @@ describe('WebGL pointwise matmul paths', () => {
       };
       // This fixture exercises the real reshape, matmul and identity dispatch
       // against only the storage/dispatch methods used by those operations.
-      const backend = {texData: {get: lookup}, incRef,
-        disposeIntermediateTensorInfo: dispose, runWebGLProgram: run
-      } as unknown as MathBackendWebGL;
+      const texData = jasmine.createSpyObj<DataStorage<TextureData>>('pointwise storage', ['get']);
+      texData.get.and.callFake(lookup);
+      const backend = jasmine.createSpyObj<MathBackendWebGL>(
+          'pointwise backend', ['incRef', 'disposeIntermediateTensorInfo', 'runWebGLProgram'],
+          {texData});
+      backend.incRef.and.callFake(incRef);
+      backend.disposeIntermediateTensorInfo.and.callFake(dispose);
+      backend.runWebGLProgram.and.callFake(run);
       const convInfo = backend_util.computeConv2DInfo(
           x.shape as [number, number, number, number],
           filter.shape as [number, number, number, number], 1, 1,
