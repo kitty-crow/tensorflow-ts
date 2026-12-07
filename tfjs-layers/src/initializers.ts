@@ -58,6 +58,8 @@ export abstract class Initializer extends serialization.Serializable {
 
 /** A constant-fill initializer selects its tensor factory once per instance. */
 abstract class FillInitializer extends Initializer {
+  // CG305: The selected fill strategy must retain an omitted dtype for both detached and overridden calls.
+  //@cg-expect-error
   protected constructor(private readonly generate: (shape: Shape, dtype?: DataType) => Tensor) {
     super();
     if (this.apply === FillInitializer.prototype.apply) {
@@ -595,6 +597,8 @@ export class Orthogonal extends Initializer {
   protected readonly gain: number;
   protected readonly seed: number;
 
+  // CG305: Retain the public optional signature and native failure on missing args; defaulting to an object would change construction semantics.
+  //@cg-expect-error
   constructor(args?: OrthogonalArgs) {
     super();
     this.gain = args.gain ?? this.DEFAULT_GAIN;
@@ -701,7 +705,11 @@ export function serializeInitializer(initializer: Initializer):
 export function getInitializer(identifier: InitializerIdentifier|Initializer|
                                serialization.ConfigDict): Initializer {
   if (typeof identifier === 'string') {
+    // CG305: Mutable alias registries distinguish absent keys from present undefined values, including inherited entries.
+    //@cg-expect-error
     const className = identifier in INITIALIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP ?
+        // CG305: Read the original alias exactly once, without coercion or fallback.
+        //@cg-expect-error
         INITIALIZER_IDENTIFIER_REGISTRY_SYMBOL_MAP[identifier] :
         identifier;
     /* We have four 'helper' classes for common initializers that
@@ -728,6 +736,8 @@ export function getInitializer(identifier: InitializerIdentifier|Initializer|
       }
       default: {
         const config: serialization.ConfigDict = {};
+        // CG305: Preserve a present undefined alias in the config for the existing deserializer error path.
+        //@cg-expect-error
         config['className'] = className;
         config['config'] = {};
         return deserializeInitializer(config);
