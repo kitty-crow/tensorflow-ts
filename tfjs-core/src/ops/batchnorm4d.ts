@@ -35,8 +35,8 @@ import {op} from './operation';
 function batchNorm4d_(
     x: Tensor4D|TensorLike, mean: Tensor4D|Tensor1D|TensorLike,
     variance: Tensor4D|Tensor1D|TensorLike,
-    offset?: Tensor4D|Tensor1D|TensorLike, scale?: Tensor4D|Tensor1D|TensorLike,
-    varianceEpsilon?: number): Tensor4D {
+    offset: Tensor4D|Tensor1D|TensorLike|null = null, scale: Tensor4D|Tensor1D|TensorLike|null = null,
+    varianceEpsilon: number|null = null): Tensor4D {
   const inputs = prepareRankedBatchNormInputs<Rank.R4>(
       4, x, mean, variance, offset, scale);
   return batchNorm(inputs.x, inputs.mean, inputs.variance, inputs.offset,
