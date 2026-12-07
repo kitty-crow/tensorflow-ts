@@ -28,7 +28,7 @@ export function denseBincount(args: {
   attrs: KernelAttributes<DenseBincountAttrs>
 }): TensorInfo {
   const {inputs: {x, weights}, backend,
-    attrs: {size, binaryOutput}} = args;
+    attrs: {size, binaryOutput = false}} = args;
 
   const xRankOne = x.shape.length === 1;
   const weightsSize = util.sizeFromShape(weights.shape);

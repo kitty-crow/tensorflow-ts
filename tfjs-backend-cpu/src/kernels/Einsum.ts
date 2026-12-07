@@ -29,7 +29,7 @@ export function einsum(args: {inputs: EinsumInputs|NamedTensorInfoMap, backend: 
 export function einsum(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function einsum(
     args: Parameters<KernelFunc>[0]|{inputs: EinsumInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<EinsumAttrs>}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof MathBackendCPU)) {
     throw new Error('Einsum requires a MathBackendCPU backend.');
   }

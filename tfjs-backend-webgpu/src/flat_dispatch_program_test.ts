@@ -21,6 +21,9 @@ import {BincountProgram} from './bincount_webgpu';
 import {DepthToSpaceProgram} from './depth_to_space_webgpu';
 import {FromPixelsProgram} from './from_pixels_webgpu';
 import {completePipelineCache, WebGPUBackend} from './backend_webgpu';
+import {concat} from './kernels/Concat';
+import {pack} from './kernels/Pack';
+import {einsum} from './kernels/Einsum';
 import {all} from './kernels/All';
 import {any} from './kernels/Any';
 import {mean} from './kernels/Mean';
@@ -761,5 +764,20 @@ describe('optional WebGPU dispatch axes', () => {
     expect(computeWorkPerThreadForConv2d({x: [0]}, [8], true)).toEqual([4, 4, 1]);
     expect(() => computeWorkgroupSizeForConv2d({x: [0]}, [8])).toThrowError(/requires a y axis/);
     expect(() => computeWorkPerThreadForConv2d({x: [0]}, [8])).toThrowError(/requires a y axis/);
+  });
+});
+
+
+describe('WebGPU ordered kernel attribute boundary', () => {
+  it('reports missing attributes before invoking backend storage', () => {
+    const backend = jasmine.createSpyObj<WebGPUBackend>('ordered backend', ['readSync']);
+    Object.setPrototypeOf(backend, WebGPUBackend.prototype);
+    expect(() => concat({inputs: {}, backend}))
+        .toThrowError('Concat requires a number axis attribute.');
+    expect(() => pack({inputs: {}, backend}))
+        .toThrowError('Pack requires a number axis attribute.');
+    expect(() => einsum({inputs: {}, backend}))
+        .toThrowError('Einsum requires a string equation attribute.');
+    expect(backend.readSync).not.toHaveBeenCalled();
   });
 });

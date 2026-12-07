@@ -32,6 +32,18 @@ describeWithFlags('image.transform', ALL_ENVS, () => {
     expectArraysClose(transformedImagesData, expected);
   });
 
+  it('preserves implicit and null output dimensions', async () => {
+    const image = tf.tensor4d([1, 2, 3, 4], [1, 2, 2, 1]);
+    const matrix = tf.tensor2d([1, 0, 0, 0, 1, 0, 0, 0], [1, 8]);
+    const implicit = tf.image.transform(image, matrix);
+    const explicit = tf.image.transform(image, matrix, 'nearest', 'constant', 0, null);
+    expect(implicit.shape).toEqual([1, 2, 2, 1]);
+    expect(explicit.shape).toEqual(implicit.shape);
+    expectArraysClose(await implicit.data(), [1, 2, 3, 4]);
+    expectArraysClose(await explicit.data(), [1, 2, 3, 4]);
+    tf.dispose([image, matrix, implicit, explicit]);
+  });
+
   it('static output shape.', async () => {
     const images = tf.tensor4d([1, 2, 3, 4], [1, 2, 2, 1]);
     const transform = tf.randomUniform([1, 8], -1, 1);

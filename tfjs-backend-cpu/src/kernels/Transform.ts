@@ -27,7 +27,7 @@ export function transform(args: {
 }): TensorInfo {
   const {inputs, attrs, backend} = args;
   const {image, transforms} = inputs;
-  const {interpolation, fillMode, fillValue, outputShape} = attrs;
+  const {interpolation, fillMode, fillValue, outputShape = null} = attrs;
 
   const [batch, imageHeight, imageWidth, numChannels] = backend_util.imageDimensions(image.shape);
   const [outHeight, outWidth] =

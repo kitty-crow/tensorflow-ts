@@ -26,7 +26,7 @@ export function pack(args: {inputs: PackInputs|NamedTensorInfoMap, backend: Math
 export function pack(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function pack(
     args: Parameters<KernelFunc>[0]|{inputs: PackInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<PackAttrs>}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof MathBackendCPU)) {
     throw new Error('Pack requires a MathBackendCPU backend.');
   }

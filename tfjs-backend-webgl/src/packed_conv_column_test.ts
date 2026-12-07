@@ -46,6 +46,9 @@ import {ResizeBilinearProgram} from './resize_bilinear_gpu';
 import {ResizeBilinearPackedProgram} from './resize_bilinear_packed_gpu';
 import {ResizeNearestNeighborProgram} from './resize_nearest_neighbor_gpu';
 import {PackedNearestProgram} from './resize_nearest_packed_gpu';
+import {concat} from './kernels/Concat';
+import {pack} from './kernels/Pack';
+import {einsum} from './kernels/Einsum';
 import {avgPool, avgPoolConfig} from './kernels/AvgPool';
 import {maxPool, maxPoolConfig} from './kernels/MaxPool';
 import {batchNorm, batchNormConfig} from './kernels/BatchNorm';
@@ -849,4 +852,19 @@ describe('WebGL pointwise matmul paths', () => {
       expect(lookup(outputId).refCount).toBe(0);
     });
   }
+});
+
+
+describe('WebGL ordered kernel attribute boundary', () => {
+  it('reports missing attributes before invoking backend storage', () => {
+    const backend = jasmine.createSpyObj<MathBackendWebGL>('ordered backend', ['readSync']);
+    Object.setPrototypeOf(backend, MathBackendWebGL.prototype);
+    expect(() => concat({inputs: {}, backend}))
+        .toThrowError('Concat requires a number axis attribute.');
+    expect(() => pack({inputs: {}, backend}))
+        .toThrowError('Pack requires a number axis attribute.');
+    expect(() => einsum({inputs: {}, backend}))
+        .toThrowError('Einsum requires a string equation attribute.');
+    expect(backend.readSync).not.toHaveBeenCalled();
+  });
 });

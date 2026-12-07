@@ -27,7 +27,7 @@ export function denseBincount(args: {
 }): TensorInfo {
   const {inputs, backend, attrs} = args;
   const {x, weights} = inputs;
-  const {size, binaryOutput} = attrs;
+  const {size, binaryOutput = false} = attrs;
 
   if (x.shape.length === 1) {
     const xVals = backend.requireValues(x.dataId) as TypedArray;

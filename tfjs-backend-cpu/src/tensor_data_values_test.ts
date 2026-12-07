@@ -29,6 +29,7 @@ import {leakyRelu} from './kernels/LeakyRelu';
 import {multinomial} from './kernels/Multinomial';
 import {MathBackendCPU} from './backend_cpu';
 import {bincountImpl} from './kernels/Bincount_impl';
+import {denseBincount} from './kernels/DenseBincount';
 import {oneHot} from './kernels/OneHot';
 import {all} from './kernels/All';
 import {any as anyReduction} from './kernels/Any';
@@ -1638,6 +1639,37 @@ describe('CPU draw context defaults', () => {
     } finally {
       backend.disposeData(image.dataId);
     }
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
+describe('CPU ordered kernel and bincount defaults', () => {
+  it('rejects missing ordered attributes before inspecting inputs', () => {
+    const backend = new MathBackendCPU();
+    expect(() => concat({inputs: {}, backend}))
+        .toThrowError('Concat requires a number axis attribute.');
+    expect(() => pack({inputs: {}, backend}))
+        .toThrowError('Pack requires a number axis attribute.');
+    expect(() => einsum({inputs: {}, backend}))
+        .toThrowError('Einsum requires a string equation attribute.');
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('retains count accumulation by default and binary counts when requested', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([1, 3], 'int32', new Int32Array([0, 0, 2]));
+    const weights = backend.makeTensorInfo([0], 'int32', new Int32Array(0));
+    const omitted = denseBincount({inputs: {x, weights}, backend, attrs: {size: 3}});
+    const count = denseBincount({inputs: {x, weights}, backend,
+      attrs: {size: 3, binaryOutput: false}});
+    const binary = denseBincount({inputs: {x, weights}, backend,
+      attrs: {size: 3, binaryOutput: true}});
+    expect(omitted.shape).toEqual([1, 3]);
+    expect(backend.readSync(omitted.dataId)).toEqual(new Int32Array([2, 0, 1]));
+    expect(backend.readSync(count.dataId)).toEqual(new Int32Array([2, 0, 1]));
+    expect(backend.readSync(binary.dataId)).toEqual(new Int32Array([1, 0, 1]));
+    [x, weights, omitted, count, binary].forEach(t => backend.disposeData(t.dataId));
     expect(backend.numDataIds()).toBe(0);
   });
 });

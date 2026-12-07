@@ -26,7 +26,7 @@ export function concat(args: {inputs: ConcatInputs|NamedTensorInfoMap, attrs: Ke
 export function concat(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function concat(
     args: Parameters<KernelFunc>[0]|{inputs: ConcatInputs|NamedTensorInfoMap, attrs: KernelAttributes<ConcatAttrs>, backend: MathBackendWebGL}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof MathBackendWebGL)) {
     throw new Error('Concat requires a MathBackendWebGL backend.');
   }

@@ -32,7 +32,7 @@ export function concat(args: {inputs: ConcatInputs|NamedTensorInfoMap, backend: 
 export function concat(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function concat(
     args: Parameters<KernelFunc>[0]|{inputs: ConcatInputs|NamedTensorInfoMap, backend: MathBackendCPU, attrs: KernelAttributes<ConcatAttrs>}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof MathBackendCPU)) {
     throw new Error('Concat requires a MathBackendCPU backend.');
   }

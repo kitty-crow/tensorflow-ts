@@ -77,6 +77,12 @@ describe('kernel signature and saved-tensor contracts', () => {
         .toThrowError('Pack requires a number axis attribute.');
     expect(() => orderedKernelArgs({}, {equation: 3}, 'Einsum'))
         .toThrowError('Einsum requires a string equation attribute.');
+    expect(() => orderedKernelArgs({}, null, 'Concat'))
+        .toThrowError('Concat requires a number axis attribute.');
+    expect(() => orderedKernelArgs({}, null, 'Pack'))
+        .toThrowError('Pack requires a number axis attribute.');
+    expect(() => orderedKernelArgs({}, null, 'Einsum'))
+        .toThrowError('Einsum requires a string equation attribute.');
     expect(() => orderedKernelArgs({}, {axis: 0}, 'Concat'))
         .toThrowError('Ordered kernel inputs must be an array.');
   });

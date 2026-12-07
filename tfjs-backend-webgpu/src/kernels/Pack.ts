@@ -26,7 +26,7 @@ export function pack(args: {inputs: PackInputs|NamedTensorInfoMap, backend: WebG
 export function pack(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function pack(
     args: Parameters<KernelFunc>[0]|{inputs: PackInputs|NamedTensorInfoMap, backend: WebGPUBackend, attrs: KernelAttributes<PackAttrs>}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof WebGPUBackend)) {
     throw new Error('Pack requires a WebGPUBackend backend.');
   }

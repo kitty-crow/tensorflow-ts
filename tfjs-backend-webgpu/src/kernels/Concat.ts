@@ -27,7 +27,7 @@ export function concat(args: {inputs: ConcatInputs|NamedTensorInfoMap, attrs: Ke
 export function concat(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function concat(
     args: Parameters<KernelFunc>[0]|{inputs: ConcatInputs|NamedTensorInfoMap, attrs: KernelAttributes<ConcatAttrs>, backend: WebGPUBackend}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof WebGPUBackend)) {
     throw new Error('Concat requires a WebGPUBackend backend.');
   }

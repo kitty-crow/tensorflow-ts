@@ -110,17 +110,17 @@ export function requireOrderedKernelInputs(
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
     // CG305: The ordered-kernel overload accepts absent attributes to report the existing validation error.
     //@cg-expect-error
-    attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'):
+    attrs: NamedAttrMap|null|undefined, op: 'Concat'|'Pack'):
     {inputs: TensorInfo[], axis: number};
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
     // CG305: The Einsum overload accepts absent attributes to report the existing validation error.
     //@cg-expect-error
-    attrs: NamedAttrMap|undefined, op: 'Einsum'):
+    attrs: NamedAttrMap|null|undefined, op: 'Einsum'):
     {inputs: TensorInfo[], equation: string};
 export function orderedKernelArgs(inputs: NamedTensorInfoMap|TensorInfo[],
     // CG305: The implementation checks absent attributes before using their fields.
     //@cg-expect-error
-    attrs: NamedAttrMap|undefined, op: 'Concat'|'Pack'|'Einsum') {
+    attrs: NamedAttrMap|null|undefined, op: 'Concat'|'Pack'|'Einsum') {
   switch (op) {
     case 'Einsum':
       // CG305: Einsum requires a string equation; missing or invalid input is rejected here.

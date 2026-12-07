@@ -48,12 +48,12 @@ export class CompositeArrayBuffer {
    *     ArrayBuffer.
    * @returns Result of concatenating `buffers` in order.
    */
-  static join(buffers?: ArrayBuffer[] | ArrayBuffer) {
+  static join(buffers: ArrayBuffer[] | ArrayBuffer = []) {
     return new CompositeArrayBuffer(buffers).slice();
   }
 
-  constructor(buffers?: ArrayBuffer | ArrayBuffer[] | TypedArray |
-    TypedArray[]) {
+  constructor(buffers: ArrayBuffer | ArrayBuffer[] | TypedArray |
+    TypedArray[] = []) {
     const inputs: ReadonlyArray<ArrayBuffer|TypedArray> =
         buffers == null ? [] :
         buffers instanceof Array ? buffers : [buffers];

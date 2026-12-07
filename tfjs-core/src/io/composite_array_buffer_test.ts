@@ -200,6 +200,14 @@ describe('CompositeArrayBuffer', () => {
     expectArraysEqual(new Uint8Array(singleComposite.slice()), array);
   });
 
+  it('retains empty join and construction for absent buffers', () => {
+    expect(CompositeArrayBuffer.join().byteLength).toBe(0);
+    expect(CompositeArrayBuffer.join(null).byteLength).toBe(0);
+    expect(new CompositeArrayBuffer(null).byteLength).toBe(0);
+    const bytes = new Uint8Array([0, 2, 255]);
+    expectArraysEqual(new Uint8Array(CompositeArrayBuffer.join(bytes.buffer)), bytes);
+  });
+
   it('can be created from zero arrays', () => {
     const singleComposite = new CompositeArrayBuffer([]);
     expectArraysEqual(new Uint8Array(singleComposite.slice()),
