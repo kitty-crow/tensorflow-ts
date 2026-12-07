@@ -42,7 +42,7 @@ import {randomUniform} from './random_uniform';
  */
 function randomUniformInt_<R extends Rank>(
   shape: ShapeMap[R], minval: number, maxval: number,
-    seed?: number|string): Tensor<R> {
+    seed: number|string|null = null): Tensor<R> {
   // TODO(mattsoulanille): Handle optional seed2 input.
   return randomUniform(shape, minval, maxval, 'int32', seed);
 }
