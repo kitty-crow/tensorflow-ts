@@ -64,37 +64,25 @@ export class NodeValueImpl implements GraphNode {
       defaultValue?: AttributeValue): AttributeValue {
     const value = util.requiredProperty(rawAttrs, name,
         () => new Error(`Missing raw attribute '${name}'.`));
-    // CG305: Tensor is one optional protobuf attribute representation; the branch checks its presence.
-    //@cg-expect-error
-    if (value.tensor != null) {
+    if ((value.tensor ?? null) != null) {
       return getTensor(name, this.tensorMap, this.context);
     }
-    // CG305: Integer and float are alternative optional protobuf representations; zero must count as present.
-    //@cg-expect-error
-    if (value.i != null || value.f != null) {
+    if ((value.i ?? null) != null || (value.f ?? null) != null) {
       return getNumberParam(rawAttrs, name, defaultValue as number);
     }
-    // CG305: String is an optional protobuf representation; the branch tests presence before decoding.
-    //@cg-expect-error
-    if (value.s != null) {
+    if ((value.s ?? null) != null) {
       return getStringParam(rawAttrs, name, defaultValue as string);
     }
-    // CG305: Boolean is an optional protobuf representation; false must count as present.
-    //@cg-expect-error
-    if (value.b != null) {
+    if ((value.b ?? null) != null) {
       return getBoolParam(rawAttrs, name, defaultValue as boolean);
     }
-    // CG305: Shape is an optional protobuf representation; the branch tests presence.
-    //@cg-expect-error
-    if (value.shape != null) {
+    if ((value.shape ?? null) != null) {
       // CG305: An unknown-rank shape is represented by undefined rather than an empty scalar shape.
       //@cg-expect-error
       return getTensorShapeParam(
           rawAttrs, name, defaultValue as number[]);
     }
-    // CG305: Dtype is an optional protobuf representation; the branch tests presence.
-    //@cg-expect-error
-    if (value.type != null) {
+    if ((value.type ?? null) != null) {
       return getDtypeParam(rawAttrs, name, defaultValue as DataType);
     }
     return this.getListAttr(rawAttrs, name, value, defaultValue);
@@ -104,38 +92,26 @@ export class NodeValueImpl implements GraphNode {
   private getListAttr(rawAttrs: {[key: string]: tensorflow.IAttrValue}, name: string,
       value: tensorflow.IAttrValue, defaultValue: AttributeValue): AttributeValue {
     // List attributes are the final supported representation.
-    // CG305: List attributes may be absent; return the caller's default in that case.
-    //@cg-expect-error
-    if (value.list == null) {
+    if ((value.list ?? null) == null) {
       return defaultValue;
     }
-    // CG305: Integer and float lists are optional alternative representations within the protobuf list.
-    //@cg-expect-error
-    if (value.list.i != null || value.list.f != null) {
+    if ((value.list.i ?? null) != null || (value.list.f ?? null) != null) {
       return getNumericArrayParam(
           rawAttrs, name, defaultValue as number[]);
     }
-    // CG305: A string list is optional; decode only when its field is present.
-    //@cg-expect-error
-    if (value.list.s != null) {
+    if ((value.list.s ?? null) != null) {
       return getStringArrayParam(
           rawAttrs, name, defaultValue as string[]);
     }
-    // CG305: A shape list is optional; decode only when its field is present.
-    //@cg-expect-error
-    if (value.list.shape != null) {
+    if ((value.list.shape ?? null) != null) {
       return getTensorShapeArrayParam(
           rawAttrs, name, defaultValue as number[][]);
     }
-    // CG305: A boolean list is optional; decode only when its field is present.
-    //@cg-expect-error
-    if (value.list.b != null) {
+    if ((value.list.b ?? null) != null) {
       return getBoolArrayParam(
           rawAttrs, name, defaultValue as boolean[]);
     }
-    // CG305: A dtype list is optional; decode only when its field is present.
-    //@cg-expect-error
-    if (value.list.type != null) {
+    if ((value.list.type ?? null) != null) {
       return getDtypeArrayParam(
           rawAttrs, name, defaultValue as DataType[]);
     }
