@@ -19,8 +19,7 @@ import {KernelAttributes, KernelConfig, Step, StepAttrs} from '@tensorflow/tfjs-
 
 import {unaryKernelFunc} from '../utils/unary_utils';
 
-export const step = unaryKernelFunc(Step, (xi, attrs) => {
-  const stepAttrs = attrs as KernelAttributes<StepAttrs>;
+export const step = unaryKernelFunc(Step, (xi, stepAttrs: KernelAttributes<StepAttrs>) => {
   if (isNaN(xi)) {
     return NaN;
   } else {

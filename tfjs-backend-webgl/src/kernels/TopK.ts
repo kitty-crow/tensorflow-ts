@@ -18,6 +18,7 @@
 import {backend_util, env, KernelConfig, KernelAttributes, NumericDataType, TensorInfo, TopK, TopKAttrs, TopKInputs, TypedArray, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
+import {textureIsPacked} from '../tex_util';
 import {topKImplCPU} from '../kernel_utils/shared';
 import {MergeProgram, SwapProgram} from '../top_k_gpu';
 import {fill} from './Fill';
@@ -86,7 +87,7 @@ export function topK(
   // Eagerly unpack x input since it is passed in to all the shaders which
   // require unpacked inputs.
   const xtexData = backend.texData.get(x.dataId);
-  const xIsPacked = xtexData !== null && xtexData.isPacked;
+  const xIsPacked = xtexData !== null && textureIsPacked(xtexData);
   const xUnPacked = xIsPacked ? backend.unpackTensor(x) : x;
 
   // Reshape into a 2d tensor [batch, lastDim] and compute topk along lastDim.

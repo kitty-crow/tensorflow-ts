@@ -25,18 +25,19 @@ export function *matchAll(str: string, regexp: RegExp): IterableIterator<RegExpM
   let offset = 0;
   let restOfStr = str;
   while (match != null) {
-    if (match.index == null) {
+    const index = match.index ?? null;
+    if (index == null) {
       console.error(match);
       throw new Error(`Matched string '${match[0]}' has no index`);
     }
 
     // Remove up to and including the first match from the input string
     // so the next loop can find the next match.
-    const matchEnd = match.index + match[0].length;
+    const matchEnd = index + match[0].length;
     restOfStr = restOfStr.slice(matchEnd);
 
     // Adjust the match to look like a result from matchAll.
-    match.index += offset;
+    match.index = index + offset;
     match.input = str;
 
     offset += matchEnd;

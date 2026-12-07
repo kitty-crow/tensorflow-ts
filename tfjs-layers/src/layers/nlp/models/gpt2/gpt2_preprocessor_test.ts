@@ -31,6 +31,7 @@ import { NamedTensorMap, Tensor, memory, tensor, tensor2d } from '@tensorflow/tf
 
 import { GPT2Preprocessor } from './gpt2_preprocessor';
 import { GPT2Tokenizer } from './gpt2_tokenizer';
+import {matchAll} from '../../match_all_polyfill';
 import { expectTensorsClose, requiredTestConfigDict, requiredTestEntry } from '../../../../utils/test_utils';
 
 describe('GPT2Preprocessor', () => {
@@ -179,5 +180,15 @@ describe('GPT2Preprocessor', () => {
         requiredTestConfigDict(reserializedConfig, 'tokenizer'), 'config')['name'];
 
     expect(reserializedConfig).toEqual(originalConfig);
+  });
+});
+
+describe('tokenizer regular expression match positions', () => {
+  it('preserves absolute offsets and the original input after each match', () => {
+    const input = 'aa b aaa';
+    const matches = Array.from(matchAll(input, /a+/g));
+    expect(matches.map(match => match.index ?? null)).toEqual([0, 5]);
+    expect(matches.map(match => match.input ?? null)).toEqual([input, input]);
+    expect(matches.map(match => match[0] ?? null)).toEqual(['aa', 'aaa']);
   });
 });

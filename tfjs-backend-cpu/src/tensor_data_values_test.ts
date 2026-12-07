@@ -44,6 +44,9 @@ import {fusedDepthwiseConv2D} from './kernels/FusedDepthwiseConv2D';
 import {applyActivation} from './utils/fused_utils';
 import type {FusedDepthwiseConv2DAttrs, KernelAttributes, NamedAttrMap, TensorInfo} from '@tensorflow/tfjs-core';
 import {staticRegexReplaceImpl} from './kernels/StaticRegexReplace';
+import {step} from './kernels/Step';
+import {clipByValue} from './kernels/ClipByValue';
+import {maxPoolWithArgmaxConfig} from './kernels/MaxPoolWithArgmax';
 import {createSimpleBinaryKernelImpl} from './utils/binary_impl';
 import {addComplexImpl} from './kernels/Add';
 import {equal} from './kernels/Equal';
@@ -1801,5 +1804,45 @@ describe('CPU fused depthwise optional operands', () => {
       for (const tensor of [x, filter, bias, weights, ...outputs]) {backend.disposeData(tensor.dataId);}
     }
     expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+describe('CPU required kernel attribute contracts', () => {
+  it('retains step alpha and clipping bounds at the registry callback', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([4], 'float32',
+        new Float32Array([-2, 0, 3, NaN]));
+    const stepped = step({inputs: {x}, backend, attrs: {alpha: 0.25}});
+    const clipped = clipByValue({inputs: {x}, backend,
+      attrs: {clipValueMin: -1, clipValueMax: 2}});
+    if (Array.isArray(stepped) || Array.isArray(clipped)) {
+      throw new Error('Expected one output for each unary kernel.');
+    }
+    expect(backend.readSync(stepped.dataId))
+        .toEqual(new Float32Array([0.25, 0.25, 1, NaN]));
+    expect(backend.readSync(clipped.dataId))
+        .toEqual(new Float32Array([-1, 0, 2, NaN]));
+    [x, stepped, clipped].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('retains the registered pooling pair and batch index attributes', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([2, 2, 2, 1], 'float32',
+        new Float32Array([1, 4, 2, 3, 8, 5, 7, 6]));
+    const result = maxPoolWithArgmaxConfig.kernelFunc({inputs: {x}, backend,
+      attrs: {filterSize: 2, strides: 2, pad: 'valid', includeBatchInIndex: true}});
+    if (!Array.isArray(result)) {
+      throw new Error('Expected pooled values and indexes.');
+    }
+    expect(result.length).toBe(2);
+    expect(result.map(t => Array.from(backend.readSync(t.dataId) as Float32Array)))
+        .toEqual([[4, 8], [1, 4]]);
+    [x, ...result].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('retains empty regex input even when attributes are omitted', () => {
+    expect(staticRegexReplaceImpl([], 'string')).toEqual([]);
   });
 });

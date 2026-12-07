@@ -48,7 +48,9 @@ export declare interface ConfigDictArray extends Array<ConfigDictValue> {}
  * Source for this idea: https://stackoverflow.com/a/43607255
  */
 export declare type SerializableConstructor<T extends Serializable> = {
+  // CG305: Registered public custom classes have heterogeneous constructor signatures.
   // tslint:disable-next-line:no-any
+  //@cg-expect-error
   new (...args: any[]): T; className: string; fromConfig: FromConfigMethod<T>;
 };
 export declare type FromConfigMethod<T extends Serializable> =
@@ -232,7 +234,13 @@ export class SerializationMap {
  * @doc {heading: 'Models', subheading: 'Serialization', ignoreCI: true}
  */
 export function registerClass<T extends Serializable>(
-    cls: SerializableConstructor<T>, pkg?: string, name?: string) {
+    cls: SerializableConstructor<T>,
+    // CG305: Public callers may omit the package to use Custom.
+    //@cg-expect-error
+    pkg?: string,
+    // CG305: Public callers may omit the name to use the class name.
+    //@cg-expect-error
+    name?: string) {
   assert(
       cls.className != null,
       () => `Class being registered does not have the static className ` +

@@ -40,7 +40,7 @@ export function draw(
   const contextType = contextOptions ?.contextType || '2d';
   if (contextType !== '2d') {
     throw new Error(`Context type ${
-        contextOptions.contextType} is not supported by the CPU backend.`);
+        contextType} is not supported by the CPU backend.`);
   }
   const ctx = canvas.getContext(contextType,
     // CG305: An omitted context attributes object uses the default empty object.

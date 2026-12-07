@@ -126,3 +126,17 @@ describe('preprocessing configuration defaults', () => {
         .toEqual(requiredTestEntry(ones.getConfig(), 'initializer'));
   });
 });
+
+describe('public serialization registration defaults', () => {
+  it('retains omitted and explicit registration names', () => {
+    class Fixture extends serialization.Serializable {
+      static className = 'CG305RegistrationFixture';
+      override getConfig(): serialization.ConfigDict { return {}; }
+    }
+    expect(serialization.registerClass(Fixture)).toBe(Fixture);
+    expect(serialization.getRegisteredName(Fixture)).toBe('Custom>CG305RegistrationFixture');
+    expect(serialization.registerClass(Fixture, 'CG305Test', '')).toBe(Fixture);
+    expect(serialization.getRegisteredName(Fixture)).toBe('CG305Test>');
+    Reflect.deleteProperty(serialization.SerializationMap.getMap().classNameMap, Fixture.className);
+  });
+});

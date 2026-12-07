@@ -30,7 +30,7 @@ export function gatherV2Impl<R extends Rank, D extends DataType>(
     const batchIdx = requiredCpuEntry(originalLoc, 0);
     const indicesIdx = requiredCpuEntry(originalLoc, 2);
     const indicesIndex = indicesBuf.locToIndex([batchIdx, indicesIdx]);
-    const index = indicesBuf.values[indicesIndex];
+    const index = indicesBuf.values[indicesIndex] ?? null;
     if (typeof index !== 'number') {
       throw new Error(`Missing or invalid gather index at ${indicesIndex}.`);
     }

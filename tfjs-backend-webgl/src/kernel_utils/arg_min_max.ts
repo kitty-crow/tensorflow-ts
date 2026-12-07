@@ -20,6 +20,7 @@ import {backend_util, env, TensorInfo, util} from '@tensorflow/tfjs-core';
 import {ArgMinMaxProgram} from '../argminmax_gpu';
 import {ArgMinMaxPackedProgram} from '../argminmax_packed_gpu';
 import {MathBackendWebGL} from '../backend_webgl';
+import {textureIsPacked} from '../tex_util';
 import {reshape} from '../kernels/Reshape';
 import {transpose} from '../kernels/Transpose';
 import {shaderEntry} from '../packing_util';
@@ -81,7 +82,7 @@ export function argMinMaxReduce(
   // Eagerly unpack x input since it is passed in to all the shaders which
   // require unpacked inputs.
   const xtexData = backend.texData.get(x.dataId);
-  const xIsPacked = xtexData !== null && xtexData.isPacked;
+  const xIsPacked = xtexData !== null && textureIsPacked(xtexData);
   let xUnPacked = x;
   if (xIsPacked) {
     xUnPacked = backend.unpackTensor(x);

@@ -21,13 +21,13 @@ import {SimpleUnaryImpl} from '../utils/unary_types';
 import {unaryKernelFuncFromImpl} from '../utils/unary_utils';
 
 export const staticRegexReplaceImpl: SimpleUnaryImpl<string, string> =
-    (values, dtype, attrs) => {
+    (values, dtype, attrs: KernelAttributes<StaticRegexReplaceAttrs>) => {
       // Empty input previously never constructed the expression.
       if (values.length === 0) {
         return [];
       }
       const {pattern, replaceGlobal, rewrite} =
-          attrs as KernelAttributes<StaticRegexReplaceAttrs>;
+          attrs;
       const regex = new RegExp(pattern, replaceGlobal ? 'g' : '');
       const result: string[] = [];
       for (let i = 0; i < values.length; i++) {

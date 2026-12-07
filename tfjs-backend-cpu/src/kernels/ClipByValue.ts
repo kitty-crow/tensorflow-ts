@@ -19,8 +19,7 @@ import {ClipByValue, ClipByValueAttrs, KernelAttributes, KernelConfig} from '@te
 
 import {unaryKernelFunc} from '../utils/unary_utils';
 
-export const clipByValue = unaryKernelFunc(ClipByValue, (xi, attrs) => {
-  const clipAttrs = attrs as KernelAttributes<ClipByValueAttrs>;
+export const clipByValue = unaryKernelFunc(ClipByValue, (xi, clipAttrs: KernelAttributes<ClipByValueAttrs>) => {
   if (xi > clipAttrs.clipValueMax) {
     return clipAttrs.clipValueMax;
   }
