@@ -195,7 +195,11 @@ export class RMSPropOptimizer extends Optimizer {
   static override fromConfig<T extends Serializable>(
       cls: SerializableConstructor<T>, config: ConfigDict): T {
     return new cls(
+        // CG305: Forward the original config entries to the supplied constructor, including inherited values and undefined for omitted keys.
+        //@cg-expect-error
         config['learningRate'], config['decay'], config['momentum'],
+        // CG305: Forward the original config entries to the supplied constructor, including inherited values and undefined for omitted keys.
+        //@cg-expect-error
         config['epsilon'], config['centered']);
   }
 }
