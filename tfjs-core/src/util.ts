@@ -64,9 +64,9 @@ export function toTypedArray(a: TensorLike, dtype: DataType): TypedArray {
     case 'bool': {
       const bool = new Uint8Array((a as number[]).length);
       for (let i = 0; i < bool.length; ++i) {
-        // CG305: A sparse input slot reaches Math.round as undefined (NaN); retain native boolean conversion.
-        //@cg-expect-error
-        if (Math.round((a as number[])[i]) !== 0) {
+        // A missing indexed value rounds to NaN; an explicit null still rounds to zero.
+        const {[i]: value = NaN} = a as number[];
+        if (Math.round(value) !== 0) {
           bool[i] = 1;
         }
       }
