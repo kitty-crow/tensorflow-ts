@@ -51,8 +51,8 @@ import {randomUniform} from './random_uniform';
  * @doc {heading: 'Operations', subheading: 'Dropout'}
  */
 function dropout_(
-    x: Tensor|TensorLike, rate: number, noiseShape?: number[],
-    seed?: number|string): Tensor {
+    x: Tensor|TensorLike, rate: number, noiseShape: number[]|null = null,
+    seed: number|string|null = null): Tensor {
   const $x = convertToTensor(x, 'x', 'dropout');
 
   util.assert(
