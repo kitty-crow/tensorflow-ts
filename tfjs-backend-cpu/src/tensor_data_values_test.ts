@@ -39,6 +39,10 @@ import {batchNorm} from './kernels/BatchNorm';
 import {select} from './kernels/Select';
 import {concatImpl} from './kernels/Concat_impl';
 import {createSimpleUnaryImpl} from './utils/unary_impl';
+import {unaryKernelFunc, unaryKernelFuncFromImpl} from './utils/unary_utils';
+import {fusedDepthwiseConv2D} from './kernels/FusedDepthwiseConv2D';
+import {applyActivation} from './utils/fused_utils';
+import type {FusedDepthwiseConv2DAttrs, KernelAttributes, NamedAttrMap, TensorInfo} from '@tensorflow/tfjs-core';
 import {staticRegexReplaceImpl} from './kernels/StaticRegexReplace';
 import {createSimpleBinaryKernelImpl} from './utils/binary_impl';
 import {addComplexImpl} from './kernels/Add';
@@ -1670,6 +1674,132 @@ describe('CPU ordered kernel and bincount defaults', () => {
     expect(backend.readSync(count.dataId)).toEqual(new Int32Array([2, 0, 1]));
     expect(backend.readSync(binary.dataId)).toEqual(new Int32Array([1, 0, 1]));
     [x, weights, omitted, count, binary].forEach(t => backend.disposeData(t.dataId));
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+
+describe('CPU unary adapter boundary contracts', () => {
+  it('retains original numeric storage, optional attributes and output dtype', () => {
+    const backend = new MathBackendCPU();
+    const values = new Int32Array([0, -2, 3]);
+    const input = backend.makeTensorInfo([3], 'int32', values);
+    const attrs = {tag: 'fixture'};
+    const received: Array<{data: ArrayLike<number>, attrs: NamedAttrMap}> = [];
+    const kernel = unaryKernelFuncFromImpl<number, number>(
+        'Fixture', (data, dtype, options) => {
+          received.push({data, attrs: options});
+          expect(dtype).toBe('int32');
+          return values;
+        });
+    const outputs: TensorInfo[] = [];
+    try {
+      for (const result of [
+        kernel({inputs: {x: input}, backend}),
+        kernel({inputs: {x: input}, backend, attrs: null}),
+        kernel({inputs: {x: input}, backend, attrs})
+      ]) {
+        if (Array.isArray(result)) {throw new Error('Expected one output');}
+        outputs.push(result);
+        expect(result.dtype).toBe('int32');
+        expect(result.shape).toBe(input.shape);
+        expect(Object.is(backend.requireValues(result.dataId), values)).toBeTrue();
+      }
+      for (const entry of received) {
+        expect(Object.is(entry.data, values)).toBeTrue();
+      }
+      expect(test_util.requiredTestElement(received, 0).attrs).toBeUndefined();
+      expect(test_util.requiredTestElement(received, 1).attrs).toBeNull();
+      expect(Object.is(test_util.requiredTestElement(received, 2).attrs, attrs)).toBeTrue();
+      const explicit = unaryKernelFunc<number, number>('Flag', x => Number(x > 0), 'bool');
+      const result = explicit({inputs: {x: input}, backend});
+      if (Array.isArray(result)) {throw new Error('Expected one output');}
+      outputs.push(result);
+      expect(result.dtype).toBe('bool');
+      expect(backend.readSync(result.dataId)).toEqual(new Uint8Array([0, 0, 1]));
+    } finally {
+      for (const tensor of [input, ...outputs]) {backend.disposeData(tensor.dataId);}
+    }
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('decodes UTF-8 strings before the callback and rejects complex or invalid string storage', () => {
+    const backend = new MathBackendCPU();
+    const input = backend.makeTensorInfo([2], 'string', ['é', '']);
+    const invalid = backend.makeTensorInfo([1], 'string', new Float32Array([1]));
+    const complexInput = backend.makeTensorInfo([1], 'complex64');
+    const calls: string[] = [];
+    const kernel = unaryKernelFunc<string, string>('StringFixture', value => {
+      calls.push(value);
+      return value + '!';
+    });
+    try {
+      const result = kernel({inputs: {x: input}, backend});
+      if (Array.isArray(result)) {throw new Error('Expected one output');}
+      try {
+        expect(backend.bufferSync(result).values).toEqual(['é!', '!']);
+        expect(calls).toEqual(['é', '']);
+        expect(() => kernel({inputs: {x: invalid}, backend})).toThrowError(/not an instance of Array/);
+        expect(() => kernel({inputs: {x: complexInput}, backend})).toThrowError(/does not support complex64/);
+        expect(calls).toEqual(['é', '']);
+      } finally {backend.disposeData(result.dataId);}
+    } finally {
+      for (const tensor of [input, invalid, complexInput]) {backend.disposeData(tensor.dataId);}
+    }
+    expect(backend.numDataIds()).toBe(0);
+  });
+
+  it('preserves the missing and null storage record values without synthesising components', () => {
+    const backend = new MathBackendCPU();
+    const absent = backend.makeTensorInfo([1], 'float32');
+    const explicit = backend.makeTensorInfo([1], 'float32', null);
+    try {
+      const a = backend.data.get(absent.dataId);
+      const b = backend.data.get(explicit.dataId);
+      expect(Object.keys(a)).toEqual(['values', 'dtype', 'refCount']);
+      expect(Object.getOwnPropertyDescriptor(a, 'values').value).toBeUndefined();
+      expect(Object.getOwnPropertyDescriptor(b, 'values').value).toBeNull();
+      expect(Object.prototype.hasOwnProperty.call(a, 'complexTensorInfos')).toBeFalse();
+      expect(() => backend.requireValues(absent.dataId)).toThrowError(/no stored values/);
+      expect(() => backend.requireValues(explicit.dataId)).toThrowError(/no stored values/);
+    } finally {
+      backend.disposeData(absent.dataId);
+      backend.disposeData(explicit.dataId);
+    }
+    expect(backend.numDataIds()).toBe(0);
+  });
+});
+
+describe('CPU fused depthwise optional operands', () => {
+  it('retains bias and alpha semantics and disposes intermediate convolution results', () => {
+    const backend = new MathBackendCPU();
+    const x = backend.makeTensorInfo([1, 1, 2, 1], 'float32', new Float32Array([-2, 3]));
+    const filter = backend.makeTensorInfo([1, 1, 1, 1], 'float32', new Float32Array([2]));
+    const bias = backend.makeTensorInfo([1], 'float32', new Float32Array([1]));
+    const weights = backend.makeTensorInfo([1], 'float32', new Float32Array([0.5]));
+    const attrs: KernelAttributes<FusedDepthwiseConv2DAttrs> = {
+      strides: 1, pad: 0, dataFormat: 'NHWC', dilations: 1, dimRoundingMode: 'floor', activation: 'leakyrelu'
+    };
+    const outputs: TensorInfo[] = [];
+    try {
+      outputs.push(fusedDepthwiseConv2D({inputs: {x, filter}, backend, attrs}));
+      outputs.push(fusedDepthwiseConv2D({inputs: {x, filter, bias: null}, backend,
+        attrs: {...attrs, leakyreluAlpha: null}}));
+      outputs.push(fusedDepthwiseConv2D({inputs: {x, filter, bias}, backend,
+        attrs: {...attrs, leakyreluAlpha: 0}}));
+      outputs.push(fusedDepthwiseConv2D({inputs: {x, filter, bias, preluActivationWeights: weights}, backend,
+        attrs: {...attrs, activation: 'prelu'}}));
+      const values = outputs.map(t => backend.readSync(t.dataId));
+      expect(test_util.requiredTestElement(values, 0)).toEqual(new Float32Array([NaN, 6]));
+      expect(test_util.requiredTestElement(values, 1)).toEqual(new Float32Array([-0, 6]));
+      expect(test_util.requiredTestElement(values, 2)).toEqual(new Float32Array([-0, 7]));
+      expect(test_util.requiredTestElement(values, 3)).toEqual(new Float32Array([-1.5, 7]));
+      expect(backend.numDataIds()).toBe(8);
+      expect(() => applyActivation(backend, x, 'prelu')).toThrowError(TypeError);
+      expect(() => applyActivation(backend, x, 'prelu', null)).toThrowError(TypeError);
+    } finally {
+      for (const tensor of [x, filter, bias, weights, ...outputs]) {backend.disposeData(tensor.dataId);}
+    }
     expect(backend.numDataIds()).toBe(0);
   });
 });
