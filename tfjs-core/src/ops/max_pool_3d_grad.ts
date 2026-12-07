@@ -53,6 +53,8 @@ function maxPool3dGrad_<T extends Tensor4D|Tensor5D>(
     dy: T|TensorLike, input: T|TensorLike, output: T|TensorLike,
     filterSize: [number, number, number]|number,
     strides: [number, number, number]|number, pad: 'valid'|'same'|number,
+    // CG305: Preserve omission through to the registered kernel; an own undefined rounding attribute is observable and distinct from null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $dy = convertToTensor(dy, 'dy', 'maxPool3dGrad');
   const $input = convertToTensor(input, 'input', 'maxPool3dGrad');
@@ -89,6 +91,8 @@ function maxPool3dGrad_<T extends Tensor4D|Tensor5D>(
           `${output5D.rank}.`);
   checkPadOnDimRoundingMode('maxPool3dGrad', pad, dimRoundingMode);
   const inputs = {dy: dy5D, input: input5D, output: output5D} satisfies MaxPool3DGradInputs;
+  // CG305: Preserve the original optional rounding value in the kernel attribute object.
+  //@cg-expect-error
   const attrs = {filterSize, strides, pad, dimRoundingMode} satisfies MaxPool3DGradAttrs;
 
   // tslint:disable-next-line: no-unnecessary-type-assertion
