@@ -32,7 +32,11 @@ interface Candidate {
 
 interface NonMaxSuppressionResult {
   selectedIndices: number[];
+  // CG305: Only V5 exposes selected scores; retain the versioned result shape.
+  //@cg-expect-error
   selectedScores?: number[];
+  // CG305: Only V4 exposes the valid output count; other versions omit it.
+  //@cg-expect-error
   validOutputs?: number;
 }
 
