@@ -28,9 +28,18 @@ import {TransposePackedProgram} from './transpose_packed_gpu';
 import {TransposeProgram} from './transpose_gpu';
 import {ReversePackedProgram} from './reverse_packed_gpu';
 import {shaderEntry} from './packing_util';
-import {requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked, Texture, TextureConfig, PhysicalTextureType, TextureUsage} from './tex_util';
+import {requireTextureValues, requireTexture, requireTextureShape, requireWebGL2TextureEnums, TextureData, textureIsPacked, Texture, TextureConfig, PhysicalTextureType, TextureUsage} from './tex_util';
 import {computeBytes, TextureManager} from './texture_manager';
 import {reshape} from './kernels/Reshape';
+import {abs} from './kernels/Abs';
+import {neg} from './kernels/Neg';
+import {multiply} from './kernels/Multiply';
+import {bitwiseAnd} from './kernels/BitwiseAnd';
+import {cast} from './kernels/Cast';
+import {max} from './kernels/Max';
+import {prod} from './kernels/Prod';
+import {transpose} from './kernels/Transpose';
+import {transposeReductionInput} from './kernels/Transpose_impl';
 import {slice} from './kernels/Slice';
 import {EncodeMatrixProgram} from './encode_matrix_gpu';
 import {SliceProgram} from './slice_gpu';
@@ -1050,5 +1059,69 @@ describe('WebGL required pooling attribute dispatch', () => {
     expect(pair).toEqual(outputs);
     expect(outputs.length).toBe(2);
     expect(backend.runWebGLProgram).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('WebGL CPU-forwarded payload contract', () => {
+  it('retains exact numeric and encoded storage identity, including empty values', () => {
+    const data: TextureData = {shape: [3], dtype: 'float32', refCount: 1};
+    expect(() => requireTextureValues(data)).toThrowError(/CPU tensor values/);
+    data.values = null;
+    expect(() => requireTextureValues(data)).toThrowError(/CPU tensor values/);
+    const numeric = new Float32Array([0, -0, NaN]);
+    data.values = numeric;
+    expect(requireTextureValues(data)).toBe(numeric);
+    const empty = new Int32Array(0);
+    data.values = empty;
+    expect(requireTextureValues(data)).toBe(empty);
+    const encoded = [new Uint8Array(0), new Uint8Array([65])];
+    data.values = encoded;
+    expect(requireTextureValues(data)).toBe(encoded);
+  });
+
+  it('forwards original storage through unary, binary, reduction and transpose kernels', () => {
+    spyOn(env(), 'getBool').and.returnValue(false);
+    spyOn(env(), 'getNumber').and.returnValue(2);
+    const storage = new Map<TensorInfo['dataId'], TextureData>();
+    const lookup = (id: TensorInfo['dataId']): TextureData => {
+      const data = storage.get(id) ?? null;
+      if (data == null) { throw new Error('Missing storage fixture'); }
+      return data;
+    };
+    const texData = jasmine.createSpyObj<DataStorage<TextureData>>('storage', ['get']);
+    texData.get.and.callFake(lookup);
+    const backend = jasmine.createSpyObj<MathBackendWebGL>('CPU forwarding backend',
+        ['shouldExecuteOnCPU', 'makeTensorInfo', 'runWebGLProgram',
+          'disposeIntermediateTensorInfo'], {texData});
+    backend.shouldExecuteOnCPU.and.returnValue(true);
+    backend.makeTensorInfo.and.callFake((shape, dtype, values = null) => {
+      const info: TensorInfo = {dataId: {}, shape, dtype};
+      storage.set(info.dataId, {shape, dtype, values, refCount: 1});
+      return info;
+    });
+    const x = backend.makeTensorInfo([2, 2], 'float32', new Float32Array([-2, 0, 3, 4]));
+    const b = backend.makeTensorInfo([2, 2], 'float32', new Float32Array([2, 3, 4, 5]));
+    const resultValues = (info: TensorInfo) => Array.from(
+        backend_util.numericStorage(requireTextureValues(lookup(info.dataId))));
+    expect(resultValues(abs({inputs: {x}, backend}))).toEqual([2, 0, 3, 4]);
+    expect(resultValues(neg({inputs: {x}, backend}))).toEqual([2, 0, -3, -4]);
+    expect(resultValues(multiply({inputs: {a: x, b}, backend}))).toEqual([-4, 0, 12, 20]);
+    expect(resultValues(max({inputs: {x}, backend,
+      attrs: {reductionIndices: [1], keepDims: false}}))).toEqual([0, 4]);
+    expect(resultValues(prod({inputs: {x}, backend,
+      attrs: {axis: [1], keepDims: false}}))).toEqual([0, 12]);
+    expect(resultValues(transpose({inputs: {x}, backend, attrs: {perm: [1, 0]}})))
+        .toEqual([-2, 3, 0, 4]);
+    expect(resultValues(transposeReductionInput(x, [1, 0], backend, true)))
+        .toEqual([-2, 3, 0, 4]);
+    expect(resultValues(cast({inputs: {x}, backend, attrs: {dtype: 'int32'}})))
+        .toEqual([-2, 0, 3, 4]);
+    const i = backend.makeTensorInfo([2], 'int32', new Int32Array([3, 6]));
+    const j = backend.makeTensorInfo([2], 'int32', new Int32Array([1, 3]));
+    expect(resultValues(bitwiseAnd({inputs: {a: i, b: j}, backend}))).toEqual([1, 2]);
+    expect(resultValues(x)).toEqual([-2, 0, 3, 4]);
+    expect(backend.runWebGLProgram).not.toHaveBeenCalled();
+    lookup(b.dataId).values = null;
+    expect(() => multiply({inputs: {a: x, b}, backend})).toThrowError(/CPU tensor values/);
   });
 });
