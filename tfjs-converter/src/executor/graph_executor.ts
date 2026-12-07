@@ -660,7 +660,7 @@ export class GraphExecutor implements FunctionExecutor {
         const match = shape.length === input.shape.length &&
             input.shape.every(
                 (dim, index) => {
-                  const expected = shape[index];
+                  const expected = shape[index] ?? null;
                   return expected === -1 || expected === dim;
                 });
         util.assert(

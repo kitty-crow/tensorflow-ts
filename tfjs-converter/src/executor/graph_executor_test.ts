@@ -293,6 +293,14 @@ describe('GraphExecutor', () => {
                     ' in model.execute(dict) must be [1,1], but was [1]'));
           });
 
+          it('rejects a missing expected dimension even when ranks agree', () => {
+            inputNode.attrParams['shape'] = {value: new Array<number>(1), type: 'shape'};
+            const inputTensor = tfc.tensor1d([1], 'float32');
+            expect(() => executor.execute({input: inputTensor}, ['output']))
+                .toThrowError(/The shape of dict/);
+            inputTensor.dispose();
+          });
+
           it('should throw exception for dtype mismatch', () => {
             inputNode.attrParams['dtype'] = {value: 'int32', type: 'dtype'};
             const inputTensor = tfc.tensor1d([1], 'float32');

@@ -86,10 +86,10 @@ class SplitIteratorImpl extends OneToManyIterator<string> {
 
   async pump(): Promise<boolean> {
     const chunkResult = await this.upstream.next();
-    if (chunkResult.done && this.carryover === '') {
-      return false;
-    }
-    if (chunkResult.done) {
+    if (chunkResult.done ?? false) {
+      if (this.carryover === '') {
+        return false;
+      }
       // Pretend that the pump succeeded in order to emit the small last batch.
       // The next pump() call will actually fail.
       this.outputQueue.push(this.carryover);

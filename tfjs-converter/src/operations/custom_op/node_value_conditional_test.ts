@@ -17,7 +17,7 @@
 
 import {env, io, NamedTensorMap, Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
-import {copyGraphEntries, setGraphEntry} from '../../data/graph_entries';
+import {copyGraphEntries, ownGraphValue, ownGraphEntry, setGraphEntry} from '../../data/graph_entries';
 import {ExecutionContext} from '../../executor/execution_context';
 import {assertShapesMatchAllowUndefinedSize, mergeElementShape} from '../../executor/tensor_utils';
 import {Graph, Node} from '../types';
@@ -542,6 +542,28 @@ describe('graph executor input and output metadata', () => {
 });
 
 describe('graph dictionaries treat names as data', () => {
+  it('keeps own accessor values, nulls and missing weights distinct', () => {
+    const value = new Tensor<Rank.R0>([], 'float32', {}, 421);
+    const weights = [value];
+    let reads = 0;
+    const entries: {[name: string]: Tensor[]|null} = {
+      ['__proto__']: weights, absent: null,
+      get accessor() {
+        reads++;
+        return weights;
+      }};
+    expect(ownGraphValue(entries, 'constructor')).toBeUndefined();
+    expect(ownGraphValue(entries, 'missing')).toBeUndefined();
+    expect(ownGraphValue(entries, 'absent')).toBeNull();
+    expect(ownGraphValue(entries, 'accessor')).toBe(weights);
+    expect(reads).toBe(1);
+    expect(ownGraphEntry(entries, 'missing')).toBeNull();
+    const context = new ExecutionContext(entries);
+    expect(context.getWeight('missing')).toBeUndefined();
+    expect(context.getWeight('__proto__')).toBe(weights);
+    expect(context.getWeight('accessor')).toBe(weights);
+    expect(reads).toBe(2);
+  });
   it('rejects inherited entries but preserves own names and context precedence', () => {
     const context = new ExecutionContext();
     const value = new Tensor<Rank.R0>([], 'float32', {}, 420);

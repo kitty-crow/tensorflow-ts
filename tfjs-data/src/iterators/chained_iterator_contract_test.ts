@@ -16,7 +16,9 @@
  * =============================================================================
  */
 
-import {iteratorFromConcatenated, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, ZipMismatchMode} from './lazy_iterator';
+import {ByteChunkIterator} from './byte_chunk_iterator';
+import {FileChunkIterator} from './file_chunk_iterator';
+import {iteratorFromConcatenated, LazyIterator, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, ZipMismatchMode} from './lazy_iterator';
 import {test_util} from '@tensorflow/tfjs-core';
 import {RingBuffer} from '../util/ring_buffer';
 import {GrowingRingBuffer} from '../util/growing_ring_buffer';
@@ -134,5 +136,56 @@ describe('ring storage and array iteration presence contracts', () => {
       expect(ring.shift()).toBe(i);
     }
     expect(ring.isEmpty()).toBeTrue();
+  });
+});
+
+
+class TestByteChunks extends ByteChunkIterator {
+  constructor(private readonly upstream: LazyIterator<Uint8Array>) {
+    super();
+  }
+  summary() {
+    return 'Test byte chunks';
+  }
+  next(): Promise<IteratorResult<Uint8Array, null>> {
+    return this.upstream.next();
+  }
+}
+
+describe('stream decoding and split boundaries', () => {
+  it('decodes split multibyte characters, emits the final carryover once and retains read order', async () => {
+    const bytes = new TextEncoder().encode('a€\nb\nlast');
+    const lines = new FileChunkIterator(bytes, {chunkSize: 2}).decodeUTF8().split('\n');
+    expect(await Promise.all([lines.next(), lines.next(), lines.next(), lines.next()]))
+        .toEqual([{value: 'a€', done: false}, {value: 'b', done: false},
+          {value: 'last', done: false}, {value: null, done: true}]);
+    expect(await lines.next()).toEqual({value: null, done: true});
+  });
+
+  it('accepts yielded chunks without a done property and drops the terminal empty carryover', async () => {
+    let calls = 0;
+    const upstream = iteratorFromFunction<Uint8Array, null>((): IteratorResult<Uint8Array, null> => {
+      if (calls++ === 0) {
+        return {value: new TextEncoder().encode('a\n\nb\n')};
+      }
+      return {value: null, done: true};
+    });
+    const lines = new TestByteChunks(upstream).decodeUTF8().split('\n');
+    expect(await lines.toArrayForTest()).toEqual(['a', '', 'b']);
+    expect(await lines.next()).toEqual({value: null, done: true});
+  });
+
+  it('propagates the upstream rejection without emitting an unfinished line', async () => {
+    let calls = 0;
+    const failure = new Error('byte source failed');
+    const upstream = iteratorFromFunction<Uint8Array, null>(async (): Promise<IteratorResult<Uint8Array, null>> => {
+      if (calls++ === 0) {
+        return {value: new TextEncoder().encode('partial'), done: false};
+      }
+      throw failure;
+    });
+    const lines = new TestByteChunks(upstream).decodeUTF8().split('\n');
+    expect(await test_util.rejectedErrorMessage(lines.next())).toBe('byte source failed');
+    expect(calls).toBe(2);
   });
 });

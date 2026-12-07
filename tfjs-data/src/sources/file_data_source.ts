@@ -45,7 +45,9 @@ export class FileDataSource extends DataSource {
   async iterator(): Promise<ByteChunkIterator> {
     if (isLocalPath(this.input) && env().get('IS_NODE')) {
       // tslint:disable-next-line:no-require-imports
-      const fs = require('fs');
+      // CG305: Keep the Node filesystem module lazy; require has an untyped CommonJS return.
+      //@cg-expect-error
+      const fs: typeof import('fs') = require('fs');
       this.input = fs.readFileSync((this.input as string).slice(7));
     }
     // TODO(kangyizhang): Add LocalFileChunkIterator to split local streaming

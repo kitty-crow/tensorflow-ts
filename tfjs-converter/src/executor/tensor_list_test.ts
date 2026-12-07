@@ -37,6 +37,18 @@ describe('TensorList', () => {
     tensor2 = tensor2d([2], [1, 1], 'int32');
   });
 
+  it('distinguishes an unregistered handle from an existing tensor list', () => {
+    const context = new ExecutionContext();
+    expect(context.getTensorList(tensorList.id)).toBeUndefined();
+    context.addTensorList(tensorList);
+    expect(context.getTensorList(tensorList.id)).toBe(tensorList);
+    expect(context.getTensorList(-1)).toBeUndefined();
+    expect(tensorList.size()).toBe(0);
+    tensorList.clearAndClose();
+    tensor.dispose();
+    tensor2.dispose();
+  });
+
   it('should initialize', () => {
     expect(tensorList.size()).toEqual(0);
     expect(tensorList.elementDtype).toEqual(DTYPE);

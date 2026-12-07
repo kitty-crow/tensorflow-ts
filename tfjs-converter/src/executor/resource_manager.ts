@@ -45,7 +45,11 @@ export class ResourceManager {
    * @param name Op node name that creates the `HashTable`. This name is also
    *     used in the inputs list of lookup and import `HashTable` ops.
    */
+  // CG305: The name lookup returns undefined before a hash table has been registered.
+  //@cg-expect-error
   getHashTableHandleByName(name: string) {
+    // CG305: A missing own table name is a normal lookup miss, including inherited names.
+    //@cg-expect-error
     return ownGraphValue(this.hashTableNameToHandle, name);
   }
 
@@ -54,6 +58,8 @@ export class ResourceManager {
    * @param id The id of the handle tensor.
    */
   getHashTableById(id: number): HashTable {
+    // CG305: Missing or disposed hash-table IDs retain the existing undefined lookup result.
+    //@cg-expect-error
     return this.hashTableMap[id];
   }
 

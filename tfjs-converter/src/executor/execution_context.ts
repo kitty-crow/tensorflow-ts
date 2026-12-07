@@ -160,6 +160,8 @@ export class ExecutionContext {
   }
 
   getWeight(name: string): Tensor[] {
+    // CG305: An unregistered weight has no tensor array; preserve the existing undefined result.
+    //@cg-expect-error
     return this.weightMap[name];
   }
 
@@ -168,6 +170,8 @@ export class ExecutionContext {
   }
 
   getTensorArray(id: number): TensorArray {
+    // CG305: An unregistered tensor-array handle returns undefined rather than allocating or throwing.
+    //@cg-expect-error
     return this.tensorArrayMap[id];
   }
 
@@ -176,6 +180,8 @@ export class ExecutionContext {
   }
 
   getTensorList(id: number): TensorList {
+    // CG305: An unregistered tensor-list handle returns undefined rather than allocating or throwing.
+    //@cg-expect-error
     return this.tensorListMap[id];
   }
 

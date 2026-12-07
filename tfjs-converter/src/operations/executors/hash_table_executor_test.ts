@@ -52,6 +52,19 @@ describe('hash_table', () => {
     resourceManager.dispose();
   });
 
+  it('preserves missing table lookups and registered special names', () => {
+    expect(resourceManager.getHashTableHandleByName('constructor')).toBeUndefined();
+    expect(resourceManager.getHashTableById(-1)).toBeUndefined();
+    const table = new HashTable('string', 'float32');
+    resourceManager.addHashTable('__proto__', table);
+    expect(resourceManager.getHashTableHandleByName('__proto__')).toBe(table.handle);
+    expect(resourceManager.getHashTableById(table.id)).toBe(table);
+    const id = table.id;
+    resourceManager.dispose();
+    expect(resourceManager.getHashTableById(id)).toBeUndefined();
+    expect(resourceManager.getHashTableHandleByName('__proto__')).toBeUndefined();
+  });
+
   describe('executeOp', () => {
     describe('HashTable', () => {
       it('should create new tensor on the resourceManager.', async () => {

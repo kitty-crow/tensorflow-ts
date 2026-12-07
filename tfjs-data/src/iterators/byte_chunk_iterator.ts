@@ -95,7 +95,11 @@ class Utf8IteratorImpl extends OneToManyIterator<string> {
       this.decodeChunk = chunk => decoder.decode(chunk, {stream: true});
     } else {
       // tslint:disable-next-line:no-require-imports
+      // CG305: Keep the Node-only decoder load lazy; its CommonJS module boundary is untyped.
+      //@cg-expect-error
       const {StringDecoder}: typeof import('string_decoder') =
+          // CG305: The Node-only require is intentionally evaluated only outside browsers.
+          //@cg-expect-error
           require('string_decoder');
       const decoder = new StringDecoder('utf8');
       this.decodeChunk = chunk => decoder.write(Buffer.from(chunk.buffer));
@@ -107,7 +111,7 @@ class Utf8IteratorImpl extends OneToManyIterator<string> {
 
   async pump(): Promise<boolean> {
     const chunkResult = await this.upstream.next();
-    if (chunkResult.done) {
+    if (chunkResult.done ?? false) {
       return false;
     }
     this.outputQueue.push(this.decodeChunk(chunkResult.value));

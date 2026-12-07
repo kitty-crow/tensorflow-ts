@@ -18,8 +18,43 @@
 
 import {test_util as fixtureTestUtil} from '@tensorflow/tfjs-core';
 import {urlChunkIterator} from './url_chunk_iterator';
+import {isLocalPath} from '../util/source_util';
+import {FileDataSource} from '../sources/file_data_source';
+import {env} from '@tensorflow/tfjs-core';
 
 const TEST_STRING = 'abcdefghijklmnopqrstuvwxyz';
+
+describe('local data source boundary', () => {
+  it('only recognises strings with the exact file scheme', () => {
+    expect(isLocalPath('file:///tmp/data.csv')).toBeTrue();
+    expect(isLocalPath('https://example.test/data.csv')).toBeFalse();
+    expect(isLocalPath('FILE:///tmp/data.csv')).toBeFalse();
+    expect(isLocalPath(null)).toBeFalse();
+    expect(isLocalPath(0)).toBeFalse();
+    expect(isLocalPath(new Uint8Array(0))).toBeFalse();
+    expect(isLocalPath(new Request('https://example.test/data.csv'))).toBeFalse();
+  });
+
+  it('reads a local file through the lazy Node filesystem boundary', async () => {
+    if (!env().getBool('IS_NODE')) {
+      return;
+    }
+    const fs = await import('fs');
+    const os = await import('os');
+    const path = await import('path');
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tfjs-data-contract-'));
+    const filename = path.join(directory, 'bytes.txt');
+    try {
+      fs.writeFileSync(filename, 'abc');
+      const source = new FileDataSource('file://' + filename, {chunkSize: 2});
+      const chunks = await (await source.iterator()).toArrayForTest();
+      expect(chunks).toEqual([new Uint8Array([97, 98]), new Uint8Array([99])]);
+      expect(await (await source.iterator()).toArrayForTest()).toEqual(chunks);
+    } finally {
+      fs.rmSync(directory, {recursive: true, force: true});
+    }
+  });
+});
 
 describe('URLChunkIterator', () => {
   const fetchFunc = (path: string): {ok: true, arrayBuffer: () => Promise<ArrayBuffer>} => {

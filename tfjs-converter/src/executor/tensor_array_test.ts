@@ -20,6 +20,7 @@ import {memory, Tensor, tensor2d, tensor3d} from '@tensorflow/tfjs-core';
 import {test_util} from '@tensorflow/tfjs-core';
 
 import {TensorArray} from './tensor_array';
+import {ExecutionContext} from './execution_context';
 import {validatedSplitLengths} from './tensor_utils';
 
 let tensorArray: TensorArray;
@@ -42,6 +43,17 @@ describe('TensorArray', () => {
     tensor2 = tensor2d([2], [1, 1], 'int32');
   });
   afterEach(() => tensorArray.clearAndClose());
+
+  it('distinguishes an unregistered handle from an existing tensor array', () => {
+    const context = new ExecutionContext();
+    expect(context.getTensorArray(tensorArray.id)).toBeUndefined();
+    context.addTensorArray(tensorArray);
+    expect(context.getTensorArray(tensorArray.id)).toBe(tensorArray);
+    expect(context.getTensorArray(-1)).toBeUndefined();
+    expect(tensorArray.closed).toBeFalse();
+    tensor.dispose();
+    tensor2.dispose();
+  });
 
   it('should initialize', () => {
     expect(tensorArray.size()).toEqual(0);

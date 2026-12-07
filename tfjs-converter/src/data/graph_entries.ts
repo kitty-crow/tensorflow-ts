@@ -17,10 +17,16 @@
 import {util} from '@tensorflow/tfjs-core';
 
 /** Graph names and signature aliases are data, not object prototype members. */
+// CG305: Graph dictionary misses are observable as undefined; present null and accessor values remain unchanged.
+//@cg-expect-error
 export function ownGraphValue<T>(entries: {[key: string]: T}, name: string): T|undefined {
   if (!util.hasOwnEntry(entries, name)) {
+    // CG305: Missing or inherited graph names must return undefined, not null.
+    //@cg-expect-error
     return undefined;
   }
+  // CG305: An own graph property may explicitly contain undefined; preserve the original property read.
+  //@cg-expect-error
   return entries[name];
 }
 

@@ -16,9 +16,8 @@
  * =============================================================================
  */
 
-// Skip tslint any type check cause this method is aiming to check type of
-// input.
-// tslint:disable-next-line:no-any
-export function isLocalPath(source: any): boolean {
+// CG305: The local-path predicate accepts arbitrary inputs and checks their type before reading them.
+//@cg-expect-error
+export function isLocalPath(source: unknown): boolean {
   return (typeof source === 'string') && source.slice(0, 7) === 'file://';
 }
