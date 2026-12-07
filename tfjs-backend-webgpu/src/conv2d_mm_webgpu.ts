@@ -175,7 +175,7 @@ export class Conv2DMMProgram extends FusedActivationProgram implements WebGPUPro
   tileBOuter: number;
   tileInner: number;
   innerElementSize: number;
-  isVec4?: boolean;
+  isVec4: boolean;
   outputComponent: number;
   private sequentialAccessByThreads: boolean;
 
