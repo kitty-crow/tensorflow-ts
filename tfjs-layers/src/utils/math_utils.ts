@@ -40,7 +40,8 @@ export function isInteger(x: number): boolean {
  * @return The product.
  */
 export function arrayProd(
-    array: number[]|ArrayTypes, begin?: number, end?: number): number {
+    array: number[]|ArrayTypes, begin: number|null = null,
+    end: number|null = null): number {
   if (begin == null) {
     begin = 0;
   }
