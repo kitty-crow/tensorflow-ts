@@ -39,9 +39,10 @@ describe('local data source boundary', () => {
     if (!env().getBool('IS_NODE')) {
       return;
     }
-    const fs = await import('fs');
-    const os = await import('os');
-    const path = await import('path');
+    // Keep the Node-only test dependencies lazy under the pinned module target.
+    const fs: typeof import('fs') = require('fs');
+    const os: typeof import('os') = require('os');
+    const path: typeof import('path') = require('path');
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tfjs-data-contract-'));
     const filename = path.join(directory, 'bytes.txt');
     try {
