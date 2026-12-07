@@ -21,7 +21,7 @@ import {FlatDispatchProgram} from './flat_dispatch_program';
 
 export class BatchNormProgram extends FlatDispatchProgram implements WebGPUProgram {
   shaderKey: string;
-  declare dispatchLayout: {x: number[], y?: number[], z?: number[]};
+  declare dispatchLayout: WebGPUProgram['dispatchLayout'];
   uniforms = 'varianceEpsilon : f32,';
   offsetShape: number[]|null;
   scaleShape: number[]|null;
