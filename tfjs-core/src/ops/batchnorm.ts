@@ -54,9 +54,9 @@ import {reshape} from './reshape';
 function batchNorm_<R extends Rank>(
     x: Tensor<R>|TensorLike, mean: Tensor<R>|Tensor1D|TensorLike,
     variance: Tensor<R>|Tensor1D|TensorLike,
-    offset?: Tensor<R>|Tensor1D|TensorLike,
-    scale?: Tensor<R>|Tensor1D|TensorLike,
-    varianceEpsilon?: number): Tensor<R> {
+    offset: Tensor<R>|Tensor1D|TensorLike|null = null,
+    scale: Tensor<R>|Tensor1D|TensorLike|null = null,
+    varianceEpsilon: number|null = null): Tensor<R> {
   if (varianceEpsilon == null) {
     varianceEpsilon = 0.001;
   }
