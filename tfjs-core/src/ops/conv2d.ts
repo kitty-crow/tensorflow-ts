@@ -65,6 +65,8 @@ function conv2d_<T extends Tensor3D|Tensor4D>(
     pad: 'valid'|'same'|number|conv_util.ExplicitPadding,
     dataFormat: 'NHWC'|'NCHW' = 'NHWC',
     dilations: [number, number]|number = [1, 1],
+    // CG305: Preserve omission through to the registered kernel; an own undefined rounding attribute is observable and distinct from null.
+    //@cg-expect-error
     dimRoundingMode?: 'floor'|'round'|'ceil'): T {
   const $x = convertToTensor(x, 'x', 'conv2d', 'float32');
   const $filter = convertToTensor(filter, 'filter', 'conv2d', 'float32');
@@ -96,6 +98,8 @@ function conv2d_<T extends Tensor3D|Tensor4D>(
       () => 'Error in conv2D: Strides should be larger than 0.');
 
   const inputs = {x: x4D, filter: $filter} satisfies Conv2DInputs;
+  // CG305: Preserve the original optional rounding value in the kernel attribute object.
+  //@cg-expect-error
   const attrs = {strides, pad, dataFormat, dilations, dimRoundingMode} satisfies Conv2DAttrs;
 
   // tslint:disable-next-line: no-unnecessary-type-assertion
