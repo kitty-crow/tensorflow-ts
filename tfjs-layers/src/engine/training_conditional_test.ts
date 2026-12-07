@@ -1614,6 +1614,11 @@ describe('dynamic UID contract', () => {
     expect(objectListUid({id: 'invalid'})).toBe('NaN');
     expect(objectListUid([])).toBe('');
   });
+  it('retains inherited IDs and the getter receiver', () => {
+    const parent = {get id() { return this.value; }, value: -1};
+    const child = Object.create(parent, {value: {value: -9}});
+    expect(objectListUid(child)).toBe('9');
+  });
   it('retains repeated reads of accessor-backed IDs', () => {
     let reads = 0;
     const item = {get id() { return ++reads; }};

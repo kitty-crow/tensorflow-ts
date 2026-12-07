@@ -15,12 +15,47 @@
 import {eye, randomNormal, serialization, Tensor, Tensor2D, tensor2d} from '@tensorflow/tfjs-core';
 
 import * as tfl from './index';
-import {checkDistribution, checkFanMode, getInitializer, serializeInitializer, VarianceScaling} from './initializers';
+import {checkDistribution, checkFanMode, getInitializer, Initializer, serializeInitializer, VarianceScaling} from './initializers';
 import {VALID_DISTRIBUTION_VALUES, VALID_FAN_MODE_VALUES} from './keras_format/initializer_config';
 import {deserialize} from './layers/serialization';
+import {LayerForTest} from './utils/test_utils';
 import * as math_utils from './utils/math_utils';
 import {convertPythonicToTs} from './utils/serialization_utils';
 import {parseTestModelTopology, requireTestJsonDict, checkedTestConfig, describeMathCPU, describeMathCPUAndWebGL2, expectNoLeakedTensors, expectTensorsClose, expectTensorsValuesInRange, requiredTestElement, requiredTestEntry} from './utils/test_utils';
+
+describeMathCPU('fast weight initialiser factory contract', () => {
+  it('uses the supplied factory only in fast mode and rejects duplicate names first', () => {
+    class Probe extends LayerForTest {
+      makeWeight(name: string, normal: Initializer, factory: () => Initializer) {
+        return this.addWeight(name, [2], null, normal, null, true, null, factory);
+      }
+    }
+    const layer = new Probe();
+    let calls = 0;
+    const factory = () => {
+      calls++;
+      return getInitializer('ones');
+    };
+    const normal = layer.makeWeight('normal', getInitializer('zeros'), factory);
+    layer.setFastWeightInitDuringBuild(true);
+    const fast = layer.makeWeight('fast', getInitializer('zeros'), factory);
+    const fallback = layer.makeWeight('fallback', getInitializer('ones'), null);
+    try {
+      expect(normal.read().dataSync()).toEqual(new Float32Array([0, 0]));
+      expect(fast.read().dataSync()).toEqual(new Float32Array([1, 1]));
+      expect(fallback.read().dataSync()).toEqual(new Float32Array([0, 0]));
+      expect(calls).toBe(1);
+      expect(() => layer.makeWeight('fast', getInitializer('zeros'), factory))
+          .toThrowError(/Duplicate weight name/);
+      expect(calls).toBe(1);
+      expect(layer.trainableWeights).toEqual([normal, fast, fallback]);
+    } finally {
+      normal.dispose();
+      fast.dispose();
+      fallback.dispose();
+    }
+  });
+});
 
 describeMathCPU('Zeros initializer', () => {
   it('1D', () => {

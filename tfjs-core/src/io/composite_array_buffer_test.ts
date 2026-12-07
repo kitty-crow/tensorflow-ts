@@ -17,7 +17,7 @@
 // Initialise the real platform for standalone Jasmine execution.
 import '../base_side_effects';
 
-import {expectArraysEqual, requiredTestEntry, requiredTestProperty} from '../test_util';
+import {expectArraysEqual, requiredTestEntry, requiredTestProperty, rejectedErrorMessage} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
 import {ENGINE} from '../engine';
 import {Tensor} from '../tensor';
@@ -27,6 +27,50 @@ import {ModelJSON, requiredWeightByteSize, WeightData, WeightsManifestEntry} fro
 import {streamWeights, weightsLoaderFactory} from './weights_loader';
 
 describe('weight shard selection', () => {
+  it('retains quantised and ordinary weight offsets across shards', async () => {
+    const values = new Map<number, number[]>();
+    let id = 801;
+    spyOn(ENGINE, 'makeTensor').and.callFake((data, shape, dtype) => {
+      if (!(data instanceof Float32Array)) {
+        throw new Error('Expected float weights');
+      }
+      const result = new Tensor(shape, dtype, {}, id++);
+      values.set(result.id, Array.from(data));
+      return result;
+    });
+    const bytes = new Uint8Array(6);
+    bytes.set([2, 4]);
+    bytes.set(new Uint8Array(new Float32Array([9]).buffer), 2);
+    const specs: WeightsManifestEntry[] = [
+      {name: 'quantised', dtype: 'float32', shape: [2],
+        quantization: {dtype: 'uint8', min: -1, scale: 0.5}},
+      {name: 'plain', dtype: 'float32', shape: [1]}
+    ];
+    const load = weightsLoaderFactory(async urls => {
+      expect(urls).toEqual(['./first', './second']);
+      return [bytes.slice(0, 3).buffer, bytes.slice(3).buffer];
+    });
+    const weights = await load([{paths: ['first', 'second'], weights: specs}],
+        './', ['plain', 'quantised']);
+    expect(Object.keys(weights)).toEqual(['quantised', 'plain']);
+    expect(values.get(requiredTestEntry(weights, 'quantised').id)).toEqual([0, 1]);
+    expect(values.get(requiredTestEntry(weights, 'plain').id)).toEqual([9]);
+  });
+
+  it('rejects present but absent quantisation before fetching shards', async () => {
+    const malformed: WeightsManifestEntry = {
+      name: 'bad', dtype: 'float32', shape: [1]
+    };
+    Object.defineProperty(malformed, 'quantization', {value: undefined});
+    let calls = 0;
+    const load = weightsLoaderFactory(async () => {
+      calls++;
+      return [];
+    });
+    expect(await rejectedErrorMessage(load([{paths: ['bad'], weights: [malformed]}])))
+        .toMatch(/dtype/);
+    expect(calls).toBe(0);
+  });
   it('requests only selected groups in manifest order and retains path order', async () => {
     const failure = new Error('stop before decoding');
     const requests: string[][] = [];
@@ -113,6 +157,13 @@ describe('weight stream response boundary', () => {
 });
 
 describe('sorted buffer search', () => {
+  it('passes sparse slots unchanged to the comparator', () => {
+    const slots = new Array<number>(1);
+    const compare = jasmine.createSpy('compare').and.returnValue(0);
+    expect(search(slots, compare)).toBe(0);
+    expect(compare.calls.count()).toBe(1);
+    expect(compare.calls.argsFor(0)).toEqual([undefined]);
+  });
   it('returns minus one for missing values without reading outside the array', () => {
     const values = [1, 3, 5];
     expect(search([], (value: number) => 3 - value)).toBe(-1);
@@ -251,6 +302,17 @@ describe('CompositeArrayBuffer', () => {
       new Uint8Array([1, 2]), new Uint8Array([3, 4, 5])
     ]);
     expectArraysEqual(new Uint8Array(composite.slice(1, 4)), [2, 3, 4]);
+  });
+
+  it('retains the backing-buffer extent for an offset typed-array view', () => {
+    const backing = new Uint8Array([8, 1, 2, 9]);
+    const view = backing.subarray(1, 3);
+    const composite = new CompositeArrayBuffer(view);
+    expect(view.byteOffset).toBe(1);
+    expect(view.byteLength).toBe(2);
+    expect(composite.byteLength).toBe(4);
+    expectArraysEqual(new Uint8Array(composite.slice(1, 3)), [1, 2]);
+    expectArraysEqual(new Uint8Array(composite.slice()), backing);
   });
 
   it('supports TypedArray input', () => {

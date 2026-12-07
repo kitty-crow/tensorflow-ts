@@ -32,7 +32,7 @@ export const DTYPE_VALUE_SIZE_MAP: {[dtype: string]: number} = {
 
 /** Fixed-width weight dtypes have a known positive byte size. */
 export function requiredWeightByteSize(dtype: string, name: string): number {
-  const size = DTYPE_VALUE_SIZE_MAP[dtype];
+  const size = DTYPE_VALUE_SIZE_MAP[dtype] ?? null;
   if (typeof size !== 'number') {
     throw new Error(`Unsupported dtype in weight '${name}': ${dtype}`);
   }

@@ -23,8 +23,71 @@ import {ModelStoreManagerRegistry, moveModel} from './model_management';
 import {getModelArtifactsForJSONSync, getModelArtifactsInfoForJSON, getModelJSONForModelArtifacts} from './io_utils';
 import {listStoredModels, loadStoredModelArtifacts, purgeStoredModelArtifacts} from './local_storage';
 import {IORouterRegistry} from './router_registry';
-import {ModelArtifacts, ModelArtifactsInfo} from './types';
-import {requiredTestEntry, requiredTestProperty} from '../test_util';
+import {ModelArtifacts, ModelArtifactsInfo, ModelJSON} from './types';
+import {HTTPRequest, httpRouter} from './http';
+import {requiredTestEntry, requiredTestProperty, rejectedErrorMessage} from '../test_util';
+
+describe('HTTP model and weight transport boundaries', () => {
+  it('keeps topology-only metadata and omitted weight fields', async () => {
+    const url = 'https://example.test/model.json';
+    const json = {modelTopology: {name: 'model'}, userDefinedMetadata: {nested: [0, false, null]}};
+    const requests: string[] = [];
+    const handler = new HTTPRequest(url, {fetchFunc: async input => {
+      requests.push(String(input));
+      return new Response(JSON.stringify(json));
+    }});
+    const artifacts = await handler.load();
+    expect(requests).toEqual([url]);
+    expect(artifacts.modelTopology).toEqual(json.modelTopology);
+    expect(artifacts.userDefinedMetadata).toEqual(json.userDefinedMetadata);
+    expect(Object.keys(artifacts)).toEqual([
+      'modelTopology', 'format', 'generatedBy', 'convertedBy', 'userDefinedMetadata'
+    ]);
+    expect(Object.prototype.hasOwnProperty.call(artifacts, 'weightData')).toBeFalse();
+  });
+
+  it('loads weight specs and shard bytes in manifest order', async () => {
+    const url = 'https://example.test/model.json?v=1';
+    const json: ModelJSON = {modelTopology: {}, weightsManifest: [
+      {paths: ['a', 'b'], weights: [{name: 'one', dtype: 'float32', shape: [1]}]},
+      {paths: ['c'], weights: [{name: 'two', dtype: 'float32', shape: [1]}]}
+    ]};
+    const requests: string[] = [];
+    const handler = new HTTPRequest(url, {fetchFunc: async input => {
+      const request = String(input);
+      requests.push(request);
+      if (request === url) {
+        return new Response(JSON.stringify(json));
+      }
+      const shard = new Map([['a', [0, 1]], ['b', [2, 3]], ['c', [4, 5, 6, 7]]]);
+      const name = request.slice(request.lastIndexOf('/') + 1, request.indexOf('?'));
+      return new Response(new Uint8Array(shard.get(name) ?? []));
+    }});
+    const artifacts = await handler.load();
+    expect(requests).toEqual([url, 'https://example.test/a?v=1',
+      'https://example.test/b?v=1', 'https://example.test/c?v=1']);
+    const specs = requiredTestProperty(artifacts, 'weightSpecs');
+    expect(specs.map(spec => spec.name)).toEqual(['one', 'two']);
+    const bytes = requiredTestProperty(artifacts, 'weightData');
+    if (!Array.isArray(bytes)) {
+      throw new Error('Expected ordered HTTP shard buffers.');
+    }
+    expect(bytes.map(buffer => Array.from(new Uint8Array(buffer))))
+        .toEqual([[0, 1], [2, 3], [4, 5, 6, 7]]);
+  });
+
+  it('retains the JSON parse diagnostic and supports the HTTP URL pair router', async () => {
+    const url = 'https://example.test/model.json';
+    const handler = new HTTPRequest(url, {fetchFunc: async () => new Response('{')});
+    expect(await rejectedErrorMessage(handler.load())).toBe(
+        'Failed to parse model JSON of response from ' + url +
+        '. Please make sure the server is serving valid JSON for this request.');
+    expect(new HTTPRequest(url)).toBeInstanceOf(HTTPRequest);
+    expect(new HTTPRequest(url, null)).toBeInstanceOf(HTTPRequest);
+    expect(httpRouter([url, 'https://example.test/weights.bin'])).toBeInstanceOf(HTTPRequest);
+    expect(httpRouter([url, 'file://weights.bin'])).toBeNull();
+  });
+});
 
 describe('model JSON metadata round trip', () => {
   it('retains present graph metadata and omits null metadata in wire order', () => {

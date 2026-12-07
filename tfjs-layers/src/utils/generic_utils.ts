@@ -115,6 +115,8 @@ export function objectListUid<T>(objs: T|T[]): string {
       throw new TypeError(`Cannot read properties of ${obj} (reading 'id')`);
     }
     // Preserve ordinary property lookup, including inherited and accessor IDs.
+    // CG305: Preserve arbitrary ID values, inherited IDs and the original getter receiver.
+    //@cg-expect-error
     if (Reflect.get(Object(obj), 'id', obj) == null) {
       throw new ValueError(
           `Object ${obj} passed to objectListUid without an id`);
@@ -122,6 +124,8 @@ export function objectListUid<T>(objs: T|T[]): string {
     if (retVal !== '') {
       retVal = retVal + ', ';
     }
+    // CG305: Math.abs must perform native coercion on the second property read, including native failures.
+    //@cg-expect-error
     retVal = `${retVal}${Math.abs(Reflect.get(Object(obj), 'id', obj))}`;
   }
   return retVal;

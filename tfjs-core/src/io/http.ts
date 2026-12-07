@@ -93,7 +93,7 @@ export class HTTPRequest implements IOHandler {
    * control of transport. A pair of URLs identifies separate model resources.
    * Reject an existing request body because save() constructs its own body.
    */
-  constructor(path: string, loadOptions?: LoadOptions) {
+  constructor(path: string, loadOptions: LoadOptions = {}) {
     if (loadOptions == null) {
       loadOptions = {};
     }
@@ -177,6 +177,8 @@ export class HTTPRequest implements IOHandler {
     }
     let modelJSON: ModelJSON;
     try {
+      // CG305: Response.json is an untyped wire boundary; retain the existing topology and manifest validation and metadata.
+      //@cg-expect-error
       modelJSON = await modelConfigRequest.json();
     } catch (e) {
       let message = `Failed to parse model JSON of response from ${this.path}.`;
@@ -316,7 +318,7 @@ export const httpRouter: IORouter =
       {
         let isHTTP = true;
         if (Array.isArray(url)) {
-          isHTTP = url.every(urlItem => isHTTPScheme(urlItem));
+          isHTTP = url.every((urlItem: string) => isHTTPScheme(urlItem));
         } else {
           isHTTP = isHTTPScheme(url);
         }

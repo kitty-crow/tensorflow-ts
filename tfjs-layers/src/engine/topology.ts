@@ -1335,7 +1335,7 @@ export abstract class Layer extends serialization.Serializable {
       regularizer?: Regularizer, trainable?: boolean, constraint?: Constraint,
       // CG305: Fast weight initialization may omit its custom initializer factory.
       //@cg-expect-error
-      getInitializerFunc?: Function): LayerVariable {
+      getInitializerFunc?: () => Initializer): LayerVariable {
     // Reject duplicate weight names.
     if (this._addedWeightNames.indexOf(name) !== -1) {
       throw new ValueError(

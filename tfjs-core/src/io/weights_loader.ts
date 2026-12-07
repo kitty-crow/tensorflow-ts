@@ -214,6 +214,8 @@ export function weightsLoaderFactory(
       let groupOffset = 0;
       manifestGroupConfig.weights.forEach(weightsEntry => {
         const rawDtype = ('quantization' in weightsEntry) ?
+          // CG305: A present but absent quantization value must retain its native property-access failure before any fetch.
+          //@cg-expect-error
           weightsEntry.quantization.dtype :
           weightsEntry.dtype;
 

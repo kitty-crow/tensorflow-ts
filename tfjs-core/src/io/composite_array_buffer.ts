@@ -211,6 +211,8 @@ export function search<T>(sortedArray: T[], compare: (t: T) => number): number {
 
   while (min <= max) {
     const middle = Math.floor((max - min) / 2) + min;
+    // CG305: The generic search forwards a sparse slot unchanged to the caller's comparison function.
+    //@cg-expect-error
     const side = compare(sortedArray[middle]);
 
     if (side === 0) {
