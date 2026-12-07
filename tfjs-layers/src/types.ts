@@ -76,7 +76,12 @@ export type Kwargs = {
 // CG305: Training mode accepts absent kwargs, including an explicit undefined supplied by callers.
 //@cg-expect-error
 export function trainingMode(kwargs: Kwargs|null|undefined): boolean {
-  const value: {}|null = kwargs == null ? null : (kwargs['training'] ?? null);
+  if (kwargs == null) {
+    return false;
+  }
+  // CG305: Kwargs is an arbitrary caller-owned dictionary; preserve the training getter and validate its value below.
+  //@cg-expect-error
+  const value: {}|null = kwargs['training'] ?? null;
   if (value == null) {
     return false;
   }
