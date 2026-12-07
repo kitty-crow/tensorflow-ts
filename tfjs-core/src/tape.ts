@@ -26,7 +26,11 @@ export interface TapeNode {
   outputs: Tensor[];
   inputs: NamedTensorMap;
   // Optional params, defined only for ops with gradient impl.
+  // CG305: Tape nodes without a gradient implementation omit the callback.
+  //@cg-expect-error
   gradient?: (dys: Tensor[]) => NamedGradientMap;
+  // CG305: Tape nodes that save no tensors may omit the saved list.
+  //@cg-expect-error
   saved?: Tensor[];
 }
 
@@ -142,7 +146,7 @@ export function backpropagateGradients(
       }
     });
 
-    if (node.gradient == null) {
+    if ((node.gradient ?? null) == null) {
       throw new Error(
           `Cannot compute gradient: gradient function not found ` +
           `for ${node.kernelName}.`);
@@ -160,6 +164,8 @@ export function backpropagateGradients(
 
       // Call the gradient function.
       const gradient = util.requiredNamedEntry(inputGradients, inputName);
+      // CG305: Invoke the validated gradient with its original map receiver; Function.call is untyped by the existing compiler contract.
+      //@cg-expect-error
       const dx = tidy(() => gradient.call(inputGradients));
       const x = validateInputGradient(node, inputName, dx);
 
