@@ -915,7 +915,7 @@ describe('graph model loader field and ownership contracts', () => {
       }
     };
     Object.setPrototypeOf(artifacts, {
-      get weightData() {
+      get weightData(): null {
         expect(this).toBe(artifacts);
         reads.push('data');
         return null;
@@ -992,11 +992,11 @@ describe('graph model loader field and ownership contracts', () => {
       return reader.call(stream);
     });
     const artifacts: io.ModelArtifacts = {
-      get modelTopology() {
+      get modelTopology(): tensorflow.IGraphDef {
         reads.push('topology');
         return {versions: {producer: 1, minConsumer: 0}, node: []};
       },
-      get weightSpecs() {reads.push('specs'); return [];},
+      get weightSpecs(): io.WeightsManifestEntry[] {reads.push('specs'); return [];},
       get getWeightStream() {
         reads.push('stream getter');
         return function(this: io.ModelArtifacts) {
