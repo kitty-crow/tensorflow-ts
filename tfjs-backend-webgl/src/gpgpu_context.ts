@@ -663,7 +663,7 @@ export class GPGPUContext {
       return;
     }
     // Start a new loop that polls.
-    let scheduleFn: NonNullable<Parameters<typeof util.repeatedTry>[3]>|null = null;
+    let scheduleFn: ((functionRef: Function, delay: number) => void)|null = null;
     if ('setTimeoutCustom' in env().platform) {
       // CG305: The platform interface has an optional scheduler; preserve the existing presence check and bound receiver.
       //@cg-expect-error
