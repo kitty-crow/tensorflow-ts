@@ -466,3 +466,53 @@ describeWithFlags('batch normalisation dispatch defaults', ALL_ENVS, () => {
     expect(tf.memory().numTensors).toBe(before);
   });
 });
+
+
+describeWithFlags('loss weight default contracts', ALL_ENVS, () => {
+  it('preserves omitted and null weights, explicit zero and reduction semantics', () => {
+    const before = tf.memory().numTensors;
+    tf.tidy(() => {
+      const labels = tf.tensor2d([[0, 1], [1, 0]]);
+      const predictions = tf.tensor2d([[0.25, 0.75], [0.8, 0.2]]);
+      const weights = tf.tensor2d([[1, 0], [2, 0]]);
+      const check = (a: tf.Tensor, b: tf.Tensor) => {
+        expect(a.shape).toEqual(b.shape);
+        expect(a.dtype).toBe(b.dtype);
+        expectArraysClose(a.dataSync(), b.dataSync());
+      };
+      const losses = tf.losses;
+      check(losses.computeWeightedLoss(predictions), losses.computeWeightedLoss(predictions, null));
+      check(losses.absoluteDifference(labels, predictions), losses.absoluteDifference(labels, predictions, null));
+      check(losses.cosineDistance(labels, predictions, 1), losses.cosineDistance(labels, predictions, 1, null));
+      check(losses.hingeLoss(labels, predictions), losses.hingeLoss(labels, predictions, null));
+      check(losses.huberLoss(labels, predictions), losses.huberLoss(labels, predictions, null));
+      check(losses.logLoss(labels, predictions), losses.logLoss(labels, predictions, null));
+      check(losses.meanSquaredError(labels, predictions), losses.meanSquaredError(labels, predictions, null));
+      check(losses.sigmoidCrossEntropy(labels, predictions), losses.sigmoidCrossEntropy(labels, predictions, null));
+      const reduction = tf.Reduction;
+      expectArraysClose(losses.computeWeightedLoss(predictions, 0, reduction.NONE).dataSync(), [0, 0, 0, 0]);
+      expectArraysClose(losses.computeWeightedLoss(predictions, weights, reduction.SUM).dataSync(), [1.85]);
+      expectArraysClose(losses.computeWeightedLoss(predictions, null, reduction.MEAN).dataSync(), [0.5]);
+      expectArraysClose(losses.absoluteDifference(labels, predictions, null, reduction.NONE).dataSync(), [0.25, 0.25, 0.2, 0.2]);
+      expect(weights.isDisposed).toBeFalse();
+      expect(labels.isDisposed).toBeFalse();
+      expect(predictions.isDisposed).toBeFalse();
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+
+  it('retains gradient values and shape errors when weight arguments are omitted', () => {
+    const before = tf.memory().numTensors;
+    tf.tidy(() => {
+      const y = tf.tensor1d([1, 3]);
+      const x = tf.tensor1d([2, 1]);
+      const gradOmitted = tf.grad(v => tf.losses.meanSquaredError(y, v))(x);
+      const gradNull = tf.grad(v => tf.losses.meanSquaredError(y, v, null))(x);
+      expectArraysClose(gradOmitted.dataSync(), [1, -2]);
+      expectArraysClose(gradNull.dataSync(), gradOmitted.dataSync());
+      expect(() => tf.losses.meanSquaredError([1, 2], [1])).toThrowError(/shape/i);
+      expect(() => tf.losses.meanSquaredError([1, 2], [1], null)).toThrowError(/shape/i);
+    });
+    expect(tf.memory().numTensors).toBe(before);
+  });
+});
