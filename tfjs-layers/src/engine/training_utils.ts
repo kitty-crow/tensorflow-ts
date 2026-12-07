@@ -45,7 +45,11 @@ function standardizeSampleOrClassWeights(
   }
   if (numOutputs === 1) {
     const outputName = requiredElement(outputNames, 0);
+    // CG305: A present named weight may resolve to undefined; retain its single output slot rather than substituting the input map or null.
+    //@cg-expect-error
     return typeof xWeight === 'object' && outputName in xWeight ?
+        // CG305: Preserve inherited and own named values, including explicit undefined.
+        //@cg-expect-error
         [(xWeight as ClassWeightMap)[outputName]] :
         [xWeight as ClassWeight];
   }
@@ -59,11 +63,12 @@ function standardizeSampleOrClassWeights(
     return xWeight;
   }
   const keys = typeof xWeight === 'object' ? Object.keys(xWeight) : [];
-  if (keys.length > 0 &&
-      typeof (xWeight as ClassWeightMap)[requiredElement(keys, 0)] === 'object') {
+  if (firstWeightIsObject(xWeight as ClassWeightMap, keys)) {
     const output: ClassWeight[] = [];
     outputNames.forEach(outputName => {
       if (outputName in xWeight) {
+        // CG305: Present weights can be undefined; only a missing name maps to null.
+        //@cg-expect-error
         output.push((xWeight as ClassWeightMap)[outputName]);
       } else {
         output.push(null);
@@ -77,6 +82,17 @@ function standardizeSampleOrClassWeights(
         `${numOutputs} elements or an object with ${outputNames} keys. ` +
         `Provided ${weightType} not understood: ${JSON.stringify(xWeight)}`);
   }
+}
+
+/** Classify the first enumerable weight without changing null or getter order. */
+function firstWeightIsObject(weights: ClassWeightMap, keys: string[]): boolean {
+  if (keys.length === 0) {
+    return false;
+  }
+  const key = requiredElement(keys, 0);
+  // Undefined and false are both non-objects; explicit null is still an object.
+  const {[key]: first = false} = weights;
+  return typeof first === 'object';
 }
 
 /**
