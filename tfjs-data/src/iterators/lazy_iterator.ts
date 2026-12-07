@@ -380,13 +380,17 @@ export abstract class LazyIterator<T> {
    */
   columnMajorBatch(
       batchSize: number, smallLastBatch = true,
-      // tslint:disable-next-line:no-any
+      // The public callback accepts heterogeneous nested leaves, not just the iterator's row type.
+      // CG305: Existing explicitly typed callback parameters and arbitrary replacement leaves must remain accepted.
+      //@cg-expect-error
       zipFn: (xs: any[]) => DeepMapResult = zipToList):
       LazyIterator<tf.TensorContainer> {
     // First collect the desired number of input elements as a row-major batch.
     const rowBatches = this.rowMajorBatch(batchSize, smallLastBatch);
     // Now 'rotate' or 'pivot' the data, collecting all values from each column
     // in the batch (i.e., for each key within the elements) into an array.
+    // CG305: A custom zip callback can return arbitrary leaf values, including undefined, without coercion by the batching adapter.
+    //@cg-expect-error
     return rowBatches.map(x => deepZip(x, zipFn));
   }
 
