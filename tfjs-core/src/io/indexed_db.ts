@@ -160,7 +160,7 @@ export class BrowserIndexedDB implements IOHandler {
    * @returns A `Promise` of `SaveResult`, if the action is put, or a `Promise`
    *   of `ModelArtifacts`, if the action is get.
    */
-  private databaseAction(modelPath: string, modelArtifacts?: ModelArtifacts):
+  private databaseAction(modelPath: string, modelArtifacts: ModelArtifacts|null = null):
       Promise<ModelArtifacts|SaveResult> {
     return new Promise<ModelArtifacts|SaveResult>((resolve, reject) => {
       const openRequest = this.indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
@@ -334,6 +334,8 @@ export class BrowserIndexedDBManager implements ModelStoreManager {
             const db = openRequest.result;
             const tx = db.transaction(INFO_STORE_NAME, 'readonly');
             const store = tx.objectStore(INFO_STORE_NAME);
+            // CG305: IndexedDB returns untyped stored records; preserve the original request and result, including native failure for malformed records.
+            //@cg-expect-error
             const getAllInfoRequest: IDBRequest<StoredModelInfo[]> = store.getAll();
             getAllInfoRequest.onsuccess = () => {
               const out: {[path: string]: ModelArtifactsInfo} = {};
@@ -391,6 +393,8 @@ export class BrowserIndexedDBManager implements ModelStoreManager {
               //@cg-expect-error
               const deleteModelRequest = modelStore.delete(path);
               deleteModelRequest.onsuccess = () =>
+                  // CG305: Re-read the original request result only after model data deletion succeeds; do not capture or validate it earlier.
+                  //@cg-expect-error
                   resolve(getInfoRequest.result.modelArtifactsInfo);
               deleteModelRequest.onerror = error =>
                   reject(getInfoRequest.error);
