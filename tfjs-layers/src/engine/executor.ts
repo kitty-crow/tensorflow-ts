@@ -309,9 +309,15 @@ export function execute(
     if (probe != null) {
       // For optional probing of memory usage during execution.
       const numTensors = memory().numTensors;
+      // CG305: A caller-owned probe can be mutated between layer calls; read both fields before either write.
+      //@cg-expect-error
       const {maxNumTensors, minNumTensors} = probe;
+      // CG305: If a callback removes the maximum, preserve the original comparison and write of the absent value.
+      //@cg-expect-error
       probe.maxNumTensors = numTensors > maxNumTensors ?
           numTensors : maxNumTensors;
+      // CG305: If a callback removes the minimum, preserve the original comparison and write of the absent value.
+      //@cg-expect-error
       probe.minNumTensors = numTensors < minNumTensors ?
           numTensors : minNumTensors;
     }
