@@ -22,7 +22,6 @@ import {MatMulPackedProgram} from '../matmul_packed_webgpu';
 import {MatMulReduceProgram} from '../matmul_reduce_webgpu';
 import {MatMulSmallOutputSizeProgram} from '../matmul_small_output_size_webgpu';
 import {BiasActivationProgram, MatMulSplitKProgram} from '../matmul_splitK_webgpu';
-import {WebGPUProgram} from '../webgpu_program';
 import {MatMulProgramType, selectMatMulProgramType} from '../webgpu_util';
 
 import {fill} from './Fill';
@@ -56,7 +55,8 @@ export function batchMatMulImpl({
     {type: 'int32', data: [innerShapeA]}
   ];
 
-  let program: WebGPUProgram;
+  let program: MatMulReduceProgram|MatMulSplitKProgram|
+      MatMulSmallOutputSizeProgram|MatMulPackedProgram;
   let out: TensorInfo;
   const outputShape: [number, number, number] =
       [batchDim, outerShapeA, outerShapeB];
