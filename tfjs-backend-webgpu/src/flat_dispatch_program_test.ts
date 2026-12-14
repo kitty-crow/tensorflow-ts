@@ -83,6 +83,24 @@ import {SparseSegmentIdCountProgram, SparseSegmentSumProgram} from './sparse_seg
 import {UnsortedSegmentSumProgram} from './unsorted_segment_sum_webgpu';
 import {resizeBackpropGeometry} from './kernels/resize_backprop_geometry';
 
+type RecordedWebGPUDispatch = {
+  program: Parameters<WebGPUBackend['runWebGPUProgram']>[0];
+  inputs: TensorInfo[];
+  uniforms: {type: string, data: number[]}[];
+};
+
+/** Capture only the arguments under test, without optional spy tuple elements. */
+function captureWebGPUDispatch(
+    backend: jasmine.SpyObj<WebGPUBackend>, result: TensorInfo):
+    () => RecordedWebGPUDispatch {
+  const calls: RecordedWebGPUDispatch[] = [];
+  backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms = []) => {
+    calls.push({program, inputs, uniforms});
+    return result;
+  });
+  return () => test_util.requiredTestElement(calls, calls.length - 1);
+}
+
 describe('WebGPU TopK CPU fallback contract', () => {
   it('keeps the requested value and index ordering on CPU fallback', () => {
     const backend = jasmine.createSpyObj<WebGPUBackend>('topK backend',
@@ -598,22 +616,22 @@ describe('WebGPU fused convolution and matmul defaults', () => {
     const x: TensorInfo = {dataId: {}, shape: [1, 4, 4, 2], dtype: 'float32'};
     const filter: TensorInfo = {dataId: {}, shape: [2, 2, 2, 2], dtype: 'float32'};
     const result: TensorInfo = {dataId: {}, shape: x.shape.slice(), dtype: 'float32'};
-    backend.runWebGPUProgram.and.returnValue(result);
+    const lastDispatch = captureWebGPUDispatch(backend, result);
     const attrs: KernelAttributes<FusedConv2DAttrs> = {
       strides: 1, pad: 'same', dataFormat: 'NHWC', dilations: 1,
       dimRoundingMode: null, activation: 'leakyrelu'
     };
     expect(fusedConv2d({inputs: {x, filter}, backend, attrs})).toBe(result);
-    const call = backend.runWebGPUProgram.calls.mostRecent().args;
-    expect(call[0].variableNames).toEqual(['x', 'W']);
-    expect(call[1]).toEqual([x, filter]);
-    expect(call[3]).toContain({type: 'float32', data: [0]});
+    const call = lastDispatch();
+    expect(call.program.variableNames).toEqual(['x', 'W']);
+    expect(call.inputs).toEqual([x, filter]);
+    expect(call.uniforms).toContain({type: 'float32', data: [0]});
     const bias: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     fusedConv2d({inputs: {x, filter, bias}, backend,
       attrs: {...attrs, leakyreluAlpha: 0.25}});
-    const biased = backend.runWebGPUProgram.calls.mostRecent().args;
-    expect(biased[1]).toEqual([x, filter, bias]);
-    expect(biased[3]).toContain({type: 'float32', data: [0.25]});
+    const biased = lastDispatch();
+    expect(biased.inputs).toEqual([x, filter, bias]);
+    expect(biased.uniforms).toContain({type: 'float32', data: [0.25]});
   });
 
   it('keeps fused matmul defaults and the supplied bias and slope', () => {
@@ -623,18 +641,18 @@ describe('WebGPU fused convolution and matmul defaults', () => {
     const a: TensorInfo = {dataId: {}, shape: [1, 2, 3], dtype: 'float32'};
     const b: TensorInfo = {dataId: {}, shape: [1, 3, 4], dtype: 'float32'};
     const result: TensorInfo = {dataId: {}, shape: [1, 2, 4], dtype: 'float32'};
-    backend.runWebGPUProgram.and.returnValue(result);
+    const lastDispatch = captureWebGPUDispatch(backend, result);
     const attrs = {transposeA: false, transposeB: false, activation: 'leakyrelu'} as const;
     expect(_fusedMatMul({inputs: {a, b}, backend, attrs})).toEqual(result);
-    const call = backend.runWebGPUProgram.calls.mostRecent().args;
-    expect(call[1]).toEqual([a, b]);
-    expect(call[3]).toContain({type: 'float32', data: [0]});
+    const call = lastDispatch();
+    expect(call.inputs).toEqual([a, b]);
+    expect(call.uniforms).toContain({type: 'float32', data: [0]});
     const bias: TensorInfo = {dataId: {}, shape: [4], dtype: 'float32'};
     _fusedMatMul({inputs: {a, b, bias}, backend,
       attrs: {...attrs, leakyreluAlpha: 0.25}});
-    const biased = backend.runWebGPUProgram.calls.mostRecent().args;
-    expect(biased[1]).toEqual([a, b, bias]);
-    expect(biased[3]).toContain({type: 'float32', data: [0.25]});
+    const biased = lastDispatch();
+    expect(biased.inputs).toEqual([a, b, bias]);
+    expect(biased.uniforms).toContain({type: 'float32', data: [0.25]});
   });
 });
 
@@ -847,7 +865,7 @@ describe('optional WebGPU dispatch axes', () => {
 describe('WebGPU ordered kernel attribute boundary', () => {
   it('reports missing attributes before invoking backend storage', () => {
     const backend = jasmine.createSpyObj<WebGPUBackend>('ordered backend', ['readSync']);
-    Object.setPrototypeOf(backend, WebGPUBackend.prototype);
+    expect(Reflect.setPrototypeOf(backend, WebGPUBackend.prototype)).toBeTrue();
     expect(() => concat({inputs: {}, backend}))
         .toThrowError('Concat requires a number axis attribute.');
     expect(() => pack({inputs: {}, backend}))
@@ -977,7 +995,7 @@ describe('WebGPU required kernel attribute dispatch', () => {
     const variance: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     const scale: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     const offset: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
-    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms) => {
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms = []) => {
       expect(program instanceof BatchNormProgram).toBeTrue();
       expect(inputs).toEqual([x, mean, variance, offset, scale]);
       expect(dtype).toBe('float32');
@@ -996,7 +1014,7 @@ describe('WebGPU required kernel attribute dispatch', () => {
         'mirror pad backend', ['runWebGPUProgram']);
     const x: TensorInfo = {dataId: {}, shape: [3, 4], dtype: 'int32'};
     const result: TensorInfo = {dataId: {}, shape: [4, 7], dtype: 'int32'};
-    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms) => {
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms = []) => {
       expect(program instanceof MirrorPadProgram).toBeTrue();
       expect(program.outputShape).toEqual(result.shape);
       expect(inputs).toEqual([x]);
@@ -1058,21 +1076,21 @@ describe('WebGPU draw and depthwise defaults', () => {
     const filter: TensorInfo = {dataId: {}, shape: [1, 1, 1, 1], dtype: 'float32'};
     const bias: TensorInfo = {dataId: {}, shape: [1], dtype: 'float32'};
     const result: TensorInfo = {dataId: {}, shape: x.shape, dtype: 'float32'};
-    backend.runWebGPUProgram.and.returnValue(result);
+    const lastDispatch = captureWebGPUDispatch(backend, result);
     const attrs = {strides: 1, pad: 'same' as const, dataFormat: 'NHWC' as const,
       dilations: 1, dimRoundingMode: 'floor' as const, activation: 'leakyrelu' as const};
     expect(fusedDepthwiseConv2D({inputs: {x, filter}, backend, attrs})).toBe(result);
-    const omitted = backend.runWebGPUProgram.calls.mostRecent().args;
-    expect(omitted[1]).toEqual([x, filter]);
-    expect(omitted[3]).toContain({type: 'float32', data: [NaN]});
+    const omitted = lastDispatch();
+    expect(omitted.inputs).toEqual([x, filter]);
+    expect(omitted.uniforms).toContain({type: 'float32', data: [NaN]});
     fusedDepthwiseConv2D({inputs: {x, filter, bias}, backend,
       attrs: {...attrs, leakyreluAlpha: 0}});
-    const zero = backend.runWebGPUProgram.calls.mostRecent().args;
-    expect(zero[1]).toEqual([x, filter, bias]);
-    expect(zero[3]).toContain({type: 'float32', data: [0]});
+    const zero = lastDispatch();
+    expect(zero.inputs).toEqual([x, filter, bias]);
+    expect(zero.uniforms).toContain({type: 'float32', data: [0]});
     fusedDepthwiseConv2D({inputs: {x, filter}, backend,
       attrs: {...attrs, leakyreluAlpha: 0.25}});
-    expect(backend.runWebGPUProgram.calls.mostRecent().args[3])
+    expect(lastDispatch().uniforms)
         .toContain({type: 'float32', data: [0.25]});
   });
 });

@@ -96,7 +96,8 @@ function isDrawCanvas(value: object|string|number|boolean): value is HTMLCanvasE
   return typeof value === 'object' && value !== null &&
       ((typeof HTMLCanvasElement === 'function' &&
         value instanceof HTMLCanvasElement) ||
-       Object.prototype.toString.call(value) === '[object HTMLCanvasElement]');
+       (typeof value.toString === 'function' &&
+        value.toString() === '[object HTMLCanvasElement]'));
 }
 
 /** Named attribute maps are non-array objects, unlike recursive attribute arrays. */
@@ -121,7 +122,7 @@ export function registeredDrawAlpha(attributes: NamedAttrMap): number {
 export const drawConfig: KernelConfig = {
   kernelName: Draw,
   backendName: 'webgpu',
-  kernelFunc: ({inputs, backend, attrs}) => {
+  kernelFunc: ({inputs, backend, attrs = {}}) => {
     if (!(backend instanceof WebGPUBackend)) {
       throw new Error('Draw requires a WebGPU backend.');
     }
