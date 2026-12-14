@@ -96,7 +96,7 @@ interface NativeModuleLocator {
 }
 
 function isNativeModuleLocator(value: {}): value is NativeModuleLocator {
-  return value != null && typeof value === 'object' &&
+  return value != null && (typeof value === 'object' || typeof value === 'function') &&
       typeof nativeExport(value, 'find') === 'function';
 }
 
@@ -138,4 +138,17 @@ export function loadNativeBinding(bindingPath: string): TFJSBinding {
     throw new TypeError('Invalid TensorFlow native binding exports.');
   }
   return module;
+}
+
+
+/** Validate the package identity consumed by native backend registration. */
+export function nativePackageName(manifest: {}): string {
+  if (manifest == null || typeof manifest !== 'object') {
+    throw new TypeError('Invalid TensorFlow Node package manifest.');
+  }
+  const name = nativeExport(manifest, 'name');
+  if (typeof name !== 'string') {
+    throw new TypeError('TensorFlow Node package manifest requires a name.');
+  }
+  return name;
 }

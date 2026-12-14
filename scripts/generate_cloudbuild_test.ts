@@ -31,7 +31,7 @@ describe('generateCloudbuild', () => {
       path.join(__dirname, 'cloudbuild_e2e_expected.yml'), 'utf8'));
     const cloudbuild = generateCloudbuild(['e2e'], /* nightly */ false,
                                           /* print */ false);
-    expect(cloudbuild).toEqual(expectedCloudbuild);
+    expect<{}|null>(cloudbuild).toEqual(expectedCloudbuild);
   });
 
   it('generates the correct cloudbuild file for tfjs-node', () => {
@@ -39,7 +39,7 @@ describe('generateCloudbuild', () => {
       path.join(__dirname, 'cloudbuild_tfjs_node_expected.yml'), 'utf8'));
     const cloudbuild = generateCloudbuild(['tfjs-node'], /* nightly */ false,
                                           /* print */ false);
-    expect(cloudbuild).toEqual(expectedCloudbuild);
+    expect<{}|null>(cloudbuild).toEqual(expectedCloudbuild);
   });
 });
 

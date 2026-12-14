@@ -33,8 +33,10 @@ function isRunnerConstructor(value: {}): value is ReleaseNotesRunnerConstructor 
   if (prototype == null || typeof prototype !== 'object') {
     return false;
   }
-  return typeof Object.getOwnPropertyDescriptor(prototype, 'loadConfig')?.value === 'function' &&
-      typeof Object.getOwnPropertyDescriptor(prototype, 'execute')?.value === 'function';
+  const load = Object.getOwnPropertyDescriptor(prototype, 'loadConfig') ?? null;
+  const execute = Object.getOwnPropertyDescriptor(prototype, 'execute') ?? null;
+  return load != null && typeof load.value === 'function' &&
+      execute != null && typeof execute.value === 'function';
 }
 
 // CG305: Jasmine's Node entrypoint is an untyped CommonJS module checked immediately below.

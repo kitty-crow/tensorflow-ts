@@ -26,7 +26,7 @@ import {ProgbarLogger} from './callbacks';
 import {nodeFileSystemRouter} from './io/file_system';
 import * as nodeIo from './io/index';
 import {NodeJSKernelBackend} from './nodejs_kernel_backend';
-import {findNativeBindingPath, loadNativeBinding} from './tfjs_binding';
+import {findNativeBindingPath, loadNativeBinding, nativePackageName} from './tfjs_binding';
 import * as nodeVersion from './version';
 
 const bindingPath =
@@ -64,7 +64,7 @@ export * from './node';
 // CG305: The package manifest is loaded by Node at runtime; validate the package name before registration.
 //@cg-expect-error
 const pjson: {} = require('../package.json');
-const packageName = tf.test_util.requiredTestManifestString(pjson, 'name');
+const packageName = nativePackageName(pjson);
 
 // Side effects for default initialization of Node backend.
 tf.registerBackend('tensorflow', () => {

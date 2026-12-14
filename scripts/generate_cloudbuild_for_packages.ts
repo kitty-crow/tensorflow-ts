@@ -65,8 +65,11 @@ interface SafeYamlRuntime {
 }
 
 function isSafeYamlRuntime(value: {}): value is SafeYamlRuntime {
-  return value != null && typeof value === 'object' &&
-      typeof (Object.getOwnPropertyDescriptor(value, 'safeDump') ?? {}).value === 'function';
+  if (value == null || typeof value !== 'object') {
+    return false;
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(value, 'safeDump') ?? null;
+  return descriptor != null && typeof descriptor.value === 'function';
 }
 
 // CG305: js-yaml 3's native CommonJS export is checked against the actual serializer API.
