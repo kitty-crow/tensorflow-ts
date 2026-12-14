@@ -21,6 +21,7 @@
 
 import * as fs from 'fs';
 import {ArgumentParser} from 'argparse';
+import {parsePackageManifest, requireString} from '../scripts/release-inputs';
 
 const LICENSE = `/**
  * @license
@@ -67,7 +68,7 @@ const package_json = fs.readFileSync(args.package_json, 'utf8');
 if (! package_json) {
   throw new Error(`Failed to read package.json ${args.package_json}`);
 }
-const version = JSON.parse(package_json).version as string;
+const version = requireString(parsePackageManifest(package_json).version, 'package version');
 
 
 const versionTestContent = `${LICENSE}

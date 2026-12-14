@@ -64,8 +64,13 @@ registerTestEnv({
 });
 
 export const MEDIA_ENVS: Constraints = {
-  predicate: (env) => BROWSER_ENVS.predicate(env)
-    && navigator.mediaDevices != null
+  predicate: (env) => {
+    const isBrowser = BROWSER_ENVS.predicate ?? null;
+    if (isBrowser == null) {
+      throw new Error('Missing browser environment predicate');
+    }
+    return isBrowser(env) && navigator.mediaDevices != null;
+  }
 };
 
 export function describeAllEnvs(testName: string, tests: () => void) {

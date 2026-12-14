@@ -49,8 +49,8 @@ describe('registerClass', () => {
     }
   }
   it('registerClass fails on missing className', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => registerClass(OptimizerWithoutClassName as any))
+    // @ts-expect-error: Intentionally missing className tests runtime rejection.
+    expect(() => registerClass(OptimizerWithoutClassName))
         .toThrowError(/does not have the static className property/);
   });
 
@@ -82,8 +82,8 @@ describe('registerClass', () => {
     }
   }
   it('registerClass fails on missing className', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => registerClass(OptimizerWithNonStringClassName as any))
+    // @ts-expect-error: Intentionally non-string className tests runtime rejection.
+    expect(() => registerClass(OptimizerWithNonStringClassName))
         .toThrowError(/is required to be a string, but got type number/);
   });
 });

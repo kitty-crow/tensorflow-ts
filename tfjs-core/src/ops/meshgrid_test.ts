@@ -128,8 +128,10 @@ describeWithFlags('scalars', ALL_ENVS, () => {
 
 describeWithFlags('invalid arguments', ALL_ENVS, () => {
   it('Should throw an Error', () => {
-    expect(() => tf.meshgrid((() => {}) as unknown as Tensor)).toThrow();
-    expect(() => tf.meshgrid([1], (() => {}) as unknown as Tensor)).toThrow();
+    // @ts-expect-error: A function is not a valid tensor input.
+    expect(() => tf.meshgrid(() => {})).toThrow();
+    // @ts-expect-error: A function is not a valid tensor input.
+    expect(() => tf.meshgrid([1], () => {})).toThrow();
     expect(() => tf.meshgrid([1], [2], {indexing: 'foobar'})).toThrow();
   });
 });

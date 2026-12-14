@@ -199,8 +199,8 @@ describeWithFlags('variable', ALL_ENVS, () => {
   it('shape must match', () => {
     const v = tf.variable(tf.tensor1d([1, 2, 3]));
     expect(() => v.assign(tf.tensor1d([1, 2]))).toThrowError();
-    // tslint:disable-next-line:no-any
-    expect(() => v.assign(tf.tensor2d([3, 4], [1, 2]) as any)).toThrowError();
+    // @ts-expect-error: Intentionally mismatched rank tests runtime rejection.
+    expect(() => v.assign(tf.tensor2d([3, 4], [1, 2]))).toThrowError();
   });
 
   it('dtype must match', () => {

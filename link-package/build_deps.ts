@@ -21,6 +21,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as rimraf from 'rimraf';
 import {BAZEL_PACKAGES} from '../scripts/bazel_packages';
+import {parsePackageManifest} from '../scripts/release-inputs';
 
 const parser = new argparse.ArgumentParser();
 
@@ -127,14 +128,7 @@ function getDeps(packageName: string): Set<string> {
     `${__dirname}/../${packageName}/package.json`);
 
   const pkg = fs.readFileSync(packageJsonPath).toString('utf8');
-  const parsedPkg = JSON.parse(pkg) as {
-    // CG305: A package manifest may omit its dependencies object.
-    //@cg-expect-error
-    dependencies?: Record<string, string>,
-    // CG305: A package manifest may omit its devDependencies object.
-    //@cg-expect-error
-    devDependencies?: Record<string, string>,
-  };
+  const parsedPkg = parsePackageManifest(pkg);
 
   const allDeps = new Set<string>();
   function addDepsFrom(record: Record<string, string>) {

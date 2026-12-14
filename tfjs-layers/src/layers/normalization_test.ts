@@ -679,8 +679,8 @@ describeMathCPUAndWebGL2('BatchNormalization Layers: Tensor', () => {
 describeMathCPUAndGPU('LayerNormalization Layer: Symbolic', () => {
   it('Invalid axis value leads to constructor error', () => {
     expect(() => tfl.layers.layerNormalization({
-      // tslint:disable-next-line:no-any
-      axis: 'foo' as any
+      // @ts-expect-error: Intentionally invalid axis tests runtime rejection.
+      axis: 'foo'
     })).toThrowError(/Expected axis to be an integer/);
     expect(() => tfl.layers.layerNormalization({
       axis: 1.2

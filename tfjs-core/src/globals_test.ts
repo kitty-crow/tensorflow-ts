@@ -266,15 +266,15 @@ describeWithFlags('tidy', ALL_ENVS, () => {
 
   it('2 arguments, but first is not string throws error', () => {
     expect(() => {
-      // tslint:disable-next-line:no-any
-      tf.tidy(4 as any, () => {});
+      // @ts-expect-error: Intentionally invalid first argument tests runtime rejection.
+      tf.tidy(4, () => {});
     }).toThrowError();
   });
 
   it('2 arguments, but second is not a function throws error', () => {
     expect(() => {
-      // tslint:disable-next-line:no-any
-      tf.tidy('name', 'another name' as any);
+      // @ts-expect-error: Intentionally invalid second argument tests runtime rejection.
+      tf.tidy('name', 'another name');
     }).toThrowError();
   });
 

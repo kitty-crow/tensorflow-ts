@@ -204,8 +204,9 @@ runner.loadConfig({
 // tslint:disable-next-line: no-imports-from-dist
 import '@tensorflow/tfjs-core/dist/tests';
 
-if (process.env.JASMINE_SEED) {
-  runner.seed(process.env.JASMINE_SEED);
+const seed = process.env.JASMINE_SEED ?? null;
+if (seed) {
+  runner.seed(seed);
 }
 
 const env = jasmine.getEnv();
@@ -218,8 +219,8 @@ env.configure({
       return false;
     }
     // Return false (skip the test) if the test is in the ignore list.
-    for (let i = 0; i < IGNORE_LIST.length; ++i) {
-      if (spec.getFullName().indexOf(IGNORE_LIST[i]) > -1) {
+    for (const ignored of IGNORE_LIST) {
+      if (spec.getFullName().indexOf(ignored) > -1) {
         return false;
       }
     }

@@ -31,7 +31,7 @@ import {createFragmentShader, getInt32Parameter} from './webgl_util';
 
 const DOWNLOAD_FLOAT_ENVS = {
   flags: {'WEBGL_DOWNLOAD_FLOAT_ENABLED': true},
-  predicate: WEBGL_ENVS.predicate
+  predicate: WEBGL_ENVS.predicate ?? null
 };
 
 describeWithFlags(

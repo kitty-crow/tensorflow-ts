@@ -504,7 +504,7 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
   // history = model.fit(x, y)
   // print(history.history)
   // ```
-  it('Backwards LSTM: predict and fit: ave', done => {
+  it('Backwards LSTM: predict and fit: ave', async () => {
     const lstm = tfl.layers.lstm({
       units: 1,
       kernelInitializer: 'ones',
@@ -520,16 +520,10 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
     const x = tensor3d([[[0.1, 0.2], [-0.1, 0.1]]]);
     const y = tensor2d([[0.4]]);
     expectTensorsClose(model.predict(x) as Tensor, tensor2d([[0.676939]]));
-    model.fit(x, y)
-        .then(history => {
-          expect(historyMetricAt(history, 'loss', 0)).toBeCloseTo(0.0766952);
-          expectTensorsClose(
-              model.predict(x) as Tensor, tensor2d([[0.6767467]]));
-          done();
-        })
-        .catch(err => {
-          done.fail(test_util.testFailureDescription(err));
-        });
+    const history = await model.fit(x, y);
+    expect(historyMetricAt(history, 'loss', 0)).toBeCloseTo(0.0766952);
+    expectTensorsClose(
+        model.predict(x) as Tensor, tensor2d([[0.6767467]]));
   });
 });
 

@@ -96,8 +96,8 @@ describeMathCPUAndGPU('FakeNumericDataset', () => {
         .toThrow();
     expect(
         () => new FakeNumericDataset(
-            // tslint:disable-next-line:no-any
-            {xShape: [3], yShape: [1], batchSize: 'foo' as any, numBatches: 5}))
+            // @ts-expect-error: Invalid batch size deliberately exercises runtime validation.
+            {xShape: [3], yShape: [1], batchSize: 'foo', numBatches: 5}))
         .toThrow();
   });
 
@@ -116,8 +116,8 @@ describeMathCPUAndGPU('FakeNumericDataset', () => {
         .toThrow();
     expect(
         () => new FakeNumericDataset(
-            // tslint:disable-next-line:no-any
-            {xShape: [3], yShape: [1], batchSize: 8, numBatches: 'foo' as any}))
+            // @ts-expect-error: Invalid batch count deliberately exercises runtime validation.
+            {xShape: [3], yShape: [1], batchSize: 8, numBatches: 'foo'}))
         .toThrow();
   });
 });

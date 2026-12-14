@@ -22,6 +22,7 @@ import {checkComputationForErrors, KernelProfile, Logger, Profiler} from './prof
 import {Tensor} from './tensor';
 import {NamedTensorMap} from './tensor_types';
 import {TypedArray} from './types';
+import {requiredTestElement} from './test_util';
 
 class TestBackendTimer implements BackendTimer {
   private counter = 1;
@@ -172,8 +173,16 @@ describeWithFlags('profiler.Profiler', SYNC_BACKEND_ENVS, () => {
     const logger = new TestLogger();
     const profiler = new Profiler(timer, logger);
 
-    spyOn(logger, 'logKernelProfile').and.callThrough();
-    const logKernelProfileSpy = logger.logKernelProfile as jasmine.Spy;
+    const calls: Array<[string, Tensor, TypedArray, number|{error: string}, NamedTensorMap, string]> = [];
+    const log = logger.logKernelProfile.bind(logger);
+    spyOn<Logger, 'logKernelProfile'>(logger, 'logKernelProfile').and.callFake(
+        (name, result, vals, time, tensorInputs, info) => {
+          if (typeof info !== 'string') {
+            throw new Error('Missing profile information');
+          }
+          calls.push([name, result, vals, time, tensorInputs, info]);
+          log(name, result, vals, typeof time === 'number' ? time : NaN);
+        });
 
     const result = 1;
     const resultScalar = tf.scalar(result);
@@ -184,9 +193,9 @@ describeWithFlags('profiler.Profiler', SYNC_BACKEND_ENVS, () => {
     profiler.logKernelProfile(kernelProfiles);
 
     setTimeout(() => {
-      expect(logKernelProfileSpy.calls.count()).toBe(1);
+      expect(calls.length).toBe(1);
 
-      expect(logKernelProfileSpy.calls.first().args).toEqual([
+      expect(requiredTestElement(calls, 0)).toEqual([
         'MatMul', resultScalar, new Float32Array([result]), queryTimeMs, inputs,
         extraInfo
       ]);
@@ -238,13 +247,15 @@ describeWithFlags('profiler.Logger', ALL_ENVS, () => {
     });
     const extraInfo = '';
     const logger = new Logger();
-    spyOn(console, 'log');
-    const consoleLogSpy = console.log as jasmine.Spy;
+    const calls: string[][] = [];
+    spyOn(console, 'log').and.callFake((...args: string[]) => {
+      calls.push(args);
+    });
 
     logger.logKernelProfile(
         kernelName, outputs, vals, timeMs, inputs, extraInfo);
 
-    expect(consoleLogSpy.calls.first().args)
+    expect(requiredTestElement(calls, 0))
         .not.toContain('preluActivationWeights');
   });
 });

@@ -19,9 +19,11 @@ import * as device_util from './device_util';
 import * as tf from './index';
 
 describe('DEBUG', () => {
+  let warnings: string[];
   beforeEach(() => {
     tf.env().reset();
-    spyOn(console, 'warn').and.callFake((msg: string) => {});
+    warnings = [];
+    spyOn(console, 'warn').and.callFake((msg: string) => {warnings.push(msg);});
   });
   afterAll(() => tf.env().reset());
 
@@ -30,15 +32,13 @@ describe('DEBUG', () => {
   });
 
   it('warns when enabled', () => {
-    const consoleWarnSpy = console.warn as jasmine.Spy;
     tf.env().set('DEBUG', true);
-    expect(consoleWarnSpy.calls.count()).toBe(1);
-    expect((consoleWarnSpy.calls.first().args[0] as string)
-               .startsWith('Debugging mode is ON. '))
+    expect(warnings.length).toBe(1);
+    expect((warnings[0] ?? '').startsWith('Debugging mode is ON. '))
         .toBe(true);
 
     expect(tf.env().getBool('DEBUG')).toBe(true);
-    expect(consoleWarnSpy.calls.count()).toBe(1);
+    expect(warnings.length).toBe(1);
   });
 });
 

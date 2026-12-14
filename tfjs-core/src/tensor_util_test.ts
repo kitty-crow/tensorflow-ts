@@ -18,6 +18,7 @@
 import * as tf from './index';
 import {ALL_ENVS, describeWithFlags} from './jasmine_util';
 import {Tensor} from './tensor';
+import {TensorContainerArray} from './tensor_types';
 import {getTensorsInContainer, isTensorInList} from './tensor_util';
 import {convertToTensor} from './tensor_util_env';
 import {expectArraysClose, expectArraysEqual} from './test_util';
@@ -70,10 +71,9 @@ describeWithFlags('getTensorsInContainer', ALL_ENVS, () => {
   });
 
   it('works with loops in container', () => {
-    const container = [tf.scalar(1), tf.scalar(2), [tf.scalar(3)]];
+    const container: TensorContainerArray = [tf.scalar(1), tf.scalar(2), [tf.scalar(3)]];
     const innerContainer = [container];
-    // tslint:disable-next-line:no-any
-    container.push(innerContainer as any);
+    container.push(innerContainer);
     const results = getTensorsInContainer(container);
     expect(results.length).toBe(3);
   });

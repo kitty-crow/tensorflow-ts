@@ -127,8 +127,13 @@ describeWithFlags('setTimeout', BROWSER_ENVS, () => {
     const original = env().getBool('USE_SETTIMEOUTCUSTOM');
     env().set('USE_SETTIMEOUTCUSTOM', true);
     try {
+      const platform = env().platform;
+      const timer = platform.setTimeoutCustom ?? null;
+      if (timer == null) {
+        throw new Error('Expected a custom platform timer');
+      }
       const averageTime = await averageDelay(
-          callback => env().platform.setTimeoutCustom(callback, 0));
+          callback => timer.call(platform, callback, 0));
       expect(averageTime).toBeLessThan(4);
     } finally {
       env().set('USE_SETTIMEOUTCUSTOM', original);

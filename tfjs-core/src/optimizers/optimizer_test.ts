@@ -228,7 +228,7 @@ describeWithFlags('optimizer', ALL_ENVS, () => {
     const x = tf.tensor1d([1, 2]).variable();
     const f = () => x.square();
 
-    // tslint:disable-next-line:no-any
-    expect(() => optimizer.minimize(f as any)).toThrowError();
+    // @ts-expect-error: Non-scalar objective deliberately tests runtime rejection.
+    expect(() => optimizer.minimize(f)).toThrowError();
   });
 });
