@@ -1,7 +1,7 @@
 name: CG305 standalone contract checks
 on:
   push:
-    branches: [preflight/cg305-targeted-fee95379]
+    branches: [preflight/cg305-targeted-5d25d2fd]
     paths: ['.github/workflows/cg305-targeted-contracts.yml']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fee9537909222c537260aa77b717ee3fe5ef8c64
+          ref: 5d25d2fd36fd593a8c59bf3cfa123717dfa8df56
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = 'fee9537909222c537260aa77b717ee3fe5ef8c64'
+          test "$(git -C candidate rev-parse HEAD)" = '5d25d2fd36fd593a8c59bf3cfa123717dfa8df56'
           test "$(git -C baseline rev-parse HEAD)" = '1056135bbfdf79fbe66784c417b7c157082d8e9f'
           bun install --cwd candidate --frozen-lockfile --ignore-scripts
           bun install --cwd baseline --frozen-lockfile --ignore-scripts
@@ -64,12 +64,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fee9537909222c537260aa77b717ee3fe5ef8c64
+          ref: 5d25d2fd36fd593a8c59bf3cfa123717dfa8df56
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git rev-parse HEAD)" = 'fee9537909222c537260aa77b717ee3fe5ef8c64'
+          test "$(git rev-parse HEAD)" = '5d25d2fd36fd593a8c59bf3cfa123717dfa8df56'
           bun install --frozen-lockfile --ignore-scripts
       - name: Compile exact filesystem and category encoding source
         run: |
