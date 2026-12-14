@@ -288,10 +288,15 @@ async function generateNotes(repositories: util.Repo[]) {
     });
 
     const commits: Commit[] = [];
-    for (let i = 0; i < commitFields[0].length; i++) {
+    const subjects = requiredEntry(commitFields, 0, 'commit subjects');
+    const bodies = requiredEntry(commitFields, 1, 'commit bodies');
+    const emails = requiredEntry(commitFields, 2, 'commit author emails');
+    const shas = requiredEntry(commitFields, 3, 'commit hashes');
+    for (let i = 0; i < subjects.length; i++) {
+      const sha = requiredEntry(shas, i, 'commit hash');
       // Make sure the files touched contain the repo directory.
       const filesTouched =
-          $(`git show --pretty="format:" --name-only ${commitFields[3][i]}`)
+          $(`git show --pretty="format:" --name-only ${sha}`)
               .split('\n');
       let touchedDir = false;
       for (const file of filesTouched) {
@@ -305,10 +310,10 @@ async function generateNotes(repositories: util.Repo[]) {
       }
 
       commits.push({
-        subject: commitFields[0][i],
-        body: commitFields[1][i],
-        authorEmail: commitFields[2][i],
-        sha: commitFields[3][i]
+        subject: requiredEntry(subjects, i, 'commit subject'),
+        body: requiredEntry(bodies, i, 'commit body'),
+        authorEmail: requiredEntry(emails, i, 'commit author email'),
+        sha
       });
     }
 

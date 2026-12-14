@@ -54,7 +54,7 @@ function selectPackages(explicit: string[], nightly: boolean): string[] {
   return findPackagesWithDiff();
 }
 
-const nightly = Boolean(process.env['NIGHTLY']);
+const nightly = Boolean(process.env['NIGHTLY'] ?? '');
 const packages = selectPackages(args.packages, nightly);
 
 const cloudbuild = generateCloudbuild(packages, nightly);

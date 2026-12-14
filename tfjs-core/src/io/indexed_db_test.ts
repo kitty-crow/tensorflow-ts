@@ -22,7 +22,7 @@
 import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags, runWithLock} from '../jasmine_util';
-import {expectArrayBuffersEqual, requiredTestValue, requiredTestErrorMessage, requiredTestProperty} from '../test_util';
+import {expectArrayBuffersEqual, requiredTestValue, requiredTestProperty} from '../test_util';
 import {browserIndexedDB, BrowserIndexedDB, BrowserIndexedDBManager, deleteDatabase, indexedDBRouter} from './indexed_db';
 import {CompositeArrayBuffer} from './composite_array_buffer';
 

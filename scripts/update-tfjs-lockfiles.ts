@@ -73,12 +73,8 @@ async function main() {
   // run yarn for every tfjs package
   const phases = TFJS_RELEASE_UNIT.phases;
 
-  for (let i = 0; i < phases.length; i++) {
-    const phase = phases[i];
-    const packages = phase.packages;
-
-    for (let i = 0; i < packages.length; i++) {
-      const packageName = packages[i];
+  for (const phase of phases) {
+    for (const packageName of phase.packages) {
       shell.cd(packageName);
 
       prepareReleaseBuild(phase, packageName);

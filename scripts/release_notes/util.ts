@@ -171,7 +171,8 @@ export async function getReleaseNotesDraft(
           // Split by word boundaries, and make sure the first word is the
           // tag.
           const split = line.split(/\b/);
-          if (split[0] === tag) {
+          const [first = ''] = split;
+          if (first === tag) {
             const tagMessage = line.substring(tag.length).trim();
             tagsFound.push({tag, tagMessage});
           }
@@ -222,14 +223,22 @@ export async function getReleaseNotesDraft(
           entry += (!entry.endsWith('.') ? '.' : '') + ` Thanks, @${username}.`;
         }
 
-        tagEntries[tag].push(entry);
+        const entries = tagEntries[tag] ?? null;
+        if (entries == null) {
+          throw new Error(`Missing release-note section: ${tag}`);
+        }
+        entries.push(entry);
       }
     }
 
     const repoLines: string[] = [];
     SECTION_TAGS.forEach(({tag, section}) => {
-      if (tagEntries[tag].length !== 0) {
-        const sectionNotes = tagEntries[tag].join('\n');
+      const entries = tagEntries[tag] ?? null;
+      if (entries == null) {
+        throw new Error(`Missing release-note section: ${tag}`);
+      }
+      if (entries.length !== 0) {
+        const sectionNotes = entries.join('\n');
         repoLines.push(`### ${section}`);
         repoLines.push(sectionNotes);
       }

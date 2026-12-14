@@ -21,6 +21,7 @@
  */
 
 import {reportCliFailure} from './cli_failure';
+import {requiredEntry} from './release-inputs';
 import * as argparse from 'argparse';
 import * as shell from 'shelljs';
 import {$, checkoutReleaseBranch, getReleaseBranch} from './release-util';
@@ -45,7 +46,7 @@ async function main() {
   shell.cd(TMP_DIR);
 
   // ========== Tag the release. ===============================================
-  const version = releaseBranch.split('_')[1];
+  const version = requiredEntry(releaseBranch.split('_'), 1, 'release version');
   const tag = `tfjs-v${version}`;
   console.log(`Tagging with ${tag}`);
   $(`git tag ${tag} && git push --tags`);

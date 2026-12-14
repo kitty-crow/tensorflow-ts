@@ -32,7 +32,7 @@ import {parsePackageManifest, requireString, requiredEntry} from './release-inpu
 
 export async function releaseWebsite(args: {git_protocol: boolean}) {
   const {phases} = WEBSITE_RELEASE_UNIT;
-  const repo = requireString(WEBSITE_RELEASE_UNIT.repo, 'website repository');
+  const repo = requireString(WEBSITE_RELEASE_UNIT.repo ?? null, 'website repository');
   // Website release only has one phase.
   const phase = requiredEntry(phases, 0, 'website phase');
   const packages = phase.packages;
@@ -68,5 +68,5 @@ export async function releaseWebsite(args: {git_protocol: boolean}) {
   const timestamp = Date.now();
   const branchName = `master_${timestamp}`;
 
-  createPR(branchName, 'master', requireString(phase.title, 'website release title'));
+  createPR(branchName, 'master', requireString(phase.title ?? null, 'website release title'));
 }
