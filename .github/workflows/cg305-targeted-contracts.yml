@@ -1,7 +1,7 @@
 name: CG305 standalone contract checks
 on:
   push:
-    branches: [preflight/cg305-targeted-96a7fd5e]
+    branches: [preflight/cg305-targeted-fee95379]
     paths: ['.github/workflows/cg305-targeted-contracts.yml']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 96a7fd5e304254b97b960a318df7e36cb65815a0
+          ref: fee9537909222c537260aa77b717ee3fe5ef8c64
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = '96a7fd5e304254b97b960a318df7e36cb65815a0'
+          test "$(git -C candidate rev-parse HEAD)" = 'fee9537909222c537260aa77b717ee3fe5ef8c64'
           test "$(git -C baseline rev-parse HEAD)" = '1056135bbfdf79fbe66784c417b7c157082d8e9f'
           bun install --cwd candidate --frozen-lockfile --ignore-scripts
           bun install --cwd baseline --frozen-lockfile --ignore-scripts
@@ -64,13 +64,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 96a7fd5e304254b97b960a318df7e36cb65815a0
+          ref: fee9537909222c537260aa77b717ee3fe5ef8c64
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git rev-parse HEAD)" = '96a7fd5e304254b97b960a318df7e36cb65815a0'
+          test "$(git rev-parse HEAD)" = 'fee9537909222c537260aa77b717ee3fe5ef8c64'
           bun install --frozen-lockfile --ignore-scripts
-      - name: Check native file IO source on actual temporary files
+      - name: Compile exact filesystem and category encoding source
         run: |
-          bun --tsconfig-override ./tsconfig.json -e 'import {NodeFileSystem,parseDiskModelJSON,parseDiskWeightManifest} from "./tfjs-node/src/io/file_system"; import assert from "node:assert/strict"; import fs from "node:fs/promises"; import os from "node:os"; import path from "node:path"; const dir=await fs.mkdtemp(path.join(os.tmpdir(),"tfjs-disk-")); try {const topology={name:"fixture"}; const weightSpecs=[{name:"x",shape:[2],dtype:"float32"}]; const data=new Float32Array([3,7]); const handler=new NodeFileSystem(dir); await handler.save({modelTopology:topology,weightSpecs,weightData:data.buffer}); const loaded=await new NodeFileSystem(path.join(dir,"model.json")).load(); assert.deepEqual(loaded.modelTopology,topology); assert.deepEqual(loaded.weightSpecs,weightSpecs); assert.deepEqual(Array.from(new Float32Array(loaded.weightData)),[3,7]); assert.deepEqual(parseDiskModelJSON(JSON.stringify({modelTopology:topology,convertedBy:null})),{modelTopology:topology,convertedBy:null}); assert.throws(()=>parseDiskWeightManifest("[{\"paths\":[1],\"weights\":[]}]"),TypeError); assert.throws(()=>parseDiskModelJSON("null"),TypeError); await fs.writeFile(path.join(dir,"invalid.json"),JSON.stringify({weightsManifest:[{paths:[1],weights:[]}]})); await assert.rejects(new NodeFileSystem(path.join(dir,"invalid.json")).load(),TypeError); await fs.writeFile(path.join(dir,"file"),"data"); await assert.rejects(new NodeFileSystem(path.join(dir,"file")).save({modelTopology:topology,weightSpecs,weightData:data.buffer}),/exists as a file/); console.log("Disk model transport round trip and invalid-input checks passed"); } finally {await fs.rm(dir,{recursive:true,force:true});}'
+          bun -e 'const fs=require("node:fs"),ts=require("typescript"); const config={extends:"./tsconfig.json",files:["tfjs-node/src/io/file_system.ts","tfjs-layers/src/layers/preprocessing/category_encoding_test.ts","tfjs-backend-cpu/src/index.ts","tfjs-core/src/register_all_gradients.ts","tfjs-core/src/public/chained_ops/register_all_chained_ops.ts"],include:[],exclude:[],compilerOptions:{rootDir:".",outDir:"./.ci-standalone-build",noEmitOnError:true,noEmit:false,incremental:false,noImplicitOverride:false,types:["node","jasmine","offscreencanvas","dom-webcodecs","@webgpu/types"]}}; fs.writeFileSync(".ci-standalone-tsconfig.json",JSON.stringify(config));'
+          bun node_modules/typescript/bin/tsc --project .ci-standalone-tsconfig.json --pretty false
+          bun -e 'const fs=require("node:fs"),ts=require("typescript"); const root=ts.readConfigFile("tsconfig.json",ts.sys.readFile); if(root.error)throw Error("Cannot read aliases"); const paths=Object.fromEntries(Object.entries(root.config.compilerOptions.paths).map(([key,values])=>[key,values.map(value=>value.replace(/\.ts$/,".js"))])); fs.writeFileSync(".ci-standalone-build/tsconfig.json",JSON.stringify({compilerOptions:{baseUrl:".",paths}}));'
+      - name: Run category encoding regression suite on CPU
+        run: |
+          printf '%s\n' "import './tfjs-backend-cpu/src/index.js';" "import './tfjs-core/src/register_all_gradients.js';" "import './tfjs-core/src/public/chained_ops/register_all_chained_ops.js';" "import {setTestEnvs} from './tfjs-core/src/jasmine_util.js';" "setTestEnvs([{name:'cpu',backendName:'cpu',isDataSync:true}]);" "await import('./tfjs-layers/src/layers/preprocessing/category_encoding_test.js');" > .ci-standalone-build/category-entry.mjs
+          bun --tsconfig-override .ci-standalone-build/tsconfig.json node_modules/jasmine/bin/jasmine.js --fail-fast .ci-standalone-build/category-entry.mjs
+      - name: Check native file IO source on actual temporary files
+        if: success() || failure()
+        run: |
+          bun --tsconfig-override .ci-standalone-build/tsconfig.json -e 'import {NodeFileSystem,parseDiskModelJSON,parseDiskWeightManifest} from "./.ci-standalone-build/tfjs-node/src/io/file_system.js"; import assert from "node:assert/strict"; import fs from "node:fs/promises"; import os from "node:os"; import path from "node:path"; const dir=await fs.mkdtemp(path.join(os.tmpdir(),"tfjs-disk-")); try {const topology={name:"fixture"}; const weightSpecs=[{name:"x",shape:[2],dtype:"float32"}]; const data=new Float32Array([3,7]); const handler=new NodeFileSystem(dir); await handler.save({modelTopology:topology,weightSpecs,weightData:data.buffer}); const loaded=await new NodeFileSystem(path.join(dir,"model.json")).load(); assert.deepEqual(loaded.modelTopology,topology); assert.deepEqual(loaded.weightSpecs,weightSpecs); assert.deepEqual(Array.from(new Float32Array(loaded.weightData)),[3,7]); assert.deepEqual(parseDiskModelJSON(JSON.stringify({modelTopology:topology,convertedBy:null})),{modelTopology:topology,convertedBy:null}); assert.throws(()=>parseDiskWeightManifest("[{\"paths\":[1],\"weights\":[]}]"),TypeError); assert.throws(()=>parseDiskModelJSON("null"),TypeError); await fs.writeFile(path.join(dir,"invalid.json"),JSON.stringify({weightsManifest:[{paths:[1],weights:[]}]})); await assert.rejects(new NodeFileSystem(path.join(dir,"invalid.json")).load(),TypeError); await fs.writeFile(path.join(dir,"file"),"data"); await assert.rejects(new NodeFileSystem(path.join(dir,"file")).save({modelTopology:topology,weightSpecs,weightData:data.buffer}),/exists as a file/); console.log("Disk model transport round trip and invalid-input checks passed"); } finally {await fs.rm(dir,{recursive:true,force:true});}'
