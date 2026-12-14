@@ -40,7 +40,7 @@ export function setWebGLContext(
 
 export function getWebGLContext(
     webGLVersion: number,
-    customCanvas?: HTMLCanvasElement|OffscreenCanvas): WebGLRenderingContext {
+    customCanvas: HTMLCanvasElement|OffscreenCanvas|null = null): WebGLRenderingContext {
   const needsContext = !(webGLVersion in contexts) || customCanvas != null;
   if (needsContext && !cacheWebGLContext(
       webGLVersion, getWebGLRenderingContext(webGLVersion, customCanvas))) {
@@ -81,7 +81,7 @@ function createCanvas(webGLVersion: number) {
 
 function getWebGLRenderingContext(
     webGLVersion: number,
-    customCanvas?: HTMLCanvasElement|OffscreenCanvas): WebGLRenderingContext {
+    customCanvas: HTMLCanvasElement|OffscreenCanvas|null = null): WebGLRenderingContext {
   if (webGLVersion !== 1 && webGLVersion !== 2) {
     throw new Error('Cannot get WebGL rendering context, WebGL is disabled.');
   }

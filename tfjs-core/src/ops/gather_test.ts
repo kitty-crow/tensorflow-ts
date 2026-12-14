@@ -215,7 +215,6 @@ describeWithFlags('gather', ALL_ENVS, (env) => {
   });
 
   it('throws when passed indices as a non-tensor', () => {
-    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.gather(tf.tensor1d([1]), {}))
         .toThrowError(/Argument 'indices' passed to 'gather' must be a Tensor/);
   });

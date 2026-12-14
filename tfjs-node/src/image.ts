@@ -256,12 +256,21 @@ async function encodeImage(
   const encodedDataTensor =
       backendEncodeImage(new Uint8Array(await image.data()));
 
-  const encodedPngData =
-      (
-          // tslint:disable-next-line:no-any
-          await encodedDataTensor.data())[0] as any as Uint8Array;
-  encodedDataTensor.dispose();
-  return encodedPngData;
+  try {
+    // The native encoder returns one raw byte vector in its numeric-tagged tensor.
+    const encoded = await encodedDataTensor.data();
+    return requireEncodedImageBytes(encoded[0] ?? null);
+  } finally {
+    encodedDataTensor.dispose();
+  }
+}
+
+/** Validate the native encoder's binary scalar before returning it to callers. */
+function requireEncodedImageBytes(value: number|Uint8Array|null): Uint8Array {
+  if (!(value instanceof Uint8Array)) {
+    throw new Error('Native image encoder did not return a byte vector.');
+  }
+  return value;
 }
 
 /**

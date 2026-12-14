@@ -131,7 +131,7 @@ export function model(args: ContainerArgs): LayersModel {
  *
  * @doc {heading: 'Models', subheading: 'Creation'}
  */
-export function sequential(config?: SequentialArgs): Sequential {
+export function sequential(config: SequentialArgs = {}): Sequential {
   return new Sequential(config);
 }
 

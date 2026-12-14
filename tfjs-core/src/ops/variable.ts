@@ -36,8 +36,8 @@ import {DataType, Rank} from '../types';
  * @doc {heading: 'Tensors', subheading: 'Creation'}
  */
 export function variable<R extends Rank>(
-    initialValue: Tensor<R>, trainable = true, name?: string,
-    dtype?: DataType): Variable<R> {
+    initialValue: Tensor<R>, trainable = true, name: string|null = null,
+    dtype: DataType|null = null): Variable<R> {
   return ENGINE.makeVariable(initialValue, trainable, name, dtype) as
       Variable<R>;
 }

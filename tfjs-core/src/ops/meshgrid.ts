@@ -23,6 +23,9 @@ import {convertToTensor} from '../tensor_util_env';
 import {TensorLike} from '../types';
 import {sizeFromShape} from '../util_base';
 
+// Omission is distinct from an explicitly invalid null tensor input.
+const omittedMeshgridInput = Symbol('omitted meshgrid input');
+
 /**
  * Broadcasts parameters for evaluation on an N-D grid.
  *
@@ -55,18 +58,20 @@ import {sizeFromShape} from '../util_base';
  * @doc {heading: 'Operations', subheading: 'Slicing and Joining'}
  */
 export function meshgrid<T extends Tensor>(
-    x?: T|TensorLike, y?: T|TensorLike, {indexing = 'xy'} = {}): T[] {
+    x: T|TensorLike|typeof omittedMeshgridInput = omittedMeshgridInput,
+    y: T|TensorLike|typeof omittedMeshgridInput = omittedMeshgridInput,
+    {indexing = 'xy'} = {}): T[] {
   if (indexing !== 'xy' && indexing !== 'ij') {
     throw new TypeError(
         `${indexing} is not a valid third argument to meshgrid`);
   }
-  if (x === undefined) {
+  if (x === omittedMeshgridInput) {
     return [];
   }
   let $x = convertToTensor(
       x, 'x', 'meshgrid', x instanceof Tensor ? x.dtype : 'float32');
 
-  if (y === undefined) {
+  if (y === omittedMeshgridInput) {
     return [$x];
   }
   let $y = convertToTensor(

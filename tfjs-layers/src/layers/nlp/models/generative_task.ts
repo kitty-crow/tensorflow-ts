@@ -110,7 +110,7 @@ export class GenerativeTask extends Task {
    *  should be padded to the desired maximum length and this argument
    *  will be ignored.
    */
-  generate(inputs: Tensor, maxLength?: number) {
+  generate(inputs: Tensor, maxLength: number|null = null) {
     throw new NotImplementedError();
   }
 }

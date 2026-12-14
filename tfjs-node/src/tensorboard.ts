@@ -40,7 +40,7 @@ export class SummaryFileWriter {
    *   `string`. *Not implemented yet*.
    */
   scalar(
-      name: string, value: Scalar|number, step: number, description?: string) {
+      name: string, value: Scalar|number, step: number, description: string|null = null) {
     // N.B.: Unlike the Python TensorFlow API, step is a required parameter,
     // because the construct of global step does not exist in TensorFlow.js.
     if (description != null) {

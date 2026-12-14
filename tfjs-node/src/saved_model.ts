@@ -202,7 +202,7 @@ export class TFSavedModel implements InferenceModel {
    *
    * @doc {heading: 'Models', subheading: 'SavedModel'}
    */
-  predict(inputs: Tensor|Tensor[]|NamedTensorMap, config?: ModelPredictConfig):
+  predict(inputs: Tensor|Tensor[]|NamedTensorMap, config: ModelPredictConfig|null = null):
       Tensor|Tensor[]|NamedTensorMap {
     if (this.disposed) {
       throw new Error('The TFSavedModel has already been deleted!');

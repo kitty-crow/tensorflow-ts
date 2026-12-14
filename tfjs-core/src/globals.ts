@@ -188,7 +188,7 @@ export function profile(f: () => (TensorContainer | Promise<TensorContainer>)):
  * @doc {heading: 'Performance', subheading: 'Memory'}
  */
 export function tidy<T extends TensorContainer>(
-    nameOrFn: string|ScopeFn<T>, fn?: ScopeFn<T>): T {
+    nameOrFn: string|ScopeFn<T>, fn: ScopeFn<T>|null = null): T {
   return ENGINE.tidy(nameOrFn, fn);
 }
 

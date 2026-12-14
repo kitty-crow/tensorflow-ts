@@ -23,7 +23,7 @@ export class MeanProgram implements GPGPUProgram {
   outputShape: number[];
   userCode: string;
 
-  constructor(reduceInfo: backend_util.ReduceInfo, divisor?: number) {
+  constructor(reduceInfo: backend_util.ReduceInfo, divisor: number|null = null) {
     const {windowSize, batchSize, inSize, outSize} = reduceInfo;
     this.outputShape = [batchSize, outSize];
 

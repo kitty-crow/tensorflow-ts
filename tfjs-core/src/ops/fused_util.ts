@@ -57,7 +57,7 @@ export function getFusedBiasGradient(
 
 export function applyActivation(
     x: Tensor, activation: Activation, preluActivationWeights?: Tensor,
-    leakyreluAlpha?: number): Tensor {
+    leakyreluAlpha = 0.2): Tensor {
   switch (activation) {
     case 'linear': {
       return x;

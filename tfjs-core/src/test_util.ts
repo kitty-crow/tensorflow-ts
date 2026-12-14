@@ -302,7 +302,7 @@ export function expectArrayBuffersEqual(
 export function encodeStrings(a: RecursiveArray<{}>):
     RecursiveArray<Uint8Array> {
   for (let i = 0; i < (a as Array<{}>).length; i++) {
-    const val = a[i];
+    const val = requiredTestElement(a, i);
     if (Array.isArray(val)) {
       encodeStrings(val);
     } else {
