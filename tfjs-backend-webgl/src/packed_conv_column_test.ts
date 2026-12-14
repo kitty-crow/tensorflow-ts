@@ -52,7 +52,7 @@ import {packedOutputBoundsSource} from './binaryop_packed_gpu';
 import {conv2dByMatMul, packedConv2DUniforms, selectConv2DPath} from './kernels/Conv2D_impl';
 import {makeShader, samplerCoords, packedBroadcastReturn, ShapeInfo, squeezeInputInfo} from './shader_compiler';
 import {logShaderSourceAndInfoLog, getRowsCols, getShapeAs3D, isReshapeFree, getNumericParameter, getNumericTextureParameter, getInt32Parameter, getBooleanParameter, getNumericQueryParameter, getBooleanQueryParameter, requireGLNumber, requireGLBoolean, selectColorBufferExtension} from './webgl_util';
-import {backend_util, DataStorage, env, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, BackendValues, DataStorage, env, TensorInfo} from '@tensorflow/tfjs-core';
 import {makeSelectedIndices, readNonMaxSuppressionInputs} from './kernels/non_max_suppression_util';
 import {selectActivationSource} from './activation_source';
 import {packedConvColumnSource} from './packed_conv_column';
@@ -975,7 +975,7 @@ describe('WebGL slice and reshape storage views', () => {
     const backend = jasmine.createSpyObj<MathBackendWebGL>('slice backend',
         ['makeTensorInfo', 'shouldExecuteOnCPU', 'uploadToGPU', 'runWebGLProgram'], {texData, dataRefCount});
     const created: Array<{shape: number[], dtype: string, values: object|null}> = [];
-    backend.makeTensorInfo.and.callFake((shape, dtype, values = null) => {
+    backend.makeTensorInfo.and.callFake((shape, dtype, values: BackendValues|string[]|null = null) => {
       const t: TensorInfo = {dataId: {}, shape, dtype};
       storage.set(t.dataId, {shape, dtype, refCount: 1});
       created.push({shape, dtype, values});
@@ -986,7 +986,8 @@ describe('WebGL slice and reshape storage views', () => {
     const second = slice({inputs: {x: first}, backend, attrs: {begin: [2], size: [2]}});
     expect(fixtureChecks.requiredTestProperty(lookup(first.dataId), "slice")).toEqual({flatOffset: 1, origDataId: source.dataId});
     expect(fixtureChecks.requiredTestProperty(lookup(second.dataId), "slice")).toEqual({flatOffset: 3, origDataId: source.dataId});
-    expect(lookup(second.dataId).texture).toBe(original.texture);
+    expect(fixtureChecks.requiredTestProperty(lookup(second.dataId), 'texture'))
+        .toBe(fixtureChecks.requiredTestProperty(original, 'texture'));
     expect((dataRefCount.get(source.dataId) ?? null)).toBe(3);
     expect(original.shape).toBe(source.shape);
     expect(backend.runWebGLProgram).not.toHaveBeenCalled();
@@ -1095,7 +1096,7 @@ describe('WebGL CPU-forwarded payload contract', () => {
         ['shouldExecuteOnCPU', 'makeTensorInfo', 'runWebGLProgram',
           'disposeIntermediateTensorInfo'], {texData});
     backend.shouldExecuteOnCPU.and.returnValue(true);
-    backend.makeTensorInfo.and.callFake((shape, dtype, values = null) => {
+    backend.makeTensorInfo.and.callFake((shape, dtype, values: BackendValues|string[]|null = null) => {
       if (Array.isArray(values)) {
         throw new Error('Numeric-only storage fixture cannot accept string arrays.');
       }

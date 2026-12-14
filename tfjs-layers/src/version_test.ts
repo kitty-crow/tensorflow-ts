@@ -10,11 +10,13 @@
 
 // tslint:disable-next-line:no-require-imports
 import {version_layers} from './index';
+import {test_util} from '@tensorflow/tfjs-core';
 
 describe('tfjs-core version consistency', () => {
   it('version.ts matches package version', () => {
     // tslint:disable-next-line:no-require-imports
-    const expected = require('../package.json').version;
+    const manifest: {} = require('../package.json');
+    const expected = test_util.requiredTestManifestString(manifest, 'version');
     expect(version_layers).toBe(expected);
   });
 });

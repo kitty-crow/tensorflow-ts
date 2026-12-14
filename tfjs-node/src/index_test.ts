@@ -30,9 +30,9 @@ describe('packages merge', () => {
     expect(tf.version['tfjs']).toBeDefined();
     expect(tf.version['tfjs-core']).toBeDefined();
 
-    const expectedNodeVersion =
-        // tslint:disable-next-line:no-require-imports
-        require('../package.json').version;
+    // tslint:disable-next-line:no-require-imports
+    const manifest: {} = require('../package.json');
+    const expectedNodeVersion = tf.test_util.requiredTestManifestString(manifest, 'version');
     expect(tf.version['tfjs-node']).toBe(expectedNodeVersion);
   });
 

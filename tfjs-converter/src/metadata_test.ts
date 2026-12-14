@@ -22,7 +22,8 @@ describe('kernel2op metadata file', () => {
   it('has kernel2op.json', () => {
     expect(() => {
       // tslint:disable-next-line:no-require-imports
-      require('tfjs-converter/metadata/kernel2op.json');
+      const metadata: {} = require('tfjs-converter/metadata/kernel2op.json');
+      expect(metadata).toBeDefined();
     }).not.toThrow();
   });
 
@@ -84,11 +85,20 @@ describe('kernel2op metadata file', () => {
       'InitializeTableV2',
     ];
     // tslint:disable-next-line:no-require-imports
-    const kernel2op = require('tfjs-converter/metadata/kernel2op.json');
-    const kernels: string[] = Object.keys(kernel2op);
+    const kernel2op: {} = require('tfjs-converter/metadata/kernel2op.json');
+    if (kernel2op == null || typeof kernel2op !== 'object' || Array.isArray(kernel2op)) {
+      throw new Error('Expected kernel-to-operation metadata object.');
+    }
+    const mappings: Array<[string, {}|null]> = Object.entries(kernel2op);
 
-    for (const kernelName of kernels) {
-      const tfOps = kernel2op[kernelName];
+    for (const [kernelName, mapping] of mappings) {
+      if (!Array.isArray(mapping)) {
+        throw new Error(`Expected operation list for kernel ${kernelName}.`);
+      }
+      const tfOps: Array<{}|null> = mapping;
+      if (!tfOps.every(op => typeof op === 'string')) {
+        throw new Error(`Expected string operations for kernel ${kernelName}.`);
+      }
       if (knownUnmappedKernels.includes(kernelName)) {
         expect(tfOps.length)
             .toEqual(0, `Kernel "${kernelName}" is expected to be unmapped but

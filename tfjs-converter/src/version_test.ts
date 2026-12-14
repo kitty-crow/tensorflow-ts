@@ -9,22 +9,23 @@
  */
 
 import {version_converter} from './index';
+import {test_util} from '@tensorflow/tfjs-core';
 
 describe('tfjs-core version consistency', () => {
   it('dev-peer match', () => {
-    const tfjsCoreDevDepVersion =
-        // tslint:disable-next-line:no-require-imports
-        require('tfjs-converter/package.json').devDependencies['@tensorflow/tfjs-core'];
-
-    const tfjsCorePeerDepVersion =
-        // tslint:disable-next-line:no-require-imports
-        require('tfjs-converter/package.json').peerDependencies['@tensorflow/tfjs-core'];
+    // tslint:disable-next-line:no-require-imports
+    const manifest: {} = require('tfjs-converter/package.json');
+    const tfjsCoreDevDepVersion = test_util.requiredTestManifestString(
+        manifest, 'devDependencies', '@tensorflow/tfjs-core');
+    const tfjsCorePeerDepVersion = test_util.requiredTestManifestString(
+        manifest, 'peerDependencies', '@tensorflow/tfjs-core');
     expect(tfjsCoreDevDepVersion).toEqual(tfjsCorePeerDepVersion);
   });
 
   it('version.ts matches package version', () => {
     // tslint:disable-next-line:no-require-imports
-    const expected = require('tfjs-converter/package.json').version;
+    const manifest: {} = require('tfjs-converter/package.json');
+    const expected = test_util.requiredTestManifestString(manifest, 'version');
     expect(version_converter).toBe(expected);
   });
 });

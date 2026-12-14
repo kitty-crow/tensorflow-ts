@@ -20,7 +20,7 @@ import {ENGINE} from './engine';
 import {flatten, toTypedArray} from './util';
 import {isWebGLData, isWebGPUData} from './types';
 import {ALL_ENVS, describeWithFlags, isRunnerConstructor} from './jasmine_util';
-import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty} from './test_util';
+import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty, requiredTestManifestString} from './test_util';
 
 describeWithFlags('requiredTestElement', ALL_ENVS, () => {
   it('returns present values without replacing zero, false or null', () => {
@@ -61,6 +61,25 @@ describeWithFlags('requiredTestValue', ALL_ENVS, () => {
     const fixture: {weightData?: ArrayBuffer} = {};
     expect(() => requiredTestProperty(fixture, 'weightData'))
         .toThrowError(/weightData/);
+  });
+});
+
+describe('requiredTestManifestString', () => {
+  it('reads nested own string fields and preserves empty strings', () => {
+    const manifest = {version: '', dependencies: {'@tensorflow/tfjs-core': '1.2.3'}};
+    expect(requiredTestManifestString(manifest, 'version')).toBe('');
+    expect(requiredTestManifestString(manifest, 'dependencies', '@tensorflow/tfjs-core'))
+        .toBe('1.2.3');
+  });
+
+  it('rejects absent, inherited and incorrectly typed manifest fields', () => {
+    expect(() => requiredTestManifestString({}, 'version')).toThrowError(/Missing manifest field/);
+    expect(() => requiredTestManifestString({}, 'toString')).toThrowError(/Missing manifest field/);
+    expect(() => requiredTestManifestString({version: 1}, 'version')).toThrowError(/Expected a string/);
+    expect(() => requiredTestManifestString({dependencies: null}, 'dependencies', 'core'))
+        .toThrowError(/Expected an object/);
+    expect(() => requiredTestManifestString({dependencies: ['core']}, 'dependencies', '0'))
+        .toThrowError(/Expected an object/);
   });
 });
 

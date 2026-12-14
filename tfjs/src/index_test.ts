@@ -43,7 +43,8 @@ describe('Union package', () => {
 
   it('version', () => {
     // tslint:disable-next-line:no-require-imports
-    const expected = require('../package.json').version;
+    const manifest: {} = require('../package.json');
+    const expected = tf.test_util.requiredTestManifestString(manifest, 'version');
     expect(tf.version.tfjs).toBe(expected);
     expect(tf.version['tfjs-core']).not.toBeNull();
     expect(tf.version['tfjs-converter']).not.toBeNull();

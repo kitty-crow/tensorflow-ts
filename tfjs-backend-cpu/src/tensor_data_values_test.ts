@@ -1688,10 +1688,16 @@ describe('CPU unary adapter boundary contracts', () => {
     const values = new Int32Array([0, -2, 3]);
     const input = backend.makeTensorInfo([3], 'int32', values);
     const attrs = {tag: 'fixture'};
-    const received: Array<{data: ArrayLike<number>, attrs: NamedAttrMap}> = [];
+    const received: ArrayLike<number>[] = [];
+    const attributeKinds: string[] = [];
+    const suppliedAttributes: NamedAttrMap[] = [];
     const kernel = unaryKernelFuncFromImpl<number, number>(
         'Fixture', (data, dtype, options) => {
-          received.push({data, attrs: options});
+          received.push(data);
+          attributeKinds.push(options === null ? 'null' : typeof options);
+          if (options != null) {
+            suppliedAttributes.push(options);
+          }
           expect(dtype).toBe('int32');
           return values;
         });
@@ -1708,12 +1714,13 @@ describe('CPU unary adapter boundary contracts', () => {
         expect(result.shape).toBe(input.shape);
         expect(Object.is(backend.requireValues(result.dataId), values)).toBeTrue();
       }
-      for (const entry of received) {
-        expect(Object.is(entry.data, values)).toBeTrue();
+      expect(received.length).toBe(3);
+      for (const data of received) {
+        expect(data).toBe(values);
       }
-      expect(test_util.requiredTestElement(received, 0).attrs).toBeUndefined();
-      expect(test_util.requiredTestElement(received, 1).attrs).toBeNull();
-      expect(Object.is(test_util.requiredTestElement(received, 2).attrs, attrs)).toBeTrue();
+      expect(attributeKinds).toEqual(['undefined', 'null', 'object']);
+      expect(suppliedAttributes.length).toBe(1);
+      expect(test_util.requiredTestElement(suppliedAttributes, 0)).toBe(attrs);
       const explicit = unaryKernelFunc<number, number>('Flag', x => Number(x > 0), 'bool');
       const result = explicit({inputs: {x: input}, backend});
       if (Array.isArray(result)) {throw new Error('Expected one output');}
@@ -1760,9 +1767,16 @@ describe('CPU unary adapter boundary contracts', () => {
       const a = backend.data.get(absent.dataId);
       const b = backend.data.get(explicit.dataId);
       expect(Object.keys(a)).toEqual(['values', 'dtype', 'refCount']);
-      expect(Object.getOwnPropertyDescriptor(a, 'values').value).toBeUndefined();
-      expect(Object.getOwnPropertyDescriptor(b, 'values').value).toBeNull();
-      expect(Object.prototype.hasOwnProperty.call(a, 'complexTensorInfos')).toBeFalse();
+      const absentDescriptor = Object.getOwnPropertyDescriptor(a, 'values') ?? null;
+      const explicitDescriptor = Object.getOwnPropertyDescriptor(b, 'values') ?? null;
+      if (absentDescriptor == null || explicitDescriptor == null) {
+        throw new Error('Expected own values properties on both records.');
+      }
+      expect(Object.keys(absentDescriptor)).toContain('value');
+      expect(Object.keys(explicitDescriptor)).toContain('value');
+      expect(typeof a.values).toBe('undefined');
+      expect(b.values === null).toBeTrue();
+      expect(Object.getOwnPropertyDescriptor(a, 'complexTensorInfos') ?? null).toBeNull();
       expect(() => backend.requireValues(absent.dataId)).toThrowError(/no stored values/);
       expect(() => backend.requireValues(explicit.dataId)).toThrowError(/no stored values/);
     } finally {

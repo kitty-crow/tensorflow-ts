@@ -122,6 +122,26 @@ export function parseTestJsonObject(json: string): {} {
   return parsed;
 }
 
+/** Read a required string from a loaded JSON manifest, checking every path segment. */
+export function requiredTestManifestString(source: {}|null, ...path: string[]): string {
+  let current = source;
+  for (const name of path) {
+    if (current == null || typeof current !== 'object' || Array.isArray(current)) {
+      throw new Error(`Expected an object before manifest field: ${name}`);
+    }
+    const fields: Array<[string, {}|null]> = Object.entries(current);
+    const field = fields.find(([key]) => key === name) ?? null;
+    if (field == null) {
+      throw new Error(`Missing manifest field: ${name}`);
+    }
+    current = field[1];
+  }
+  if (typeof current !== 'string') {
+    throw new Error(`Expected a string at manifest field: ${path.join('.')}`);
+  }
+  return current;
+}
+
 const TEST_EPSILON_FLOAT32 = 1e-3;
 export const TEST_EPSILON_FLOAT16 = 1e-1;
 

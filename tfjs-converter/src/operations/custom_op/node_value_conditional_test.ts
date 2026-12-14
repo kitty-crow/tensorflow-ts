@@ -1101,20 +1101,48 @@ describe('mapped convolution and reverse parameter resolution', () => {
       }};
     const context = new ExecutionContext();
     expect(executeConvolution(node, {}, context, ops)).toEqual([x]);
-    expect(conv).toHaveBeenCalledOnceWith({
+    expect(conv.calls.count()).toBe(1);
+    const convCall = conv.calls.mostRecent().args;
+    expect(convCall.length).toBe(1);
+    const convParams = fixtureChecks.requiredTestElement(convCall, 0);
+    expect(Object.keys(convParams).sort()).toEqual([
+      'activation', 'bias', 'dataFormat', 'dilations', 'filter',
+      'leakyreluAlpha', 'pad', 'preluActivationWeights', 'strides', 'x'
+    ]);
+    const {activation: convActivation, preluActivationWeights: convPrelu,
+      ...convOperands} = convParams;
+    expect(typeof convActivation).toBe('undefined');
+    expect(typeof convPrelu).toBe('undefined');
+    expect(convOperands).toEqual({
       x, filter, strides: [1, 1], pad: 'same', dataFormat: 'NHWC',
-      dilations: [1, 1], bias, activation: undefined,
-      preluActivationWeights: undefined, leakyreluAlpha: 0
+      dilations: [1, 1], bias, leakyreluAlpha: 0
     });
+    expect(convOperands.x).toBe(x);
+    expect(convOperands.filter).toBe(filter);
+    expect(convOperands.bias).toBe(bias);
     node.op = 'FusedDepthwiseConv2dNative';
     node.attrParams.fusedOps = {type: 'string[]', value: []};
     node.attrParams.args = {type: 'tensors', value: []};
     expect(executeConvolution(node, {}, context, ops)).toEqual([x]);
-    expect(depth).toHaveBeenCalledOnceWith({
+    expect(depth.calls.count()).toBe(1);
+    const depthCall = depth.calls.mostRecent().args;
+    expect(depthCall.length).toBe(1);
+    const depthParams = fixtureChecks.requiredTestElement(depthCall, 0);
+    expect(Object.keys(depthParams).sort()).toEqual([
+      'activation', 'bias', 'dataFormat', 'dilations', 'filter',
+      'leakyreluAlpha', 'pad', 'preluActivationWeights', 'strides', 'x'
+    ]);
+    const {activation: depthActivation, preluActivationWeights: depthPrelu,
+      bias: depthBias, ...depthOperands} = depthParams;
+    expect(typeof depthActivation).toBe('undefined');
+    expect(typeof depthPrelu).toBe('undefined');
+    expect(typeof depthBias).toBe('undefined');
+    expect(depthOperands).toEqual({
       x, filter, strides: [1, 1], pad: 'same', dataFormat: 'NHWC',
-      dilations: [1, 1], bias: undefined, activation: undefined,
-      preluActivationWeights: undefined, leakyreluAlpha: 0
+      dilations: [1, 1], leakyreluAlpha: 0
     });
+    expect(depthOperands.x).toBe(x);
+    expect(depthOperands.filter).toBe(filter);
     node.attrParams.fusedOps = {type: 'string[]', value: ['fusedbatchnorm']};
     Object.defineProperty(node.attrParams, 'strides', {get: () => {
       throw new Error('stride read too early');
