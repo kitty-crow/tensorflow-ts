@@ -402,11 +402,16 @@ describe('browser storage request and removal contracts', () => {
     const opened = jasmine.createSpyObj<IDBOpenDBRequest>('open', [], {result: db});
     const factory = jasmine.createSpyObj<IDBFactory>('factory', ['open']);
     factory.open.and.returnValue(opened);
+    function hasSuccessCallback<T>(req: IDBRequest<T>):
+        req is IDBRequest<T> & {onsuccess: (event: Event) => void} {
+      return typeof (req.onsuccess ?? null) === 'function';
+    }
     const success = <T>(req: IDBRequest<T>) => {
-      if (req.onsuccess == null) {throw new Error('Missing request success callback');}
-      // CG305: DOM event handlers may return arbitrary values; the fixture observes only their effects.
-      //@cg-expect-error
-      req.onsuccess(new Event('success'));
+      if (!hasSuccessCallback(req)) {throw new Error('Missing request success callback');}
+      // The receiver is the same request object; only the ignored result is
+      // expressed as void in this checked view of the DOM event callback.
+      const receiver: {onsuccess: (event: Event) => void} = req;
+      receiver.onsuccess(new Event('success'));
     };
     spyOn(env(), 'getBool').and.callThrough().withArgs('IS_BROWSER').and.returnValue(true);
     await withWindowFixture({indexedDB: factory}, async () => {

@@ -402,9 +402,8 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
             requiredTestElement(y, 1), tensor2d([[-0.9842659, -0.9842659, -0.9842659]], [1, 3]));
         return;
       }
-      // CG305: Assert the original default merge-mode behaviour for explicit undefined.
-      //@cg-expect-error
-      if (mergeMode === undefined || mergeMode === 'concat') {
+      // The explicit null case has already returned.
+      if (mergeMode == null || mergeMode === 'concat') {
         y = y as Tensor;
         expectTensorsClose(
             y,

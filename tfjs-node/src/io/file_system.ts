@@ -175,9 +175,11 @@ export class NodeFileSystem implements tf.io.IOHandler {
       try {
         await mkdir(path);
       } catch (e) {
-        // CG305: Filesystem errors may be arbitrary thrown values; inspect only the native error code.
-        //@cg-expect-error
-        if (!isAlreadyExisting(e)) {
+        // Only object-like rejection reasons can carry the native error code.
+        const alreadyExisting = e != null &&
+            (typeof e === 'object' || typeof e === 'function') &&
+            isAlreadyExisting(e);
+        if (!alreadyExisting) {
           // CG305: Preserve the original non-EEXIST rejection, including non-Error values.
           //@cg-expect-error
           throw e;
@@ -337,9 +339,8 @@ function diskField(value: object, key: string): {}|null {
   return field;
 }
 
-function isAlreadyExisting(value: {}|null): boolean {
-  return value != null && (typeof value === 'object' || typeof value === 'function') &&
-      diskField(value, 'code') === 'EEXIST';
+function isAlreadyExisting(value: object): boolean {
+  return diskField(value, 'code') === 'EEXIST';
 }
 
 function isDiskRecord(value: {}|null): value is object {
