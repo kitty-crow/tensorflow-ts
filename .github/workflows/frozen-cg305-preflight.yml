@@ -1,13 +1,13 @@
 name: Frozen CG305 hosted preflight
 on:
   push:
-    branches: [preflight/cg305-webgpu-contracts-f17ec4d7]
+    branches: [preflight/cg305-measure-f17ec4d7]
     paths: ['.github/workflows/frozen-cg305-preflight.yml']
 permissions:
   contents: read
 jobs:
   preflight:
-    if: github.repository == 'kitty-crow/tensorflow-ts' && github.ref == 'refs/heads/preflight/cg305-webgpu-contracts-f17ec4d7'
+    if: github.repository == 'kitty-crow/tensorflow-ts' && github.ref == 'refs/heads/preflight/cg305-measure-f17ec4d7'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -86,3 +86,35 @@ jobs:
         working-directory: candidate
         shell: bash
         run: bun ../harness/.github/scripts/frozen-focused-regressions.mjs
+
+      - name: Full-project CG305 measurement (frozen type-assertions guard)
+        if: success() || failure()
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'f17ec4d704c1cacbb39bb51583d5831019569f1d'
+          test "$(git -C vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
+          report="$RUNNER_TEMP/cg305-measurement.json"
+          status=0
+          bun vendor/code-guards/src/cli.ts type-assertions --project tsconfig.code-guards.json --strict --include-tests --offline --progress --format json > "$report" || status=$?
+          if [ "$status" -gt 1 ]; then
+            echo "Detector execution failed: $status"
+            exit "$status"
+          fi
+          bun -e '
+            const report = await Bun.file(process.argv[1]).json();
+            if (!Array.isArray(report) || !report.every(f => typeof f.code === "string" && f.location && typeof f.location.file === "string")) throw new Error("Invalid detector report");
+            const findings = report.filter(f => f.code === "CG305");
+            const files = new Map();
+            for (const f of findings) files.set(f.location.file, (files.get(f.location.file) ?? 0) + 1);
+            const target = /tfjs-backend-webgpu\/src\/(backend_webgpu\.ts|kernels\/(Draw|FusedDepthwiseConv2D)\.ts|flat_dispatch_program_test\.ts)$/;
+            console.log(JSON.stringify({candidate:"f17ec4d704c1cacbb39bb51583d5831019569f1d",CG305:findings.length,otherFindings:report.length-findings.length,topFiles:[...files.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30),targetFindings:findings.filter(f=>target.test(f.location.file))},null,2));
+            if (findings.length !== 0) process.exitCode = 1;
+          ' "$report"
+      - name: Upload exact detector report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cg305-f17ec4d7
+          path: ${{ runner.temp }}/cg305-measurement.json
+          if-no-files-found: error
