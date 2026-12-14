@@ -149,7 +149,8 @@ export async function computeDatasetStatistics(
 
   await sampleDataset.forEachAsync(e => {
     for (const key of Object.keys(e)) {
-      const value = e[key];
+      const value = tf.util.requiredProperty(e, key,
+          () => new Error(`Missing statistics value for column ${key}.`));
       if (typeof value === 'string') {
         // String columns do not contribute to numeric statistics.
         continue;

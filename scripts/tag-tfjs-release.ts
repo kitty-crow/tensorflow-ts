@@ -21,6 +21,7 @@
  */
 
 import {reportCliFailure} from './cli_failure';
+import {parseReleaseArguments} from './release-inputs';
 import {requiredEntry} from './release-inputs';
 import * as argparse from 'argparse';
 import * as shell from 'shelljs';
@@ -34,7 +35,8 @@ parser.addArgument('--git-protocol', {
 });
 
 async function main() {
-  const args = parser.parseArgs();
+  const raw = parseReleaseArguments(parser, 'release arguments');
+  const args = {git_protocol: raw.boolean('git_protocol', 'git-protocol')};
   // ========== Get release branch. ============================================
   const releaseBranch = await getReleaseBranch('tfjs');
 

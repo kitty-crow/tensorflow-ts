@@ -247,8 +247,10 @@ describeMathCPU('ConvLSTM2D Symbolic', () => {
 
         const tsConfig = convertPythonicToTs(pythonicConfig);
 
-        const layerPrime =
-            tfl.layers.convLstm2d(tsConfig as unknown as ConvLSTM2DArgs);
+        if (tsConfig == null || typeof tsConfig !== 'object' || Array.isArray(tsConfig)) {
+          throw new Error('Expected serialized ConvLSTM2D configuration.');
+        }
+        const layerPrime = tfl.layers.convLstm2d(tsConfig as ConvLSTM2DArgs);
 
         expect(requiredTestProperty(layerPrime.getConfig(), 'filters')).toEqual(filters);
         expect(requiredTestProperty(layerPrime.getConfig(), 'kernelSize')).toEqual(kernelSize);
@@ -362,7 +364,7 @@ describeMathCPUAndWebGL2('ConvLSTM2D Tensor', () => {
 
       it(testTitle, () => {
         const dropoutFunc = jasmine.createSpy('dropout').and.callFake(
-            (x: Tensor, level: number, noiseShape?: number[], seed?: number) =>
+            (x: Tensor, level: number, noiseShape: number[] = null, seed: number = null) =>
                 tfc.tidy(() => tfc.dropout(x, level, noiseShape, seed)));
 
         const convLstm = tfl.layers.convLstm2d({

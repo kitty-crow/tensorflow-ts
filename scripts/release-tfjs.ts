@@ -32,7 +32,7 @@ import * as shell from 'shelljs';
 import {TMP_DIR, $, question, makeReleaseDir, createPR, TFJS_RELEASE_UNIT, updateTFJSDependencyVersions, ALPHA_RELEASE_UNIT, getMinorUpdateVersion, getPatchUpdateVersion, E2E_PHASE, getReleaseBlockers, getNightlyVersion} from './release-util';
 import * as path from 'path';
 import {findDeps} from './graph_utils';
-import {optionalString, parsePackageManifest, parseVersionList, requireBoolean, requireRecord, requireString, requiredEntry} from './release-inputs';
+import {parseReleaseArguments, parsePackageManifest, parseVersionList, requireString, requiredEntry} from './release-inputs';
 
 const parser = new argparse.ArgumentParser({
   description: 'Create a release PR for the tfjs monorepo.',
@@ -124,14 +124,14 @@ function assertReleaseAllowed(force: boolean): void {
 }
 
 async function main() {
-  const raw = requireRecord(parser.parseArgs(), 'monorepo release arguments');
+  const raw = parseReleaseArguments(parser, 'monorepo release arguments');
   const args = {
-    git_protocol: requireBoolean(raw.git_protocol, 'git-protocol'),
-    dry: requireBoolean(raw.dry, 'dry'),
-    guess_version: optionalString(raw.guess_version, 'guess-version'),
-    commit_hash: optionalString(raw.commit_hash, 'commit-hash'),
-    use_local_changes: requireBoolean(raw.use_local_changes, 'use-local-changes'),
-    force: requireBoolean(raw.force, 'force')
+    git_protocol: raw.boolean('git_protocol', 'git-protocol'),
+    dry: raw.boolean('dry', 'dry'),
+    guess_version: raw.optionalString('guess_version', 'guess-version'),
+    commit_hash: raw.optionalString('commit_hash', 'commit-hash'),
+    use_local_changes: raw.boolean('use_local_changes', 'use-local-changes'),
+    force: raw.boolean('force', 'force')
   };
 
   let incrementVersion: ((version: string) => string)|null = null;

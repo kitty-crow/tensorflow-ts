@@ -34,7 +34,7 @@ import * as fs from 'fs';
 import * as shell from 'shelljs';
 import {RELEASE_UNITS, WEBSITE_RELEASE_UNIT, TMP_DIR, $, question, printReleaseUnit, printPhase, makeReleaseDir, updateDependency, prepareReleaseBuild, createPR, getPatchUpdateVersion, ALPHA_RELEASE_UNIT} from './release-util';
 import {releaseWebsite} from './release-website';
-import {parsePackageManifest, parseVersionList, requireBoolean, requireRecord, requireString, requiredEntry} from './release-inputs';
+import {parsePackageManifest, parseVersionList, parseReleaseArguments, requireString, requiredEntry} from './release-inputs';
 
 const parser = new argparse.ArgumentParser();
 
@@ -44,8 +44,8 @@ parser.addArgument('--git-protocol', {
 });
 
 async function main() {
-  const raw = requireRecord(parser.parseArgs(), 'release arguments');
-  const args = {git_protocol: requireBoolean(raw.git_protocol, 'git-protocol')};
+  const raw = parseReleaseArguments(parser, 'release arguments');
+  const args = {git_protocol: raw.boolean('git_protocol', 'git-protocol')};
 
   // The alpha release unit is released with the monorepo and should not be
   // released by this script. Packages in the alpha release unit need their

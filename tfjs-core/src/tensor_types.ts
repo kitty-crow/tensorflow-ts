@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {Tensor, Variable} from './tensor';
+import {GPUData, Tensor, Variable} from './tensor';
 
 /** @docalias {[name: string]: Tensor} */
 export type NamedTensorMap = {
@@ -41,7 +41,7 @@ export type GradSaveFunc = (save: Tensor[]) => void;
  * string]:Tensor|number|string}
  */
 export type TensorContainer =
-    void|Tensor|string|number|boolean|TensorContainerObject|
+    void|Tensor|GPUData|string|number|boolean|TensorContainerObject|
     TensorContainerArray|Float32Array|Int32Array|Uint8Array;
 export interface TensorContainerObject {
   [x: string]: TensorContainer;

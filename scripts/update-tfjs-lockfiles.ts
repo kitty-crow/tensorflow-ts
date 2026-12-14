@@ -23,6 +23,7 @@
  */
 
 import {reportCliFailure} from './cli_failure';
+import {parseReleaseArguments} from './release-inputs';
 import chalk from 'chalk';
 import * as argparse from 'argparse';
 import * as shell from 'shelljs';
@@ -39,7 +40,8 @@ parser.addArgument('--git-protocol', {
 const TMP_DIR = '/tmp/tfjs-publish-after';
 
 async function main() {
-  const args = parser.parseArgs();
+  const raw = parseReleaseArguments(parser, 'release arguments');
+  const args = {git_protocol: raw.boolean('git_protocol', 'git-protocol')};
 
   // ========== Get release branch. ============================================
   // Infer release branch name.

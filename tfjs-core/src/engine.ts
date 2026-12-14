@@ -604,10 +604,10 @@ export class Engine implements TensorTracker, DataMover {
       throw new Error(`Kernel '${kernelName}' not registered for backend '${
           this.backendName}'`);
     }
-    // CG305: An omitted attribute map is forwarded unchanged to kernel dispatch.
-    //@cg-expect-error
     // The legacy kernel/tape map interface also carries ordered arrays at runtime.
     // Retain the same input object (including sparse slots and property order).
+    // CG305: An omitted attribute map is forwarded unchanged to kernel dispatch.
+    //@cg-expect-error
     return this.runKernelFunc({kernelName, inputs: inputs as NamedTensorMap, attrs});
   }
 

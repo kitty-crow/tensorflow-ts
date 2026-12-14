@@ -63,10 +63,10 @@ export function op<T extends (...args: never[]) => TensorContainer>(
       }
       ENGINE.endScope(result);
       return result;
-    // CG305: JavaScript permits arbitrary thrown values; preserve the exact value when rethrowing.
-    //@cg-expect-error
     } catch (ex) {
       ENGINE.endScope(null);
+      // CG305: JavaScript permits arbitrary thrown values; preserve the exact value when rethrowing.
+      //@cg-expect-error
       throw ex;
     }
   };

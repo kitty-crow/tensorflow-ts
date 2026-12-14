@@ -132,3 +132,43 @@ export function parseVersionList(text: string): string[] {
   const raw: unknown = JSON.parse(text);
   return requireStringArray(raw, 'published versions');
 }
+
+
+/** Argparse's documented result is a namespace object; each field is still
+ * validated according to the release command's actual argument schema.
+ */
+export interface ReleaseArgumentParser {
+  parseArgs(args: string[]): object;
+}
+
+export function parseReleaseArguments(parser: ReleaseArgumentParser,
+    description: string, argv = process.argv.slice(2)) {
+  const namespace = parser.parseArgs(argv);
+  if (namespace == null || typeof namespace !== 'object' || Array.isArray(namespace)) {
+    throw new Error(`Expected an object for ${description}`);
+  }
+  // Only own enumerable namespace fields are eligible. Validate each field
+  // without reading unrelated values or modifying the parser's object.
+  const readField = (key: string) => {
+    if (!Object.prototype.hasOwnProperty.call(namespace, key)) {
+      return null;
+    }
+    // CG305: Reflect.get is dynamically typed; all reader methods validate the actual field.
+    //@cg-expect-error
+    return Reflect.get(namespace, key);
+  };
+  return {
+    boolean(key: string, label: string): boolean {
+      return requireBoolean(readField(key), label);
+    },
+    string(key: string, label: string): string {
+      return requireString(readField(key), label);
+    },
+    optionalString(key: string, label: string): string|null {
+      return optionalString(readField(key), label);
+    },
+    strings(key: string, label: string): string[] {
+      return requireStringArray(readField(key), label);
+    }
+  };
+}

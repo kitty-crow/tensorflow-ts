@@ -1,4 +1,4 @@
-import {parsePackageManifest, parseVersionList, requireBoolean, requireRecord, requireStringArray, requiredEntry} from './release-inputs';
+import {parsePackageManifest, parseReleaseArguments, parseVersionList, requireBoolean, requireRecord, requireStringArray, requiredEntry} from './release-inputs';
 
 describe('release input validation', () => {
   it('reads dependency maps without losing valid versions', () => {
@@ -20,5 +20,22 @@ describe('release input validation', () => {
     expect(parseVersionList('["1.0.0","2.0.0"]')).toEqual(['1.0.0', '2.0.0']);
     expect(() => parseVersionList('null')).toThrowError('Expected an array of strings for published versions');
     expect(() => requiredEntry([], 0, 'release unit')).toThrowError('Missing release unit at index 0');
+  });
+});
+
+
+describe('typed release argument readers', () => {
+  it('forwards argv, checks required types and retains optional values', () => {
+    const argv = ['--dry'];
+    const raw = parseReleaseArguments({parseArgs(args: string[]) {
+      expect(args).toBe(argv);
+      return {dry: true, name: '', packages: ['core'], malformed: 1};
+    }}, 'fixture', argv);
+    expect(raw.boolean('dry', 'dry')).toBeTrue();
+    expect(raw.string('name', 'name')).toBe('');
+    expect(raw.strings('packages', 'packages')).toEqual(['core']);
+    expect(raw.optionalString('missing', 'missing')).toBeNull();
+    expect(() => raw.string('malformed', 'malformed')).toThrowError('Expected a string for malformed');
+    expect(() => raw.boolean('missing', 'missing')).toThrowError('Expected a boolean for missing');
   });
 });

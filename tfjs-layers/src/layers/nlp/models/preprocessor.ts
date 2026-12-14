@@ -63,10 +63,14 @@ export class Preprocessor extends Layer {
     if (tokenizer != null && !(tokenizer instanceof Tokenizer)) {
       const tokenizerConfigDict = tokenizer as serialization.ConfigDict;
 
-      kwargs.tokenizer = deserializeKerasObject(
+      const restored: object = deserializeKerasObject(
         tokenizerConfigDict,
         serialization.SerializationMap.getMap().classNameMap,
         {}, 'preprocessor');
+      if (!(restored instanceof Tokenizer)) {
+        throw new TypeError('Preprocessor configuration must deserialize a Tokenizer.');
+      }
+      kwargs.tokenizer = restored;
     }
     return new cls(kwargs);
   }

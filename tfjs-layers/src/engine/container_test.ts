@@ -657,7 +657,7 @@ describeMathCPUAndGPU('LayersModel-dispose', () => {
     const model = tfl.model({inputs: input, outputs: output});
     model.compile({loss: 'meanSquaredError', optimizer: 'sgd'});
 
-    const kwargsArray: Kwargs[] = [];
+    const kwargsArray: object[] = [];
     const recordKwargsHook: CallHook = (inputs: Tensor|Tensor[], kwargs: {}) =>
         kwargsArray.push(kwargs);
     layer.setCallHook(recordKwargsHook);
@@ -666,7 +666,8 @@ describeMathCPUAndGPU('LayersModel-dispose', () => {
     const ys = ones([3, 1]);
     await model.trainOnBatch(xs, ys);
     expect(kwargsArray.length).toEqual(1);
-    expect(requiredTestElement(kwargsArray, 0)['training']).toEqual(true);
+    const recorded = requiredTestElement(kwargsArray, 0);
+    expect('training' in recorded && recorded.training === true).toBeTrue();
   });
   it('Dispose Sequential model with a Dropout', () => {
     const numTensors0 = memory().numTensors;

@@ -478,9 +478,9 @@ export class MultiHeadAttention extends Layer {
   ): T {
     // If the layer has a different build() function from the default,
     // we need to trigger the customized build to create weights.
-    const queryShape = config['queryShape'] as Shape;
-    const keyShape = config['keyShape'] as Shape;
-    const valueShape = config['valueShape'] as Shape;
+    const queryShape = readAttentionShape(config, 'queryShape');
+    const keyShape = readAttentionShape(config, 'keyShape');
+    const valueShape = readAttentionShape(config, 'valueShape');
     delete config['queryShape'];
     delete config['keyShape'];
     delete config['valueShape'];
@@ -878,6 +878,25 @@ export class MultiHeadAttention extends Layer {
     return queryShape;
   }
 }
+/** Validate serialized dimensions before constructing the attention weights. */
+function readAttentionShape(config: serialization.ConfigDict, name: string): Shape {
+  const shape = config[name] ?? null;
+  if (shape == null) {
+    return null;
+  }
+  if (!Array.isArray(shape)) {
+    throw new ValueError(`Expected ${name} to be a shape.`);
+  }
+  const result: Shape = [];
+  for (const dimension of shape) {
+    if (dimension !== null && typeof dimension !== 'number') {
+      throw new ValueError(`Invalid dimension in ${name}.`);
+    }
+    result.push(dimension);
+  }
+  return result;
+}
+
 serialization.registerClass(MultiHeadAttention);
 
 /**

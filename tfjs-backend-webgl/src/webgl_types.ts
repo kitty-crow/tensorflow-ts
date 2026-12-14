@@ -35,15 +35,10 @@ export interface WebGL1DisjointQueryTimerExtension {
       (query: WebGLQuery, queryParameter: number) => number|boolean;
 }
 
-export interface WebGLContextAttributes {
-  alpha?: boolean;
-  antialias?: boolean;
-  premultipliedAlpha?: boolean;
-  preserveDrawingBuffer?: boolean;
-  depth?: boolean;
-  stencil?: boolean;
-  failIfMajorPerformanceCaveat?: boolean;
-}
+/** Match the browser's actual optional context-creation attributes. */
+export interface WebGLContextAttributes extends Pick<globalThis.WebGLContextAttributes,
+    'alpha'|'antialias'|'premultipliedAlpha'|'preserveDrawingBuffer'|
+    'depth'|'stencil'|'failIfMajorPerformanceCaveat'> {}
 
 export interface WebGLParallelCompilationExtension {
   COMPLETION_STATUS_KHR: number;

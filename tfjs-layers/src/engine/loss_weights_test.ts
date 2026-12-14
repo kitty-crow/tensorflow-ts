@@ -13,6 +13,7 @@ import * as tfc from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {TrainingConfig} from '../keras_format/training_config';
+import {ModelCompileArgs} from './training';
 import {describeMathCPU} from '../utils/test_utils';
 
 import {standardizeLossWeights} from './training';
@@ -43,8 +44,7 @@ function makeTwoOutputModel(): tfl.LayersModel {
 }
 
 async function expectWeightedLoss(
-    compileArgs: {loss_weights?: number[]|{[key: string]: number},
-                  lossWeights?: number[]|{[key: string]: number}},
+    compileArgs: Pick<ModelCompileArgs, 'loss_weights'|'lossWeights'>,
     expected = 14): Promise<void> {
   const model = makeTwoOutputModel();
   const xs = tfc.zeros([2, 1]);
@@ -132,7 +132,7 @@ describeMathCPU('Keras loss_weights compatibility', () => {
     }
   });
 
-  it('serializes and reloads Keras loss_weights in training_config', () => {
+  it('serializes and reloads Keras loss_weights in training_config', async () => {
     const model = makeTwoOutputModel();
     const reloaded = makeTwoOutputModel();
     try {
@@ -141,9 +141,16 @@ describeMathCPU('Keras loss_weights compatibility', () => {
         loss: ['meanSquaredError', 'meanSquaredError'],
         loss_weights: {first: 2, second: 3}
       });
-      const config = (model as unknown as {
-        getTrainingConfig(): TrainingConfig
-      }).getTrainingConfig();
+      let savedConfig: TrainingConfig = null;
+      await model.save(tfc.io.withSaveHandler(async artifacts => {
+        const trainingConfig = artifacts.trainingConfig ?? null;
+        if (trainingConfig == null) {
+          throw new Error('Saved model must contain its training configuration.');
+        }
+        savedConfig = trainingConfig as TrainingConfig;
+        return {modelArtifactsInfo: tfc.io.getModelArtifactsInfoForJSON(artifacts)};
+      }), {includeOptimizer: true});
+      const config = fixtureTestUtil.requiredTestValue(savedConfig, 'training configuration');
       expect(fixtureTestUtil.requiredTestProperty(config, 'loss_weights')).toEqual({first: 2, second: 3});
 
       reloaded.loadTrainingConfig(config);

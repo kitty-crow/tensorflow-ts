@@ -293,7 +293,11 @@ export async function loadLayersModelFromIOHandler(
         'does not have the `load` method implemented.');
   }
   const artifacts = await handler.load();
-  let modelTopology = artifacts.modelTopology as PyJsonDict;
+  const topology = artifacts.modelTopology ?? null;
+  if (topology == null || topology instanceof ArrayBuffer || Array.isArray(topology)) {
+    throw new TypeError('Expected a JSON model topology.');
+  }
+  let modelTopology = topology as PyJsonDict;
   const wrappedTopology = modelTopology['model_config'] ?? null;
   if (wrappedTopology != null) {
     modelTopology = wrappedTopology as PyJsonDict;
@@ -1155,12 +1159,17 @@ function readSequentialConfig(config: serialization.ConfigDict): {
   configArray: serialization.ConfigDictArray,
   extraModelConfig: serialization.ConfigDict
 } {
-  if (config instanceof Array &&
-      (config[0].className == null || config[0]['className'] === 'Merge')) {
-    throw new ValueError('Legacy serialization format not supported yet.');
-  }
   if (config instanceof Array) {
-    return {configArray: config as serialization.ConfigDictArray, extraModelConfig: {}};
+    const layers: serialization.ConfigDictArray = config;
+    const first = layers[0] ?? null;
+    if (first == null) {
+      throw new TypeError('Missing first Sequential layer configuration.');
+    }
+    if (typeof first !== 'object' || Array.isArray(first) ||
+        (first['className'] ?? null) == null || first['className'] === 'Merge') {
+      throw new ValueError('Legacy serialization format not supported yet.');
+    }
+    return {configArray: layers, extraModelConfig: {}};
   }
   const layers = config['layers'] ?? null;
   util.assert(

@@ -21,7 +21,7 @@ import {generateCloudbuild} from './generate_cloudbuild';
 import {ArgumentParser} from 'argparse';
 
 import * as fs from 'fs';
-import {requireRecord, requireString, requireStringArray} from './release-inputs';
+import {parseReleaseArguments, requireRecord, requireString} from './release-inputs';
 
 const parser = new ArgumentParser({
   description: 'Generate a cloudbuild file to test packages. When run' +
@@ -41,8 +41,8 @@ parser.addArgument(['-o', '--output'], {
   defaultValue: 'cloudbuild_generated.yml',
 });
 
-const raw = requireRecord(parser.parseArgs(process.argv.slice(2)), 'cloudbuild arguments');
-const args = {packages: requireStringArray(raw.packages, 'packages'), output: requireString(raw.output, 'output')};
+const raw = parseReleaseArguments(parser, 'cloudbuild arguments');
+const args = {packages: raw.strings('packages', 'packages'), output: raw.string('output', 'output')};
 
 function selectPackages(explicit: string[], nightly: boolean): string[] {
   if (explicit.length > 0) {

@@ -17,7 +17,7 @@
 
 import * as tf from '@tensorflow/tfjs-core';
 
-import {GPUData, test_util} from '@tensorflow/tfjs-core';
+import {test_util} from '@tensorflow/tfjs-core';
 const {expectArraysEqual, expectArraysClose, requiredTestProperty} = test_util;
 
 import {WebGPUBackend, WebGPUMemoryInfo} from './backend_webgpu';
@@ -389,7 +389,7 @@ describeWebGPU('keeping data on gpu ', () => {
     const result = tf.tidy(() => {
       const a = tf.tensor(data, [1, 3, 4]);
       const b = tf.add(a, 0);
-      return b.dataToGPU() as unknown as tf.Tensor;
+      return b.dataToGPU();
     });
 
     const endTensor = tf.memory().numTensors;
@@ -398,11 +398,10 @@ describeWebGPU('keeping data on gpu ', () => {
     expect(endTensor).toEqual(startTensor + 1);
     expect(endDataBuckets).toEqual(startDataBuckets + 1);
 
-    const res = result as unknown as GPUData;
-    const buffer = requiredTestProperty(res, 'buffer');
+    const buffer = requiredTestProperty(result, 'buffer');
     const resData = await webGPUBackend.getBufferData(buffer);
     const values = tf.util.convertBackendValuesAndArrayBuffer(
-        resData, res.tensorRef.dtype);
+        resData, result.tensorRef.dtype);
     expectArraysEqual(values, data);
   });
 
