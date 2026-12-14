@@ -23,7 +23,9 @@ import {MirrorPadProgram} from './mirror_pad_webgpu';
 import {BincountProgram} from './bincount_webgpu';
 import {DepthToSpaceProgram} from './depth_to_space_webgpu';
 import {FromPixelsProgram} from './from_pixels_webgpu';
-import {completePipelineCache, WebGPUBackend} from './backend_webgpu';
+import {completePipelineCache, gpuTimestampMilliseconds, requireGPUBuffer, WebGPUBackend} from './backend_webgpu';
+import {drawAlpha} from './kernels/Draw';
+import {fusedDepthwiseConv2D} from './kernels/FusedDepthwiseConv2D';
 import {concat} from './kernels/Concat';
 import {pack} from './kernels/Pack';
 import {einsum} from './kernels/Einsum';
@@ -1008,5 +1010,60 @@ describe('WebGPU required kernel attribute dispatch', () => {
       inputs: {x}, backend, attrs: {paddings: [[1, 0], [1, 2]], mode: 'reflect'}
     })).toBe(result);
     expect(backend.runWebGPUProgram).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe('WebGPU resource and timestamp contracts', () => {
+  it('rejects missing buffer storage before using GPU globals', () => {
+    expect(() => requireGPUBuffer({})).toThrowError('Tensor has no GPU resource.');
+  });
+
+  it('subtracts bigint timestamps before converting and rejects missing entries', () => {
+    expect(gpuTimestampMilliseconds(new BigUint64Array([BigInt('0'), BigInt('0')]))).toBe(0);
+    expect(gpuTimestampMilliseconds(
+        new BigUint64Array([BigInt('9007199254740993'), BigInt('9007199255740994')])))
+        .toBe(1.000001);
+    expect(gpuTimestampMilliseconds(new BigUint64Array([BigInt('2000000'), BigInt('1000000')])))
+        .toBe(-1);
+    expect(() => gpuTimestampMilliseconds(new BigUint64Array([])))
+        .toThrowError('Missing GPU start timestamp.');
+    expect(() => gpuTimestampMilliseconds(new BigUint64Array([BigInt('0')])))
+        .toThrowError('Missing GPU end timestamp.');
+  });
+});
+
+describe('WebGPU draw and depthwise defaults', () => {
+  it('retains Draw alpha truthiness and the provided nonzero alpha', () => {
+    expect(drawAlpha({})).toBe(1);
+    expect(drawAlpha({options: {}})).toBe(1);
+    expect(drawAlpha({options: {imageOptions: {alpha: 0}}})).toBe(1);
+    expect(drawAlpha({options: {imageOptions: {alpha: NaN}}})).toBe(1);
+    expect(drawAlpha({options: {imageOptions: {alpha: 0.25}}})).toBe(0.25);
+  });
+
+  it('preserves missing, zero and nonzero depthwise leaky slopes and optional inputs', () => {
+    const backend = jasmine.createSpyObj<WebGPUBackend>(
+        'depthwise backend', ['runWebGPUProgram']);
+    const x: TensorInfo = {dataId: {}, shape: [1, 3, 3, 1], dtype: 'float32'};
+    const filter: TensorInfo = {dataId: {}, shape: [1, 1, 1, 1], dtype: 'float32'};
+    const bias: TensorInfo = {dataId: {}, shape: [1], dtype: 'float32'};
+    const result: TensorInfo = {dataId: {}, shape: x.shape, dtype: 'float32'};
+    backend.runWebGPUProgram.and.returnValue(result);
+    const attrs = {strides: 1, pad: 'same' as const, dataFormat: 'NHWC' as const,
+      dilations: 1, dimRoundingMode: 'floor' as const, activation: 'leakyrelu' as const};
+    expect(fusedDepthwiseConv2D({inputs: {x, filter}, backend, attrs})).toBe(result);
+    const omitted = backend.runWebGPUProgram.calls.mostRecent().args;
+    expect(omitted[1]).toEqual([x, filter]);
+    expect(omitted[3]).toContain({type: 'float32', data: [NaN]});
+    fusedDepthwiseConv2D({inputs: {x, filter, bias}, backend,
+      attrs: {...attrs, leakyreluAlpha: 0}});
+    const zero = backend.runWebGPUProgram.calls.mostRecent().args;
+    expect(zero[1]).toEqual([x, filter, bias]);
+    expect(zero[3]).toContain({type: 'float32', data: [0]});
+    fusedDepthwiseConv2D({inputs: {x, filter}, backend,
+      attrs: {...attrs, leakyreluAlpha: 0.25}});
+    expect(backend.runWebGPUProgram.calls.mostRecent().args[3])
+        .toContain({type: 'float32', data: [0.25]});
   });
 });

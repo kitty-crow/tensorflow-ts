@@ -121,6 +121,25 @@ export async function completePipelineCache(
   }
 }
 
+/** Require buffer-backed storage only at operations that read or copy buffers. */
+export function requireGPUBuffer(data: Pick<TensorData, 'resource'>): GPUBuffer {
+  const resource = util.requiredProperty(
+      data, 'resource', () => new Error('Tensor has no GPU resource.'));
+  if (!(resource instanceof GPUBuffer)) {
+    throw new Error('Tensor GPU resource is not a buffer.');
+  }
+  return resource;
+}
+
+/** Decode the two timestamps without converting to number before subtraction. */
+export function gpuTimestampMilliseconds(values: BigUint64Array): number {
+  const start = util.requiredProperty(
+      values, 0, () => new Error('Missing GPU start timestamp.'));
+  const end = util.requiredProperty(
+      values, 1, () => new Error('Missing GPU end timestamp.'));
+  return Number(end - start) / 1000000;
+}
+
 export class WebGPUBackend extends KernelBackend {
   bufferManager: BufferManager;
   adapterInfo: AdapterInfo;
@@ -436,7 +455,7 @@ export class WebGPUBackend extends KernelBackend {
 
     const alphaModes: GPUCanvasAlphaMode[] = ['opaque', 'premultiplied'];
 
-    const buffer = tensorData.resource as GPUBuffer;
+    const buffer = requireGPUBuffer(tensorData);
     const bufferSize = buffer.size;
     util.assert(
         bufferSize % 4 === 0,
@@ -549,7 +568,7 @@ export class WebGPUBackend extends KernelBackend {
       vals = backend_util.mergeRealAndImagArrays(
           realValues as Float32Array, imagValues as Float32Array);
     } else {
-      const data = await this.getBufferData(tensorData.resource as GPUBuffer);
+      const data = await this.getBufferData(requireGPUBuffer(tensorData));
       vals = util.convertBackendValuesAndArrayBuffer(data, tensorData.dtype);
     }
     this.convertAndCacheOnCPU(dataId, vals);
@@ -619,10 +638,7 @@ export class WebGPUBackend extends KernelBackend {
    */
   override readToGPU(dataId: DataId): GPUData {
     let srcTensorData = this.tensorMap.get(dataId);
-    const {values, dtype, shape} = srcTensorData;
-    // CG305: A source tensor can be CPU-resident before its resource is uploaded.
-    //@cg-expect-error
-    let resource = srcTensorData.resource;
+    const {values, dtype, shape, resource = null} = srcTensorData;
 
     if (dtype === 'complex64') {
       throw new Error('Does not support reading buffer for complex64 dtype.');
@@ -634,17 +650,16 @@ export class WebGPUBackend extends KernelBackend {
     if (resource == null) {
       this.uploadToGPU(dataId);
       srcTensorData = this.tensorMap.get(dataId);
-      resource = srcTensorData.resource;
     }
 
-    const srcBuffer = resource as GPUBuffer;
+    const srcBuffer = requireGPUBuffer(srcTensorData);
     const size = srcBuffer.size;
     const usage = srcBuffer.usage;
     const buffer = this.bufferManager.acquireBuffer(size, usage);
     this.ensureCommandEncoderReady();
     this.endComputePassEncoder();
     this.commandEncoder.copyBufferToBuffer(
-        resource as GPUBuffer, 0, buffer, 0, size);
+        srcBuffer, 0, buffer, 0, size);
     this.submitQueue();
 
     const tensorInfo = this.makeTensorInfo(shape, dtype);
@@ -1059,11 +1074,13 @@ export class WebGPUBackend extends KernelBackend {
     // CG305: GPU timestamp buffer mapping resolves without a value; awaiting completion is required.
     //@cg-expect-error
     await queryStagingBuffer.mapAsync(GPUMapMode.READ);
-    const arrayBuffer = new BigUint64Array(queryStagingBuffer.getMappedRange());
-    const time = Number(arrayBuffer[1] - arrayBuffer[0]) / 1000000;
-    queryStagingBuffer.unmap();
-    this.bufferManager.releaseBuffer(queryStagingBuffer);
-    return time;
+    try {
+      const arrayBuffer = new BigUint64Array(queryStagingBuffer.getMappedRange());
+      return gpuTimestampMilliseconds(arrayBuffer);
+    } finally {
+      queryStagingBuffer.unmap();
+      this.bufferManager.releaseBuffer(queryStagingBuffer);
+    }
   }
 
   shouldExecuteOnCPU(

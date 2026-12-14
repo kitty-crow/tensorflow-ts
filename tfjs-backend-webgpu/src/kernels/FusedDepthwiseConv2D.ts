@@ -27,9 +27,10 @@ export function fusedDepthwiseConv2D(args: {
   backend: WebGPUBackend
 }) {
   const {inputs, backend, attrs} = args;
-  const {x, filter, bias, preluActivationWeights} = inputs;
-  const {strides, pad, dilations, dimRoundingMode, activation, leakyreluAlpha} =
-      attrs;
+  const {x, filter, bias = null, preluActivationWeights = null} = inputs;
+  // An omitted alpha was converted to NaN by Float32Array.set at upload.
+  const {strides, pad, dilations, dimRoundingMode, activation,
+    leakyreluAlpha = NaN} = attrs;
 
   let $dilations = dilations;
   if ($dilations == null) {

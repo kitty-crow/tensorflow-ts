@@ -15,22 +15,29 @@
  * =============================================================================
  */
 
-import {backend_util, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, NamedAttrMap, TensorInfo, util} from '@tensorflow/tfjs-core';
 import {Draw, DrawAttrs, DrawInputs,} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {DrawProgram} from '../draw_webgpu';
+
+/** Preserve the legacy truthy fallback, including zero and NaN. */
+export function drawAlpha(attrs: Pick<DrawAttrs, 'options'>): number {
+  const {options = null} = attrs;
+  const {imageOptions = null} = options || {};
+  const {alpha = 1} = imageOptions || {};
+  return alpha || 1;
+}
 
 export function draw(
     args: {inputs: DrawInputs, backend: WebGPUBackend, attrs: DrawAttrs}):
     TensorInfo {
   const {inputs, backend, attrs} = args;
   const {image} = inputs;
-  const {canvas, options} = attrs;
+  const {canvas} = attrs;
   const height = backend_util.requiredDimension(image.shape, 0);
   const width = backend_util.requiredDimension(image.shape, 1);
-  const {imageOptions} = options || {};
-  const alpha = imageOptions ?.alpha || 1;
+  const alpha = drawAlpha(attrs);
 
   //  'rgba8unorm' should work on macOS according to
   //  https://bugs.chromium.org/p/chromium/issues/detail?id=1298618. But
@@ -84,8 +91,43 @@ function copyOffscreenCanvas(
   context.drawImage(source, 0, 0);
 }
 
+/** HTML canvases may originate in another browser realm. */
+function isDrawCanvas(value: object|string|number|boolean): value is HTMLCanvasElement {
+  return typeof value === 'object' && value !== null &&
+      ((typeof HTMLCanvasElement === 'function' &&
+        value instanceof HTMLCanvasElement) ||
+       Object.prototype.toString.call(value) === '[object HTMLCanvasElement]');
+}
+
 export const drawConfig: KernelConfig = {
   kernelName: Draw,
   backendName: 'webgpu',
-  kernelFunc: draw as unknown as KernelFunc
+  kernelFunc: ({inputs, backend, attrs}) => {
+    if (!(backend instanceof WebGPUBackend)) {
+      throw new Error('Draw requires a WebGPU backend.');
+    }
+    const attributes: NamedAttrMap = attrs ?? {};
+    const canvas = util.requiredProperty(
+        attributes, 'canvas', () => new Error('Draw requires a canvas.'));
+    if (!isDrawCanvas(canvas)) {
+      throw new Error('Draw requires an HTML canvas.');
+    }
+    const options = attributes.options ?? null;
+    let alpha = 1;
+    if (options != null && typeof options === 'object' &&
+        !Array.isArray(options)) {
+      const imageOptions = options.imageOptions ?? null;
+      if (imageOptions != null && typeof imageOptions === 'object' &&
+          !Array.isArray(imageOptions)) {
+        const value = imageOptions.alpha ?? null;
+        if (typeof value === 'number') {
+          alpha = value || 1;
+        }
+      }
+    }
+    const image = util.requiredProperty(
+        inputs, 'image', () => new Error('Draw requires an image tensor.'));
+    return draw({inputs: {image}, backend,
+      attrs: {canvas, options: {imageOptions: {alpha}}}});
+  }
 };
