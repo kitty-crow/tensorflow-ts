@@ -127,7 +127,7 @@ export type TestOwnProperty =
     {kind: 'missing'|'undefined'|'null'}|{kind: 'value', value: {}};
 
 export function inspectTestOwnProperty(source: object, key: PropertyKey): TestOwnProperty {
-  if (!Object.prototype.hasOwnProperty.call(source, key)) {
+  if ((Object.getOwnPropertyDescriptor(source, key) ?? null) == null) {
     return {kind: 'missing'};
   }
   // CG305: The test inspects the exact dynamic own-property value, including explicit undefined.

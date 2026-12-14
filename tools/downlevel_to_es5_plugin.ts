@@ -35,11 +35,15 @@ export const downlevelToEs5Plugin = {
       importHelpers: true,
       mapRoot: path.dirname(filePath),
     };
-    const {outputText, sourceMapText}
+    const {outputText, sourceMapText = null}
           = ts.transpileModule(code, {compilerOptions});
+    if (sourceMapText == null) {
+      throw new Error('TypeScript did not emit a source map.');
+    }
+    // Rollup accepts a source map JSON string and parses it itself.
     return {
       code: outputText,
-      map: JSON.parse(sourceMapText),
+      map: sourceMapText,
     };
   },
 };

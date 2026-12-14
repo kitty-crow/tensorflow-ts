@@ -56,6 +56,8 @@ export function getFusedBiasGradient(
 }
 
 export function applyActivation(
+    // CG305: Only the PReLU activation consumes weights; other activation calls can omit them.
+    //@cg-expect-error
     x: Tensor, activation: Activation, preluActivationWeights?: Tensor,
     leakyreluAlpha = 0.2): Tensor {
   switch (activation) {

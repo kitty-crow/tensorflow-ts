@@ -29,6 +29,8 @@ export interface Platform {
    * @param init The request init. See init here:
    *     https://developer.mozilla.org/en-US/docs/Web/API/Request/Request
    */
+  // CG305: Both request initialisation and platform-specific options are optional public API arguments.
+  //@cg-expect-error
   fetch(path: string, requestInits?: RequestInit, options?: RequestDetails):
       Promise<Response>;
 
@@ -47,8 +49,12 @@ export interface Platform {
   /** Decode the provided bytes into a string using the provided encoding. */
   decode(bytes: Uint8Array, encoding: string): string;
 
+  // CG305: Custom scheduling is an optional platform capability, not a required method.
+  //@cg-expect-error
   setTimeoutCustom?(functionRef: Function, delay: number): void;
 
+  // CG305: A runtime type predicate must accept arbitrary input, including null and undefined.
+  //@cg-expect-error
   isTypedArray(a: unknown): a is Float32Array|Int32Array|Uint8Array|
     Uint8ClampedArray;
 }

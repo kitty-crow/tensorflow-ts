@@ -383,7 +383,7 @@ export class TransformerDecoder extends Layer {
   callAndReturnCaches(
     decoderSequence: Tensor, kwargs: TransformerDecoderOptions
   ): [Tensor, Tensor, Tensor] {
-    return tidy(() => {
+    return tidy<[Tensor, Tensor, Tensor]>(() => {
       // CG305: Decoder selects cross-attention only when an encoder sequence is supplied.
       //@cg-expect-error
       const hasEncoderSequence = kwargs.encoderSequence != null;

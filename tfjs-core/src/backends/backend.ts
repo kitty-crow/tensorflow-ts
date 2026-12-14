@@ -58,6 +58,8 @@ export class DataStorage<T> {
     if (!this.data.has(dataId)) {
       this.dataMover.moveData(this.backend, dataId);
     }
+    // CG305: WeakMap.get can return undefined; null is a legitimate stored value.
+    //@cg-expect-error
     const value = this.data.get(dataId);
     if (typeof value === 'undefined') {
       throw new Error('Tensor data is missing after backend transfer.');

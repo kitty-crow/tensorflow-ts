@@ -373,14 +373,22 @@ describe('browser storage request and removal contracts', () => {
     const getModel = request(stored);
     const all = request([{modelPath: '__proto__', modelArtifactsInfo: info}]);
     const getInfo = request(storedInfo);
+    // CG305: The DOM delete request is IDBRequest<undefined>; its empty result is part of the tested contract.
+    //@cg-expect-error
     const deleteInfo = request<undefined>(undefined);
+    // CG305: The model deletion has its own empty-result request and completion event.
+    //@cg-expect-error
     const deleteModel = request<undefined>(undefined);
     const modelStore = jasmine.createSpyObj<IDBObjectStore>('model store', ['get', 'delete']);
     const infoStore = jasmine.createSpyObj<IDBObjectStore>('info store', ['getAll', 'get', 'delete']);
     modelStore.get.and.returnValue(getModel);
     infoStore.getAll.and.returnValue(all);
     infoStore.get.and.returnValue(getInfo);
+    // CG305: The spy returns the exact native deletion request, whose result is undefined.
+    //@cg-expect-error
     infoStore.delete.and.callFake(() => {events.push('delete info'); return deleteInfo;});
+    // CG305: The spy returns the separate native deletion request with an undefined result.
+    //@cg-expect-error
     modelStore.delete.and.callFake(() => {events.push('delete model'); return deleteModel;});
     const infoTx = jasmine.createSpyObj<IDBTransaction>('info tx', ['objectStore']);
     const modelTx = jasmine.createSpyObj<IDBTransaction>('model tx', ['objectStore']);
@@ -395,9 +403,8 @@ describe('browser storage request and removal contracts', () => {
     const factory = jasmine.createSpyObj<IDBFactory>('factory', ['open']);
     factory.open.and.returnValue(opened);
     const success = <T>(req: IDBRequest<T>) => {
-      const fn = req.onsuccess;
-      if (fn == null) {throw new Error('Missing request success callback');}
-      fn.call(req, new Event('success'));
+      if (req.onsuccess == null) {throw new Error('Missing request success callback');}
+      req.onsuccess(new Event('success'));
     };
     spyOn(env(), 'getBool').and.callThrough().withArgs('IS_BROWSER').and.returnValue(true);
     await withWindowFixture({indexedDB: factory}, async () => {

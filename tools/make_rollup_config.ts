@@ -20,13 +20,20 @@ import resolve from '@rollup/plugin-node-resolve';
 import * as sourcemaps_import from 'rollup-plugin-sourcemaps';
 import {visualizer} from 'rollup-plugin-visualizer';
 import {terser as terserPlugin} from 'rollup-plugin-terser';
-import {downlevelToEs5Plugin} from 'downlevel_to_es5_plugin/downlevel_to_es5_plugin';
+import {downlevelToEs5Plugin} from './downlevel_to_es5_plugin';
+import type {Plugin} from 'rollup';
 
-// These workarounds would not be necessary with esModuleInterop = true,
-// but we likely can't set that.
-const commonjs = commonjs_import as unknown as typeof commonjs_import.default;
-const sourcemaps =
-  sourcemaps_import as unknown as typeof sourcemaps_import.default;
+/** CommonJS builds export the factory directly; ESM namespace imports expose default. */
+function isCommonjsFactory(value: object): value is typeof commonjs_import.default {
+  return typeof value === 'function';
+}
+function isSourcemapsFactory(value: object): value is typeof sourcemaps_import.default {
+  return typeof value === 'function';
+}
+const commonjs = isCommonjsFactory(commonjs_import) ?
+    commonjs_import : commonjs_import.default;
+const sourcemaps = isSourcemapsFactory(sourcemaps_import) ?
+    sourcemaps_import : sourcemaps_import.default;
 
 const preamble = `/**
  * @license
@@ -65,7 +72,7 @@ export function makeRollupConfig({
   // CG305: Callers may omit require exclusions, which defaults to an empty list.
   //@cg-expect-error
   leave_as_require?: string[],
-  plugins?: unknown[],
+  plugins?: Plugin[],
   // CG305: Callers may omit the terser switch, which defaults to false.
   //@cg-expect-error
   terser?: boolean,

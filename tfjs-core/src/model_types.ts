@@ -23,11 +23,15 @@ export interface ModelPredictConfig {
   /**
    * Optional. Batch size (Integer). If unspecified, it will default to 32.
    */
+  // CG305: Predict callers may omit batch size to select the documented default.
+  //@cg-expect-error
   batchSize?: number;
 
   /**
    * Optional. Verbosity mode. Defaults to false.
    */
+  // CG305: Prediction callers may omit verbosity to disable logging.
+  //@cg-expect-error
   verbose?: boolean;
 }
 
@@ -38,10 +42,14 @@ export interface ModelTensorInfo {
   // Name of the tensor.
   name: string;
   // Tensor shape information, Optional.
+  // CG305: Some exported model signatures do not supply shape metadata.
+  //@cg-expect-error
   shape?: number[];
   // Data type of the tensor.
   dtype: DataType;
   // TensorFlow native Data type of the tensor.
+  // CG305: Non-TensorFlow model signatures do not carry the native dtype.
+  //@cg-expect-error
   tfDtype?: string;
 }
 

@@ -15,6 +15,8 @@
  * =============================================================================
  */
 
+// CG305: The browser brand predicate must accept arbitrary input before narrowing it.
+//@cg-expect-error
 export function isTypedArrayBrowser(a: unknown): a is Uint8Array
   | Float32Array | Int32Array | Uint8ClampedArray {
   return a instanceof Float32Array || a instanceof Int32Array ||

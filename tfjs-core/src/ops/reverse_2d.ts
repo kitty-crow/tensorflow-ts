@@ -29,6 +29,8 @@ import {reverse} from './reverse';
  * @param axis The set of dimensions to reverse. Must be in the
  *     range [-rank(x), rank(x)). Defaults to all axes.
  */
+// CG305: Omitted axes are forwarded unchanged to reverse's public kernel dispatch.
+//@cg-expect-error
 function reverse2d_(x: Tensor2D|TensorLike, axis?: number|number[]): Tensor2D {
   const $x = convertToTensor(x, 'x', 'reverse');
   util.assert(

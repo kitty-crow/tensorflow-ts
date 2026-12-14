@@ -34,9 +34,9 @@ import {registerBackend, engine} from './globals';
 import {KernelBackend} from './backends/backend';
 import {getKernelsForBackend, registerKernel} from './kernel_registry';
 
-import {createNodeTestRunner, failOnUnhandledRejection} from './jasmine_util';
+import {loadNodeTestRunner, failOnUnhandledRejection} from './jasmine_util';
 
-const jasmineModule: {} = require('jasmine');
+
 
 failOnUnhandledRejection();
 
@@ -96,7 +96,7 @@ setTestEnvs([{
   isDataSync: false,
 }]);
 
-const runner = createNodeTestRunner(jasmineModule);
+const runner = loadNodeTestRunner(require);
 
 runner.loadConfig({spec_files: ['tfjs-core/src/**/**_test.js'], random: false});
 runner.execute();

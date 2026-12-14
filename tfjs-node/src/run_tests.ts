@@ -31,9 +31,9 @@ import {NodeJSKernelBackend} from './nodejs_kernel_backend';
 
 Error.stackTraceLimit = Infinity;
 
-import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/jasmine_util';
+import {loadNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
-const jasmineModule: {} = require('jasmine');
+
 
 failOnUnhandledRejection();
 
@@ -192,7 +192,7 @@ const {grep} = yargs(process.argv.slice(2))
     .option('grep', {type: 'string', default: ''})
     .parseSync();
 const grepRegex = new RegExp(grep);
-const runner = createNodeTestRunner(jasmineModule);
+const runner = loadNodeTestRunner(require);
 runner.loadConfig({
   spec_files: ['src/**/*_test.ts'],
   random: false,

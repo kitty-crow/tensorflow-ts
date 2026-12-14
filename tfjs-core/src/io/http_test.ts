@@ -88,7 +88,7 @@ const fakeResponse =
         //@cg-expect-error
         ({
           ok: true,
-          json() {
+          json(): Promise<{}|null> {
             // CG305: The fixture parses arbitrary supplied JSON text as the native Response.json contract does.
             //@cg-expect-error
             return Promise.resolve(JSON.parse(body as string));

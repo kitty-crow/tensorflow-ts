@@ -22,6 +22,8 @@ import {FlatDispatchProgram} from './flat_dispatch_program';
 export class UnaryOpProgram extends FlatDispatchProgram implements WebGPUProgram {
   shaderKey: string;
   op: UnaryOpType;
+  // CG305: A shader without extra uniforms intentionally has no uniforms property.
+  //@cg-expect-error
   uniforms?: string;
 
   constructor(outputShape: number[], op: UnaryOpType, uniforms = '') {

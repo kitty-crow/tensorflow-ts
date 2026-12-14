@@ -26,6 +26,8 @@ export interface ComplexTensorParts {
 }
 
 /** Require complex storage only at operations which consume its components. */
+// CG305: Storage for real-valued tensors legitimately omits complex component metadata; the function checks it.
+//@cg-expect-error
 export function requiredComplexParts(data: {complexTensorInfos?: ComplexTensorParts}):
     ComplexTensorParts {
   const parts = data.complexTensorInfos ?? null;

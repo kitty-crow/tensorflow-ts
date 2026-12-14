@@ -430,11 +430,19 @@ export function isRunnerConstructor(value: {}): value is RunnerConstructor {
   if (typeof value !== 'function') {
     return false;
   }
-  const prototype: {} = value.prototype;
+  const prototype = runnerField(value, 'prototype');
   return prototype != null && typeof prototype === 'object' &&
-      'loadConfig' in prototype && typeof prototype.loadConfig === 'function' &&
-      'execute' in prototype && typeof prototype.execute === 'function' &&
-      'seed' in prototype && typeof prototype.seed === 'function';
+      typeof runnerField(prototype, 'loadConfig') === 'function' &&
+      typeof runnerField(prototype, 'execute') === 'function' &&
+      typeof runnerField(prototype, 'seed') === 'function';
+}
+
+/** Read native constructor properties, including inherited runner methods. */
+function runnerField(source: object, key: string): {}|null {
+  // CG305: The dynamically loaded constructor's properties are checked by the caller.
+  //@cg-expect-error
+  const value: {}|null = Reflect.get(source, key) ?? null;
+  return value;
 }
 
 /** Validate a Node-only module passed in by the entrypoint; never load it here. */
@@ -443,6 +451,11 @@ export function createNodeTestRunner(candidate: {}): NodeTestRunner {
     throw new TypeError('Invalid Jasmine Node runner export.');
   }
   return new candidate();
+}
+
+/** The entrypoint supplies its Node loader, so browser bundles never import Jasmine's Node runner. */
+export function loadNodeTestRunner(load: (moduleName: string) => object): NodeTestRunner {
+  return createNodeTestRunner(load('jasmine'));
 }
 
 /** Preserve arbitrary rejection reasons and fail the process just as before. */

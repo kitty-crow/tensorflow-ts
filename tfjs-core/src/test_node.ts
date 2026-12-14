@@ -18,14 +18,14 @@
 
 import {setTestEnvs} from './jasmine_util';
 
-import {createNodeTestRunner, failOnUnhandledRejection} from './jasmine_util';
+import {loadNodeTestRunner, failOnUnhandledRejection} from './jasmine_util';
 
-const jasmineModule: {} = require('jasmine');
+
 
 failOnUnhandledRejection();
 
 setTestEnvs([{name: 'node', backendName: 'cpu'}]);
 
-const runner = createNodeTestRunner(jasmineModule);
+const runner = loadNodeTestRunner(require);
 runner.loadConfig({spec_files: ['tfjs-core/src/setup_test.js'], random: false});
 runner.execute();

@@ -656,7 +656,7 @@ describeWithFlags('util.toNestedArray for a complex tensor', ALL_ENVS, () => {
 describe('util.fetch', () => {
   it('should call the platform fetch', async () => {
     spyOn(tf.env().platform, 'fetch')
-        .and.callFake(async () => ({} as unknown as Response));
+        .and.callFake(async () => new Response());
 
     await util.fetch('test/path', {method: 'GET'});
 

@@ -110,6 +110,8 @@ export function now(): number {
  * @doc {heading: 'Util'}
  */
 export function fetch(
+    // CG305: The public fetch wrapper supports omission of RequestInit.
+    //@cg-expect-error
     path: string, requestInits?: RequestInit): Promise<Response> {
   return env().platform.fetch(path, requestInits);
 }

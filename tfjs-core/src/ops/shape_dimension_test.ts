@@ -657,7 +657,7 @@ describe('shared suppression result and comparator contracts', () => {
     const compare = (target: number, entry: number) => {seen.push(entry); return 0;};
     expect(binarySearch(sparse, 1, compare)).toBe(0);
     expect(seen.length).toBe(1);
-    expect(typeof seen[0]).toBe('undefined');
+    expect(fixtureChecks.inspectTestOwnProperty(seen, 0).kind).toBe('undefined');
     const proto = [7];
     expect(Reflect.setPrototypeOf(sparse, proto)).toBeTrue();
     expect(binarySearch(sparse, 1, compare)).toBe(0);

@@ -38,6 +38,8 @@ export class PlatformBrowser implements Platform {
   private readonly functionRefs = new Map<number, Function>();
   private hasEventListener = false;
 
+  // CG305: Preserve the optional native Fetch RequestInit argument.
+  //@cg-expect-error
   fetch(path: string, init?: RequestInit): Promise<Response> {
     return fetch(path, init);
   }
@@ -107,6 +109,8 @@ export class PlatformBrowser implements Platform {
     }
   }
 
+  // CG305: Typed-array detection accepts arbitrary JavaScript values before the brand test.
+  //@cg-expect-error
   isTypedArray(a: unknown): a is Uint8Array | Float32Array | Int32Array
     | Uint8ClampedArray {
     return isTypedArrayBrowser(a);
