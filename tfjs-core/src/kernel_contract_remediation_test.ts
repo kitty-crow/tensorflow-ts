@@ -1405,8 +1405,7 @@ describe('Core gradient and optional dispatch contracts', () => {
       expect(requiredTestElement(received, 7).inputs).toEqual({dy: dy5, input: x5});
       for (const entry of received) {
         expect(Object.keys(entry.attrs)).toContain('dimRoundingMode');
-        expect(Object.getOwnPropertyDescriptor(entry.attrs, 'dimRoundingMode'))
-            .toEqual({value: mode, writable: true, enumerable: true, configurable: true});
+        expect(Object.getOwnPropertyDescriptor(entry.attrs, 'dimRoundingMode') ?? null).toEqual({value: mode, writable: true, enumerable: true, configurable: true});
       }
     }
     received.length = 0;
@@ -1443,10 +1442,8 @@ describe('Core gradient and optional dispatch contracts', () => {
     expect(omitted).toEqual(explicit);
     expect(Object.keys(omitted.inputs)).toEqual(['x', 'scale', 'offset', 'mean', 'variance']);
     expect(JSON.stringify(omitted.attrs)).toBe('{"varianceEpsilon":0.001}');
-    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'scale'))
-        .toEqual(Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0'));
-    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'offset'))
-        .toEqual(Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0'));
+    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'scale') ?? null).toEqual((Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0') ?? null));
+    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'offset') ?? null).toEqual((Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0') ?? null));
     expect(requiredTestElement(received, 2)).toEqual({
       inputs: {x, scale, offset, mean, variance}, attrs: {varianceEpsilon: 0}
     });

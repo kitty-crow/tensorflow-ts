@@ -19,6 +19,7 @@
  * Unit tests for indexed_db.ts.
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {BROWSER_ENVS, describeWithFlags, runWithLock} from '../jasmine_util';
 import {expectArrayBuffersEqual, requiredTestValue, requiredTestErrorMessage, requiredTestProperty} from '../test_util';
@@ -219,8 +220,7 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
   it('Loading nonexistent model fails', runWithLock(async () => {
        const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('indexeddb://NonexistentModel'), 0);
 
-       await expectAsync(handler.load()).toBeRejectedWithError(
-                 'Cannot find model ' +
+       expect(await fixtureChecks.rejectedErrorMessage(handler.load())).toBe('Cannot find model ' +
                  'with path \'NonexistentModel\' in IndexedDB.');
      }));
 

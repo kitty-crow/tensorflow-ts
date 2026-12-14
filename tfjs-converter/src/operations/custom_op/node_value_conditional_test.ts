@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {env, io, NamedTensorMap, Rank, Tensor, test_util} from '@tensorflow/tfjs-core';
 import * as tensorflow from '../../data/compiled_api';
 import {copyGraphEntries, ownGraphValue, ownGraphEntry, setGraphEntry} from '../../data/graph_entries';
@@ -562,7 +563,7 @@ describe('graph dictionaries treat names as data', () => {
     expect(ownGraphValue(entries, 'constructor')).toBeUndefined();
     expect(ownGraphValue(entries, 'missing')).toBeUndefined();
     expect(ownGraphValue(entries, 'absent')).toBeNull();
-    expect(ownGraphValue(entries, 'accessor')).toBe(weights);
+    expect((ownGraphValue(entries, 'accessor') ?? null)).toBe(weights);
     expect(reads).toBe(1);
     expect(ownGraphEntry(entries, 'missing')).toBeNull();
     const context = new ExecutionContext(entries);
@@ -914,7 +915,7 @@ describe('graph model loader field and ownership contracts', () => {
         return {structuredOutputKeys: ['first', 'second']};
       }
     };
-    Object.setPrototypeOf(artifacts, {
+    expect(Reflect.setPrototypeOf(artifacts, {
       get weightData(): null {
         expect(Object.is(this, artifacts)).toBeTrue();
         reads.push('data');
@@ -925,7 +926,7 @@ describe('graph model loader field and ownership contracts', () => {
         reads.push('specs');
         return specs;
       }
-    });
+    })).toBeTrue();
     const seen: Array<{data: io.WeightData, specs: io.WeightsManifestEntry[]}> = [];
     const model = new GraphModel({load: () => artifacts}, {}, {
       ...io, decodeWeights: (data, weights) => {
@@ -1017,7 +1018,7 @@ describe('graph model loader field and ownership contracts', () => {
     const invalid: io.ModelArtifacts = {getWeightStream: () => missing,
       get modelTopology(): {} {throw new Error('Topology must not be read');}};
     const failing = new GraphModel({load: async () => invalid});
-    await expectAsync(failing.load()).toBeRejectedWithError(TypeError);
+    expect((await fixtureChecks.rejectedError(failing.load())) instanceof TypeError).toBeTrue();
     expect(missing.locked).toBeTrue();
   });
 });
@@ -1031,11 +1032,11 @@ describe('legacy graph executor lookup and print contracts', () => {
     const context = new ExecutionContext();
     let reads = 0;
     const entries: {[key: string]: Tensor[]} = {};
-    Object.setPrototypeOf(entries, {get entry() {
+    expect(Reflect.setPrototypeOf(entries, {get entry() {
       expect(this).toBe(entries);
       reads++;
       return values;
-    }});
+    }})).toBeTrue();
     expect(executeGraphOp(node, entries, context)).toBe(values);
     expect(reads).toBe(1);
     Object.defineProperty(entries, 'entry', {value: null, configurable: true});
@@ -1128,7 +1129,7 @@ describe('mapped convolution and reverse parameter resolution', () => {
     Reflect.deleteProperty(proto, '0');
     Reflect.deleteProperty(proto, '1');
     Reflect.deleteProperty(proto, '2');
-    Object.setPrototypeOf(dims, proto);
+    expect(Reflect.setPrototypeOf(dims, proto)).toBeTrue();
     const ops = {...tfOps};
     const reverse = spyOn(ops, 'reverse').and.returnValue(x);
     const node: Node = {name: 'reverse', op: 'Reverse', category: 'slice_join',

@@ -16,6 +16,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {memory, tensor3d, test_util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import {describeWithFlags} from '@tensorflow/tfjs-core/dist/jasmine_util';
@@ -70,8 +71,7 @@ describeWithFlags('WebcamIterator', MEDIA_ENVS, () => {
   });
 
   it('create webcamIterator with no html element and no size', async () => {
-    await expectAsync(WebcamIterator.create()).toBeRejectedWithError(
-        'Please provide webcam video element, or resizeWidth and ' +
+    expect(await fixtureChecks.rejectedErrorMessage(WebcamIterator.create())).toBe('Please provide webcam video element, or resizeWidth and ' +
         'resizeHeight to create a hidden video element.');
   });
 

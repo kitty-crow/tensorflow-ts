@@ -9,6 +9,7 @@
  */
 
 // Register CPU and chained operations for standalone Jasmine execution.
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import '../flags_layers';
 import '@tensorflow/tfjs-backend-cpu';
 import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
@@ -90,8 +91,7 @@ describe('dataset evaluation and class-weight contracts on CPU', () => {
       } finally {
         weights.dispose();
       }
-      await expectAsync(standardizeWeights(y, null, {0: 0}))
-          .toBeRejectedWithError(/class 1 exists in the data but not in classWeight/);
+      expect(await fixtureChecks.rejectedErrorMessage(standardizeWeights(y, null, {0: 0}))).toMatch(/class 1 exists in the data but not in classWeight/);
       expect(y.isDisposed).toBe(false);
     } finally {
       y.dispose();

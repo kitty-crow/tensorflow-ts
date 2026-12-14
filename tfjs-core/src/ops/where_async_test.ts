@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose} from '../test_util';
@@ -61,8 +62,7 @@ describeWithFlags('whereAsync', ALL_ENVS, () => {
 
   it('throws error if condition is not of type bool', async () => {
     const condition = tf.tensor1d([1, 0, 1]);
-    await expectAsync(tf.whereAsync(condition)).toBeRejectedWithError(
-        /Argument 'condition' passed to 'whereAsync' must be bool/);
+    expect(await fixtureChecks.rejectedErrorMessage(tf.whereAsync(condition))).toMatch(/Argument 'condition' passed to 'whereAsync' must be bool/);
   });
 
   it('returns tensor with 0 in shape when no values are true', async () => {

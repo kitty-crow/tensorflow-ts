@@ -16,6 +16,7 @@
  */
 
 // Initialise the real platform for standalone Jasmine execution.
+import * as fixtureChecks from "../test_util";
 import '../base_side_effects';
 import './passthrough_test';
 
@@ -40,8 +41,8 @@ describe('HTTP model and weight transport boundaries', () => {
     }});
     const artifacts = await handler.load();
     expect(requests).toEqual([url]);
-    expect(artifacts.modelTopology).toEqual(json.modelTopology);
-    expect(artifacts.userDefinedMetadata).toEqual(json.userDefinedMetadata);
+    expect(fixtureChecks.requiredTestProperty(artifacts, "modelTopology")).toEqual(json.modelTopology);
+    expect(fixtureChecks.requiredTestProperty(artifacts, "userDefinedMetadata")).toEqual(json.userDefinedMetadata);
     expect(Object.keys(artifacts)).toEqual([
       'modelTopology', 'format', 'generatedBy', 'convertedBy', 'userDefinedMetadata'
     ]);
@@ -352,7 +353,7 @@ describe('browser storage request and removal contracts', () => {
         ...['info', 'model_topology', 'weight_specs', 'weight_data', 'model_metadata'].map(key => 'remove:' + prefix + key)]);
       events.length = 0;
       storage.getItem.and.returnValues(info, '{');
-      await expectAsync(manager.removeModel('probe')).toBeRejectedWithError(SyntaxError);
+      expect((await fixtureChecks.rejectedError(manager.removeModel('probe'))) instanceof SyntaxError).toBeTrue();
       expect(storage.removeItem.calls.count()).toBe(5);
       storage.getItem.and.returnValues(info, null);
       expect(await manager.removeModel('probe')).toBeNull();

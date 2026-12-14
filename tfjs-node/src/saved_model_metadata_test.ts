@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {getEnumKeyFromValue, inspectSavedModelMetadata} from './saved_model_metadata';
 
 describe('SavedModel metadata', () => {
@@ -141,7 +142,7 @@ describe('SavedModel metadata', () => {
     if (protoInput == null) {
       throw new Error('Missing __proto__ input');
     }
-    expect(protoInput.shape).toEqual([0, -1]);
+    expect(fixtureChecks.requiredTestProperty(protoInput, "shape")).toEqual([0, -1]);
     const constructorInput = inputs['constructor'] ?? null;
     if (constructorInput == null) {
       throw new Error('Missing constructor input');

@@ -57,7 +57,7 @@ describe('hash_table', () => {
     expect(resourceManager.getHashTableById(-1)).toBeUndefined();
     const table = new HashTable('string', 'float32');
     resourceManager.addHashTable('__proto__', table);
-    expect(resourceManager.getHashTableHandleByName('__proto__')).toBe(table.handle);
+    expect((resourceManager.getHashTableHandleByName('__proto__') ?? null)).toBe(table.handle);
     expect(resourceManager.getHashTableById(table.id)).toBe(table);
     const id = table.id;
     resourceManager.dispose();

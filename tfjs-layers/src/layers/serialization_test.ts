@@ -8,6 +8,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {serialization} from '@tensorflow/tfjs-core';
 
 // Include the backend-independent Error contract specs in the focused CI run.
@@ -59,7 +60,7 @@ describe('public heterogeneous factory deserialization', () => {
     const factory = (cls: typeof Zeros, config: serialization.ConfigDict,
         custom: serialization.ConfigDict, fast: boolean) => {
       expect(cls).toBe(Zeros);
-      expect(config['customObjects']).toEqual(custom);
+      expect(fixtureChecks.requiredTestProperty(config, 'customObjects')).toEqual(custom);
       flags.push(fast);
       return marker;
     };

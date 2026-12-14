@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose} from '../test_util';
@@ -71,22 +72,19 @@ describeWithFlags('setdiff1dAsync', ALL_ENVS, () => {
   it('should throw if x is not 1d', async () => {
     const x = tf.tensor2d([1, 2, 3, 4], [4, 1], 'float32');
     const y = tf.tensor1d([1, 2, 3, 4], 'float32');
-    await expectAsync(tf.setdiff1dAsync(x, y)).toBeRejectedWithError(
-        'x should be 1D tensor, but got x (4,1).');
+    expect(await fixtureChecks.rejectedErrorMessage(tf.setdiff1dAsync(x, y))).toBe('x should be 1D tensor, but got x (4,1).');
   });
 
   it('should throw if y is not 1d', async () => {
     const x = tf.tensor1d([1, 2, 3, 4], 'float32');
     const y = tf.tensor2d([1, 2, 3, 4], [4, 1], 'float32');
-    await expectAsync(tf.setdiff1dAsync(x, y)).toBeRejectedWithError(
-        'y should be 1D tensor, but got y (4,1).');
+    expect(await fixtureChecks.rejectedErrorMessage(tf.setdiff1dAsync(x, y))).toBe('y should be 1D tensor, but got y (4,1).');
   });
 
   it('should throw if x and y dtype mismatch', async () => {
     const x = tf.tensor1d([1, 2, 3, 4], 'float32');
     const y = tf.tensor1d([1, 2, 3, 4], 'int32');
-    await expectAsync(tf.setdiff1dAsync(x, y)).toBeRejectedWithError(
-        'x and y should have the same dtype,' +
+    expect(await fixtureChecks.rejectedErrorMessage(tf.setdiff1dAsync(x, y))).toBe('x and y should have the same dtype,' +
               ' but got x (float32) and y (int32).');
   });
 });

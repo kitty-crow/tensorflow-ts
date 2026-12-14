@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose} from '../test_util';
@@ -102,8 +103,7 @@ describeWithFlags('inTopKAsync', ALL_ENVS, async () => {
     const predictions = tensor1d([20, 10, 40, 30]);
     const targets = [2];
 
-    await expectAsync(tf.inTopKAsync(predictions, targets)).toBeRejectedWithError(
-              'inTopK() expects the predictions to ' +
+    expect(await fixtureChecks.rejectedErrorMessage(tf.inTopKAsync(predictions, targets))).toBe('inTopK() expects the predictions to ' +
               'be of rank 2 or higher, but got 1');
   });
 
@@ -111,8 +111,7 @@ describeWithFlags('inTopKAsync', ALL_ENVS, async () => {
     const predictions = tensor2d([[20, 10, 40, 30], [30, 50, -20, 10]]);
     const targets = tensor2d([[0], [0]]);
 
-    await expectAsync(tf.inTopKAsync(predictions, targets)).toBeRejectedWithError(
-              'predictions rank should be 1 larger than targets rank,' +
+    expect(await fixtureChecks.rejectedErrorMessage(tf.inTopKAsync(predictions, targets))).toBe('predictions rank should be 1 larger than targets rank,' +
               ' but got predictions rank 2 and targets rank 2');
   });
 
@@ -121,8 +120,7 @@ describeWithFlags('inTopKAsync', ALL_ENVS, async () => {
     const targets = tensor1d([2, 0]);
     const k = 5;
 
-    await expectAsync(tf.inTopKAsync(predictions, targets, k)).toBeRejectedWithError(
-              '\'k\' passed to inTopK() must be > 0 && <= the predictions ' +
+    expect(await fixtureChecks.rejectedErrorMessage(tf.inTopKAsync(predictions, targets, k))).toBe('\'k\' passed to inTopK() must be > 0 && <= the predictions ' +
               'last dimension (4), but got 5');
   });
 });

@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose} from '../test_util';
@@ -59,12 +60,10 @@ describeWithFlags('raggedRange ', ALL_ENVS, () => {
   });
 
   it('RangeSizeOverflow', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           tf.tensor1d([1.1, 0.1], 'float32'),
                           tf.tensor1d([10, 1e10], 'float32'),
-                          tf.tensor1d([1, 1e-10], 'float32')))
-        .toBeRejectedWithError(
-            'Requires ((limit - start) / delta) <= 2147483647');
+                          tf.tensor1d([1, 1e-10], 'float32')))).toBe('Requires ((limit - start) / delta) <= 2147483647');
   });
 
   it('BroadcastDeltas', async () => {
@@ -107,44 +106,38 @@ describeWithFlags('raggedRange ', ALL_ENVS, () => {
   });
 
   it('InvalidArgsStarts', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           tf.tensor2d([0, 5, 8, 5], [4, 1], 'int32'),
                           tf.tensor1d([8, 7, 8, 1], 'int32'),
-                          tf.tensor1d([2, 1, 1, -1], 'int32')))
-        .toBeRejectedWithError('starts must be a scalar or vector');
+                          tf.tensor1d([2, 1, 1, -1], 'int32')))).toBe('starts must be a scalar or vector');
   });
 
   it('InvalidArgsLimits', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           tf.tensor1d([0, 5, 8, 5], 'int32'),
                           tf.tensor2d([8, 7, 8, 1], [4, 1], 'int32'),
-                          tf.tensor1d([2, 1, 1, -1], 'int32')))
-        .toBeRejectedWithError('limits must be a scalar or vector');
+                          tf.tensor1d([2, 1, 1, -1], 'int32')))).toBe('limits must be a scalar or vector');
   });
 
   it('InvalidArgsDeltas', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           tf.tensor1d([0, 5, 8, 5], 'int32'),
                           tf.tensor1d([8, 7, 8, 1], 'int32'),
-                          tf.tensor2d([2, 1, 1, -1], [4, 1], 'int32')))
-        .toBeRejectedWithError('deltas must be a scalar or vector');
+                          tf.tensor2d([2, 1, 1, -1], [4, 1], 'int32')))).toBe('deltas must be a scalar or vector');
   });
 
   it('InvalidArgsShapeMismatch', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           tf.tensor1d([0, 5, 8, 5], 'int32'),
                           tf.tensor1d([7, 8, 1], 'int32'),
-                          tf.tensor1d([2, 1, 1, -1], 'int32')))
-        .toBeRejectedWithError(
-            'starts, limits, and deltas must have the same shape');
+                          tf.tensor1d([2, 1, 1, -1], 'int32')))).toBe('starts, limits, and deltas must have the same shape');
   });
 
   it('InvalidArgsZeroDelta', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           tf.tensor1d([0, 5, 8, 5], 'int32'),
                           tf.tensor1d([7, 8, 8, 1], 'int32'),
-                          tf.tensor1d([2, 1, 0, -1], 'int32')))
-        .toBeRejectedWithError('Requires delta != 0');
+                          tf.tensor1d([2, 1, 0, -1], 'int32')))).toBe('Requires delta != 0');
   });
 
   it('EmptyRangePositiveDelta', async () => {

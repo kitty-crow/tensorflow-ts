@@ -239,7 +239,7 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
       const marker: ConfigDict = {nested: [0, false, null]};
       const proto: ConfigDict = {};
       const config: ConfigDict = {};
-      Object.setPrototypeOf(config, proto);
+      expect(Reflect.setPrototypeOf(config, proto)).toBeTrue();
       keys.forEach((key, i) => {
         Object.defineProperty(i === 0 ? proto : config, key, {
           get() {

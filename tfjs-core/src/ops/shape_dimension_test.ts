@@ -16,6 +16,7 @@
  */
 
 // Standalone shape-inference specs need the standard platform registration.
+import * as fixtureChecks from "../test_util";
 import '../base_side_effects';
 import * as axis from './axis_util';
 import {env} from '../environment';
@@ -639,9 +640,9 @@ describe('shared suppression result and comparator contracts', () => {
     expect(seen.length).toBe(1);
     expect(Object.is(seen[0], void 0)).toBeTrue();
     const proto = [7];
-    Object.setPrototypeOf(sparse, proto);
+    expect(Reflect.setPrototypeOf(sparse, proto)).toBeTrue();
     expect(binarySearch(sparse, 1, compare)).toBe(0);
-    expect(seen[1]).toBe(7);
+    expect(fixtureChecks.requiredTestElement(seen, 1)).toBe(7);
     expect(Object.keys(sparse)).toEqual([]);
   });
 

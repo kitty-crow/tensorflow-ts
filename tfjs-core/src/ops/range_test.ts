@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysEqual} from '../test_util';
@@ -153,7 +154,7 @@ describeWithFlags('range', ALL_ENVS, () => {
     const length = Math.pow(2, 24) + 10;
     const a = tf.range(1, length, 1, 'int32');
     const data = await a.data();
-    expect(data[length - 2]).toEqual(length - 1);
+    expect(fixtureChecks.requiredTestElement(data, length - 2)).toEqual(length - 1);
     expect(a.dtype).toEqual('int32');
     expect(a.shape).toEqual([length - 1]);
   });

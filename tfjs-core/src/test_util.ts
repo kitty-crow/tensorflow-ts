@@ -376,7 +376,7 @@ export function testFailureDescription(error: unknown): string {
 }
 
 /** Fails if a promise fulfils or rejects without an Error, otherwise returns its message. */
-export async function rejectedErrorMessage<T>(promise: Promise<T>): Promise<string> {
+export async function rejectedError<T>(promise: Promise<T>): Promise<Error> {
   try {
     await promise;
   // CG305: JavaScript rejection reasons can be arbitrary values, not just Error instances.
@@ -385,7 +385,12 @@ export async function rejectedErrorMessage<T>(promise: Promise<T>): Promise<stri
     if (!(error instanceof Error)) {
       throw new Error('Expected an Error rejection.');
     }
-    return error.message;
+    return error;
   }
   throw new Error('Expected promise to reject.');
+}
+
+/** Returns the message of a runtime-checked Error rejection. */
+export async function rejectedErrorMessage<T>(promise: Promise<T>): Promise<string> {
+  return (await rejectedError(promise)).message;
 }

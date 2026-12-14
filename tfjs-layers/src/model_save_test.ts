@@ -8,6 +8,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {io, linalg, randomNormal, Tensor, zeros, test_util} from '@tensorflow/tfjs-core';
 
 import * as tfl from './index';
@@ -100,8 +101,7 @@ describeMathCPUAndGPU('LayersModel.save', () => {
     const model = tfl.sequential();
     model.add(tfl.layers.dense({units: 3, inputShape: [5]}));
     const handler = new EmptyIOHandler();
-    await expectAsync(model.save(handler)).toBeRejectedWithError(
-        'LayersModel.save() cannot proceed because the IOHandler ' +
+    expect(await fixtureChecks.rejectedErrorMessage(model.save(handler))).toBe('LayersModel.save() cannot proceed because the IOHandler ' +
         'provided does not have the `save` attribute defined.');
   });
 });

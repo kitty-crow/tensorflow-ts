@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {getBinaryCache, MathBackendWebGL} from './backend_webgl';
 import {ReduceProgram} from './reduce_gpu';
 import {ReshapePackedProgram} from './reshape_packed_gpu';
@@ -879,7 +880,7 @@ describe('WebGL pointwise matmul paths', () => {
 describe('WebGL ordered kernel attribute boundary', () => {
   it('reports missing attributes before invoking backend storage', () => {
     const backend = jasmine.createSpyObj<MathBackendWebGL>('ordered backend', ['readSync']);
-    Object.setPrototypeOf(backend, MathBackendWebGL.prototype);
+    expect(Reflect.setPrototypeOf(backend, MathBackendWebGL.prototype)).toBeTrue();
     expect(() => concat({inputs: {}, backend}))
         .toThrowError('Concat requires a number axis attribute.');
     expect(() => pack({inputs: {}, backend}))
@@ -983,10 +984,10 @@ describe('WebGL slice and reshape storage views', () => {
     backend.shouldExecuteOnCPU.and.returnValue(false);
     const first = slice({inputs: {x: source}, backend, attrs: {begin: [1], size: [4]}});
     const second = slice({inputs: {x: first}, backend, attrs: {begin: [2], size: [2]}});
-    expect(lookup(first.dataId).slice).toEqual({flatOffset: 1, origDataId: source.dataId});
-    expect(lookup(second.dataId).slice).toEqual({flatOffset: 3, origDataId: source.dataId});
+    expect(fixtureChecks.requiredTestProperty(lookup(first.dataId), "slice")).toEqual({flatOffset: 1, origDataId: source.dataId});
+    expect(fixtureChecks.requiredTestProperty(lookup(second.dataId), "slice")).toEqual({flatOffset: 3, origDataId: source.dataId});
     expect(lookup(second.dataId).texture).toBe(original.texture);
-    expect(dataRefCount.get(source.dataId)).toBe(3);
+    expect((dataRefCount.get(source.dataId) ?? null)).toBe(3);
     expect(original.shape).toBe(source.shape);
     expect(backend.runWebGLProgram).not.toHaveBeenCalled();
     const strings: TensorInfo = {dataId: {}, shape: [2], dtype: 'string'};

@@ -268,12 +268,12 @@ describe('LruCache contracts', () => {
 
     cache.put('first', 'one');
     cache.put('second', 'two');
-    expect(cache.get('first')).toBe('one');
+    expect((cache.get('first') ?? null)).toBe('one');
 
     cache.put('third', 'three');
     expect(cache.get('second')).toBeUndefined();
-    expect(cache.get('first')).toBe('one');
-    expect(cache.get('third')).toBe('three');
+    expect((cache.get('first') ?? null)).toBe('one');
+    expect((cache.get('third') ?? null)).toBe('three');
   });
 
   it('preserves the existing default and zero-value fallback', () => {

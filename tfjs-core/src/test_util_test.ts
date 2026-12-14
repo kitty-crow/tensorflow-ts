@@ -400,7 +400,7 @@ describeWithFlags('ordered kernel and gradient saving integration', ALL_ENVS, ()
     Object.defineProperty(inputs, 'first', {get: () => { reads.push('first'); return x; }});
     const proto = {};
     Object.defineProperty(proto, 'last', {get: () => { reads.push('last'); return other; }});
-    Object.setPrototypeOf(inputs, proto);
+    expect(Reflect.setPrototypeOf(inputs, proto)).toBeTrue();
     let savedCopies: tf.Tensor[] = [];
     tf.registerKernel({kernelName: name, backendName, kernelFunc: () => output});
     tf.registerGradient({kernelName: name, inputsToSave: ['last', 'first', 'last'],

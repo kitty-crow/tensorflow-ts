@@ -8,6 +8,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import type {DenseLayerConfig} from '../keras_format/layers/core_serialization';
 import type {SimpleRNNCellConfig} from '../keras_format/layers/recurrent_serialization';
 import type {ConvLayerArgs} from '../layers/convolutional';
@@ -1675,7 +1676,7 @@ describe('mutable factory alias contracts', () => {
         reads++;
         return target;
       }});
-      Object.setPrototypeOf(registry, inherited);
+      expect(Reflect.setPrototypeOf(registry, inherited)).toBeTrue();
       try {
         expect(resolve(name).getClassName()).toBe(target);
         expect(reads).toBe(1);
@@ -1685,12 +1686,12 @@ describe('mutable factory alias contracts', () => {
         expect(() => resolve(name)).toThrowError(/Improper config format: {"className":null,"config":{}}/);
         expect(reads).toBe(1);
         Reflect.deleteProperty(registry, name);
-        Object.setPrototypeOf(registry, original);
+        expect(Reflect.setPrototypeOf(registry, original)).toBeTrue();
         expect(() => resolve(name)).toThrowError(/Unknown .*CG305AliasFixture/);
         expect(resolve(target).getClassName()).toBe(target);
       } finally {
         Reflect.deleteProperty(registry, name);
-        Object.setPrototypeOf(registry, original);
+        expect(Reflect.setPrototypeOf(registry, original)).toBeTrue();
       }
     }
   });
@@ -1742,20 +1743,17 @@ describe('class weight presence and evaluation order', () => {
     };
     Object.defineProperty(map, 'unset', {get() { reads.push('unset'); }});
     Object.defineProperty(map, 'empty', {get() { reads.push('empty'); return null; }});
-    Object.setPrototypeOf(map, {get inherited() { reads.push('inherited'); return inherited; }});
+    expect(Reflect.setPrototypeOf(map, {get inherited() { reads.push('inherited'); return inherited; }})).toBeTrue();
     const result = standardizeClassWeights(map, ['inherited', 'missing', 'unset', 'empty', 'first']);
     expect(reads).toEqual(['first', 'inherited', 'unset', 'empty', 'first']);
     expect(requiredElement(result, 0)).toBe(inherited);
     expect(JSON.stringify(result)).toBe('[{"1":3},null,null,null,{"0":2}]');
     expect(Object.keys(result)).toEqual(['0', '1', '2', '3', '4']);
-    expect(Object.getOwnPropertyDescriptor(result, '1')).toEqual(
-        {value: null, writable: true, enumerable: true, configurable: true});
-    expect(Object.getOwnPropertyDescriptor(result, '2')).toEqual(
-        Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0'));
+    expect(Object.getOwnPropertyDescriptor(result, '1') ?? null).toEqual({value: null, writable: true, enumerable: true, configurable: true});
+    expect(Object.getOwnPropertyDescriptor(result, '2') ?? null).toEqual((Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0') ?? null));
     const single = standardizeClassWeights(map, ['unset']);
     expect(JSON.stringify(single)).toBe('[null]');
-    expect(Object.getOwnPropertyDescriptor(single, '0')).toEqual(
-        Object.getOwnPropertyDescriptor(result, '2'));
+    expect(Object.getOwnPropertyDescriptor(single, '0') ?? null).toEqual((Object.getOwnPropertyDescriptor(result, '2') ?? null));
   });
 
   it('accepts null as an object-valued first weight and rejects an undefined first weight', () => {
@@ -1791,7 +1789,7 @@ describe('training-mode and callback lookup contracts', () => {
         return false;
       }
     });
-    Object.setPrototypeOf(kwargs, proto);
+    expect(Reflect.setPrototypeOf(kwargs, proto)).toBeTrue();
     expect(trainingMode(kwargs)).toBeFalse();
     expect(reads).toEqual(['training']);
     expect(trainingMode({training: true})).toBeTrue();
@@ -1815,7 +1813,7 @@ describe('training-mode and callback lookup contracts', () => {
         return ['acc', 'loss', 'missing'];
       }
     });
-    Object.setPrototypeOf(params, proto);
+    expect(Reflect.setPrototypeOf(params, proto)).toBeTrue();
     logger.setParams(params);
     await logger.onEpochEnd(0);
     expect(reads).toEqual([]);
@@ -1825,7 +1823,7 @@ describe('training-mode and callback lookup contracts', () => {
     expect(Object.keys(logs)).toEqual(['acc', 'loss']);
     expect(logs).toEqual({acc: 0, loss: 4});
     logger.setParams({});
-    await expectAsync(logger.onEpochEnd(0, {})).toBeRejectedWithError(TypeError);
+    expect((await fixtureChecks.rejectedError(logger.onEpochEnd(0, {}))) instanceof TypeError).toBeTrue();
   });
 
   it('preserves the bind receiver, clock order and rejected frame callback', async () => {
@@ -1858,7 +1856,7 @@ describe('training-mode and callback lookup contracts', () => {
       }, 10);
       expect(events).toEqual(['bind', 'clock']);
       now = 10;
-      await expectAsync(callback.onBatchEnd(1, {})).toBeRejectedWith(failure);
+      expect(await fixtureChecks.rejectedError(callback.onBatchEnd(1, {}))).toEqual(failure);
       expect(events).toEqual(['bind', 'clock', 'clock', 'yield', 'frame']);
     } finally {
       if (original == null) {Reflect.deleteProperty(method, 'bind');}
@@ -1913,7 +1911,7 @@ describe('training lookup and cleanup ordering', () => {
         return 'meanSquaredError';
       }
     });
-    Object.setPrototypeOf(loss, proto);
+    expect(Reflect.setPrototypeOf(loss, proto)).toBeTrue();
     Object.defineProperty(loss, rightName, {
       enumerable: true,
       get() {reads.push('right'); return 'meanAbsoluteError';}
@@ -1937,7 +1935,7 @@ describe('training lookup and cleanup ordering', () => {
       enumerable: true,
       get() {events.push('inherited'); return retained;}
     });
-    Object.setPrototypeOf(container, proto);
+    expect(Reflect.setPrototypeOf(container, proto)).toBeTrue();
     disposeNewTensors(container, retained);
     expect(events).toEqual(['inherited', 'dispose']);
     disposed.calls.reset();

@@ -16,6 +16,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {ByteChunkIterator} from './byte_chunk_iterator';
 import {FileChunkIterator} from './file_chunk_iterator';
 import {iteratorFromConcatenated, LazyIterator, iteratorFromFunction, iteratorFromItems, iteratorFromZipped, ZipMismatchMode} from './lazy_iterator';
@@ -208,11 +209,11 @@ describe('stream decoding and split boundaries', () => {
 describe('column-major arbitrary leaf contracts', () => {
   it('keeps row order, inherited and missing peer fields and partial batches', async () => {
     const second = {value: 2};
-    Object.setPrototypeOf(second, {inherited: 8});
+    expect(Reflect.setPrototypeOf(second, {inherited: 8})).toBeTrue();
     const rows: Array<Record<string, number>> = [{value: 1, inherited: 7, missing: 9}, second, {value: 3}];
     const batches = iteratorFromItems(rows).columnMajorBatch(2);
     const first = await batches.next();
-    expect(first.done).toBeFalse();
+    expect(fixtureChecks.requiredTestProperty(first, "done")).toBeFalse();
     expect(first.value).toEqual({value: [1, 2], inherited: [7, 8], missing: Array.from([9, ...new Array<number>(1)])});
     expect(await batches.next()).toEqual({value: {value: [3]}, done: false});
     expect(await batches.next()).toEqual({value: null, done: true});
@@ -237,11 +238,11 @@ describe('column-major arbitrary leaf contracts', () => {
     Object.defineProperty(emptyLeaf, 'value', {});
     const missing = await iteratorFromItems([1]).columnMajorBatch(1, true,
         () => emptyLeaf).next();
-    expect(missing.done).toBeFalse();
+    expect(fixtureChecks.requiredTestProperty(missing, "done")).toBeFalse();
     expect(missing.value).toBeUndefined();
     const failure = new Error('custom zip failure');
     const broken = iteratorFromItems([1]).columnMajorBatch(1, true, () => {throw failure;});
-    await expectAsync(broken.next()).toBeRejectedWith(failure);
+    expect(await fixtureChecks.rejectedError(broken.next())).toEqual(failure);
   });
 });
 
@@ -267,17 +268,17 @@ describe('reader forwarding and arbitrary return values', () => {
     };
     const reader = await generator(() => iterator).iterator();
     expect(await reader.next()).toEqual({value: 5, done: false});
-    await expectAsync(reader.next()).toBeRejectedWith(error);
+    expect(await fixtureChecks.rejectedError(reader.next())).toEqual(error);
   });
 
   it('forwards omitted and explicit null capture inputs to the original factory boundary', async () => {
     const error = new Error('capture factory rejection');
     const cam = spyOn(WebcamIterator, 'create').and.rejectWith(error);
     const mic = spyOn(MicrophoneIterator, 'create').and.rejectWith(error);
-    await expectAsync(webcam()).toBeRejectedWith(error);
-    await expectAsync(webcam(null, null)).toBeRejectedWith(error);
-    await expectAsync(microphone()).toBeRejectedWith(error);
-    await expectAsync(microphone(null)).toBeRejectedWith(error);
+    expect(await fixtureChecks.rejectedError(webcam())).toEqual(error);
+    expect(await fixtureChecks.rejectedError(webcam(null, null))).toEqual(error);
+    expect(await fixtureChecks.rejectedError(microphone())).toEqual(error);
+    expect(await fixtureChecks.rejectedError(microphone(null))).toEqual(error);
     const camCalls = cam.calls.allArgs();
     const micCalls = mic.calls.allArgs();
     expect(test_util.requiredTestElement(camCalls, 0).length).toBe(2);
@@ -341,10 +342,9 @@ describe('microphone frame and shutdown contracts', () => {
     try {
       spyOn(env(), 'get').withArgs('IS_BROWSER').and.returnValue(true);
       mediaDevices.getUserMedia.and.rejectWith('denied');
-      await expectAsync(MicrophoneIterator.create())
-          .toBeRejectedWithError('Error thrown while initializing video stream: undefined');
+      expect(await fixtureChecks.rejectedErrorMessage(MicrophoneIterator.create())).toBe('Error thrown while initializing video stream: undefined');
       mediaDevices.getUserMedia.and.rejectWith(null);
-      await expectAsync(MicrophoneIterator.create()).toBeRejectedWithError(TypeError);
+      expect((await fixtureChecks.rejectedError(MicrophoneIterator.create())) instanceof TypeError).toBeTrue();
       expect(mediaDevices.getUserMedia.calls.count()).toBe(2);
     } finally {
       if (descriptor == null) {Reflect.deleteProperty(globalThis, 'navigator');}

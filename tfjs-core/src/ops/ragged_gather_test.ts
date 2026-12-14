@@ -15,6 +15,7 @@
  * =============================================================================
  */
 
+import * as fixtureChecks from "../test_util";
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose, expectArraysEqual} from '../test_util';
@@ -120,40 +121,35 @@ describeWithFlags('raggedGather ', ALL_ENVS, () => {
   });
 
   it('OutOfBounds', async () => {
-    await expectAsync(runRaggedGather([2], [2, 10], [[0, 3, 3, 7, 9]], [9], [
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather([2], [2, 10], [[0, 3, 3, 7, 9]], [9], [
       .1, .2, .3, .4, .5, .6, .7, .8, .9
-    ])).toBeRejectedWithError('indices[1] = 10 is not in [0, 4)');
+    ]))).toBe('indices[1] = 10 is not in [0, 4)');
   });
 
   it('InvalidSplitsNotSorted', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           [2], [0, 2], [[0, 3, 5, 2, 9]], [9],
-                          [.1, .2, .3, .4, .5, .6, .7, .8, .9]))
-        .toBeRejectedWithError(
-            'Ragged splits must be sorted in ascending order');
+                          [.1, .2, .3, .4, .5, .6, .7, .8, .9]))).toBe('Ragged splits must be sorted in ascending order');
   });
 
   it('InvalidSplitsNegative', async () => {
-    await expectAsync(runRaggedGather([2], [0, 2], [[-1, 3, 2, 7, 9]], [9], [
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather([2], [0, 2], [[-1, 3, 2, 7, 9]], [9], [
       .1, .2, .3, .4, .5, .6, .7, .8, .9
-    ])).toBeRejectedWithError('Ragged splits must be non-negative');
+    ]))).toBe('Ragged splits must be non-negative');
   });
 
   it('InvalidSplitsEmpty', async () => {
-    await expectAsync(runRaggedGather([0], [], [[]], [0], []))
-        .toBeRejectedWithError('Ragged splits may not be empty');
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather([0], [], [[]], [0], []))).toBe('Ragged splits may not be empty');
   });
 
   it('InvalidSplitsTooBig', async () => {
-    await expectAsync(runRaggedGather(
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather(
                           [2], [0, 2], [[0, 20, 40, 80, 100]], [9],
-                          [.1, .2, .3, .4, .5, .6, .7, .8, .9]))
-        .toBeRejectedWithError('Ragged splits must not point past values');
+                          [.1, .2, .3, .4, .5, .6, .7, .8, .9]))).toBe('Ragged splits must not point past values');
   });
 
   it('BadValuesShape', async () => {
-    await expectAsync(runRaggedGather([0], [], [[0]], [], [.1]))
-        .toBeRejectedWithError('params.rank must be nonzero');
+    expect(await fixtureChecks.rejectedErrorMessage(runRaggedGather([0], [], [[0]], [], [.1]))).toBe('params.rank must be nonzero');
   });
 
   it('does not have memory leak.', async () => {

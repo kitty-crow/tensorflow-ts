@@ -24,9 +24,9 @@ describeMathCPU('LruCache', () => {
     cache.put('4', 4);  // Caching [3, 1, 4]
 
     expect(cache.get('2')).toBeUndefined();
-    expect(cache.get('1')).toBe(1);
-    expect(cache.get('3')).toBe(3);
-    expect(cache.get('4')).toBe(4);
+    expect((cache.get('1') ?? null)).toBe(1);
+    expect((cache.get('3') ?? null)).toBe(3);
+    expect((cache.get('4') ?? null)).toBe(4);
   });
 
   it('Reduce cache entries while decreasing maxEntries', () => {
@@ -39,7 +39,7 @@ describeMathCPU('LruCache', () => {
     // The first entry should be deleted, because the number of entries exceeded
     // the maxEntries.
     expect(cache.get('0')).toBeUndefined();
-    expect(cache.get('1')).toBe(1);
-    expect(cache.get('99')).toBe(99);
+    expect((cache.get('1') ?? null)).toBe(1);
+    expect((cache.get('99') ?? null)).toBe(99);
   });
 });

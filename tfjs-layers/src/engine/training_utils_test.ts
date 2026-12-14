@@ -8,6 +8,7 @@
  * =============================================================================
  */
 
+import {test_util as fixtureChecks} from '@tensorflow/tfjs-core';
 import {memory, tensor1d, tensor2d} from '@tensorflow/tfjs-core';
 
 import {describeMathCPU, expectTensorsClose} from '../utils/test_utils';
@@ -52,21 +53,21 @@ describeMathCPU('standardizeWeights', () => {
     const y = tensor1d([0, 1, 2, 3, 2, 1, 0]);
     const classWeight: ClassWeight = {0: 10, 1: 1, 2: 0.1};
 
-    await expectAsync(standardizeWeights(y, null, classWeight)).toBeRejectedWithError(/classWeight must contain all classes.* class 3 .*/);
+    expect(await fixtureChecks.rejectedErrorMessage(standardizeWeights(y, null, classWeight))).toMatch(/classWeight must contain all classes.* class 3 .*/);
   });
 
   it('classWeights with 2D class-index target: Missing class', async () => {
     const y = tensor2d([[3], [2], [0], [4]]);
     const classWeight: ClassWeight = {0: 10, 1: 1, 2: 0.1, 3: 0.01};
 
-    await expectAsync(standardizeWeights(y, null, classWeight)).toBeRejectedWithError(/classWeight must contain all classes.* class 4 .*/);
+    expect(await fixtureChecks.rejectedErrorMessage(standardizeWeights(y, null, classWeight))).toMatch(/classWeight must contain all classes.* class 4 .*/);
   });
 
   it('classWeights with 2D one-hot target: missing weight', async () => {
     const y = tensor2d([[0, 0, 0, 1], [0, 0, 1, 0], [1, 0, 0, 0]]);
     const classWeight: ClassWeight = {0: 10, 1: 1, 3: 0.01};
 
-    await expectAsync(standardizeWeights(y, null, classWeight)).toBeRejectedWithError(/classWeight must contain all classes.* class 2 .*/);
+    expect(await fixtureChecks.rejectedErrorMessage(standardizeWeights(y, null, classWeight))).toMatch(/classWeight must contain all classes.* class 2 .*/);
   });
 });
 

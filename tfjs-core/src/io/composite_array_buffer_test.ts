@@ -53,8 +53,8 @@ describe('weight shard selection', () => {
     const weights = await load([{paths: ['first', 'second'], weights: specs}],
         './', ['plain', 'quantised']);
     expect(Object.keys(weights)).toEqual(['quantised', 'plain']);
-    expect(values.get(requiredTestEntry(weights, 'quantised').id)).toEqual([0, 1]);
-    expect(values.get(requiredTestEntry(weights, 'plain').id)).toEqual([9]);
+    expect((values.get(requiredTestEntry(weights, 'quantised').id) ?? null)).toEqual([0, 1]);
+    expect((values.get(requiredTestEntry(weights, 'plain').id) ?? null)).toEqual([9]);
   });
 
   it('rejects present but absent quantisation before fetching shards', async () => {
