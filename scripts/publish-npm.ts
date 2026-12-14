@@ -457,8 +457,6 @@ async function main() {
       await publish(pkg, args.registry, otp, false)
       toPublish.shift(); // Remove the published package from 'toPublish'.
     } catch (err) {
-      // CG305: A rejected publish can carry any value; retry only a checked OTP error.
-      //@cg-expect-error
       if (err instanceof Error && err.message.includes('code EOTP')) {
         // Try again with a new otp
         otp = await question(`OTP ${otp} failed. Enter a new one-time `

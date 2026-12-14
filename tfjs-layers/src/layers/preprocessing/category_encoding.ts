@@ -76,16 +76,14 @@ export class CategoryEncoding extends Layer {
           inputs = K.cast(inputs, 'int32');
       }
 
-        // CG305: An omitted countWeights value is distinct from a supplied null.
-        //@cg-expect-error
-        const hasCountWeights = typeof readCountWeight(kwargs) !== 'undefined';
-        if (hasCountWeights && this.outputMode !== 'count') {
+        const initialWeight = readCountWeight(kwargs);
+        if (initialWeight.kind !== 'absent' && this.outputMode !== 'count') {
           throw new ValueError(
               `countWeights is not used when outputMode !== count.
-              Received countWeights=${String(readCountWeight(kwargs))}`);
+              Received countWeights=${describeCountWeight(readCountWeight(kwargs))}`);
         }
-        const countWeights = hasCountWeights ?
-            unwrapCountWeight(readCountWeight(kwargs)) : null;
+        const countWeights = initialWeight.kind === 'absent' ?
+            initialWeight : unwrapCountWeight(readCountWeight(kwargs));
 
         const maxValue = max(inputs);
         const minValue = min(inputs);
@@ -100,42 +98,46 @@ export class CategoryEncoding extends Layer {
             + ` numTokens with numTokens=${this.numTokens}`);
         }
 
-        if (!hasCountWeights) {
+        if (countWeights.kind === 'absent') {
           return utils.encodeCategoricalInputs(inputs, this.outputMode, this.numTokens);
         }
         return utils.encodeCategoricalInputs(inputs,
-          this.outputMode, this.numTokens, checkedCountWeight(countWeights));
+          this.outputMode, this.numTokens, checkedCountWeight(countWeights.value));
     });
   }
 }
 
 serialization.registerClass(CategoryEncoding);
 
-// CG305: The layer kwargs contract permits missing and arbitrary caller values.
-//@cg-expect-error
-function readCountWeight(kwargs: Kwargs): {}|null|undefined {
-  // CG305: Reflect reads the original property, including undefined and getter values.
+type CountWeightInput = {kind: 'absent'} | {kind: 'supplied', value: {}|null};
+
+function readCountWeight(kwargs: Kwargs): CountWeightInput {
+  // CG305: Open kwargs are an external boundary; preserve missing and explicit null.
   //@cg-expect-error
-  return Reflect.get(kwargs, 'countWeights');
+  const value: {}|null|undefined = Reflect.get(kwargs, 'countWeights');
+  if (typeof value === 'undefined') {
+    return {kind: 'absent'};
+  }
+  return {kind: 'supplied', value};
 }
 
-// CG305: Preserve null and undefined until the downstream weight conversion.
-//@cg-expect-error
-function unwrapCountWeight(value: {}|null|undefined): {}|null|undefined {
-  if (!Array.isArray(value)) {
-    return value;
-  }
-  if (value.length !== 1) {
-    throw new ValueError(`Expected Tensor length to be 1; got ${value.length}`);
-  }
-  const entries: Array<{}|null> = value;
-  return util.requiredProperty(entries, 0,
-      () => new ValueError('Expected a tensor, but the input array is empty.'));
+function describeCountWeight(weight: CountWeightInput): string {
+  return weight.kind === 'absent' ? 'undefined' : `${weight.value}`;
 }
 
-// CG305: The original core conversion rejects null but treats undefined as omitted.
-//@cg-expect-error
-function checkedCountWeight(value: {}|null|undefined): Tensor|TensorLike|null|undefined {
+function unwrapCountWeight(weight: CountWeightInput): CountWeightInput {
+  if (weight.kind === 'absent' || !Array.isArray(weight.value)) {
+    return weight;
+  }
+  const entries: Array<{}|null> = weight.value;
+  if (entries.length !== 1) {
+    throw new ValueError(`Expected Tensor length to be 1; got ${entries.length}`);
+  }
+  return {kind: 'supplied', value: util.requiredProperty(entries, 0,
+      () => new ValueError('Expected a tensor, but the input array is empty.'))};
+}
+
+function checkedCountWeight(value: {}|null): Tensor|TensorLike|null {
   if (value == null || isCountWeightOperand(value)) {
     return value;
   }
