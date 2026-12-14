@@ -89,7 +89,6 @@ ts_library(
         "@npm//@rollup/plugin-node-resolve",
         "@npm//@types/node",
         "@npm//@types/rollup-plugin-visualizer",
-        "@npm//rollup",
         "@npm//rollup-plugin-sourcemaps",
         "@npm//rollup-plugin-terser",
         "@npm//rollup-plugin-visualizer",

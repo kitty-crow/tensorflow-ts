@@ -21,7 +21,7 @@ import * as sourcemaps_import from 'rollup-plugin-sourcemaps';
 import {visualizer} from 'rollup-plugin-visualizer';
 import {terser as terserPlugin} from 'rollup-plugin-terser';
 import {downlevelToEs5Plugin} from './downlevel_to_es5_plugin';
-import type {Plugin} from 'rollup';
+type Plugin = ReturnType<typeof resolve>;
 
 /** CommonJS builds export the factory directly; ESM namespace imports expose default. */
 function isCommonjsFactory(value: object): value is typeof commonjs_import.default {
