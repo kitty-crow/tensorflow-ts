@@ -12,7 +12,7 @@
  * Unit tests for wrapper layers.
  */
 
-import {ones, scalar, serialization, Tensor, tensor2d, Tensor3D, tensor3d, test_util} from '@tensorflow/tfjs-core';
+import {ones, scalar, serialization, Tensor, tensor2d, Tensor3D, tensor3d} from '@tensorflow/tfjs-core';
 
 import {Layer, SymbolicTensor} from '../engine/topology';
 import {LayersModel} from '../engine/training';
