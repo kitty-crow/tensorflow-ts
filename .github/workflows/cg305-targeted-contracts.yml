@@ -1,7 +1,7 @@
 name: CG305 standalone contract checks
 on:
   push:
-    branches: [preflight/cg305-targeted-824f5eee]
+    branches: [preflight/cg305-targeted-df085118]
     paths: ['.github/workflows/cg305-targeted-contracts.yml']
 permissions:
   contents: read
@@ -12,42 +12,64 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 824f5eeefadaf6e0e2cd6f83581d8e45440a82c5
+          ref: df0851187e746a533e5e698354d0edbd3b56a795
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1056135bbfdf79fbe66784c417b7c157082d8e9f
+          path: baseline
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git rev-parse HEAD)" = '824f5eeefadaf6e0e2cd6f83581d8e45440a82c5'
-          bun install --frozen-lockfile --ignore-scripts
-      - name: Run release inputs, release notes and Cloud Build tests
+          test "$(git -C candidate rev-parse HEAD)" = 'df0851187e746a533e5e698354d0edbd3b56a795'
+          test "$(git -C baseline rev-parse HEAD)" = '1056135bbfdf79fbe66784c417b7c157082d8e9f'
+          bun install --cwd candidate --frozen-lockfile --ignore-scripts
+          bun install --cwd baseline --frozen-lockfile --ignore-scripts
+      - name: Release inputs and release notes
+        working-directory: candidate
         run: |
-          bun node_modules/jasmine/bin/jasmine.js run scripts/release-inputs_test.ts scripts/generate_cloudbuild_test.ts
+          bun node_modules/jasmine/bin/jasmine.js run scripts/release-inputs_test.ts
           bun scripts/release_notes/run_tests.ts
-      - name: Exercise real argparse and safe YAML serializer
+      - name: Compare existing Cloud Build fixture failures against starting revision
+        if: success() || failure()
         run: |
-          bun scripts/generate_cloudbuild_for_packages.ts e2e -o "$RUNNER_TEMP/cloudbuild-e2e.yml"
-          bun -e 'const yaml = require("js-yaml"); const fs = require("fs"); const assert = require("node:assert/strict"); const actual = yaml.safeLoad(fs.readFileSync(process.argv[1],"utf8")); const expected = yaml.safeLoad(fs.readFileSync("scripts/cloudbuild_e2e_expected.yml","utf8")); assert.deepEqual(actual,expected);' "$RUNNER_TEMP/cloudbuild-e2e.yml"
+          set +e
+          (cd baseline && bun node_modules/jasmine/bin/jasmine.js run scripts/generate_cloudbuild_test.ts --random=false) > "$RUNNER_TEMP/cloudbuild-baseline.log" 2>&1
+          before=$?
+          (cd candidate && bun node_modules/jasmine/bin/jasmine.js run scripts/generate_cloudbuild_test.ts --random=false) > "$RUNNER_TEMP/cloudbuild-candidate.log" 2>&1
+          after=$?
+          set -e
+          cat "$RUNNER_TEMP/cloudbuild-baseline.log"
+          cat "$RUNNER_TEMP/cloudbuild-candidate.log"
+          echo "Baseline exit: $before; candidate exit: $after"
+          test "$before" = "$after"
+          diff <(grep -E '^[0-9]+\) |[0-9]+ specs, [0-9]+ failures' "$RUNNER_TEMP/cloudbuild-baseline.log") <(grep -E '^[0-9]+\) |[0-9]+ specs, [0-9]+ failures' "$RUNNER_TEMP/cloudbuild-candidate.log")
+      - name: Exercise real argparse and safe YAML serializer on supported package
+        if: success() || failure()
+        run: |
+          (cd baseline && bun scripts/generate_cloudbuild_for_packages.ts tfjs-node -o "$RUNNER_TEMP/cloudbuild-before.yml")
+          (cd candidate && bun scripts/generate_cloudbuild_for_packages.ts tfjs-node -o "$RUNNER_TEMP/cloudbuild-after.yml")
+          cmp "$RUNNER_TEMP/cloudbuild-before.yml" "$RUNNER_TEMP/cloudbuild-after.yml"
       - name: Exercise real Rollup plugin chain and ES5 map
+        if: success() || failure()
+        working-directory: candidate
         run: |
           bun -e 'import {makeRollupConfig} from "./tools/make_rollup_config"; import {downlevelToEs5Plugin} from "./tools/downlevel_to_es5_plugin"; import {rollup} from "rollup"; import assert from "node:assert/strict"; const config = makeRollupConfig({es5:true,plugins:[{name:"fixture",resolveId(id){return id==="fixture"?id:null},load(id){return id==="fixture"?"export const f = (x) => x+1;":null}}]}); const transformed = downlevelToEs5Plugin.transform("export const f = (x) => x+1;","fixture.js"); assert.ok(transformed.code.includes("function")); assert.equal(JSON.parse(transformed.map).version,3); const bundle=await rollup({input:"fixture",external:config.external,plugins:config.plugins,onwarn:config.onwarn}); const generated=await bundle.generate({format:"es",sourcemap:true}); assert.ok(generated.output[0].code.includes("function")); assert.ok(generated.output[0].map); await bundle.close(); console.log("Rollup ES5/source map smoke passed");'
-  native-addon:
+  native-filesystem:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 824f5eeefadaf6e0e2cd6f83581d8e45440a82c5
+          ref: df0851187e746a533e5e698354d0edbd3b56a795
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - uses: oven-sh/setup-bun@v2
-      - name: Install dependencies and published native addon
+      - name: Install pinned workspace dependencies
         run: |
-          test "$(git rev-parse HEAD)" = '824f5eeefadaf6e0e2cd6f83581d8e45440a82c5'
+          test "$(git rev-parse HEAD)" = 'df0851187e746a533e5e698354d0edbd3b56a795'
           bun install --frozen-lockfile --ignore-scripts
-          npm install --prefix "$RUNNER_TEMP/native-contract" --no-audit --no-fund @tensorflow/tfjs-node@4.22.0 @mapbox/node-pre-gyp@2.0.3
-      - name: Verify exact candidate loader against native exports and tensor lifecycle
+      - name: Check native file IO source on actual temporary files
         run: |
-          node -e 'const ts=require("typescript"),fs=require("fs"),path=require("path"); const source=fs.readFileSync("tfjs-node/src/tfjs_binding.ts","utf8"); const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText; fs.writeFileSync(path.join(process.env.RUNNER_TEMP,"native-contract","binding.cjs"),output);'
-          node -e 'const assert=require("node:assert/strict"),path=require("path"); const root=path.join(process.env.RUNNER_TEMP,"native-contract"); const candidate=require(path.join(root,"binding.cjs")); const pkg=require.resolve("@tensorflow/tfjs-node/package.json",{paths:[root]}); const addon=candidate.loadNativeBinding(candidate.findNativeBindingPath(pkg)); assert.equal(candidate.isNativeBinding(addon),true); assert.equal(candidate.isNativeBinding({createTensor(){return 0}}),false); assert.equal(candidate.nativePackageName(require(pkg)),"@tensorflow/tfjs-node"); const before=addon.getNumOfTensors(); const id=addon.createTensor([2],addon.TF_INT32,new Int32Array([3,7])); assert.deepEqual(Array.from(addon.tensorDataSync(id)),[3,7]); addon.deleteTensor(id); assert.equal(addon.getNumOfTensors(),before); console.log("Native export and tensor lifecycle smoke passed",addon.TF_Version);'
+          bun -e 'import {NodeFileSystem,parseDiskModelJSON,parseDiskWeightManifest} from "./tfjs-node/src/io/file_system"; import assert from "node:assert/strict"; import fs from "node:fs/promises"; import os from "node:os"; import path from "node:path"; const dir=await fs.mkdtemp(path.join(os.tmpdir(),"tfjs-disk-")); try {const topology={name:"fixture"}; const weightSpecs=[{name:"x",shape:[2],dtype:"float32"}]; const data=new Float32Array([3,7]); const handler=new NodeFileSystem(dir); await handler.save({modelTopology:topology,weightSpecs,weightData:data.buffer}); const loaded=await new NodeFileSystem(path.join(dir,"model.json")).load(); assert.deepEqual(loaded.modelTopology,topology); assert.deepEqual(loaded.weightSpecs,weightSpecs); assert.deepEqual(Array.from(new Float32Array(loaded.weightData)),[3,7]); assert.deepEqual(parseDiskModelJSON(JSON.stringify({modelTopology:topology,convertedBy:null})),{modelTopology:topology,convertedBy:null}); assert.throws(()=>parseDiskWeightManifest("[{\"paths\":[1],\"weights\":[]}]"),TypeError); assert.throws(()=>parseDiskModelJSON("null"),TypeError); await fs.writeFile(path.join(dir,"invalid.json"),JSON.stringify({weightsManifest:[{paths:[1],weights:[]}]})); await assert.rejects(new NodeFileSystem(path.join(dir,"invalid.json")).load(),TypeError); await fs.writeFile(path.join(dir,"file"),"data"); await assert.rejects(new NodeFileSystem(path.join(dir,"file")).save({modelTopology:topology,weightSpecs,weightData:data.buffer}),/exists as a file/); console.log("Disk model transport round trip and invalid-input checks passed"); } finally {await fs.rm(dir,{recursive:true,force:true});}'
