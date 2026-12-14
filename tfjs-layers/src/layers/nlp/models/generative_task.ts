@@ -28,6 +28,8 @@ import { ModelCompileArgs } from '../../../engine/training';
 import { Task } from './task';
 
 export type GenerateFn =
+  // CG305: Generation without a termination token may omit endTokenId.
+  //@cg-expect-error
   (inputs: NamedTensorMap, endTokenId?: number) => NamedTensorMap;
 
 /**

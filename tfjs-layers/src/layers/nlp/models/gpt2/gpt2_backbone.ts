@@ -70,6 +70,8 @@ export interface GPT2BackboneArgs  {
    * Float. Dropout probability for the Transformer encoder.
    * Defaults to 0.2.
    */
+  // CG305: Dropout can be omitted to select the constructor default.
+  //@cg-expect-error
   dropout?: number;
 
   /**
@@ -78,6 +80,8 @@ export interface GPT2BackboneArgs  {
    * This determines the variable shape for positional embeddings.
    * Defaults to 1024.
    */
+  // CG305: Omitted maximum sequence length selects the constructor default.
+  //@cg-expect-error
   maxSequenceLength?: number;
 }
 

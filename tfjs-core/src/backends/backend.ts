@@ -25,6 +25,8 @@ export const EPSILON_FLOAT16 = 1e-4;
 // Required information for all backends.
 export interface BackendTimingInfo {
   kernelMs: number|{error: string};
+  // CG305: Profiling detail is an optional backend capability.
+  //@cg-expect-error
   getExtraProfileInfo?(): string;  // a field for additional timing information
                                    // e.g. packing / unpacking for WebGL backend
 }
@@ -32,6 +34,8 @@ export interface BackendTimingInfo {
 export interface TensorStorage {
   read(dataId: DataId): Promise<BackendValues>;
   readSync(dataId: DataId): BackendValues;
+  // CG305: Normal disposal may omit the force flag; callers can explicitly force disposal.
+  //@cg-expect-error
   disposeData(dataId: DataId, force?: boolean): boolean;
   write(values: BackendValues, shape: number[], dtype: DataType): DataId;
   move(

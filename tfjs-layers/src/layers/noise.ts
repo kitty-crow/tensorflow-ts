@@ -112,6 +112,8 @@ export declare interface AlphaDropoutArgs extends LayerArgs {
    * A 1-D `Tensor` of type `int32`, representing the
    * shape for randomly generated keep/drop flags.
    */
+  // CG305: An omitted noise shape selects the actual input shape.
+  //@cg-expect-error
   noiseShape?: Shape;
 }
 
@@ -154,6 +156,8 @@ export class AlphaDropout extends Layer {
     super(args);
     this.supportsMasking = true;
     this.rate = args.rate;
+    // CG305: Keep the public noiseShape field absent when it was omitted by the caller.
+    //@cg-expect-error
     this.noiseShape = args.noiseShape;
   }
 

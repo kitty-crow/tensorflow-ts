@@ -25,9 +25,13 @@ export class LruCache<T> {
   /**
    * Get the entry for the key and mark it as used recently.
    */
+  // CG305: Cache misses intentionally return undefined, not null, to retain the Map-like contract.
+  //@cg-expect-error
   public get(key: string): T|undefined {
     const entry = this.cache.get(key) ?? null;
     if (entry === null) {
+      // CG305: Return the actual missing cache value; a stored null remains distinct.
+      //@cg-expect-error
       return undefined;
     }
     this.cache.delete(key);

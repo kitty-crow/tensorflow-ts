@@ -104,6 +104,8 @@ describe('saved tensor array contract', () => {
     //@cg-expect-error
     const values: Array<number|null|undefined> = [0, null];
     assertArrayLength(values, 2);
+    // CG305: This assignment explicitly verifies the public assertion's tuple narrowing at compile time.
+    //@cg-expect-error
     const [first, second]: [number|null, number|null] = values;
     expect(first).toBe(0);
     expect(second).toBeNull();

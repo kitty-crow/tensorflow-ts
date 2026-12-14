@@ -99,8 +99,10 @@ export function setupFakeAudioStream() {
     const stream = new MediaStream();
     return stream;
   };
-  // tslint:disable-next-line:no-any
-  (window as any).AudioContext = FakeAudioContext;
+  // The fixture replaces a native constructor with a structural test double.
+  if (!Reflect.set(window, 'AudioContext', FakeAudioContext)) {
+    throw new Error('Unable to install the fake audio context.');
+  }
 }
 
 export class FakeAudioContext {

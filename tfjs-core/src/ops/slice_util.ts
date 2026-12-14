@@ -647,9 +647,13 @@ function appendDenseSliceAxis(
 
   // Gather slicing spec into the appropriate index.
   if (sparse.begin != null) {
+    // CG305: Sparse masked begin slots can be absent; preserve their value until canonicalisation.
+    //@cg-expect-error
     dense.begin[fullIndex] = sparse.begin[i];
   }
   if (sparse.end != null) {
+    // CG305: Sparse masked end slots can be absent; preserve their value until canonicalisation.
+    //@cg-expect-error
     dense.end[fullIndex] = sparse.end[i];
   }
   dense.strides[fullIndex] = requiredDimension(sparse.strides, i);

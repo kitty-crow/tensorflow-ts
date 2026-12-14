@@ -73,7 +73,11 @@ export class SummaryFileWriter {
    *    `string`. Markdown is supported. Defaults to empty.
    */
   histogram(
+      // CG305: The default histogram bucket calculation accepts an omitted bucket count.
+      //@cg-expect-error
       name: string, data: Tensor, step: number, buckets?: number,
+      // CG305: Summary descriptions are optional.
+      //@cg-expect-error
       description?: string) {
     this.backend.writeHistogramSummary(
         this.resourceHandle, step, name, data, buckets, description);

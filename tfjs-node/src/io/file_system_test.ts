@@ -23,7 +23,7 @@ import {promisify} from 'util';
 
 import * as tfn from '../index';
 
-import {NodeFileSystem, nodeFileSystemRouter} from './file_system';
+import {NodeFileSystem, nodeFileSystemRouter, parseDiskModelJSON, parseDiskWeightManifest} from './file_system';
 
 describe('File system IOHandler', () => {
   const mkdtemp = promisify(fs.mkdtemp);
@@ -507,5 +507,24 @@ describe('File system IOHandler', () => {
         'file://model.json', 'http://weights.json'
       ])).toBeNull();
     });
+  });
+});
+
+
+describe('disk model transport validation', () => {
+  it('preserves topology-only and weights-only JSON, including optional metadata', () => {
+    const topology = {modelTopology: {name: 'fixture'}, convertedBy: null};
+    expect(parseDiskModelJSON(JSON.stringify(topology))).toEqual(topology);
+    const weights = {weightsManifest: [{paths: ['weights.bin'], weights: [
+      {name: 'x', shape: [1], dtype: 'float32', quantization: {dtype: 'float16'}}
+    ]}]};
+    expect(parseDiskModelJSON(JSON.stringify(weights))).toEqual(weights);
+    expect(parseDiskWeightManifest(JSON.stringify(weights.weightsManifest))).toEqual(weights.weightsManifest);
+  });
+  it('rejects invalid transport fields without reading shard files', () => {
+    expect(() => parseDiskModelJSON('null')).toThrowError(TypeError);
+    expect(() => parseDiskModelJSON('{"weightsManifest":[{"paths":[1],"weights":[]}]}')).toThrowError(TypeError);
+    expect(() => parseDiskWeightManifest('[{"paths":["a"],"weights":[{"name":"x","shape":["1"],"dtype":"float32"}]}]')).toThrowError(TypeError);
+    expect(() => parseDiskWeightManifest('{')).toThrowError(SyntaxError);
   });
 });

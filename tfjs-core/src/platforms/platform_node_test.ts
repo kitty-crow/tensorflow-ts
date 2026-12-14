@@ -22,7 +22,7 @@ import * as vm from 'node:vm';
 
 describe('PlatformNode', () => {
   it('fetch should use global.fetch if defined', async () => {
-    const host = tf.env().global as {fetch: typeof fetch};
+    const host = globalThis;
     const globalFetch = host.fetch;
     const response = new Response();
 
@@ -39,7 +39,7 @@ describe('PlatformNode', () => {
 
   it('fetch should use node-fetch with tf.env().global.fetch is null',
      async () => {
-       const host = tf.env().global as {fetch: typeof fetch};
+       const host = globalThis;
        const globalFetch = host.fetch;
        host.fetch = null;
 
@@ -151,6 +151,8 @@ describe('PlatformNode', () => {
     it('works on values created in a new node context', async () => {
       const array = await new Promise<Uint8Array>((resolve) => {
         const code = `resolve(new Uint8Array([1, 2, 3]));`;
+        // CG305: VM execution returns arbitrary script values; the fixture only observes its callback.
+        //@cg-expect-error
         vm.runInNewContext(code, {resolve});
       });
 

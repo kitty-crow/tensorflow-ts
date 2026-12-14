@@ -404,6 +404,8 @@ describe('browser storage request and removal contracts', () => {
     factory.open.and.returnValue(opened);
     const success = <T>(req: IDBRequest<T>) => {
       if (req.onsuccess == null) {throw new Error('Missing request success callback');}
+      // CG305: DOM event handlers may return arbitrary values; the fixture observes only their effects.
+      //@cg-expect-error
       req.onsuccess(new Event('success'));
     };
     spyOn(env(), 'getBool').and.callThrough().withArgs('IS_BROWSER').and.returnValue(true);

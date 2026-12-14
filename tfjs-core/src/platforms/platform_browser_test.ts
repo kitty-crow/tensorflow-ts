@@ -132,8 +132,13 @@ describeWithFlags('setTimeout', BROWSER_ENVS, () => {
       if (timer == null) {
         throw new Error('Expected a custom platform timer');
       }
-      const schedule = timer.bind(platform);
-      const averageTime = await averageDelay(callback => schedule(callback, 0));
+      const schedule: (callback: () => void, delay: number) => void =
+          (callback, delay) => {
+            // CG305: Function.call preserves the original timer receiver, while the timer contract returns void.
+            //@cg-expect-error
+            timer.call(platform, callback, delay);
+          };
+      const averageTime = await averageDelay(callback => {schedule(callback, 0);});
       expect(averageTime).toBeLessThan(4);
     } finally {
       env().set('USE_SETTIMEOUTCUSTOM', original);

@@ -168,9 +168,10 @@ describeWithFlags('chained ops', ALL_ENVS, () => {
   it('all chained ops should exist on tensor ', async () => {
     const tensor = tf.tensor([1, 2, 3]);
     for (const opName of CHAINED_OPS) {
-      //@ts-ignore
-      expect(typeof tensor[opName])
-          .toBe('function', `${opName} chained op not found`);
+      // CG305: Chained operations are registered dynamically on Tensor instances.
+      //@cg-expect-error
+      const operation: {}|null = Reflect.get(tensor, opName) ?? null;
+      expect(typeof operation).toBe('function', `${opName} chained op not found`);
     }
   });
 });

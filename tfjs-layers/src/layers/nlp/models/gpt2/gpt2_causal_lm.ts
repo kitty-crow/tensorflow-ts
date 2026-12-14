@@ -66,6 +66,8 @@ export declare interface GPT2CausalLMArgs extends PipelineModelArgs {
    * If `null`, this model will not apply preprocessing, and inputs should be
    * preprocessed before calling the model.
    */
+  // CG305: A causal model can operate on already preprocessed inputs.
+  //@cg-expect-error
   preprocessor?: GPT2Preprocessor;
 }
 

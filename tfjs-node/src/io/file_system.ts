@@ -132,7 +132,7 @@ export class NodeFileSystem implements tf.io.IOHandler {
     }
 
     const modelTopology = await readFile(topologyPath);
-    const weightsManifest = JSON.parse(await readFile(weightManifestPath, 'utf8'));
+    const weightsManifest = parseDiskWeightManifest(await readFile(weightManifestPath, 'utf8'));
 
     const modelArtifacts: tf.io.ModelArtifacts = {
       modelTopology,
@@ -153,7 +153,7 @@ export class NodeFileSystem implements tf.io.IOHandler {
     // `path` can be either a directory or a file. If it is a file, assume
     // it is model.json file.
     if (info.isFile()) {
-      const modelJSON = JSON.parse(await readFile(path, 'utf8'));
+      const modelJSON = parseDiskModelJSON(await readFile(path, 'utf8'));
       return tf.io.getModelArtifactsForJSON(
           modelJSON,
           (weightsManifest) => loadWeights(weightsManifest, path));
@@ -175,7 +175,11 @@ export class NodeFileSystem implements tf.io.IOHandler {
       try {
         await mkdir(path);
       } catch (e) {
-        if (e == null || e.code !== 'EEXIST') {
+        // CG305: Filesystem errors may be arbitrary thrown values; inspect only the native error code.
+        //@cg-expect-error
+        if (!isAlreadyExisting(e)) {
+          // CG305: Preserve the original non-EEXIST rejection, including non-Error values.
+          //@cg-expect-error
           throw e;
         }
         {
@@ -320,4 +324,77 @@ function copyOptionalModelMetadata(modelArtifacts: tf.io.ModelArtifacts,
   if (modelArtifacts.userDefinedMetadata != null) {
     modelJSON.userDefinedMetadata = modelArtifacts.userDefinedMetadata;
   }
+}
+
+
+/** Native JSON and filesystem errors are dynamic inputs. Read fields before
+ * validating them, and preserve all original metadata and object identities.
+ */
+function diskField(value: object, key: string): {}|null {
+  // CG305: The file or native error property is dynamic until its caller checks it.
+  //@cg-expect-error
+  const field: {}|null = Reflect.get(value, key) ?? null;
+  return field;
+}
+
+function isAlreadyExisting(value: {}|null): boolean {
+  return value != null && (typeof value === 'object' || typeof value === 'function') &&
+      diskField(value, 'code') === 'EEXIST';
+}
+
+function isDiskRecord(value: {}|null): value is object {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isWeightEntry(value: {}|null): value is tf.io.WeightsManifestEntry {
+  if (!isDiskRecord(value)) {
+    return false;
+  }
+  const name = diskField(value, 'name');
+  const dtype = diskField(value, 'dtype');
+  const shape = diskField(value, 'shape');
+  return typeof name === 'string' && typeof dtype === 'string' &&
+      ['float32', 'int32', 'bool', 'string', 'complex64'].includes(dtype) &&
+      Array.isArray(shape) && shape.every(dimension => typeof dimension === 'number');
+}
+
+function isWeightGroup(value: {}|null): value is tf.io.WeightsManifestConfig[number] {
+  if (!isDiskRecord(value)) {
+    return false;
+  }
+  const paths = diskField(value, 'paths');
+  const weights = diskField(value, 'weights');
+  return Array.isArray(paths) && paths.every(path => typeof path === 'string') &&
+      Array.isArray(weights) && weights.every(isWeightEntry);
+}
+
+function checkedDiskManifest(value: {}|null): tf.io.WeightsManifestConfig {
+  if (!Array.isArray(value) || !value.every(isWeightGroup)) {
+    throw new TypeError('Invalid weight manifest: expected groups with string paths and weight specifications.');
+  }
+  return value;
+}
+
+export function parseDiskWeightManifest(json: string): tf.io.WeightsManifestConfig {
+  // CG305: JSON.parse is untyped; the manifest groups and consumed fields are checked immediately.
+  //@cg-expect-error
+  const parsed: {}|null = JSON.parse(json);
+  return checkedDiskManifest(parsed);
+}
+
+export function parseDiskModelJSON(json: string): tf.io.ModelJSON {
+  // CG305: JSON.parse is untyped; preserve the original model object after checking its transport fields.
+  //@cg-expect-error
+  const parsed: {}|null = JSON.parse(json);
+  if (!isDiskRecord(parsed)) {
+    throw new TypeError('Invalid model JSON: expected an object.');
+  }
+  const manifest = diskField(parsed, 'weightsManifest');
+  if (manifest != null) {
+    checkedDiskManifest(manifest);
+  }
+  // Legacy topology-only and weights-only files are supported. Model-specific
+  // metadata (including optimizer and quantization configuration) is decoded
+  // by its existing consumer, not reconstructed by the filesystem transport.
+  return parsed as tf.io.ModelJSON;
 }

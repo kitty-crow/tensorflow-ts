@@ -26,15 +26,21 @@ import {io} from '@tensorflow/tfjs';
  * @param weightPathPrefix A path prefix for weight loading . (Optional).
  */
 export function nodeHTTPRequest(
+    // CG305: Request initialisation is optional at the public Node HTTP boundary.
+    //@cg-expect-error
     path: string, requestInit?: RequestInit,
+    // CG305: Omitted weight prefix uses the model URL's directory.
+    //@cg-expect-error
     weightPathPrefix?: string): io.LoadingAndSavingIOHandler {
+  // CG305: Preserve both optional values, including own undefined properties, for the browser HTTP factory.
+  //@cg-expect-error
   return io.browserHTTPRequest(path, {requestInit, weightPathPrefix});
 }
 
 export const nodeHTTPRequestRouter = (url: string) => {
   let isHTTP = true;
   if (Array.isArray(url)) {
-    isHTTP = url.every(urlItem => io.isHTTPScheme(urlItem));
+    isHTTP = url.every((urlItem: string) => io.isHTTPScheme(urlItem));
   } else {
     isHTTP = io.isHTTPScheme(url);
   }

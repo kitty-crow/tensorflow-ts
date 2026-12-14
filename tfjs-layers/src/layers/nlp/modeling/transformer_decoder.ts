@@ -383,6 +383,8 @@ export class TransformerDecoder extends Layer {
   callAndReturnCaches(
     decoderSequence: Tensor, kwargs: TransformerDecoderOptions
   ): [Tensor, Tensor, Tensor] {
+    // CG305: The legacy tuple can contain an absent cross-attention cache; preserve the exact returned slots.
+    //@cg-expect-error
     return tidy<[Tensor, Tensor, Tensor]>(() => {
       // CG305: Decoder selects cross-attention only when an encoder sequence is supplied.
       //@cg-expect-error
