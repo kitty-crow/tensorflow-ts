@@ -85,7 +85,7 @@ describe('registered pixel input contracts', () => {
     expect(args.inputs.pixels).toBe(pixels);
     expect(args.attrs.numChannels).toBe(3);
     expect(requireRegisteredPixelArgs({pixels}, {numChannels: 0}).attrs.numChannels).toBe(0);
-    const canvas = {width: 0, height: 1, getContext: () => null};
+    const canvas = {width: 0, height: 1, getContext: (): null => null};
     expect(requireRegisteredPixelArgs({pixels: canvas}, {numChannels: 4}).inputs.pixels).toBe(canvas);
   });
   it('rejects missing pixel sources, dimensions and channel attributes', () => {

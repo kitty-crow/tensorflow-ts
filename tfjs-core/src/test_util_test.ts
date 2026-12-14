@@ -66,7 +66,8 @@ describeWithFlags('requiredTestValue', ALL_ENVS, () => {
 
 describe('inspectTestOwnProperty', () => {
   it('distinguishes missing, inherited, undefined, null and falsy own values', () => {
-    const record = {zero: 0, no: false, empty: '', nothing: null};
+    const record: {zero: number, no: boolean, empty: string, nothing: null} =
+        {zero: 0, no: false, empty: '', nothing: null};
     Object.defineProperty(record, 'unset', {});
     expect(inspectTestOwnProperty(record, 'missing')).toEqual({kind: 'missing'});
     expect(inspectTestOwnProperty(record, 'toString')).toEqual({kind: 'missing'});
