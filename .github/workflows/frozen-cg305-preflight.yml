@@ -1,13 +1,13 @@
 name: Frozen CG305 hosted preflight
 on:
   push:
-    branches: [preflight/cg305-measure-f17ec4d7]
+    branches: [preflight/cg305-measure-331db235]
     paths: ['.github/workflows/frozen-cg305-preflight.yml']
 permissions:
   contents: read
 jobs:
   preflight:
-    if: github.repository == 'kitty-crow/tensorflow-ts' && github.ref == 'refs/heads/preflight/cg305-measure-f17ec4d7'
+    if: github.repository == 'kitty-crow/tensorflow-ts' && github.ref == 'refs/heads/preflight/cg305-measure-331db235'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f17ec4d704c1cacbb39bb51583d5831019569f1d
+          ref: 331db235a109e0f23ce49db7a42d6998f63bfc77
           path: candidate
           fetch-depth: 0
           submodules: recursive
@@ -25,7 +25,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Verify frozen revisions and identical audit script
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = 'f17ec4d704c1cacbb39bb51583d5831019569f1d'
+          test "$(git -C candidate rev-parse HEAD)" = '331db235a109e0f23ce49db7a42d6998f63bfc77'
           test "$(git -C candidate/vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
           test "$(git hash-object harness/.github/scripts/frozen-audit-cg001.mjs)" = 'f7a0b43de2961738fe664621cda3db695ab176bd'
       - name: Install candidate dependencies
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           audit_json="$RUNNER_TEMP/frozen-cg001-audit.json"
-          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a f17ec4d704c1cacbb39bb51583d5831019569f1d | tee "$audit_json"
+          bun harness/.github/scripts/frozen-audit-cg001.mjs candidate 7236e9da5507f7990d834ed7c43915cd7f54a41a 331db235a109e0f23ce49db7a42d6998f63bfc77 | tee "$audit_json"
           bun -e '
             const audit = await Bun.file(process.argv[1]).json();
             if (audit.baseline !== process.argv[2] || audit.candidate !== process.argv[3]) {
@@ -60,7 +60,7 @@ jobs:
               throw new Error("CG001 audited file count mismatch");
             }
             console.log("CG001 zero-finding assertion passed for both revisions");
-          ' "$audit_json" '7236e9da5507f7990d834ed7c43915cd7f54a41a' 'f17ec4d704c1cacbb39bb51583d5831019569f1d'
+          ' "$audit_json" '7236e9da5507f7990d834ed7c43915cd7f54a41a' '331db235a109e0f23ce49db7a42d6998f63bfc77'
       - name: Source policy
         if: success() || failure()
         working-directory: candidate
@@ -92,7 +92,7 @@ jobs:
         working-directory: candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'f17ec4d704c1cacbb39bb51583d5831019569f1d'
+          test "$(git rev-parse HEAD)" = '331db235a109e0f23ce49db7a42d6998f63bfc77'
           test "$(git -C vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
           report="$RUNNER_TEMP/cg305-measurement.json"
           status=0
@@ -108,13 +108,13 @@ jobs:
             const files = new Map();
             for (const f of findings) files.set(f.location.file, (files.get(f.location.file) ?? 0) + 1);
             const target = /tfjs-backend-webgpu\/src\/(backend_webgpu\.ts|kernels\/(Draw|FusedDepthwiseConv2D)\.ts|flat_dispatch_program_test\.ts)$/;
-            console.log(JSON.stringify({candidate:"f17ec4d704c1cacbb39bb51583d5831019569f1d",CG305:findings.length,otherFindings:report.length-findings.length,topFiles:[...files.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30),targetFindings:findings.filter(f=>target.test(f.location.file))},null,2));
+            console.log(JSON.stringify({candidate:"331db235a109e0f23ce49db7a42d6998f63bfc77",CG305:findings.length,otherFindings:report.length-findings.length,topFiles:[...files.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30),targetFindings:findings.filter(f=>target.test(f.location.file))},null,2));
             if (findings.length !== 0) process.exitCode = 1;
           ' "$report"
       - name: Upload exact detector report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cg305-f17ec4d7
+          name: cg305-331db235
           path: ${{ runner.temp }}/cg305-measurement.json
           if-no-files-found: error
