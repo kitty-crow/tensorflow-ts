@@ -125,11 +125,16 @@ function describeCountWeight(weight: CountWeightInput): string {
   return weight.kind === 'absent' ? 'undefined' : `${weight.value}`;
 }
 
+/** Validate the container; the only element read is checked by requiredProperty. */
+function isCountWeightArray(value: {}|null): value is ReadonlyArray<{}|null> {
+  return Array.isArray(value);
+}
+
 function unwrapCountWeight(weight: CountWeightInput): CountWeightInput {
-  if (weight.kind === 'absent' || !Array.isArray(weight.value)) {
+  if (weight.kind === 'absent' || !isCountWeightArray(weight.value)) {
     return weight;
   }
-  const entries: Array<{}|null> = weight.value;
+  const entries = weight.value;
   if (entries.length !== 1) {
     throw new ValueError(`Expected Tensor length to be 1; got ${entries.length}`);
   }
