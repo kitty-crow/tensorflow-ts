@@ -27,7 +27,7 @@ import {io} from '@tensorflow/tfjs';
  */
 export function nodeHTTPRequest(
     path: string, requestInit?: RequestInit,
-    weightPathPrefix?: string): io.IOHandler {
+    weightPathPrefix?: string): io.LoadingAndSavingIOHandler {
   return io.browserHTTPRequest(path, {requestInit, weightPathPrefix});
 }
 

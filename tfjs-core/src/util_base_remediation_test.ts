@@ -16,6 +16,7 @@
  */
 
 // Standalone Jasmine specs need the same platform registration as core.
+import {isRunnerConstructor} from './node_test_runner';
 import './base_side_effects';
 
 import {flatten, toTypedArray} from './util';
@@ -606,5 +607,23 @@ describe('repeated polling failures', () => {
     let attempts = 0;
     await repeatedTry(() => ++attempts === 3);
     expect(attempts).toBe(3);
+  });
+});
+
+
+describe('Node test runner module contract', () => {
+  it('accepts the required runner methods and rejects incomplete exports', () => {
+    class Runner {
+      loadConfig(config: {spec_files: string[]}) {}
+      seed(value: string) {}
+      execute() {}
+    }
+    class IncompleteRunner {
+      execute() {}
+    }
+    expect(isRunnerConstructor(Runner)).toBeTrue();
+    expect(isRunnerConstructor(IncompleteRunner)).toBeFalse();
+    expect(isRunnerConstructor({})).toBeFalse();
+    expect(isRunnerConstructor(null)).toBeFalse();
   });
 });

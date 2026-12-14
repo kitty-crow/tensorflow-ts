@@ -148,7 +148,8 @@ export async function computeDatasetStatistics(
   const result: DatasetStatistics = {};
 
   await sampleDataset.forEachAsync(e => {
-    for (const [key, value] of Object.entries(e)) {
+    for (const key of Object.keys(e)) {
+      const value = e[key];
       if (typeof value === 'string') {
         // String columns do not contribute to numeric statistics.
         continue;

@@ -37,7 +37,7 @@ interface NodeTestRunner {
 type RunnerConstructor = new () => NodeTestRunner;
 
 /** Validate the actual CommonJS export and the runner methods before use. */
-function isRunnerConstructor(value: {}): value is RunnerConstructor {
+export function isRunnerConstructor(value: {}): value is RunnerConstructor {
   if (typeof value !== 'function') {
     return false;
   }
