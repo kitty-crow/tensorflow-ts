@@ -49,7 +49,7 @@ import {computeDispatch, computeWorkgroupSizeForConv2d, computeWorkPerThreadForC
 import {TileProgram} from './tile_webgpu';
 import {TransposeSharedProgram} from './transpose_shared_webgpu';
 import {TransposeProgram} from './transpose_webgpu';
-import {getCoordsFromIndexSnippet, getMainHeaderString, shouldPrintShader} from './webgpu_program';
+import {getCoordsFromIndexSnippet, getMainHeaderString, shouldPrintShader, WebGPUProgram} from './webgpu_program';
 import {BufferManager} from './buffer_manager';
 import {TextureManager} from './texture_manager';
 import {Conv2DDerInputProgram} from './conv_backprop_webgpu';
@@ -84,7 +84,7 @@ import {UnsortedSegmentSumProgram} from './unsorted_segment_sum_webgpu';
 import {resizeBackpropGeometry} from './kernels/resize_backprop_geometry';
 
 type RecordedWebGPUDispatch = {
-  program: Parameters<WebGPUBackend['runWebGPUProgram']>[0];
+  program: WebGPUProgram;
   inputs: TensorInfo[];
   uniforms: {type: string, data: number[]}[];
 };
@@ -94,7 +94,10 @@ function captureWebGPUDispatch(
     backend: jasmine.SpyObj<WebGPUBackend>, result: TensorInfo):
     () => RecordedWebGPUDispatch {
   const calls: RecordedWebGPUDispatch[] = [];
-  backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms = []) => {
+  backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms: {type: string, data: number[]}[]) => {
+    if (uniforms == null) {
+      throw new Error('Expected explicit program uniforms.');
+    }
     calls.push({program, inputs, uniforms});
     return result;
   });
@@ -995,7 +998,10 @@ describe('WebGPU required kernel attribute dispatch', () => {
     const variance: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     const scale: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
     const offset: TensorInfo = {dataId: {}, shape: [2], dtype: 'float32'};
-    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms = []) => {
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms: {type: string, data: number[]}[]) => {
+    if (uniforms == null) {
+      throw new Error('Expected explicit program uniforms.');
+    }
       expect(program instanceof BatchNormProgram).toBeTrue();
       expect(inputs).toEqual([x, mean, variance, offset, scale]);
       expect(dtype).toBe('float32');
@@ -1014,7 +1020,10 @@ describe('WebGPU required kernel attribute dispatch', () => {
         'mirror pad backend', ['runWebGPUProgram']);
     const x: TensorInfo = {dataId: {}, shape: [3, 4], dtype: 'int32'};
     const result: TensorInfo = {dataId: {}, shape: [4, 7], dtype: 'int32'};
-    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms = []) => {
+    backend.runWebGPUProgram.and.callFake((program, inputs, dtype, uniforms: {type: string, data: number[]}[]) => {
+    if (uniforms == null) {
+      throw new Error('Expected explicit program uniforms.');
+    }
       expect(program instanceof MirrorPadProgram).toBeTrue();
       expect(program.outputShape).toEqual(result.shape);
       expect(inputs).toEqual([x]);
