@@ -61,7 +61,8 @@ describeWithFlags('unsortedSegmentSum', ALL_ENVS, () => {
     for (let i = 0; i < n; i++) {
       values[i] = i;
       segmentIdValues[i] = i % numSegments;
-      vals[i % numSegments] += i;
+      const segment = i % numSegments;
+      vals[segment] = tf.test_util.requiredTestElement(vals, segment) + i;
     }
     const t = tf.tensor1d(values);
     const segmentIds = tf.tensor1d(segmentIdValues, 'int32');

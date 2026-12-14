@@ -28,8 +28,8 @@ describeWithFlags('truncatedNormal', ALL_ENVS, () => {
   function assertTruncatedValues(
       values: TypedArray, mean: number, stdv: number) {
     const bounds = mean + stdv * 2;
-    for (let i = 0; i < values.length; i++) {
-      expect(Math.abs(values[i])).toBeLessThanOrEqual(bounds);
+    for (const value of values) {
+      expect(Math.abs(value)).toBeLessThanOrEqual(bounds);
     }
   }
 

@@ -40,7 +40,7 @@ describe('Backend registration', () => {
     // of each test.
     registerBackend = (name, factory, priority) => {
       registeredBackends.push(name);
-      return tf.registerBackend(name, factory, priority);
+      return tf.registerBackend(name, factory, priority ?? 1);
     };
 
     ENGINE.reset();

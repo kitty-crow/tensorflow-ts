@@ -26,7 +26,7 @@ describeWithFlags('loadWeights', BROWSER_ENVS, () => {
   }) => {
     spyOn(tf.env().platform, 'fetch').and.callFake(async (path: string) => {
       return new Response(
-          fileBufferMap[path],
+          tf.test_util.requiredTestEntry(fileBufferMap, path),
           {headers: {'Content-type': 'application/octet-stream'}});
     });
   };

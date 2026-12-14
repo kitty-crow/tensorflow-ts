@@ -720,7 +720,7 @@ describe('util.decodeString', () => {
     const expectedBOM =
         String.fromCodePoint(0xfeff, 0x8bed, 0x8a00, 0x5904, 0x7406);
 
-    if (s.codePointAt(0) === 0xfeff) {
+    if ((s.codePointAt(0) ?? -1) === 0xfeff) {
       expect(s).toEqual(expectedBOM);
     } else {
       expect(s).toEqual(expected);

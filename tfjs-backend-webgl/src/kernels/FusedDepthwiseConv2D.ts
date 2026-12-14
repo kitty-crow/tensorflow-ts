@@ -28,8 +28,8 @@ export function fusedDepthwiseConv2D(args: {
   backend: MathBackendWebGL
 }) {
   const {inputs, backend, attrs} = args;
-  const {x, filter, bias, preluActivationWeights} = inputs;
-  const {strides, pad, dilations, dimRoundingMode, activation, leakyreluAlpha} =
+  const {x, filter, bias = null, preluActivationWeights = null} = inputs;
+  const {strides, pad, dilations, dimRoundingMode, activation, leakyreluAlpha = NaN} =
       attrs;
 
   const intermediates: TensorInfo[] = [];

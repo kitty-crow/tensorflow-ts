@@ -83,7 +83,7 @@ import {maxPool3d} from './ops/max_pool_3d';
 import {maxPoolWithArgmax} from './ops/max_pool_with_argmax';
 import {NamedTensorMap, TensorContainerObject} from './tensor_types';
 import {gradientAt, gradientNames} from './optimizers/optimizer';
-import {requiredTestElement, requiredTestErrorMessage, testFailureDescription, requiredTestProperty} from './test_util';
+import {requiredTestElement, requiredTestEntry, requiredTestErrorMessage, testFailureDescription, requiredTestProperty} from './test_util';
 
 describe('kernel signature and saved-tensor contracts', () => {
   it('validates ordered kernel attributes before input shape', () => {
@@ -1393,12 +1393,12 @@ describe('Core gradient and optional dispatch contracts', () => {
       const depth = depthwiseConv2dNativeGradConfig.gradFunc(dy, [x, filter],
           {strides: 1, pad: 0, dilations: 1, dimRoundingMode: mode});
       expect(received.length).toBe(before);
-      avg.x();
-      max.x();
-      conv.dy();
-      conv.filter();
-      depth.x();
-      depth.filter();
+      requiredTestEntry(avg, 'x')();
+      requiredTestEntry(max, 'x')();
+      requiredTestEntry(conv, 'dy')();
+      requiredTestEntry(conv, 'filter')();
+      requiredTestEntry(depth, 'x')();
+      requiredTestEntry(depth, 'filter')();
       expect(received.map(entry => entry.name)).toEqual(expectedNames);
       expect(requiredTestElement(received, 0).inputs).toEqual({x, filter});
       expect(requiredTestElement(received, 2).inputs).toEqual({dy, filter});
@@ -1475,7 +1475,7 @@ describe('Core gradient and optional dispatch contracts', () => {
     });
     expect(reads).toEqual(['reps', 'axis', 'exclusive', 'reverse']);
     expect(dispatch).not.toHaveBeenCalled();
-    expect(result.x()).toBe(dy);
+    expect(requiredTestEntry(result, 'x')()).toBe(dy);
     expect(dispatch).toHaveBeenCalledOnceWith('Cumsum', {x: dy},
         {axis: 0, exclusive: true, reverse: true});
   });

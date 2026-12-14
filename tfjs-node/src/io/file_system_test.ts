@@ -334,8 +334,12 @@ describe('File system IOHandler', () => {
       const handler =
           new NodeFileSystem([`${modelPath}`, `${modelManifestJSONPath}`]);
       const modelArtifacts = await handler.load();
+      const topology = tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology');
+      if (!(topology instanceof ArrayBuffer)) {
+        throw new Error('Expected binary model topology');
+      }
       tf.test_util.expectArraysClose(
-        new Uint8Array(modelArtifacts.modelTopology as ArrayBuffer),
+        new Uint8Array(topology),
         new Uint8Array(modelData));
       expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual([
         {
@@ -444,7 +448,11 @@ describe('File system IOHandler', () => {
     // The final loss value from training the model twice, 2 epochs
     // at a time, should be equal to the final loss of training the
     // model only once with 4 epochs.
-    expect(history2.history.loss[1]).toBeCloseTo(18.603);
+    const loss = tf.test_util.requiredTestElement(tf.test_util.requiredTestEntry(history2.history, 'loss'), 1);
+    if (typeof loss !== 'number') {
+      throw new Error('Expected numeric loss');
+    }
+    expect(loss).toBeCloseTo(18.603);
   });
 
   it('Save and load model with user-defined metadata', async () => {

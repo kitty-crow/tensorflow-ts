@@ -113,7 +113,10 @@ describeMathCPUAndGPU('ConvLSTM2DCell', () => {
 
         const initialC = tfc.zeros(outShape);
 
-        const [o, h, c] = cell.call([x, initialH, initialC], {});
+        const outputs = cell.call([x, initialH, initialC], {});
+        const o = requiredTestElement(outputs, 0);
+        const h = requiredTestElement(outputs, 1);
+        const c = requiredTestElement(outputs, 2);
 
         expect(o.shape).toEqual(outShape);
         expect(h.shape).toEqual(outShape);

@@ -62,7 +62,7 @@ export function getWebGLContext(
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);
 
-  return contexts[webGLVersion];
+  return contexts[webGLVersion] ?? null;
 }
 
 function createCanvas(webGLVersion: number) {

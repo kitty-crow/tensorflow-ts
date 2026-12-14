@@ -464,7 +464,7 @@ export class MathBackendWebGL extends KernelBackend {
     const tensorRef = engine().makeTensorFromTensorInfo(tmpTarget);
 
     const tmpData = this.texData.get(tmpTarget.dataId);
-    return {tensorRef, ...tmpData.texture};
+    return {tensorRef, ...tex_util.requireTexture(tmpData)};
   }
 
   bufferSync<R extends Rank, D extends DataType>(t: TensorInfo):
@@ -953,7 +953,7 @@ export class MathBackendWebGL extends KernelBackend {
         shape: input.shape,
         texData: null,
         isUniform: true,
-        uniformValues: texData.values as TypedArray
+        uniformValues: tex_util.requireTextureValues(texData) as TypedArray
       };
     }
 
@@ -1193,7 +1193,7 @@ export class MathBackendWebGL extends KernelBackend {
     if (float32Values != null) {
       texData.values = float32ToTypedArray(float32Values, dtype as 'float32');
     }
-    return texData.values as TypedArray;
+    return tex_util.requireTextureValues(texData) as TypedArray;
   }
 
   private acquireTexture(

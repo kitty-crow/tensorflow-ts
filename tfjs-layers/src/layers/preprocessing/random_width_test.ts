@@ -13,7 +13,7 @@
  */
 
 import { Tensor, range, image, Rank, zeros, randomUniform, tensor } from '@tensorflow/tfjs-core';
-import { describeMathCPUAndGPU, expectTensorsClose, requiredTestEntry, INVALID_INTERPOLATION} from '../../utils/test_utils';
+import { describeMathCPUAndGPU, expectTensorsClose, requiredTestElement, requiredTestEntry, INVALID_INTERPOLATION} from '../../utils/test_utils';
 
 import { RandomWidth, RandomWidthArgs } from './random_width';
 
@@ -53,7 +53,7 @@ describeMathCPUAndGPU('RandomWidth Layer', () => {
     const lower = 1 + -factor;
     const upper = 1 + factor;
     const widthFactor = randomUniform([1], lower, upper, 'float32', seed);
-    const adjustedWidth = Math.round(widthFactor.dataSync()[0] * 4);
+    const adjustedWidth = Math.round(requiredTestElement(widthFactor.dataSync(), 0) * 4);
     const size: [number, number] = [4, adjustedWidth];
     const expectedOutputTensor = image.resizeNearestNeighbor(inputTensor, size);
     expect(layerOutputTensor.dtype).toBe(inputTensor.dtype);

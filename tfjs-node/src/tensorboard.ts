@@ -136,5 +136,6 @@ export function summaryFileWriter(
 
     summaryFileWriterCache[logdir] = new SummaryFileWriter(writerResource);
   }
-  return summaryFileWriterCache[logdir];
+  return util.requiredProperty(summaryFileWriterCache, logdir,
+      () => new Error(`Missing summary file writer for ${logdir}`));
 }

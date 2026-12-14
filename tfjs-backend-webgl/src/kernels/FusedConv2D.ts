@@ -92,9 +92,10 @@ export function fusedConv2d(args: {
     }
 
     if (hasLeakyreluAlpha) {
+      const {leakyreluAlpha: alpha = NaN} = attrs;
       const $leakyreluAlpha = backend.makeTensorInfo(
           [], 'float32',
-          util.toTypedArray([leakyreluAlpha], 'float32'));
+          util.toTypedArray([alpha], 'float32'));
       inputs.push($leakyreluAlpha);
       intermediates.push($leakyreluAlpha);
     }

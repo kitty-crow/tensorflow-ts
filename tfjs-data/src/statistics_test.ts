@@ -81,7 +81,7 @@ describeAllEnvs('scaleTo01', () => {
   it('scales numeric data to the [0, 1] interval', async () => {
     const ds = new TestDataset().skip(55) as Dataset<TabularRecord>;
     const scaleFn = scaleTo01(55, 99 * 99 * 99);
-    const scaledDataset = ds.map(x => ({'Tensor': scaleFn(x['Tensor'])}));
+    const scaledDataset = ds.map(x => ({'Tensor': scaleFn(tf.test_util.requiredTestEntry(x, 'Tensor'))}));
 
     const stats = await computeDatasetStatistics(scaledDataset);
     expect(tf.test_util.requiredTestEntry(stats, 'Tensor').min).toBeCloseTo(0);

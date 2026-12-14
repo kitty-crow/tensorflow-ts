@@ -385,7 +385,7 @@ describeWithFlags('backpropagateGradients', ALL_ENVS, () => {
 
     // dx = dy + 1 + 1 + 1 + 1 + 1
     expectArraysClose(
-        await requiredTestEntry(accumulatedGradientsMap, String(x.id)).data(), [(await dy.data())[0] + 5]);
+        await requiredTestEntry(accumulatedGradientsMap, String(x.id)).data(), [requiredTestElement(await dy.data(), 0) + 5]);
   });
 
   it('backprop over 1 node with 3 outputs, w.r.t to the 2nd output',

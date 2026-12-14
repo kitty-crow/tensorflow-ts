@@ -34,7 +34,7 @@ describe('registerClass', () => {
   }
   it('registerClass succeeds', () => {
     registerClass(OptimizerForTest);
-    expect(SerializationMap.getMap().classNameMap[randomClassName] != null)
+    expect((SerializationMap.getMap().classNameMap[randomClassName] ?? null) != null)
         .toEqual(true);
   });
 

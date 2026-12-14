@@ -112,7 +112,7 @@ describe('SavedModel metadata', () => {
         const keys = Array.from(this.values.keys());
         let index = 0;
         return {next: () => index === keys.length ? {done: true} :
-            {done: false, value: keys[index++]}};
+            {done: false, value: fixtureChecks.requiredTestElement(keys, index++)}};
       },
       // CG305: The mock protobuf map must return undefined for an absent key, just like the generated API.
       //@cg-expect-error

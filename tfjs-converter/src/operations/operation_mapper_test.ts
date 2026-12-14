@@ -299,7 +299,7 @@ describe('completeness check', () => {
         const node = nodeByName(tfOp.tfOpName);
         expect(node.op).toEqual(tfOp.tfOpName);
         expect(node.category).withContext(`Op: ${node.op}, category`)
-          .toEqual(tfOp.category);
+          .toEqual(test_util.requiredTestProperty(tfOp, 'category'));
       });
     });
   });
