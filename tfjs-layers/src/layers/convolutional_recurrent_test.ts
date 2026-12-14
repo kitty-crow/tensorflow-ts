@@ -26,6 +26,29 @@ import {describeMathCPU, describeMathCPUAndGPU, describeMathCPUAndWebGL2, expect
 
 import {ConvLSTM2DArgs, ConvLSTM2DCellArgs} from './convolutional_recurrent';
 
+/** Preserve the converted config while checking the required constructor fields. */
+function checkedConvLSTMConfig(config: tfc.serialization.ConfigDict): ConvLSTM2DArgs {
+  const filters = config['filters'] ?? null;
+  const rawKernelSize = config['kernelSize'] ?? null;
+  if (typeof filters !== 'number') {
+    throw new Error('Expected numeric ConvLSTM filters.');
+  }
+  if (typeof rawKernelSize === 'number') {
+    return {...config, filters, kernelSize: rawKernelSize};
+  }
+  if (!Array.isArray(rawKernelSize)) {
+    throw new Error('Expected ConvLSTM kernel dimensions.');
+  }
+  const kernelSize: number[] = [];
+  for (const dimension of rawKernelSize) {
+    if (typeof dimension !== 'number') {
+      throw new Error('Expected numeric ConvLSTM kernel dimensions.');
+    }
+    kernelSize.push(dimension);
+  }
+  return {...config, filters, kernelSize};
+}
+
 describeMathCPUAndGPU('ConvLSTM2DCell', () => {
   /**
    * The tensor values (output, h, c) can be obtained by the following Python
@@ -250,7 +273,8 @@ describeMathCPU('ConvLSTM2D Symbolic', () => {
         if (tsConfig == null || typeof tsConfig !== 'object' || Array.isArray(tsConfig)) {
           throw new Error('Expected serialized ConvLSTM2D configuration.');
         }
-        const layerPrime = tfl.layers.convLstm2d(tsConfig as ConvLSTM2DArgs);
+        const validated = checkedConvLSTMConfig(tsConfig);
+        const layerPrime = tfl.layers.convLstm2d(validated);
 
         expect(requiredTestProperty(layerPrime.getConfig(), 'filters')).toEqual(filters);
         expect(requiredTestProperty(layerPrime.getConfig(), 'kernelSize')).toEqual(kernelSize);

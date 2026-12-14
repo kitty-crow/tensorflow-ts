@@ -1161,14 +1161,7 @@ function readSequentialConfig(config: serialization.ConfigDict): {
 } {
   if (config instanceof Array) {
     const layers: serialization.ConfigDictArray = config;
-    const first = layers[0] ?? null;
-    if (first == null) {
-      throw new TypeError('Missing first Sequential layer configuration.');
-    }
-    if (typeof first !== 'object' || Array.isArray(first) ||
-        (first['className'] ?? null) == null || first['className'] === 'Merge') {
-      throw new ValueError('Legacy serialization format not supported yet.');
-    }
+    validateSequentialLayerArray(layers);
     return {configArray: layers, extraModelConfig: {}};
   }
   const layers = config['layers'] ?? null;
@@ -1179,4 +1172,20 @@ function readSequentialConfig(config: serialization.ConfigDict): {
   const configArray = layers as serialization.ConfigDictArray;
   delete config['layers'];
   return {configArray, extraModelConfig: config};
+}
+
+
+/** Check the first entry of the legacy array format before using its fields. */
+function validateSequentialLayerArray(layers: serialization.ConfigDictArray): void {
+  const first = layers[0] ?? null;
+  if (first == null) {
+    throw new TypeError('Missing first Sequential layer configuration.');
+  }
+  if (typeof first !== 'object' || Array.isArray(first)) {
+    throw new ValueError('Legacy serialization format not supported yet.');
+  }
+  const className = first['className'] ?? null;
+  if (className == null || className === 'Merge') {
+    throw new ValueError('Legacy serialization format not supported yet.');
+  }
 }

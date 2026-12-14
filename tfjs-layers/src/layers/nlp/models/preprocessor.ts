@@ -61,16 +61,7 @@ export class Preprocessor extends Layer {
 
     const tokenizer = config.tokenizer ?? null;
     if (tokenizer != null && !(tokenizer instanceof Tokenizer)) {
-      const tokenizerConfigDict = tokenizer as serialization.ConfigDict;
-
-      const restored: object = deserializeKerasObject(
-        tokenizerConfigDict,
-        serialization.SerializationMap.getMap().classNameMap,
-        {}, 'preprocessor');
-      if (!(restored instanceof Tokenizer)) {
-        throw new TypeError('Preprocessor configuration must deserialize a Tokenizer.');
-      }
-      kwargs.tokenizer = restored;
+      kwargs.tokenizer = restoreTokenizer(tokenizer as serialization.ConfigDict);
     }
     return new cls(kwargs);
   }
@@ -79,3 +70,15 @@ export class Preprocessor extends Layer {
     cls: serialization.SerializableConstructor<T>) {}
 }
 serialization.registerClass(Preprocessor);
+
+
+/** A preprocessor accepts only a deserialized tokenizer at this boundary. */
+function restoreTokenizer(config: serialization.ConfigDict): Tokenizer {
+  const restored: object = deserializeKerasObject(
+      config, serialization.SerializationMap.getMap().classNameMap,
+      {}, 'preprocessor');
+  if (!(restored instanceof Tokenizer)) {
+    throw new TypeError('Preprocessor configuration must deserialize a Tokenizer.');
+  }
+  return restored;
+}

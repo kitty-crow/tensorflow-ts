@@ -889,7 +889,11 @@ function readAttentionShape(config: serialization.ConfigDict, name: string): Sha
   }
   const result: Shape = [];
   for (const dimension of shape) {
-    if (dimension !== null && typeof dimension !== 'number') {
+    if (dimension === null) {
+      result.push(null);
+      continue;
+    }
+    if (typeof dimension !== 'number') {
       throw new ValueError(`Invalid dimension in ${name}.`);
     }
     result.push(dimension);

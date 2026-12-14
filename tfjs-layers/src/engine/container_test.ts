@@ -11,7 +11,6 @@
 import {memory, ones, scalar, serialization, Tensor, zeros} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
-import {Kwargs} from '../types';
 import {describeMathCPUAndGPU, expectTensorsClose, LayerForTest, requiredTestElement} from '../utils/test_utils';
 
 import {Container, ContainerArgs} from './container';

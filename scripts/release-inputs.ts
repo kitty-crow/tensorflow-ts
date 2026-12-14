@@ -147,15 +147,16 @@ export function parseReleaseArguments(parser: ReleaseArgumentParser,
   if (namespace == null || typeof namespace !== 'object' || Array.isArray(namespace)) {
     throw new Error(`Expected an object for ${description}`);
   }
-  // Only own enumerable namespace fields are eligible. Validate each field
+  // Only own namespace fields are eligible. Validate each field
   // without reading unrelated values or modifying the parser's object.
-  const readField = (key: string) => {
-    if (!Object.prototype.hasOwnProperty.call(namespace, key)) {
+  const readField = (key: string): {}|null => {
+    if ((Object.getOwnPropertyDescriptor(namespace, key) ?? null) == null) {
       return null;
     }
-    // CG305: Reflect.get is dynamically typed; all reader methods validate the actual field.
+    // CG305: Reflect.get is dynamically typed; the reader methods validate the non-null field.
     //@cg-expect-error
-    return Reflect.get(namespace, key);
+    const field: {}|null = Reflect.get(namespace, key) ?? null;
+    return field;
   };
   return {
     boolean(key: string, label: string): boolean {
