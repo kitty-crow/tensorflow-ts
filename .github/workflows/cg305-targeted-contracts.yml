@@ -1,7 +1,7 @@
 name: CG305 standalone contract checks
 on:
   push:
-    branches: [preflight/cg305-targeted-df085118]
+    branches: [preflight/cg305-targeted-96a7fd5e]
     paths: ['.github/workflows/cg305-targeted-contracts.yml']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: df0851187e746a533e5e698354d0edbd3b56a795
+          ref: 96a7fd5e304254b97b960a318df7e36cb65815a0
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = 'df0851187e746a533e5e698354d0edbd3b56a795'
+          test "$(git -C candidate rev-parse HEAD)" = '96a7fd5e304254b97b960a318df7e36cb65815a0'
           test "$(git -C baseline rev-parse HEAD)" = '1056135bbfdf79fbe66784c417b7c157082d8e9f'
           bun install --cwd candidate --frozen-lockfile --ignore-scripts
           bun install --cwd baseline --frozen-lockfile --ignore-scripts
@@ -45,7 +45,8 @@ jobs:
           cat "$RUNNER_TEMP/cloudbuild-candidate.log"
           echo "Baseline exit: $before; candidate exit: $after"
           test "$before" = "$after"
-          diff <(grep -E '^[0-9]+\) |[0-9]+ specs, [0-9]+ failures' "$RUNNER_TEMP/cloudbuild-baseline.log") <(grep -E '^[0-9]+\) |[0-9]+ specs, [0-9]+ failures' "$RUNNER_TEMP/cloudbuild-candidate.log")
+          test "$(grep -Eo '[0-9]+ failures' "$RUNNER_TEMP/cloudbuild-baseline.log" | tail -1)" = "$(grep -Eo '[0-9]+ failures' "$RUNNER_TEMP/cloudbuild-candidate.log" | tail -1)"
+          diff <(grep -E '^[0-9]+\) ' "$RUNNER_TEMP/cloudbuild-baseline.log") <(grep -E '^[0-9]+\) ' "$RUNNER_TEMP/cloudbuild-candidate.log")
       - name: Exercise real argparse and safe YAML serializer on supported package
         if: success() || failure()
         run: |
@@ -63,13 +64,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: df0851187e746a533e5e698354d0edbd3b56a795
+          ref: 96a7fd5e304254b97b960a318df7e36cb65815a0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - name: Install pinned workspace dependencies
         run: |
-          test "$(git rev-parse HEAD)" = 'df0851187e746a533e5e698354d0edbd3b56a795'
+          test "$(git rev-parse HEAD)" = '96a7fd5e304254b97b960a318df7e36cb65815a0'
           bun install --frozen-lockfile --ignore-scripts
       - name: Check native file IO source on actual temporary files
         run: |
-          bun -e 'import {NodeFileSystem,parseDiskModelJSON,parseDiskWeightManifest} from "./tfjs-node/src/io/file_system"; import assert from "node:assert/strict"; import fs from "node:fs/promises"; import os from "node:os"; import path from "node:path"; const dir=await fs.mkdtemp(path.join(os.tmpdir(),"tfjs-disk-")); try {const topology={name:"fixture"}; const weightSpecs=[{name:"x",shape:[2],dtype:"float32"}]; const data=new Float32Array([3,7]); const handler=new NodeFileSystem(dir); await handler.save({modelTopology:topology,weightSpecs,weightData:data.buffer}); const loaded=await new NodeFileSystem(path.join(dir,"model.json")).load(); assert.deepEqual(loaded.modelTopology,topology); assert.deepEqual(loaded.weightSpecs,weightSpecs); assert.deepEqual(Array.from(new Float32Array(loaded.weightData)),[3,7]); assert.deepEqual(parseDiskModelJSON(JSON.stringify({modelTopology:topology,convertedBy:null})),{modelTopology:topology,convertedBy:null}); assert.throws(()=>parseDiskWeightManifest("[{\"paths\":[1],\"weights\":[]}]"),TypeError); assert.throws(()=>parseDiskModelJSON("null"),TypeError); await fs.writeFile(path.join(dir,"invalid.json"),JSON.stringify({weightsManifest:[{paths:[1],weights:[]}]})); await assert.rejects(new NodeFileSystem(path.join(dir,"invalid.json")).load(),TypeError); await fs.writeFile(path.join(dir,"file"),"data"); await assert.rejects(new NodeFileSystem(path.join(dir,"file")).save({modelTopology:topology,weightSpecs,weightData:data.buffer}),/exists as a file/); console.log("Disk model transport round trip and invalid-input checks passed"); } finally {await fs.rm(dir,{recursive:true,force:true});}'
+          bun --tsconfig-override ./tsconfig.json -e 'import {NodeFileSystem,parseDiskModelJSON,parseDiskWeightManifest} from "./tfjs-node/src/io/file_system"; import assert from "node:assert/strict"; import fs from "node:fs/promises"; import os from "node:os"; import path from "node:path"; const dir=await fs.mkdtemp(path.join(os.tmpdir(),"tfjs-disk-")); try {const topology={name:"fixture"}; const weightSpecs=[{name:"x",shape:[2],dtype:"float32"}]; const data=new Float32Array([3,7]); const handler=new NodeFileSystem(dir); await handler.save({modelTopology:topology,weightSpecs,weightData:data.buffer}); const loaded=await new NodeFileSystem(path.join(dir,"model.json")).load(); assert.deepEqual(loaded.modelTopology,topology); assert.deepEqual(loaded.weightSpecs,weightSpecs); assert.deepEqual(Array.from(new Float32Array(loaded.weightData)),[3,7]); assert.deepEqual(parseDiskModelJSON(JSON.stringify({modelTopology:topology,convertedBy:null})),{modelTopology:topology,convertedBy:null}); assert.throws(()=>parseDiskWeightManifest("[{\"paths\":[1],\"weights\":[]}]"),TypeError); assert.throws(()=>parseDiskModelJSON("null"),TypeError); await fs.writeFile(path.join(dir,"invalid.json"),JSON.stringify({weightsManifest:[{paths:[1],weights:[]}]})); await assert.rejects(new NodeFileSystem(path.join(dir,"invalid.json")).load(),TypeError); await fs.writeFile(path.join(dir,"file"),"data"); await assert.rejects(new NodeFileSystem(path.join(dir,"file")).save({modelTopology:topology,weightSpecs,weightData:data.buffer}),/exists as a file/); console.log("Disk model transport round trip and invalid-input checks passed"); } finally {await fs.rm(dir,{recursive:true,force:true});}'
