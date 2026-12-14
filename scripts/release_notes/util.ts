@@ -141,7 +141,7 @@ export async function getReleaseNotesDraft(
   for (const repoCommit of repoCommits) {
 
     const getUsernameForCommit = async (sha: string) => {
-      let result;
+      let result: ReturnType<OctokitGetCommit['repos']['getCommit']> = null;
       try {
         result = await octokit.repos.getCommit(
             {owner: 'tensorflow', repo: 'tfjs', sha});

@@ -22,8 +22,7 @@ import {createVideoElement, expectArraysClose, expectArraysEqual, MockCanvas, pl
 describeWithFlags('fromPixels, mock canvas', NODE_ENVS, () => {
   it('accepts a canvas-like element', async () => {
     const c = new MockCanvas(2, 2);
-    // tslint:disable-next-line:no-any
-    const t = tf.browser.fromPixels(c as any);
+    const t = tf.browser.fromPixels(c);
     expect(t.dtype).toBe('int32');
     expect(t.shape).toEqual([2, 2, 3]);
     expectArraysEqual(
@@ -32,8 +31,7 @@ describeWithFlags('fromPixels, mock canvas', NODE_ENVS, () => {
 
   it('accepts a canvas-like element, numChannels=4', async () => {
     const c = new MockCanvas(2, 2);
-    // tslint:disable-next-line:no-any
-    const t = tf.browser.fromPixels(c as any, 4);
+    const t = tf.browser.fromPixels(c, 4);
     expect(t.dtype).toBe('int32');
     expect(t.shape).toEqual([2, 2, 4]);
     expectArraysEqual(

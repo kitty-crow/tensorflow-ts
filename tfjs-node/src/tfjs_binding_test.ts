@@ -17,14 +17,18 @@
 
 import {test_util as fixtureTestUtil} from '@tensorflow/tfjs-core';
 import * as path from 'path';
-import {TFEOpAttr, TFJSBinding} from './tfjs_binding';
-// tslint:disable-next-line:no-require-imports
-const binary = require('@mapbox/node-pre-gyp');
+import {TFEOpAttr, findNativeBindingPath, loadNativeBinding, isNativeBinding} from './tfjs_binding';
 const bindingPath =
-    binary.find(path.resolve(path.join(__dirname, '../package.json')));
-// tslint:disable-next-line:no-require-imports
-const bindings = require(bindingPath);
-const binding = bindings as TFJSBinding;
+    findNativeBindingPath(path.resolve(path.join(__dirname, '../package.json')));
+const binding = loadNativeBinding(bindingPath);
+
+describe('Native module export validation', () => {
+  it('accepts the actual addon and rejects incomplete native modules', () => {
+    expect(isNativeBinding(binding)).toBeTrue();
+    expect(isNativeBinding({createTensor() {return 0;}})).toBeFalse();
+    expect(isNativeBinding(null)).toBeFalse();
+  });
+});
 
 describe('Exposes TF_DataType enum values', () => {
   it('contains TF_FLOAT', () => {

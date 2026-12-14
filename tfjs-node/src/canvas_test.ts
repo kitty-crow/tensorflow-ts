@@ -20,8 +20,7 @@ import * as tf from '@tensorflow/tfjs';
 describe('tf.browser.fromPixels with polyfills', () => {
   it('accepts a canvas-like element', async () => {
     const c = new tf.test_util.MockCanvas(2, 2);
-    // tslint:disable-next-line:no-any
-    const t = tf.browser.fromPixels(c as any);
+    const t = tf.browser.fromPixels(c);
     expect(t.dtype).toBe('int32');
     expect(t.shape).toEqual([2, 2, 3]);
     tf.test_util.expectArraysEqual(
@@ -30,8 +29,7 @@ describe('tf.browser.fromPixels with polyfills', () => {
 
   it('accepts a canvas-like element, numChannels=4', async () => {
     const c = new tf.test_util.MockCanvas(2, 2);
-    // tslint:disable-next-line:no-any
-    const t = tf.browser.fromPixels(c as any, 4);
+    const t = tf.browser.fromPixels(c, 4);
     expect(t.dtype).toBe('int32');
     expect(t.shape).toEqual([2, 2, 4]);
     tf.test_util.expectArraysEqual(

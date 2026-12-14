@@ -30,9 +30,6 @@ export declare class TFEOpAttr {
 }
 
 export interface TFJSBinding {
-  TensorMetadata: typeof TensorMetadata;
-  TFEOpAttr: typeof TFEOpAttr;
-
   // Creates a tensor with the backend.
   createTensor(
       shape: number[], dtype: number,
@@ -81,7 +78,64 @@ export interface TFJSBinding {
   TF_ATTR_BOOL: number;
   TF_ATTR_TYPE: number;
   TF_ATTR_SHAPE: number;
-  TF_ATTR_RESOURCE: number;
 
   TF_Version: string;
+}
+
+
+/** N-API exports non-enumerable properties; read and check their actual values. */
+function nativeExport(module: object, name: string): {}|null {
+  // CG305: Native module exports are dynamically typed. Consumers below check the required export kinds.
+  //@cg-expect-error
+  const value: {}|null = Reflect.get(module, name) ?? null;
+  return value;
+}
+
+interface NativeModuleLocator {
+  find(packageJson: string): string;
+}
+
+function isNativeModuleLocator(value: {}): value is NativeModuleLocator {
+  return value != null && typeof value === 'object' &&
+      typeof nativeExport(value, 'find') === 'function';
+}
+
+export function findNativeBindingPath(packageJson: string): string {
+  // CG305: node-pre-gyp's CommonJS entrypoint is dynamically typed; verify the locator interface.
+  //@cg-expect-error
+  const locator: {} = require('@mapbox/node-pre-gyp');
+  if (!isNativeModuleLocator(locator)) {
+    throw new TypeError('Invalid node-pre-gyp module locator.');
+  }
+  const bindingPath = locator.find(packageJson);
+  if (typeof bindingPath !== 'string') {
+    throw new TypeError('Expected native binding path.');
+  }
+  return bindingPath;
+}
+
+/** Validate the exact runtime export inventory in binding/tfjs_binding.cc. */
+export function isNativeBinding(value: {}): value is TFJSBinding {
+  if (value == null || typeof value !== 'object') {
+    return false;
+  }
+  const methods = ['createTensor', 'deleteTensor', 'tensorDataSync', 'executeOp',
+    'loadSavedModel', 'deleteSavedModel', 'runSavedModel', 'getNumOfSavedModels',
+    'getNumOfTensors', 'isUsingGpuDevice'];
+  const constants = ['TF_FLOAT', 'TF_INT32', 'TF_INT64', 'TF_BOOL', 'TF_COMPLEX64',
+    'TF_STRING', 'TF_RESOURCE', 'TF_UINT8', 'TF_ATTR_STRING', 'TF_ATTR_INT',
+    'TF_ATTR_FLOAT', 'TF_ATTR_BOOL', 'TF_ATTR_TYPE', 'TF_ATTR_SHAPE'];
+  return methods.every(name => typeof nativeExport(value, name) === 'function') &&
+      constants.every(name => typeof nativeExport(value, name) === 'number') &&
+      typeof nativeExport(value, 'TF_Version') === 'string';
+}
+
+export function loadNativeBinding(bindingPath: string): TFJSBinding {
+  // CG305: The N-API addon is dynamically loaded; all declared runtime exports are checked before use.
+  //@cg-expect-error
+  const module: {} = require(bindingPath);
+  if (!isNativeBinding(module)) {
+    throw new TypeError('Invalid TensorFlow native binding exports.');
+  }
+  return module;
 }

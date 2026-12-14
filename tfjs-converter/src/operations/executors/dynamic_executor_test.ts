@@ -19,6 +19,7 @@ import {memory, Tensor} from '@tensorflow/tfjs-core';
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
 import {ExecutionContext} from '../../executor/execution_context';
+import {ResourceManager} from '../../executor/resource_manager';
 import * as dynamic from '../op_list/dynamic';
 import {Node} from '../types';
 
@@ -49,6 +50,7 @@ describe('dynamic', () => {
   let node: Node;
   const input1 = [tfOps.tensor2d([0, 0, 1, 1], [1, 4])] satisfies [ReturnType<typeof tfOps.tensor2d>];
   const context = new ExecutionContext({}, {}, {});
+  const resourceManager = new ResourceManager();
   let spyOps: ReturnType<typeof createOperationSpies>['spies'];
   let spyOpsAsTfOps: typeof tfOps;
 
@@ -83,7 +85,7 @@ describe('dynamic', () => {
         spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input2[0]));
 
         const result = executeOp(
-            node, {input1, input2, input3, input4, input5}, context, undefined,
+            node, {input1, input2, input3, input4, input5}, context, resourceManager,
             spyOpsAsTfOps);
         expect(spyOps.image.nonMaxSuppressionAsync)
             .toHaveBeenCalledWith(input1[0], input2[0], 1, 1, 1);
@@ -118,7 +120,7 @@ describe('dynamic', () => {
         spyOps.image.nonMaxSuppressionAsync.and.returnValue(Promise.resolve(input2[0]));
 
         const result = executeOp(
-            node, {input1, input2, input3, input4, input5}, context, undefined,
+            node, {input1, input2, input3, input4, input5}, context, resourceManager,
             spyOpsAsTfOps);
         expect(spyOps.image.nonMaxSuppressionAsync)
             .toHaveBeenCalledWith(input1[0], input2[0], 1, 1, 1);
@@ -156,7 +158,7 @@ describe('dynamic', () => {
         spyOps.image.nonMaxSuppressionPaddedAsync.and.returnValue(Promise.resolve({selectedIndices: input2[0], validOutputs: input2[0]}));
 
         const result = executeOp(
-            node, {input1, input2, input3, input4, input5}, context, undefined,
+            node, {input1, input2, input3, input4, input5}, context, resourceManager,
             spyOpsAsTfOps);
         expect(spyOps.image.nonMaxSuppressionPaddedAsync)
             .toHaveBeenCalledWith(input1[0], input2[0], 1, 1, 1, true);
@@ -225,7 +227,7 @@ describe('dynamic', () => {
         // spyOn(tfOps, 'whereAsync');
 
         const result =
-            executeOp(node, {input1}, context, undefined, spyOpsAsTfOps);
+            executeOp(node, {input1}, context, resourceManager, spyOpsAsTfOps);
         const [condition] = spyOps.whereAsync.calls.mostRecent().args;
         if (!(condition instanceof Tensor)) {
           throw new Error('Expected whereAsync to receive a tensor.');
@@ -266,7 +268,7 @@ describe('dynamic', () => {
         spyOps.setdiff1dAsync.and.returnValue(Promise.resolve([input1[0], input2[0]]));
 
         const result = executeOp(
-            node, {input1, input2}, context, undefined, spyOpsAsTfOps);
+            node, {input1, input2}, context, resourceManager, spyOpsAsTfOps);
         expect(spyOps.setdiff1dAsync)
             .toHaveBeenCalledWith(input1[0], input2[0]);
         expect(result instanceof Promise).toBeTruthy();

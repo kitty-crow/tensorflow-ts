@@ -21,7 +21,7 @@ import {generateCloudbuild} from './generate_cloudbuild';
 import {ArgumentParser} from 'argparse';
 
 import * as fs from 'fs';
-import {parseReleaseArguments, requireRecord, requireString} from './release-inputs';
+import {parseReleaseArguments, requireString} from './release-inputs';
 
 const parser = new ArgumentParser({
   description: 'Generate a cloudbuild file to test packages. When run' +
@@ -60,10 +60,20 @@ const packages = selectPackages(args.packages, nightly);
 const cloudbuild = generateCloudbuild(packages, nightly);
 // The repository uses js-yaml 3.x, whereas its declaration package describes
 // 4.x. Preserve the original safe serializer rather than allowing JS tags.
-const yamlRuntime = requireRecord(require('js-yaml'), 'js-yaml 3.x');
-const safeDump = yamlRuntime.safeDump;
-if (typeof safeDump !== 'function') {
+interface SafeYamlRuntime {
+  safeDump(value: ReturnType<typeof generateCloudbuild>): string;
+}
+
+function isSafeYamlRuntime(value: {}): value is SafeYamlRuntime {
+  return value != null && typeof value === 'object' &&
+      typeof (Object.getOwnPropertyDescriptor(value, 'safeDump') ?? {}).value === 'function';
+}
+
+// CG305: js-yaml 3's native CommonJS export is checked against the actual serializer API.
+//@cg-expect-error
+const yamlRuntime: {} = require('js-yaml');
+if (!isSafeYamlRuntime(yamlRuntime)) {
   throw new Error('js-yaml 3.x safeDump is required');
 }
-const output = requireString(safeDump(cloudbuild), 'Cloud Build YAML');
+const output = requireString(yamlRuntime.safeDump(cloudbuild), 'Cloud Build YAML');
 fs.writeFileSync(args.output, output);

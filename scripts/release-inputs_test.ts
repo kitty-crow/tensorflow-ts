@@ -13,7 +13,7 @@ describe('release input validation', () => {
     expect(() => parsePackageManifest('{"dependencies":{"b":12}}')).toThrowError('Expected a string for dependencies.b');
     expect(() => requireBoolean('false', 'dry')).toThrowError('Expected a boolean for dry');
     expect(() => requireStringArray(['a', 1], 'packages')).toThrowError('Expected an array of strings for packages');
-    expect(() => requireRecord([], 'arguments')).toThrowError('Expected an object for arguments');
+    expect(() => {requireRecord([], 'arguments');}).toThrowError('Expected an object for arguments');
   });
 
   it('checks published versions and required selections', () => {

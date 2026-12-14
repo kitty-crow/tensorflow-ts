@@ -22,7 +22,7 @@ import {NamedTensorInfoMap} from './kernel_registry';
 import {ExplicitPadding} from './ops/conv_util';
 import {Activation} from './ops/fused_types';
 import {TensorInfo} from './tensor_info';
-import {DataType, DrawOptions, PixelData} from './types';
+import {CanvasPixelSource, DataType, DrawOptions, PixelData} from './types';
 
 /**
  * Required, named tensor inputs for a concrete kernel. The general registry
@@ -1023,7 +1023,7 @@ export interface StepAttrs {
 export const FromPixels = 'FromPixels';
 export interface FromPixelsInputs {
   pixels: PixelData|ImageData|HTMLImageElement|HTMLCanvasElement|
-      HTMLVideoElement|ImageBitmap;
+      HTMLVideoElement|ImageBitmap|CanvasPixelSource;
 }
 export interface FromPixelsAttrs {
   numChannels: number;

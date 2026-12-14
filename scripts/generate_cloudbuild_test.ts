@@ -13,7 +13,7 @@
 // limitations under the License.
 // =============================================================================
 
-import { generateCloudbuild, CloudbuildYaml} from './generate_cloudbuild';
+import { generateCloudbuild} from './generate_cloudbuild';
 //const generateCloudbuild = require('./generate_cloudbuild').generateCloudbuild;
 import * as yaml from 'js-yaml';
 import * as fs from 'fs';
@@ -27,19 +27,19 @@ import {findSubgraph, parseDependencyGraph, topologicalSort, transposeGraph} fro
 // jasmine.withContext to show the above message if the tests fail.
 describe('generateCloudbuild', () => {
   it('generates the correct cloudbuild file for e2e', () => {
-    const expectedCloudbuild = yaml.load(fs.readFileSync(
+    const expectedCloudbuild: {}|null = yaml.load(fs.readFileSync(
       path.join(__dirname, 'cloudbuild_e2e_expected.yml'), 'utf8'));
     const cloudbuild = generateCloudbuild(['e2e'], /* nightly */ false,
                                           /* print */ false);
-    expect(cloudbuild).toEqual(expectedCloudbuild as CloudbuildYaml);
+    expect(cloudbuild).toEqual(expectedCloudbuild);
   });
 
   it('generates the correct cloudbuild file for tfjs-node', () => {
-    const expectedCloudbuild = yaml.load(fs.readFileSync(
+    const expectedCloudbuild: {}|null = yaml.load(fs.readFileSync(
       path.join(__dirname, 'cloudbuild_tfjs_node_expected.yml'), 'utf8'));
     const cloudbuild = generateCloudbuild(['tfjs-node'], /* nightly */ false,
                                           /* print */ false);
-    expect(cloudbuild).toEqual(expectedCloudbuild as CloudbuildYaml);
+    expect(cloudbuild).toEqual(expectedCloudbuild);
   });
 });
 
@@ -71,7 +71,7 @@ describe('dependency graph own keys and one-shot iterables', () => {
   });
 
   it('does not consume iterator edges during validation', () => {
-    function* dependency() { yield 'dependency'; }
+    function* dependency(): Generator<string, void, void> { yield 'dependency'; }
     expect(topologicalSort({root: dependency(), dependency: []})).toEqual(['dependency', 'root']);
     expect([...findSubgraph('dependency', transposeGraph({root: dependency(), dependency: []}))]).toEqual(['root']);
   });

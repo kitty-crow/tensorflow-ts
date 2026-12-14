@@ -15,8 +15,34 @@
  * limitations under the License.
  * =============================================================================
  */
-// tslint:disable-next-line:no-require-imports
-const jasmineCtor = require('jasmine');
+interface ReleaseNotesRunner {
+  loadConfig(config: {spec_files: string[]}): void;
+  execute(): void;
+}
+
+type ReleaseNotesRunnerConstructor = new () => ReleaseNotesRunner;
+
+/** Check the Node runner export before invoking its documented API. */
+function isRunnerConstructor(value: {}): value is ReleaseNotesRunnerConstructor {
+  if (typeof value !== 'function') {
+    return false;
+  }
+  // CG305: JavaScript constructor prototypes are dynamically typed; validate both required methods.
+  //@cg-expect-error
+  const prototype: {} = value.prototype;
+  if (prototype == null || typeof prototype !== 'object') {
+    return false;
+  }
+  return typeof Object.getOwnPropertyDescriptor(prototype, 'loadConfig')?.value === 'function' &&
+      typeof Object.getOwnPropertyDescriptor(prototype, 'execute')?.value === 'function';
+}
+
+// CG305: Jasmine's Node entrypoint is an untyped CommonJS module checked immediately below.
+//@cg-expect-error
+const jasmineCtor: {} = require('jasmine');
+if (!isRunnerConstructor(jasmineCtor)) {
+  throw new TypeError('Invalid Jasmine Node runner export.');
+}
 const runner = new jasmineCtor();
 
 runner.loadConfig({spec_files: ['scripts/release_notes/**/*_test.ts']});

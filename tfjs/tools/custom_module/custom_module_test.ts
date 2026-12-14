@@ -16,7 +16,7 @@
  */
 
 import {getCustomConverterOpsModule, getCustomModuleString} from './custom_module';
-import {CustomTFJSBundleConfig, ImportProvider} from './types';
+import {ImportProvider} from './types';
 
 const mockImportProvider: ImportProvider = {
   importCoreStr: () => 'import CORE',
@@ -61,8 +61,7 @@ describe('getCustomModuleString forwardModeOnly=true', () => {
       forwardModeOnly
     };
     const {tfjs, core} = getCustomModuleString(
-        // cast because FastBcknd is not a valid backend per the type
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(core).toContain('import CORE');
     expect(tfjs).toContain('import CORE');
@@ -84,8 +83,7 @@ describe('getCustomModuleString forwardModeOnly=true', () => {
       forwardModeOnly
     };
     const {tfjs, core} = getCustomModuleString(
-        // cast because FastBcknd is not a valid backend per the type
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(core).toContain('import CORE');
     expect(tfjs).toContain('import CORE');
@@ -107,8 +105,7 @@ describe('getCustomModuleString forwardModeOnly=true', () => {
     };
 
     const {tfjs} = getCustomModuleString(
-        // cast because the backends are not truly valid backend per the type
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import CORE');
 
@@ -131,7 +128,7 @@ describe('getCustomModuleString forwardModeOnly=true', () => {
       forwardModeOnly
     };
     const {tfjs} = getCustomModuleString(
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import CORE');
 
@@ -152,7 +149,7 @@ describe('getCustomModuleString forwardModeOnly=true', () => {
       forwardModeOnly
     };
     const {tfjs} = getCustomModuleString(
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import CORE');
 
@@ -184,7 +181,7 @@ describe('getCustomModuleString forwardModeOnly=false', () => {
     };
 
     const {tfjs} = getCustomModuleString(
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import CORE');
 
@@ -209,7 +206,7 @@ describe('getCustomModuleString forwardModeOnly=false', () => {
     };
 
     const {tfjs} = getCustomModuleString(
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import GRADIENT MathKrnl');
     expect(tfjs).toContain('registerGradient(MathKrnl_GRAD_CONFIG)');
@@ -228,7 +225,7 @@ describe('getCustomModuleString forwardModeOnly=false', () => {
     };
 
     const {tfjs} = getCustomModuleString(
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import GRADIENT MathKrnl');
     expect(tfjs).toContain('registerGradient(MathKrnl_GRAD_CONFIG)');
@@ -246,7 +243,7 @@ describe('getCustomModuleString forwardModeOnly=false', () => {
     };
 
     const {tfjs} = getCustomModuleString(
-        config as CustomTFJSBundleConfig, mockImportProvider);
+        config, mockImportProvider);
 
     expect(tfjs).toContain('import GRADIENT MathKrnl');
     expect(tfjs).toContain('registerGradient(MathKrnl_GRAD_CONFIG)');

@@ -22,7 +22,7 @@ import {getKernel, NamedAttrMap} from '../kernel_registry';
 import {Tensor, Tensor2D, Tensor3D} from '../tensor';
 import {NamedTensorMap} from '../tensor_types';
 import {convertToTensor} from '../tensor_util_env';
-import {DrawOptions, ImageOptions, PixelData, TensorLike} from '../types';
+import {CanvasPixelSource, DrawOptions, ImageOptions, PixelData, TensorLike} from '../types';
 
 import {cast} from './cast';
 import {op} from './operation';
@@ -53,7 +53,7 @@ type PixelSourceKind = 'pixel-data'|'image-data'|'video'|'image'|'canvas'|
     'bitmap';
 
 /** Validate pixel input by the original precedence of supported source types. */
-function classifyPixelSource(pixels: PixelSource): PixelSourceKind {
+function classifyPixelSource(pixels: PixelSource|CanvasPixelSource): PixelSourceKind {
   if ((pixels as PixelData).data instanceof Uint8Array) {
     return 'pixel-data';
   }
@@ -139,8 +139,7 @@ function pixels2DContext(): CanvasRenderingContext2D {
  * @doc {heading: 'Browser', namespace: 'browser', ignoreCI: true}
  */
 function fromPixels_(
-    pixels: PixelData|ImageData|HTMLImageElement|HTMLCanvasElement|
-    HTMLVideoElement|ImageBitmap,
+    pixels: PixelSource|CanvasPixelSource,
     numChannels = 3): Tensor3D {
   // Sanity checks.
   if (numChannels > 4) {

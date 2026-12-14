@@ -20,23 +20,19 @@ import './register_all_kernels';
 
 import * as tf from '@tensorflow/tfjs';
 import * as path from 'path';
+import * as fs from 'fs';
 
 import {ProgbarLogger} from './callbacks';
 import {nodeFileSystemRouter} from './io/file_system';
 import * as nodeIo from './io/index';
 import {NodeJSKernelBackend} from './nodejs_kernel_backend';
-import {TFJSBinding} from './tfjs_binding';
+import {findNativeBindingPath, loadNativeBinding} from './tfjs_binding';
 import * as nodeVersion from './version';
 
-// tslint:disable-next-line:no-require-imports
-const binary: {find(packageJson: string): string} =
-    require('@mapbox/node-pre-gyp');
 const bindingPath =
-    binary.find(path.resolve(path.join(__dirname, '/../package.json')));
+    findNativeBindingPath(path.resolve(path.join(__dirname, '/../package.json')));
 
 // Check if the node native addon module exists.
-// tslint:disable-next-line:no-require-imports
-const fs: typeof import('fs') = require('fs');
 if (!fs.existsSync(bindingPath)) {
   throw new Error(
       `The Node.js native addon module (tfjs_binding.node) can not ` +
@@ -49,8 +45,7 @@ if (!fs.existsSync(bindingPath)) {
       `https://github.com/tensorflow/tfjs/blob/master/tfjs-node/` +
       `WINDOWS_TROUBLESHOOTING.md or file an issue.`);
 }
-// tslint:disable-next-line:no-require-imports
-const bindings: TFJSBinding = require(bindingPath);
+const bindings = loadNativeBinding(bindingPath);
 
 // Merge version and io namespaces.
 export const version = {
@@ -66,12 +61,14 @@ export const io = {
 export * from '@tensorflow/tfjs';
 export * from './node';
 
-// tslint:disable-next-line:no-require-imports
-const pjson: {name: string} = require('../package.json');
+// CG305: The package manifest is loaded by Node at runtime; validate the package name before registration.
+//@cg-expect-error
+const pjson: {} = require('../package.json');
+const packageName = tf.test_util.requiredTestManifestString(pjson, 'name');
 
 // Side effects for default initialization of Node backend.
 tf.registerBackend('tensorflow', () => {
-  return new NodeJSKernelBackend(bindings, pjson.name);
+  return new NodeJSKernelBackend(bindings, packageName);
 }, 3 /* priority */);
 
 const success = tf.setBackend('tensorflow');

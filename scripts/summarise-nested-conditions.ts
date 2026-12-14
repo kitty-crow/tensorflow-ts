@@ -10,19 +10,29 @@ type Finding = {
   location: { file: string; line: number; column: number };
 };
 
-function isFinding(value: unknown): value is Finding {
-  if (typeof value !== "object" || value === null || !("location" in value)) return false;
-  const location = value.location;
+/** Native JSON data is checked field by field before any report aggregation. */
+function reportField(source: object, key: string): {}|null {
+  // CG305: Reflect.get is the dynamic boundary for untrusted report fields.
+  //@cg-expect-error
+  const value: {}|null = Reflect.get(source, key) ?? null;
+  return value;
+}
+
+function isFinding(value: {}|null): value is Finding {
+  if (typeof value !== "object" || value === null) return false;
+  const location = reportField(value, "location");
   if (typeof location !== "object" || location === null) return false;
-  return "code" in value && typeof value.code === "string" &&
-    "message" in value && typeof value.message === "string" &&
-    "file" in location && typeof location.file === "string" &&
-    "line" in location && typeof location.line === "number" &&
-    "column" in location && typeof location.column === "number";
+  return typeof reportField(value, "code") === "string" &&
+    typeof reportField(value, "message") === "string" &&
+    typeof reportField(location, "file") === "string" &&
+    typeof reportField(location, "line") === "number" &&
+    typeof reportField(location, "column") === "number";
 }
 
 const reportPath = process.argv[2] ?? "nested-conditions.json";
-const parsed: unknown = JSON.parse(readFileSync(reportPath, "utf8"));
+// CG305: JSON.parse returns untrusted data, checked by isFinding below.
+//@cg-expect-error
+const parsed: {}|null = JSON.parse(readFileSync(reportPath, "utf8"));
 if (!Array.isArray(parsed) || !parsed.every(isFinding)) {
   throw new Error("The nested-conditional report is not an array of Code Guards findings.");
 }

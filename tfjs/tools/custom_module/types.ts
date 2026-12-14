@@ -22,16 +22,28 @@ export enum SupportedBackends {
 }
 export type SupportedBackend = keyof typeof SupportedBackends;
 
-export interface CustomTFJSBundleConfig {
-  entries?: string[];             // paths to javascript files to walk
-  models?: string[];              // paths to model.json files to walk
-  backends?: SupportedBackend[];  // backends to include/use kernels from
-  forwardModeOnly?: boolean;      // whether to drop gradients
-  outputPath: string;             // path to output folder
-  kernels?: string[];             // Kernels to include
-  // tslint:disable-next-line: no-any
-  moduleOptions: any;             // Extra params to pass to a module provider
-  normalizedOutputPath?: string;  // Computed internally
+/** The render stage requires complete lists and an explicit gradient policy. */
+export interface CustomModuleRenderConfig {
+  models: string[];
+  backends: string[];
+  forwardModeOnly: boolean;
+  kernels: string[];
+}
+
+/** Normalized configuration consumed by the CLI's module provider. */
+export interface ResolvedCustomTFJSBundleConfig extends CustomModuleRenderConfig {
+  entries: string[];
+  backends: SupportedBackend[];
+  outputPath: string;
+  moduleOptions: {}|null;
+  normalizedOutputPath: string;
+}
+
+/** Input configurations can omit the fields populated by normalization. */
+export interface CustomTFJSBundleConfig extends Partial<Omit<ResolvedCustomTFJSBundleConfig,
+    'outputPath'|'moduleOptions'>> {
+  outputPath: string;
+  moduleOptions: {}|null;
 }
 
 // Interface for an object that can provide functionality to generate
@@ -54,7 +66,7 @@ export interface ImportProvider {
 
 // An object that can output a custom model given a config
 export interface ModuleProvider {
-  produceCustomTFJSModule: (config: CustomTFJSBundleConfig) => void;
+  produceCustomTFJSModule: (config: ResolvedCustomTFJSBundleConfig) => void;
 }
 
 export interface CustomModuleFiles {

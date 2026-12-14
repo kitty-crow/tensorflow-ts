@@ -20,7 +20,7 @@ import * as path from 'path';
 
 import {getCustomConverterOpsModule, getCustomModuleString} from './custom_module';
 import {getOpsForConfig, KernelToOps, parseKernelToOps} from './model_parser';
-import {CustomTFJSBundleConfig, ImportProvider, ModuleProvider, SupportedBackend} from './types';
+import {ResolvedCustomTFJSBundleConfig, ImportProvider, ModuleProvider, SupportedBackend} from './types';
 import {bail, kernelNameToVariableName, opNameToFileName} from './util';
 
 export function getModuleProvider(opts: {}): ModuleProvider {
@@ -28,7 +28,7 @@ export function getModuleProvider(opts: {}): ModuleProvider {
 }
 
 /** Writes custom TFJS modules to disk; the provider owns no instance state. */
-function produceCustomTFJSModule(config: CustomTFJSBundleConfig): void {
+function produceCustomTFJSModule(config: ResolvedCustomTFJSBundleConfig): void {
   const {normalizedOutputPath} = config;
 
   const moduleStrs = getCustomModuleString(config, esmImportProvider);

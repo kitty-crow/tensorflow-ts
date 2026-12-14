@@ -169,6 +169,17 @@ export interface PixelData {
   data: Uint8Array;
 }
 
+/** The synchronous pixel reader also accepts Node and offscreen canvas implementations. */
+export interface CanvasPixelSource {
+  width: number;
+  height: number;
+  getContext(contextId: '2d'): {
+    getImageData(x: number, y: number, width: number, height: number): {
+      data: Uint8ClampedArray;
+    };
+  }|null;
+}
+
 /**
  * Type for representing all permutations and combinations of 'RGBA' channels.
  */

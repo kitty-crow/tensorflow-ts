@@ -15,11 +15,11 @@
  * =============================================================================
  */
 
-import {CustomModuleFiles, CustomTFJSBundleConfig, ImportProvider} from './types';
+import {CustomModuleFiles, CustomModuleRenderConfig, ImportProvider} from './types';
 import {getPreamble} from './util';
 
 export function getCustomModuleString(
-    config: CustomTFJSBundleConfig,
+    config: CustomModuleRenderConfig,
     moduleProvider: ImportProvider,
     ): CustomModuleFiles {
   const {kernels, backends, forwardModeOnly, models} = config;

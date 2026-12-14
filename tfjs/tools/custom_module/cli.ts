@@ -27,7 +27,7 @@ import * as yargs from 'yargs';
 import {OP_SCOPE_SUFFIX} from '@tensorflow/tfjs-core';
 
 import {bail} from './util';
-import {CustomTFJSBundleConfig, SupportedBackends, ModuleProvider} from './types';
+import {CustomTFJSBundleConfig, ResolvedCustomTFJSBundleConfig, SupportedBackend, SupportedBackends, ModuleProvider} from './types';
 import {getModuleProvider} from './esm_module_provider';
 
 // Will be configured when loading the config file.
@@ -56,7 +56,7 @@ const args = argParser.argv;
 
 
 
-function validateArgs(): CustomTFJSBundleConfig {
+function validateArgs(): ResolvedCustomTFJSBundleConfig {
   let configFilePath = args.config;
   if (configFilePath == null) {
     bail(`Error: no config file passed`);
@@ -67,46 +67,50 @@ function validateArgs(): CustomTFJSBundleConfig {
   if (!fs.existsSync(configFilePath)) {
     bail(`Error: config file does not exist at ${configFilePath}`);
   }
-  let config;
+  let config: {}|null;
   try {
+    // CG305: JSON.parse is an untyped boundary; the normalized config below validates required fields.
+    //@cg-expect-error
     config = JSON.parse(fs.readFileSync(configFilePath, 'utf-8'));
   } catch (error) {
     bail(`Error could not read/parse JSON config file. \n ${error.message}`);
   }
 
-  if (config.outputPath == null) {
-    bail('Error: config must specify "outputPath" property');
+  if (config == null || typeof config !== 'object' || Array.isArray(config)) {
+    return bail('Error: config must be an object');
   }
-
   console.log(`Using custom module configuration from ${configFilePath}.`);
 
-  const finalConfig = Object.assign({}, DEFAULT_CUSTOM_BUNDLE_ARGS, config);
-
-  if (finalConfig.entries.length !== 0) {
-    bail('Error: config.entries not yet supported');
+  const merged = Object.assign({}, DEFAULT_CUSTOM_BUNDLE_ARGS, config);
+  const outputPath = readBundleField(merged, 'outputPath');
+  if (typeof outputPath !== 'string') {
+    return bail('Error: config must specify "outputPath" property');
   }
-
-  // if (finalConfig.models.length !== 0) {
-  // TODO validate that all these paths exist.
-  // bail('Error: config.models not yet supported');
-  // }
-
-  for (const requestedBackend of finalConfig.backends) {
-    if (requestedBackend !== SupportedBackends.cpu &&
-        requestedBackend !== SupportedBackends.webgl &&
-        requestedBackend !== SupportedBackends.wasm) {
-      bail(`Error: Unsupported backend specified '${requestedBackend}'`);
+  const entries = readStringList(merged, 'entries');
+  if (entries.length !== 0) {
+    return bail('Error: config.entries not yet supported');
+  }
+  const backends: SupportedBackend[] = [];
+  for (const requestedBackend of readStringList(merged, 'backends')) {
+    if (!isSupportedBackend(requestedBackend)) {
+      return bail(`Error: Unsupported backend specified '${requestedBackend}'`);
     }
+    backends.push(requestedBackend);
   }
-
-  // Normalize the paths to absolute paths.
-  function normalizePath(p: string) {
-    return path.resolve(BASE_PATH, p);
+  const forwardModeOnly = readBundleField(merged, 'forwardModeOnly');
+  if (typeof forwardModeOnly !== 'boolean') {
+    return bail('Error: config.forwardModeOnly must be boolean');
   }
-
-  finalConfig.models = finalConfig.models.map(normalizePath);
-  finalConfig.entries = finalConfig.entries.map(normalizePath);
-  finalConfig.normalizedOutputPath = normalizePath(finalConfig.outputPath);
+  const normalizePath = (p: string) => path.resolve(BASE_PATH, p);
+  const finalConfig: ResolvedCustomTFJSBundleConfig = {
+    ...merged,
+    entries: entries.map(normalizePath),
+    models: readStringList(merged, 'models').map(normalizePath),
+    kernels: readStringList(merged, 'kernels'),
+    backends, forwardModeOnly, outputPath,
+    moduleOptions: readBundleField(merged, 'moduleOptions'),
+    normalizedOutputPath: normalizePath(outputPath)
+  };
 
   moduleProvider = getModuleProvider(finalConfig.moduleOptions);
 
@@ -115,7 +119,35 @@ function validateArgs(): CustomTFJSBundleConfig {
   return finalConfig;
 }
 
-function getKernelNamesForConfig(config: CustomTFJSBundleConfig) {
+/** The raw merged object is untrusted until its individual fields are checked. */
+function readBundleField(config: object, key: string): {}|null {
+  // CG305: Reflect.get returns a dynamic JSON field; callers validate its required type.
+  //@cg-expect-error
+  const value: {}|null = Reflect.get(config, key) ?? null;
+  return value;
+}
+
+function readStringList(config: object, key: string): string[] {
+  const raw = readBundleField(config, key);
+  if (!Array.isArray(raw)) {
+    return bail(`Error: config.${key} must be an array of strings`);
+  }
+  const result: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== 'string') {
+      return bail(`Error: config.${key} must be an array of strings`);
+    }
+    result.push(entry);
+  }
+  return result;
+}
+
+function isSupportedBackend(value: string): value is SupportedBackend {
+  return value === SupportedBackends.cpu || value === SupportedBackends.webgl ||
+      value === SupportedBackends.wasm;
+}
+
+function getKernelNamesForConfig(config: ResolvedCustomTFJSBundleConfig) {
   // Later on this will do a union of kernels from entries, models and
   // kernels, (and kernels used by the converter itself) Currently we only
   // support directly listing kernels. remember that this also needs to handle
