@@ -99,6 +99,21 @@ function isDrawCanvas(value: object|string|number|boolean): value is HTMLCanvasE
        Object.prototype.toString.call(value) === '[object HTMLCanvasElement]');
 }
 
+/** Decode only the options consumed by this kernel at the legacy registry boundary. */
+function registeredDrawAlpha(attributes: NamedAttrMap): number {
+  const options = attributes.options ?? null;
+  if (options == null || typeof options !== 'object' || Array.isArray(options)) {
+    return 1;
+  }
+  const imageOptions = options.imageOptions ?? null;
+  if (imageOptions == null || typeof imageOptions !== 'object' ||
+      Array.isArray(imageOptions)) {
+    return 1;
+  }
+  const value = imageOptions.alpha ?? null;
+  return typeof value === 'number' ? value || 1 : 1;
+}
+
 export const drawConfig: KernelConfig = {
   kernelName: Draw,
   backendName: 'webgpu',
@@ -112,19 +127,7 @@ export const drawConfig: KernelConfig = {
     if (!isDrawCanvas(canvas)) {
       throw new Error('Draw requires an HTML canvas.');
     }
-    const options = attributes.options ?? null;
-    let alpha = 1;
-    if (options != null && typeof options === 'object' &&
-        !Array.isArray(options)) {
-      const imageOptions = options.imageOptions ?? null;
-      if (imageOptions != null && typeof imageOptions === 'object' &&
-          !Array.isArray(imageOptions)) {
-        const value = imageOptions.alpha ?? null;
-        if (typeof value === 'number') {
-          alpha = value || 1;
-        }
-      }
-    }
+    const alpha = registeredDrawAlpha(attributes);
     const image = util.requiredProperty(
         inputs, 'image', () => new Error('Draw requires an image tensor.'));
     return draw({inputs: {image}, backend,
