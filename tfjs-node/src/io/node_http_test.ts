@@ -110,11 +110,7 @@ describe('nodeHTTPRequest-load', () => {
   it('Constructor', () => {
     const handler = tfn.io.nodeHTTPRequest('./foo_model.json');
     expect(handler == null).toEqual(false);
-    // CG305: The constructor test verifies presence of the optional IOHandler load hook.
-    //@cg-expect-error
     expect(typeof handler.load).toEqual('function');
-    // CG305: The constructor test verifies presence of the optional IOHandler save hook.
-    //@cg-expect-error
     expect(typeof handler.save).toEqual('function');
   });
 

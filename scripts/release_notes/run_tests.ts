@@ -15,8 +15,9 @@
  * limitations under the License.
  * =============================================================================
  */
-import {createNodeTestRunner} from '../../tfjs-core/src/node_test_runner';
-const runner = createNodeTestRunner();
+// tslint:disable-next-line:no-require-imports
+const jasmineCtor = require('jasmine');
+const runner = new jasmineCtor();
 
 runner.loadConfig({spec_files: ['scripts/release_notes/**/*_test.ts']});
 runner.execute();

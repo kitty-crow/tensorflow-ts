@@ -22,7 +22,9 @@ import '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops';
 // tslint:disable-next-line:no-imports-from-dist
 import {setTestEnvs} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
-import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/node_test_runner';
+import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/jasmine_util';
+
+const jasmineModule: {} = require('jasmine');
 
 Error.stackTraceLimit = Infinity;
 
@@ -32,6 +34,6 @@ setTestEnvs([{name: 'test-converter', backendName: 'cpu', flags: {}}]);
 
 const unitTests = 'tfjs-converter/src/**/*_test.js';
 
-const runner = createNodeTestRunner();
+const runner = createNodeTestRunner(jasmineModule);
 runner.loadConfig({spec_files: [unitTests], random: false});
 runner.execute();

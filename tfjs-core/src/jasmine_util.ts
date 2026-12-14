@@ -403,3 +403,51 @@ export function runWithLock(spec: (done?: DoneFn) => Promise<void>| void) {
     return lock;
   };
 }
+
+/** The subset of Jasmine's Node runner API used by the repository's entrypoints. */
+interface RunnerConfig {
+  spec_files: string[];
+}
+
+interface OrderedRunnerConfig extends RunnerConfig {
+  random: boolean;
+}
+
+interface CommonJSRunnerConfig extends OrderedRunnerConfig {
+  jsLoader: 'require';
+}
+
+interface NodeTestRunner {
+  loadConfig(config: RunnerConfig|OrderedRunnerConfig|CommonJSRunnerConfig): void;
+  seed(value: string): void;
+  execute(): void;
+}
+
+type RunnerConstructor = new () => NodeTestRunner;
+
+/** Validate the actual CommonJS export and the runner methods before use. */
+export function isRunnerConstructor(value: {}): value is RunnerConstructor {
+  if (typeof value !== 'function') {
+    return false;
+  }
+  const prototype: {} = value.prototype;
+  return prototype != null && typeof prototype === 'object' &&
+      'loadConfig' in prototype && typeof prototype.loadConfig === 'function' &&
+      'execute' in prototype && typeof prototype.execute === 'function' &&
+      'seed' in prototype && typeof prototype.seed === 'function';
+}
+
+/** Validate a Node-only module passed in by the entrypoint; never load it here. */
+export function createNodeTestRunner(candidate: {}): NodeTestRunner {
+  if (!isRunnerConstructor(candidate)) {
+    throw new TypeError('Invalid Jasmine Node runner export.');
+  }
+  return new candidate();
+}
+
+/** Preserve arbitrary rejection reasons and fail the process just as before. */
+export function failOnUnhandledRejection(): void {
+  process.on('unhandledRejection', reason => {
+    throw reason;
+  });
+}

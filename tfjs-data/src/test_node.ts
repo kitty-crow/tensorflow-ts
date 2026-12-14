@@ -19,12 +19,14 @@ import '@tensorflow/tfjs-backend-cpu';
 // tslint:disable-next-line: no-imports-from-dist
 import {setTestEnvs} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
-import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/node_test_runner';
+import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/jasmine_util';
+
+const jasmineModule: {} = require('jasmine');
 
 failOnUnhandledRejection();
 
 setTestEnvs([{name: 'node', backendName: 'cpu'}]);
 const unitTests = 'tfjs-data/src/**/*_test.js';
-const runner = createNodeTestRunner();
+const runner = createNodeTestRunner(jasmineModule);
 runner.loadConfig({spec_files: [unitTests], random: false});
 runner.execute();

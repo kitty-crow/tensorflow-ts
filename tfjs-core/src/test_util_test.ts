@@ -19,7 +19,7 @@ import * as tf from './index';
 import {ENGINE} from './engine';
 import {flatten, toTypedArray} from './util';
 import {isWebGLData, isWebGPUData} from './types';
-import {ALL_ENVS, describeWithFlags} from './jasmine_util';
+import {ALL_ENVS, describeWithFlags, isRunnerConstructor} from './jasmine_util';
 import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty} from './test_util';
 
 describeWithFlags('requiredTestElement', ALL_ENVS, () => {
@@ -563,5 +563,23 @@ describeWithFlags('internal operation defaults', ALL_ENVS, () => {
       tf.dispose([input, mask, ...outputs]);
     }
     expect(tf.memory().numTensors).toBe(before);
+  });
+});
+
+
+describe('Node test runner module contract', () => {
+  it('accepts the required runner methods and rejects incomplete exports', () => {
+    class Runner {
+      loadConfig(config: {spec_files: string[]}) {}
+      seed(value: string) {}
+      execute() {}
+    }
+    class IncompleteRunner {
+      execute() {}
+    }
+    expect(isRunnerConstructor(Runner)).toBeTrue();
+    expect(isRunnerConstructor(IncompleteRunner)).toBeFalse();
+    expect(isRunnerConstructor({})).toBeFalse();
+    expect(isRunnerConstructor(null)).toBeFalse();
   });
 });
