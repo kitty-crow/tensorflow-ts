@@ -1152,7 +1152,7 @@ export class SeparableConv extends Conv {
     this.depthwiseRegularizer = getRegularizer(config.depthwiseRegularizer ?? null);
     this.depthwiseConstraint = getConstraint(config.depthwiseConstraint ?? null);
     this.pointwiseInitializer = getInitializer(
-        config.depthwiseInitializer || this.DEFAULT_POINTWISE_INITIALIZER);
+        (config.depthwiseInitializer ?? null) || this.DEFAULT_POINTWISE_INITIALIZER);
     this.pointwiseRegularizer = getRegularizer(config.pointwiseRegularizer ?? null);
     this.pointwiseConstraint = getConstraint(config.pointwiseConstraint ?? null);
   }

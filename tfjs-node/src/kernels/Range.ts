@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {backend_util, KernelAttributes, KernelConfig, Range, RangeAttrs, scalar, zeros} from '@tensorflow/tfjs';
+import {backend_util, KernelConfig, Range, requireKernelNumber, scalar, zeros} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -24,8 +24,14 @@ export const rangeConfig: KernelConfig = {
   backendName: 'tensorflow',
   kernelFunc: (args) => {
     const backend = args.backend as NodeJSKernelBackend;
-    const attrs = args.attrs as KernelAttributes<RangeAttrs>;
-    const {start, stop, step, dtype} = attrs;
+    const attrs = args.attrs ?? {};
+    const start = requireKernelNumber(attrs, 'start');
+    const stop = requireKernelNumber(attrs, 'stop');
+    const step = requireKernelNumber(attrs, 'step');
+    const dtype = attrs.dtype ?? null;
+    if (dtype !== 'float32' && dtype !== 'int32') {
+      throw new TypeError('Range requires a float32 or int32 dtype.');
+    }
 
     // TensorFlow.js specific allowances
     if (backend_util.isEmptyRange(start, stop, step)) {

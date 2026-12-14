@@ -57,6 +57,14 @@ function checkMasksShapes(
  *  `[batchSize, outputLength, inputLength]` that can be passed to a attention
  *  layer.
  */
+function positionIndices(length: number): number[] {
+  const indices = Array.from({length}, () => 0);
+  for (let i = 0; i < indices.length; i++) {
+    indices[i] = i;
+  }
+  return indices;
+}
+
 export function computeCausalMask(
     batchSize: number,
     inputLength: number,
@@ -65,10 +73,10 @@ export function computeCausalMask(
   ): Tensor {
   return tidy(() => {
     const i = add(
-      expandDims(Array.from({length: outputLength}, (_, i) => i), 1),
+      expandDims(positionIndices(outputLength), 1),
       cacheIndex,
     );
-    const j = tensor(Array.from({length: inputLength}, (_, i) => i));
+    const j = tensor(positionIndices(inputLength));
     const mask = i.greaterEqual(j).cast('int32').expandDims(0);
     return mask.broadcastTo([batchSize, outputLength, inputLength]);
   });

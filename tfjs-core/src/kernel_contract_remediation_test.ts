@@ -33,7 +33,7 @@ import {slice} from './ops/slice';
 import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
-import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, NamedAttrMap, orderedKernelArgs, registerKernel, requireOrderedKernelInputs, unregisterKernel} from './kernel_registry';
+import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, NamedAttrMap, orderedKernelArgs, registerKernel, requireKernelNumber, requireKernelNumberArray, requireMirrorPadAttributes, requireOrderedKernelInputs, requireRotateAttributes, unregisterKernel} from './kernel_registry';
 import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
 import {tileGradConfig} from './gradients/Tile_grad';
 import {cumsumGradConfig} from './gradients/Cumsum_grad';
@@ -1442,8 +1442,12 @@ describe('Core gradient and optional dispatch contracts', () => {
     expect(omitted).toEqual(explicit);
     expect(Object.keys(omitted.inputs)).toEqual(['x', 'scale', 'offset', 'mean', 'variance']);
     expect(JSON.stringify(omitted.attrs)).toBe('{"varianceEpsilon":0.001}');
-    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'scale') ?? null).toEqual((Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0') ?? null));
-    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'offset') ?? null).toEqual((Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0') ?? null));
+    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'scale') ?? null).toEqual((Object.getOwnPropertyDescriptor(Object.defineProperty({}, '0', {
+        writable: true, enumerable: true, configurable: true
+      }), '0') ?? null));
+    expect(Object.getOwnPropertyDescriptor(omitted.inputs, 'offset') ?? null).toEqual((Object.getOwnPropertyDescriptor(Object.defineProperty({}, '0', {
+        writable: true, enumerable: true, configurable: true
+      }), '0') ?? null));
     expect(requiredTestElement(received, 2)).toEqual({
       inputs: {x, scale, offset, mean, variance}, attrs: {varianceEpsilon: 0}
     });
@@ -1482,5 +1486,35 @@ describe('Core gradient and optional dispatch contracts', () => {
     expect(checkComputationForErrors<'float32'|'string'>(new Array<string>(1),
         'float32', 'SparseProfile')).toBeTrue();
     expect(warning).toHaveBeenCalledOnceWith("Found undefined in the result of 'SparseProfile'");
+  });
+});
+
+
+describe('checked numeric kernel attributes', () => {
+  it('preserves zero, signed zero, NaN and array identity', () => {
+    const dims = [0, 2, 4];
+    expect(Object.is(requireKernelNumber({axis: -0}, 'axis'), -0)).toBeTrue();
+    expect(Number.isNaN(requireKernelNumber({axis: NaN}, 'axis'))).toBeTrue();
+    expect(requireKernelNumberArray({shape: dims}, 'shape')).toBe(dims);
+    expect(() => requireKernelNumber({}, 'axis')).toThrowError(TypeError);
+    expect(() => requireKernelNumber({axis: '0'}, 'axis')).toThrowError(TypeError);
+    expect(() => requireKernelNumberArray({shape: new Array<number>(1)}, 'shape'))
+        .toThrowError(TypeError);
+  });
+
+  it('validates rotation vectors and preserves padding pairs', () => {
+    const fillValue: [number, number, number] = [0, 1, 2];
+    const center: [number, number] = [0, 0.5];
+    const rotation = requireRotateAttributes({radians: 0, fillValue, center});
+    expect(rotation.fillValue).toBe(fillValue);
+    expect(rotation.center).toBe(center);
+    expect(() => requireRotateAttributes({radians: 0, fillValue: [1], center: 0}))
+        .toThrowError(TypeError);
+    const paddings: Array<[number, number]> = [[0, 2], [1, 0]];
+    expect(requireMirrorPadAttributes({paddings, mode: 'reflect'}).paddings).toBe(paddings);
+    expect(() => requireMirrorPadAttributes({paddings: [[1]], mode: 'reflect'}))
+        .toThrowError(TypeError);
+    expect(() => requireMirrorPadAttributes({paddings, mode: 'invalid'}))
+        .toThrowError(TypeError);
   });
 });

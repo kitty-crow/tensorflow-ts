@@ -28,7 +28,7 @@ export const fusedDepthwiseConv2DConfig: KernelConfig = {
     inputs: FusedDepthwiseConv2DInputs, backend: NodeJSKernelBackend,
     attrs: KernelAttributes<FusedDepthwiseConv2DAttrs>
   }) => {
-    const {x, filter, bias, preluActivationWeights} =
+    const {x, filter, bias = null, preluActivationWeights = null} =
         args.inputs;
     const backend = args.backend;
     const {
@@ -37,7 +37,7 @@ export const fusedDepthwiseConv2DConfig: KernelConfig = {
       dilations,
       dimRoundingMode,
       activation,
-      leakyreluAlpha
+      leakyreluAlpha = 0.2
     } = args.attrs;
 
     let $dilations = dilations;

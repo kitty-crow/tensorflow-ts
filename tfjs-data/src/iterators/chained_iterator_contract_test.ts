@@ -23,6 +23,7 @@ import {iteratorFromConcatenated, LazyIterator, iteratorFromFunction, iteratorFr
 import {env, test_util} from '@tensorflow/tfjs-core';
 import {func, generator, microphone, webcam} from '../readers';
 import {MicrophoneIterator} from './microphone_iterator';
+import {MicrophoneConfig, WebcamConfig} from '../types';
 import {WebcamIterator} from './webcam_iterator';
 import {RingBuffer} from '../util/ring_buffer';
 import {array, datasetFromIteratorFn} from '../dataset';
@@ -273,21 +274,38 @@ describe('reader forwarding and arbitrary return values', () => {
 
   it('forwards omitted and explicit null capture inputs to the original factory boundary', async () => {
     const error = new Error('capture factory rejection');
-    const cam = spyOn(WebcamIterator, 'create').and.rejectWith(error);
-    const mic = spyOn(MicrophoneIterator, 'create').and.rejectWith(error);
+    const omitted = Symbol('omitted capture argument');
+    const camCalls: Array<{
+      arity: number;
+      video: HTMLVideoElement|null|typeof omitted;
+      config: WebcamConfig|null|typeof omitted;
+    }> = [];
+    const micCalls: Array<{
+      arity: number;
+      config: MicrophoneConfig|null|typeof omitted;
+    }> = [];
+    spyOn(WebcamIterator, 'create').and.callFake(function(
+        video: HTMLVideoElement|null|typeof omitted = omitted,
+        config: WebcamConfig|null|typeof omitted = omitted) {
+      camCalls.push({arity: arguments.length, video, config});
+      return Promise.reject(error);
+    });
+    spyOn(MicrophoneIterator, 'create').and.callFake(function(
+        config: MicrophoneConfig|null|typeof omitted = omitted) {
+      micCalls.push({arity: arguments.length, config});
+      return Promise.reject(error);
+    });
     expect(await fixtureChecks.rejectedError(webcam())).toEqual(error);
     expect(await fixtureChecks.rejectedError(webcam(null, null))).toEqual(error);
     expect(await fixtureChecks.rejectedError(microphone())).toEqual(error);
     expect(await fixtureChecks.rejectedError(microphone(null))).toEqual(error);
-    const camCalls = cam.calls.allArgs();
-    const micCalls = mic.calls.allArgs();
-    expect(test_util.requiredTestElement(camCalls, 0).length).toBe(2);
-    expect(test_util.requiredTestElement(camCalls, 0)[0]).toBeUndefined();
-    expect(test_util.requiredTestElement(camCalls, 0)[1]).toBeUndefined();
-    expect(test_util.requiredTestElement(camCalls, 1)).toEqual([null, null]);
-    expect(test_util.requiredTestElement(micCalls, 0).length).toBe(1);
-    expect(test_util.requiredTestElement(micCalls, 0)[0]).toBeUndefined();
-    expect(test_util.requiredTestElement(micCalls, 1)).toEqual([null]);
+    expect(camCalls).toEqual([
+      {arity: 2, video: omitted, config: omitted},
+      {arity: 2, video: null, config: null}
+    ]);
+    expect(micCalls).toEqual([
+      {arity: 1, config: omitted}, {arity: 1, config: null}
+    ]);
   });
 });
 

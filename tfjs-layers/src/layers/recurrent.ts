@@ -566,7 +566,7 @@ export class RNN extends Layer {
       return;
     }
     const stateSpecSizes = this.stateSpec.map(spec => {
-      const shape = spec.shape;
+      const shape = spec.shape ?? null;
       return shape == null || shape.length === 0 ? null :
           requiredElement(shape, shape.length - 1);
     });

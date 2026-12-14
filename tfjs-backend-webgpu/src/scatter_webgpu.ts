@@ -91,8 +91,10 @@ export class ScatterProgram implements WebGPUProgram {
       }
       `;
     }
-    const updatesString =
-        Array.from({length: this.updatesRank}, (_, idx) => `coords[${idx}]`);
+    const updatesString: string[] = [];
+    for (let idx = 0; idx < this.updatesRank; idx++) {
+      updatesString.push(`coords[${idx}]`);
+    }
     const updatesSnippet = `getUpdates(${updatesString.join(', ')})`;
 
     const userCode = `

@@ -95,23 +95,23 @@ export class NodeValueImpl implements GraphNode {
     if ((value.list ?? null) == null) {
       return defaultValue;
     }
-    if ((value.list.i ?? null) != null || (value.list.f ?? null) != null) {
+    if ((util.requiredProperty(value, 'list', () => new TypeError('Missing list attribute.')).i ?? null) != null || (util.requiredProperty(value, 'list', () => new TypeError('Missing list attribute.')).f ?? null) != null) {
       return getNumericArrayParam(
           rawAttrs, name, defaultValue as number[]);
     }
-    if ((value.list.s ?? null) != null) {
+    if ((util.requiredProperty(value, 'list', () => new TypeError('Missing list attribute.')).s ?? null) != null) {
       return getStringArrayParam(
           rawAttrs, name, defaultValue as string[]);
     }
-    if ((value.list.shape ?? null) != null) {
+    if ((util.requiredProperty(value, 'list', () => new TypeError('Missing list attribute.')).shape ?? null) != null) {
       return getTensorShapeArrayParam(
           rawAttrs, name, defaultValue as number[][]);
     }
-    if ((value.list.b ?? null) != null) {
+    if ((util.requiredProperty(value, 'list', () => new TypeError('Missing list attribute.')).b ?? null) != null) {
       return getBoolArrayParam(
           rawAttrs, name, defaultValue as boolean[]);
     }
-    if ((value.list.type ?? null) != null) {
+    if ((util.requiredProperty(value, 'list', () => new TypeError('Missing list attribute.')).type ?? null) != null) {
       return getDtypeArrayParam(
           rawAttrs, name, defaultValue as DataType[]);
     }

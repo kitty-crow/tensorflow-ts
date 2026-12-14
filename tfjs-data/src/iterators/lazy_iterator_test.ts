@@ -26,7 +26,7 @@ export class TestIntegerIterator extends LazyIterator<number> {
 
   constructor(protected readonly length = 100) {
     super();
-    this.data = Array.from({length}, (v, k) => k);
+    this.data = Array.from({length}, () => 0).map((_, k) => k);
   }
 
   summary() {
@@ -154,7 +154,7 @@ describe('LazyIterator', () => {
     const result = await readIterator.toArrayForTest();
     expect(result.length).toEqual(13);
     for (let i = 0; i < 12; i++) {
-      expect(fixtureTestUtil.requiredTestElement(result, i)).toEqual(Array.from({length: 8}, (v, k) => (i * 8) + k));
+      expect(fixtureTestUtil.requiredTestElement(result, i)).toEqual(new Array<number>(8).fill(0).map((_, k) => (i * 8) + k));
     }
     expect(fixtureTestUtil.requiredTestElement(result, 12)).toEqual([96, 97, 98, 99]);
   });
@@ -164,7 +164,7 @@ describe('LazyIterator', () => {
     const result = await readIterator.toArrayForTest();
     expect(result.length).toEqual(13);
     for (let i = 0; i < 12; i++) {
-      expect(fixtureTestUtil.requiredTestElement(result, i)).toEqual(Array.from({length: 8}, (v, k) => (i * 8) + k));
+      expect(fixtureTestUtil.requiredTestElement(result, i)).toEqual(new Array<number>(8).fill(0).map((_, k) => (i * 8) + k));
     }
     expect(fixtureTestUtil.requiredTestElement(result, 12)).toEqual([96, 97, 98, 99]);
   });

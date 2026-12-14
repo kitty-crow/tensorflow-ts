@@ -20,7 +20,7 @@ import {env, test_util as fixtureTestUtil} from '@tensorflow/tfjs-core';
 import {FileChunkIterator} from './file_chunk_iterator';
 
 const range = (start: number, end: number) => {
-  return Array.from({length: (end - start)}, (v, k) => k + start);
+  return Array.from({length: end - start}, () => 0).map((_, k) => k + start);
 };
 
 const testData = env().get('IS_BROWSER') ?

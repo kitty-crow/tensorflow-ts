@@ -137,14 +137,14 @@ describeWithFlags('range', ALL_ENVS, () => {
   });
 
   it('should have float32 dtype', async () => {
-    const a = tf.range(1, 4, undefined, 'float32');
+    const a = tf.range(1, 4, 1, 'float32');
     expectArraysEqual(await a.data(), [1, 2, 3]);
     expect(a.dtype).toEqual('float32');
     expect(a.shape).toEqual([3]);
   });
 
   it('should have int32 dtype', async () => {
-    const a = tf.range(1, 4, undefined, 'int32');
+    const a = tf.range(1, 4, 1, 'int32');
     expectArraysEqual(await a.data(), [1, 2, 3]);
     expect(a.dtype).toEqual('int32');
     expect(a.shape).toEqual([3]);

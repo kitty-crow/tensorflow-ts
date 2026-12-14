@@ -15,15 +15,16 @@
  * =============================================================================
  */
 
-import {ClipByValue, ClipByValueAttrs, ClipByValueInputs, KernelAttributes, KernelConfig, maximum, minimum, scalar, Tensor, tidy} from '@tensorflow/tfjs';
+import {ClipByValue, ClipByValueInputs, KernelConfig, requireKernelNumber, maximum, minimum, scalar, Tensor, tidy} from '@tensorflow/tfjs';
 
 export const clipByValueConfig: KernelConfig = {
   kernelName: ClipByValue,
   backendName: 'tensorflow',
   kernelFunc: (args) => {
     const {x} = args.inputs as ClipByValueInputs;
-    const {clipValueMin, clipValueMax} =
-        args.attrs as KernelAttributes<ClipByValueAttrs>;
+    const attrs = args.attrs ?? {};
+    const clipValueMin = requireKernelNumber(attrs, 'clipValueMin');
+    const clipValueMax = requireKernelNumber(attrs, 'clipValueMax');
 
     return tidy(() => {
       const xMin = minimum(x as Tensor, scalar(clipValueMax, x.dtype));

@@ -278,7 +278,7 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
       Object.defineProperty(config, 'learningRate', {value: void 0});
       const explicit = restore(CapturedConfig, config);
       expect(Object.is(explicit.args[0], absent.args[0])).toBeTrue();
-      expect(Object.prototype.hasOwnProperty.call(config, 'learningRate')).toBeTrue();
+      expect((Object.getOwnPropertyDescriptor(config, 'learningRate') ?? null) !== null).toBeTrue();
     }
   });
 

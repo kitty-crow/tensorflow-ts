@@ -28,7 +28,7 @@ export const fusedConv2DConfig: KernelConfig = {
     inputs: FusedConv2DInputs, backend: NodeJSKernelBackend,
     attrs: KernelAttributes<FusedConv2DAttrs>
   }) => {
-    const {x, filter, bias, preluActivationWeights} =
+    const {x, filter, bias = null, preluActivationWeights = null} =
         args.inputs;
     const backend = args.backend;
     const {
@@ -38,7 +38,7 @@ export const fusedConv2DConfig: KernelConfig = {
       dilations,
       dimRoundingMode,
       activation,
-      leakyreluAlpha
+      leakyreluAlpha = 0.2
     } = args.attrs;
 
     if (dataFormat !== 'NHWC') {

@@ -58,7 +58,7 @@ describeWithFlags('hingeLoss', ALL_ENVS, () => {
     const label = tf.tensor1d([0, 1, 0, 1]);
 
     const y =
-        tf.losses.hingeLoss(label, predictions, undefined, tf.Reduction.MEAN);
+        tf.losses.hingeLoss(label, predictions, null, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), 1.0);
@@ -114,7 +114,7 @@ describeWithFlags('hingeLoss', ALL_ENVS, () => {
     const label = tf.tensor2d([0, 1, 0, 1, 0, 1], [2, 3]);
 
     const y =
-        tf.losses.hingeLoss(label, predictions, undefined, tf.Reduction.MEAN);
+        tf.losses.hingeLoss(label, predictions, null, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), 0.8333333);

@@ -352,7 +352,9 @@ export class Bidirectional extends Wrapper {
     const stateShape = this.returnState ? shapes.slice(1) : [];
     let outputShapes: Shape[];
     if (this.mergeMode === 'concat') {
-      outputShape[outputShape.length - 1] *= 2;
+      const last = outputShape.length - 1;
+      const {[last]: size = NaN} = outputShape;
+      outputShape[last] = size * 2;
       outputShapes = [outputShape];
     } else {
       outputShapes = this.mergeMode == null ?

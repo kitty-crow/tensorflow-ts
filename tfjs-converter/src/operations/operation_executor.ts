@@ -128,5 +128,7 @@ function executeCustomOp(node: Node, tensorMap: NamedTensorsMap,
     throw TypeError(`Custom op ${node.op} is not registered.`);
   }
   // Retain the mapping as the callback receiver and the original second property read.
-  return mapper.customExecutor(new NodeValueImpl(node, tensorMap, context));
+  const execute = tfc.util.requiredProperty(mapper, 'customExecutor', () =>
+    new TypeError(`Custom op ${node.op} has no executor.`));
+  return Reflect.apply(execute, mapper, [new NodeValueImpl(node, tensorMap, context)]);
 }

@@ -15,8 +15,8 @@
  * =============================================================================
  */
 
-import {backend_util, KernelAttributes, KernelConfig, Tensor4D, util} from '@tensorflow/tfjs-core';
-import {RotateWithOffset, RotateWithOffsetAttrs, RotateWithOffsetInputs} from '@tensorflow/tfjs-core';
+import {backend_util, KernelConfig, Tensor4D, util} from '@tensorflow/tfjs-core';
+import {requireRotateAttributes, RotateWithOffset, RotateWithOffsetInputs} from '@tensorflow/tfjs-core';
 
 import {WebGPUBackend} from '../backend_webgpu';
 import {RotateProgram} from '../rotate_webgpu';
@@ -24,10 +24,10 @@ import {RotateProgram} from '../rotate_webgpu';
 export const rotateWithOffsetConfig: KernelConfig = {
     kernelName: RotateWithOffset,
     backendName: 'webgpu',
-    kernelFunc: ({inputs, attrs, backend}) => {
+    kernelFunc: ({inputs, attrs = {}, backend}) => {
       const {image} = inputs as RotateWithOffsetInputs;
       const {radians, fillValue, center} =
-          attrs as KernelAttributes<RotateWithOffsetAttrs>;
+          requireRotateAttributes(attrs);
       const webgpuBackend = backend as WebGPUBackend;
 
       const program = new RotateProgram((image as Tensor4D).shape, fillValue);

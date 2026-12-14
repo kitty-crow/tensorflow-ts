@@ -26,10 +26,10 @@ export const _fusedMatMulConfig: KernelConfig = {
     inputs: _FusedMatMulInputs, backend: NodeJSKernelBackend,
     attrs: KernelAttributes<_FusedMatMulAttrs>
   }) => {
-    const {a, b, bias, preluActivationWeights} =
+    const {a, b, bias = null, preluActivationWeights = null} =
         args.inputs;
     const backend = args.backend;
-    const {transposeA, transposeB, activation, leakyreluAlpha} =
+    const {transposeA, transposeB, activation, leakyreluAlpha = 0.2} =
         args.attrs;
 
     // Core TensorFlow does not have a fused BatchMatMul op. Combine calls to

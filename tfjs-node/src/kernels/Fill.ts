@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {Fill, FillAttrs, KernelAttributes, KernelConfig, scalar, tensor1d} from '@tensorflow/tfjs';
+import {Fill, KernelConfig, requireKernelNumberArray, scalar, tensor1d} from '@tensorflow/tfjs';
 
 import {NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -24,15 +24,23 @@ export const fillConfig: KernelConfig = {
   backendName: 'tensorflow',
   kernelFunc: (args) => {
     const backend = args.backend as NodeJSKernelBackend;
-    const attrs = args.attrs as KernelAttributes<FillAttrs>;
-    const {shape, value} = attrs;
-    let {dtype} = attrs;
+    const attrs = args.attrs ?? {};
+    const shape = requireKernelNumberArray(attrs, 'shape');
+    const value = attrs.value ?? null;
+    if (typeof value !== 'number' && typeof value !== 'string') {
+      throw new TypeError('Fill requires a number or string value.');
+    }
+    let dtype = attrs.dtype ?? null;
 
     // TODO(cais, nkreeger): Investigate whether backend can be made into
     // a dtype helper method. The underlying op kernel doesn't accept undefined
     // or null dtype.
     if (dtype == null) {
       dtype = (typeof value === 'number') ? 'float32' : 'string';
+    }
+    if (dtype !== 'float32' && dtype !== 'int32' && dtype !== 'bool' &&
+        dtype !== 'complex64' && dtype !== 'string') {
+      throw new TypeError('Fill requires a supported dtype.');
     }
     const shapeTensor = tensor1d(shape, 'int32');
     const valueTensor = scalar(value, dtype);

@@ -109,7 +109,7 @@ describe('tensor formatting storage contracts', () => {
         .toBe('Tensor\n    false');
     expect(tensorToString(new Float32Array([1, 2, 30, 4]), [2, 2], 'float32', false))
         .toBe('Tensor\n    [[1 , 2],\n     [30, 4]]');
-    expect(tensorToString(Float32Array.from({length: 21}, (_, i) => i), [21], 'float32', false))
+    expect(tensorToString(Float32Array.from(new Float32Array(21), (_, i) => i), [21], 'float32', false))
         .toBe('Tensor\n    [0, 1, 2, ..., 18, 19, 20]');
   });
   it('preserves complex component ordering and rejects incomplete components', () => {

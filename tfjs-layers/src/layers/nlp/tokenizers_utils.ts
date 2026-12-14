@@ -24,8 +24,13 @@ import { matchAll } from './match_all_polyfill';
 import { tensorArrTo2DArr, tensorToArr } from './utils';
 
 export function bytesToUnicode(): [Uint8Array, string[]] {
-  const inclusiveRange = (start: number, end: number) =>
-    Array.from({ length: (end - start + 1) }, (v, k) => k + start);
+  const inclusiveRange = (start: number, end: number): number[] => {
+    const result = Array.from({length: end - start + 1}, () => 0);
+    for (let i = 0; i < result.length; i++) {
+      result[i] = start + i;
+    }
+    return result;
+  };
 
   const bs = [
     ...inclusiveRange('!'.charCodeAt(0), '~'.charCodeAt(0)),

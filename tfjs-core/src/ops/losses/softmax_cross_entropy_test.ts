@@ -67,7 +67,7 @@ describeWithFlags('softmaxCrossEntropy', ALL_ENVS, () => {
     const weights = tf.tensor1d([0.1, 0.2, 0.3]);
 
     const y = tf.losses.softmaxCrossEntropy(
-        label, predictions, weights, undefined, tf.Reduction.NONE);
+        label, predictions, weights, 0, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([3]);
     expectArraysClose(await y.data(), [2, 4, 6]);
@@ -80,7 +80,7 @@ describeWithFlags('softmaxCrossEntropy', ALL_ENVS, () => {
         [3, 3]);
 
     const y = tf.losses.softmaxCrossEntropy(
-        label, predictions, undefined, undefined, tf.Reduction.MEAN);
+        label, predictions, null, 0, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), 20);
@@ -94,7 +94,7 @@ describeWithFlags('softmaxCrossEntropy', ALL_ENVS, () => {
     const weights = tf.tensor1d([0.1, 0.2, 0.3]);
 
     const y = tf.losses.softmaxCrossEntropy(
-        label, predictions, weights, undefined, tf.Reduction.MEAN);
+        label, predictions, weights, 0, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(

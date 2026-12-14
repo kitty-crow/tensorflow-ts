@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, LinSpace, LinSpaceAttrs, scalar, tidy} from '@tensorflow/tfjs';
+import {KernelConfig, LinSpace, requireKernelNumber, scalar, tidy} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -24,7 +24,10 @@ export const linSpaceConfig: KernelConfig = {
   backendName: 'tensorflow',
   kernelFunc: (args) => {
     const backend = args.backend as NodeJSKernelBackend;
-    const {start, stop, num} = args.attrs as KernelAttributes<LinSpaceAttrs>;
+    const attrs = args.attrs ?? {};
+    const start = requireKernelNumber(attrs, 'start');
+    const stop = requireKernelNumber(attrs, 'stop');
+    const num = requireKernelNumber(attrs, 'num');
 
     const opAttrs = [
       createTensorsTypeOpAttr('T', 'float32'),

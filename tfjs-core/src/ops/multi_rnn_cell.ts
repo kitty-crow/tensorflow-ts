@@ -55,8 +55,8 @@ function multiRNNCell_(
   const newStates: Tensor2D[] = [];
   for (let i = 0; i < lstmCells.length; i++) {
     const cell = requiredKernelEntry(lstmCells, i);
-    const output: [Tensor2D, Tensor2D] = cell.call(
-        lstmCells, input, requiredKernelEntry($c, i), requiredKernelEntry($h, i));
+    const output: [Tensor2D, Tensor2D] = Reflect.apply(
+        cell, lstmCells, [input, requiredKernelEntry($c, i), requiredKernelEntry($h, i)]);
     const state = requiredKernelEntry(output, 0);
     const hidden = requiredKernelEntry(output, 1);
     newStates.push(state, hidden);

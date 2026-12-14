@@ -23,7 +23,7 @@ export function pack(args: {inputs: PackInputs|NamedTensorInfoMap, backend: Node
 export function pack(args: Parameters<KernelFunc>[0]): TensorInfo;
 export function pack(
     args: Parameters<KernelFunc>[0]|{inputs: PackInputs|NamedTensorInfoMap, backend: NodeJSKernelBackend, attrs: KernelAttributes<PackAttrs>}): TensorInfo {
-  const {backend, attrs} = args;
+  const {backend, attrs = null} = args;
   if (!(backend instanceof NodeJSKernelBackend)) {
     throw new Error('Pack requires a NodeJSKernelBackend backend.');
   }

@@ -990,7 +990,7 @@ describe('graph model loader field and ownership contracts', () => {
     const reader = stream.getReader;
     spyOn(stream, 'getReader').and.callFake(() => {
       reads.push('reader');
-      return reader.call(stream);
+      return Reflect.apply(reader, stream, []);
     });
     const artifacts: io.ModelArtifacts = {
       get modelTopology(): tensorflow.IGraphDef {
@@ -1064,15 +1064,16 @@ describe('legacy graph executor lookup and print contracts', () => {
         x: {type: 'tensor', value: input}, data: {type: 'tensors', value: data},
         message: {type: 'string', value: 'fixture'}, summarize: {type: 'number', value: 2}
       }};
-    const log = spyOn(console, 'log');
+    const logged: Array<Array<string|number[]>> = [];
+    spyOn(console, 'log').and.callFake((...args: Array<string|number[]>) => {logged.push(args);});
     spyOn(console, 'warn');
     expect(executeGraphOp(node, {}, new ExecutionContext())).toEqual([input]);
-    expect(log.calls.allArgs()).toEqual([['fixture'], [[3, 7]], [[4, 6]]]);
+    expect(logged).toEqual([['fixture'], [[3, 7]], [[4, 6]]]);
     expect(firstRead).toHaveBeenCalledBefore(secondRead);
     secondRead.and.throwError('second read failure');
-    log.calls.reset();
+    logged.length = 0;
     expect(() => executeGraphOp(node, {}, new ExecutionContext())).toThrowError('second read failure');
-    expect(log.calls.allArgs()).toEqual([['fixture'], [[3, 7]]]);
+    expect(logged).toEqual([['fixture'], [[3, 7]]]);
   });
 });
 

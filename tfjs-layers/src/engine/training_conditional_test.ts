@@ -920,7 +920,7 @@ describe('metadata and sequential serialization contracts', () => {
     expect(JSON.stringify(restored.getConfig())).toBe(expected);
     expect(restored.layers.map(layer => layer.name))
         .toEqual(['first_roundtrip', 'second_roundtrip']);
-    expect(Object.prototype.hasOwnProperty.call(config, 'layers')).toBeFalse();
+    expect((Object.getOwnPropertyDescriptor(config, 'layers') ?? null) !== null).toBeFalse();
     expect(() => Sequential.fromConfig(Sequential, {name: 'missing_layers'}))
         .toThrowError(/it must be an Object that contains the 'layers' field/);
   });
@@ -1620,7 +1620,9 @@ describe('dynamic UID contract', () => {
   });
   it('retains inherited IDs and the getter receiver', () => {
     const parent = {get id() { return this.value; }, value: -1};
-    const child = Object.create(parent, {value: {value: -9}});
+    const child = {};
+    expect(Reflect.setPrototypeOf(child, parent)).toBeTrue();
+    Object.defineProperty(child, 'value', {value: -9});
     expect(objectListUid(child)).toBe('9');
   });
   it('retains repeated reads of accessor-backed IDs', () => {
@@ -1709,9 +1711,14 @@ describe('metadata reflection contracts', () => {
         events.push('keys');
         return Reflect.ownKeys(target);
       },
-      get(target, key, receiver) {
+      get(target, key) {
         events.push(String(key));
-        return Reflect.get(target, key, receiver);
+        switch (key) {
+          case 'first': return target.first;
+          case 'second': return target.second;
+          case 'later': return target.later;
+          default: throw new Error('Unexpected metadata read: ' + String(key));
+        }
       }
     });
     expect(() => checkUserDefinedMetadata(metadata, 'fixture')).toThrowError(
@@ -1723,11 +1730,11 @@ describe('metadata reflection contracts', () => {
     const values = [new Date(0)];
     Object.defineProperty(values, Symbol.iterator, {
       configurable: true,
-      value: function*() { yield false; yield null; }
+      value: function*(): Generator<false|null, void, void> { yield false; yield null; }
     });
     expect(plainObjectCheck(values)).toBeTrue();
     Object.defineProperty(values, Symbol.iterator, {
-      value: function*() { yield new Date(0); }
+      value: function*(): Generator<Date, void, void> { yield new Date(0); }
     });
     expect(plainObjectCheck(values)).toBeFalse();
   });
@@ -1750,7 +1757,9 @@ describe('class weight presence and evaluation order', () => {
     expect(JSON.stringify(result)).toBe('[{"1":3},null,null,null,{"0":2}]');
     expect(Object.keys(result)).toEqual(['0', '1', '2', '3', '4']);
     expect(Object.getOwnPropertyDescriptor(result, '1') ?? null).toEqual({value: null, writable: true, enumerable: true, configurable: true});
-    expect(Object.getOwnPropertyDescriptor(result, '2') ?? null).toEqual((Object.getOwnPropertyDescriptor(Array.from(new Array(1)), '0') ?? null));
+    expect(Object.getOwnPropertyDescriptor(result, '2') ?? null).toEqual((Object.getOwnPropertyDescriptor(Object.defineProperty({}, '0', {
+          writable: true, enumerable: true, configurable: true
+        }), '0') ?? null));
     const single = standardizeClassWeights(map, ['unset']);
     expect(JSON.stringify(single)).toBe('[null]');
     expect(Object.getOwnPropertyDescriptor(single, '0') ?? null).toEqual((Object.getOwnPropertyDescriptor(result, '2') ?? null));
@@ -1776,8 +1785,10 @@ describe('training-mode and callback lookup contracts', () => {
     expect(trainingMode(null)).toBeFalse();
     expect(trainingMode({})).toBeFalse();
     expect(trainingMode({training: null})).toBeFalse();
-    const unset = {training: true};
-    Object.defineProperty(unset, 'training', {value: void 0});
+    const unset = {};
+    Object.defineProperty(unset, 'training', {
+      writable: true, enumerable: true, configurable: true
+    });
     expect(trainingMode(unset)).toBeFalse();
     const reads: string[] = [];
     const kwargs: Kwargs = {};
@@ -1837,7 +1848,7 @@ describe('training-mode and callback lookup contracts', () => {
         expect(Object.is(this, method)).toBeTrue();
         events.push('bind');
         return (epoch: number, batch: number, logs: UnresolvedLogs) =>
-            method.call(receiver, epoch, batch, logs);
+            Reflect.apply(method, receiver, [epoch, batch, logs]);
       }
     });
     try {

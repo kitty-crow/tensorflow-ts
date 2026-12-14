@@ -232,7 +232,7 @@ export function jarqueBeraNormalityTest(values: TypedArray|number[]) {
 
 export function expectArrayInMeanStdRange(
     actual: TypedArray|number[], expectedMean: number, expectedStdDev: number,
-    epsilon?: number) {
+    epsilon: number|null = null) {
   if (epsilon == null) {
     epsilon = testEpsilon();
   }

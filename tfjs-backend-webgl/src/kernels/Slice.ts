@@ -38,12 +38,15 @@ function shallowSlice(
   if (xTexData.slice ?? null) {
     // We are slicing an already sliced tensor, so we have to accumulate
     // the offset.
-    flatOffset += xTexData.slice.flatOffset;
+    flatOffset += util.requiredProperty(xTexData, 'slice', () =>
+      new TypeError('Missing source slice metadata.')).flatOffset;
   }
   newTexData.slice = {
     flatOffset,
     // Point to the original dataId, which is used to do ref counting.
-    origDataId: (xTexData.slice ?? null) && xTexData.slice.origDataId || x.dataId
+    origDataId: (xTexData.slice ?? null) &&
+      util.requiredProperty(xTexData, 'slice', () =>
+        new TypeError('Missing source slice metadata.')).origDataId || x.dataId
   };
 
   // Increase the ref count for that data bucket.

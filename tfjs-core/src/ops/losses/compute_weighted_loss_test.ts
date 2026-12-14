@@ -33,7 +33,7 @@ describeWithFlags('computeWeightedLoss', ALL_ENVS, () => {
     const losses = tf.tensor1d([1, 2, 3]);
 
     const y =
-        tf.losses.computeWeightedLoss(losses, undefined, tf.Reduction.NONE);
+        tf.losses.computeWeightedLoss(losses, null, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([3]);
     expectArraysClose(await y.data(), [1, 2, 3]);
@@ -43,7 +43,7 @@ describeWithFlags('computeWeightedLoss', ALL_ENVS, () => {
     const losses = tf.tensor1d([1, 2, 3]);
 
     const y =
-        tf.losses.computeWeightedLoss(losses, undefined, tf.Reduction.MEAN);
+        tf.losses.computeWeightedLoss(losses, null, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), (1 + 2 + 3) / 3);
@@ -53,7 +53,7 @@ describeWithFlags('computeWeightedLoss', ALL_ENVS, () => {
     const losses = tf.tensor1d([1, 2, 3]);
 
     const y =
-        tf.losses.computeWeightedLoss(losses, undefined, tf.Reduction.SUM);
+        tf.losses.computeWeightedLoss(losses, null, tf.Reduction.SUM);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), (1 + 2 + 3));
@@ -134,7 +134,7 @@ describeWithFlags('computeWeightedLoss', ALL_ENVS, () => {
     const losses = tf.tensor2d([4, 8, 12, 8, 1, 3], [2, 3]);
 
     const y =
-        tf.losses.computeWeightedLoss(losses, undefined, tf.Reduction.MEAN);
+        tf.losses.computeWeightedLoss(losses, null, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), (4 + 8 + 12 + 8 + 1 + 3) / 6);
@@ -166,7 +166,7 @@ describeWithFlags('computeWeightedLoss', ALL_ENVS, () => {
     const losses = tf.tensor2d([4, 8, 12, 8, 1, 3], [2, 3]);
 
     const y =
-        tf.losses.computeWeightedLoss(losses, undefined, tf.Reduction.SUM);
+        tf.losses.computeWeightedLoss(losses, null, tf.Reduction.SUM);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), (4 + 8 + 12 + 8 + 1 + 3));
@@ -187,7 +187,7 @@ describeWithFlags('computeWeightedLoss', ALL_ENVS, () => {
     const losses = tf.tensor2d([4, 8, 12, 8, 1, 3], [2, 3]);
 
     const y =
-        tf.losses.computeWeightedLoss(losses, undefined, tf.Reduction.NONE);
+        tf.losses.computeWeightedLoss(losses, null, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([2, 3]);
     expectArraysClose(await y.data(), [4, 8, 12, 8, 1, 3]);

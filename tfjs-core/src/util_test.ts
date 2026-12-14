@@ -41,7 +41,7 @@ describe('Util', () => {
 
   it('Arrays shuffle randomly', () => {
     // Create the original ordered sequence from 1 to 999.
-    const a = Array.from({length: 999}, (_, index) => index + 1);
+    const a = new Array<number>(999).fill(0).map((_, index) => index + 1);
     const b = a.slice();
     util.shuffle(a);
     expect(a).not.toEqual(b);
@@ -50,7 +50,7 @@ describe('Util', () => {
 
   it('Multiple arrays shuffle together', () => {
     // Create the original ordered sequence from 1 to 999.
-    const a = Array.from({length: 999}, (_, index) => index + 1);
+    const a = new Array<number>(999).fill(0).map((_, index) => index + 1);
     const b = a.slice();
     const c = a.slice();
     util.shuffleCombo(a, b);

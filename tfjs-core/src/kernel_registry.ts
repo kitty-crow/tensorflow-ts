@@ -143,6 +143,96 @@ export interface NamedAttrMap {
   [name: string]: Attribute;
 }
 
+/** Validate required numeric attributes without discarding zero, NaN or infinity. */
+export function requireKernelNumber(attrs: NamedAttrMap, key: string): number {
+  const value = attrs[key] ?? null;
+  if (typeof value !== 'number') {
+    throw new TypeError(`Kernel requires a numeric ${key} attribute.`);
+  }
+  return value;
+}
+
+function isKernelArray(value: Attribute|null): value is Attribute[] {
+  return Array.isArray(value);
+}
+
+function isKernelNumberArray(value: Attribute|null): value is number[] {
+  if (!isKernelArray(value)) {
+    return false;
+  }
+  for (const entry of value) {
+    if (typeof entry !== 'number') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Check all entries, including sparse positions, and retain the input array. */
+export function requireKernelNumberArray(
+    attrs: NamedAttrMap, key: string): number[] {
+  const value = attrs[key] ?? null;
+  if (!isKernelNumberArray(value)) {
+    throw new TypeError(`Kernel requires a numeric array ${key} attribute.`);
+  }
+  return value;
+}
+
+function isKernelPair(value: Attribute|null): value is [number, number] {
+  return isKernelNumberArray(value) && value.length === 2;
+}
+
+function isKernelTriple(value: Attribute|null): value is [number, number, number] {
+  return isKernelNumberArray(value) && value.length === 3;
+}
+
+function isKernelPaddingPairs(value: Attribute|null): value is Array<[number, number]> {
+  if (!isKernelArray(value)) {
+    return false;
+  }
+  for (const pair of value) {
+    if (!isKernelPair(pair)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Validate the scalar-or-vector rotation attributes at the registry boundary. */
+export function requireRotateAttributes(attrs: NamedAttrMap): {
+  radians: number;
+  fillValue: number|[number, number, number];
+  center: number|[number, number];
+} {
+  const radians = requireKernelNumber(attrs, 'radians');
+  const fillValue = attrs.fillValue ?? null;
+  const center = attrs.center ?? null;
+  if (typeof fillValue !== 'number' && !isKernelTriple(fillValue)) {
+    throw new TypeError('RotateWithOffset requires a number or RGB fillValue.');
+  }
+  if (typeof center !== 'number' && !isKernelPair(center)) {
+    throw new TypeError('RotateWithOffset requires a number or pair center.');
+  }
+  return {radians, fillValue, center};
+}
+
+/** Preserve each valid padding pair and reject incomplete dimensions. */
+export function requireMirrorPadAttributes(attrs: NamedAttrMap): {
+  paddings: Array<[number, number]>;
+  mode: 'reflect'|'symmetric';
+} {
+  const paddings = attrs.paddings ?? null;
+  const mode = attrs.mode ?? null;
+  if (!isKernelPaddingPairs(paddings)) {
+    throw new TypeError('MirrorPad requires numeric padding pairs.');
+  }
+  if (mode !== 'reflect' && mode !== 'symmetric') {
+    throw new TypeError('MirrorPad requires reflect or symmetric mode.');
+  }
+  return {paddings, mode};
+}
+
+
 /**
  * Returns the kernel function (code) associated with the provided names.
  *

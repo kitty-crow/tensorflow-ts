@@ -153,7 +153,9 @@ export function backpropagateGradients(
     }
 
     // Backprop dy through this node and accumulate gradients over the inputs.
-    const inputGradients = node.gradient(dys);
+    const gradientFn = util.requiredProperty(node, 'gradient', () =>
+      new TypeError('Gradient callback is missing.'));
+    const inputGradients = Reflect.apply(gradientFn, node, [dys]);
 
     for (const inputName in node.inputs) {
       if (!(inputName in inputGradients)) {

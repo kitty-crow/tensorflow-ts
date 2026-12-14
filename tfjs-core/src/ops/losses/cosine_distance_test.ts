@@ -59,7 +59,7 @@ describeWithFlags('cosineDistance', ALL_ENVS, () => {
     const label = tf.tensor1d([0.3, -0.6, -0.1]);
 
     const y = tf.losses.cosineDistance(
-        label, predictions, 0, undefined, tf.Reduction.MEAN);
+        label, predictions, 0, null, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), (1 - (1 * 0.3 + 2 * -0.6 + 3 * -0.1)));
@@ -124,7 +124,7 @@ describeWithFlags('cosineDistance', ALL_ENVS, () => {
     const label = tf.tensor2d([1, 9, 2, -5, -2, 6], [2, 3]);
 
     const y = tf.losses.cosineDistance(
-        label, predictions, 1, undefined, tf.Reduction.MEAN);
+        label, predictions, 1, null, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(

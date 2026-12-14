@@ -15,16 +15,16 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, MirrorPad, MirrorPadAttrs, MirrorPadInputs, tensor2d} from '@tensorflow/tfjs';
+import {KernelConfig, MirrorPad, MirrorPadInputs, requireMirrorPadAttributes, tensor2d} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
 export const mirrorPadConfig: KernelConfig = {
   kernelName: MirrorPad,
   backendName: 'tensorflow',
-  kernelFunc: ({inputs, backend, attrs}) => {
+  kernelFunc: ({inputs, backend, attrs = {}}) => {
     const {x} = inputs as MirrorPadInputs;
-    const {paddings, mode} = attrs as KernelAttributes<MirrorPadAttrs>;
+    const {paddings, mode} = requireMirrorPadAttributes(attrs);
 
     const nodeBackend = backend as NodeJSKernelBackend;
 

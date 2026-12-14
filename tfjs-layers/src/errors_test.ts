@@ -23,8 +23,8 @@ describe('Error classes', () => {
       const error = new SomeClass();
       expect(error instanceof Error).toBe(true);
       expect(error instanceof SomeClass).toBe(true);
-      expect(Object.prototype.hasOwnProperty.call(error, 'message')).toBe(false);
-      expect(Object.prototype.hasOwnProperty.call(new SomeClass(''), 'message')).toBe(true);
+      expect((Object.getOwnPropertyDescriptor(error, 'message') ?? null) !== null).toBe(false);
+      expect((Object.getOwnPropertyDescriptor(new SomeClass(''), 'message') ?? null) !== null).toBe(true);
     });
   }
 });

@@ -65,7 +65,7 @@ describeWithFlags('sigmoidCrossEntropy', ALL_ENVS, () => {
     const weights = tf.tensor2d([[0.1, 0.2, 0.3]]);
 
     const y = tf.losses.sigmoidCrossEntropy(
-        label, predictions, weights, undefined, tf.Reduction.NONE);
+        label, predictions, weights, 0, tf.Reduction.NONE);
 
     expect(y.shape).toEqual([3, 3]);
     expectArraysClose(await y.data(), [
@@ -81,7 +81,7 @@ describeWithFlags('sigmoidCrossEntropy', ALL_ENVS, () => {
         [3, 3]);
 
     const y = tf.losses.sigmoidCrossEntropy(
-        label, predictions, undefined, undefined, tf.Reduction.MEAN);
+        label, predictions, null, 0, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(await y.data(), 6.6667123);
@@ -95,7 +95,7 @@ describeWithFlags('sigmoidCrossEntropy', ALL_ENVS, () => {
     const weights = tf.tensor2d([[0.1, 0.2, 0.3]]);
 
     const y = tf.losses.sigmoidCrossEntropy(
-        label, predictions, weights, undefined, tf.Reduction.MEAN);
+        label, predictions, weights, 0, tf.Reduction.MEAN);
 
     expect(y.shape).toEqual([]);
     expectArraysClose(

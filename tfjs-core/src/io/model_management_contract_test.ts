@@ -46,7 +46,7 @@ describe('HTTP model and weight transport boundaries', () => {
     expect(Object.keys(artifacts)).toEqual([
       'modelTopology', 'format', 'generatedBy', 'convertedBy', 'userDefinedMetadata'
     ]);
-    expect(Object.prototype.hasOwnProperty.call(artifacts, 'weightData')).toBeFalse();
+    expect((Object.getOwnPropertyDescriptor(artifacts, 'weightData') ?? null) !== null).toBeFalse();
   });
 
   it('loads weight specs and shard bytes in manifest order', async () => {

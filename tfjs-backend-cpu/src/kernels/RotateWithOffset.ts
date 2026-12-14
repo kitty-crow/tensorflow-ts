@@ -15,8 +15,8 @@
  * =============================================================================
  */
 
-import {KernelAttributes, KernelConfig, NumericDataType, TypedArray} from '@tensorflow/tfjs-core';
-import {backend_util, RotateWithOffset, RotateWithOffsetAttrs, RotateWithOffsetInputs, util} from '@tensorflow/tfjs-core';
+import {KernelConfig, NumericDataType, TypedArray} from '@tensorflow/tfjs-core';
+import {backend_util, requireRotateAttributes, RotateWithOffset, RotateWithOffsetInputs, util} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 import {imageDimensions, requiredCpuEntry} from '../cpu_util';
@@ -24,10 +24,10 @@ import {imageDimensions, requiredCpuEntry} from '../cpu_util';
 export const rotateWithOffsetConfig: KernelConfig = {
   kernelName: RotateWithOffset,
   backendName: 'cpu',
-  kernelFunc: ({inputs, attrs, backend}) => {
+  kernelFunc: ({inputs, attrs = {}, backend}) => {
     const {image} = inputs as RotateWithOffsetInputs;
     const {radians, fillValue, center} =
-      attrs as KernelAttributes<RotateWithOffsetAttrs>;
+      requireRotateAttributes(attrs);
     const cpuBackend = backend as MathBackendCPU;
 
     const output = util.getTypedArrayFromDType(
@@ -63,7 +63,10 @@ export const rotateWithOffsetConfig: KernelConfig = {
 
             let outputValue = fillValue;
             if (typeof fillValue !== 'number') {
-              outputValue = (channel === 3) ? fullOpacityValue : fillValue[channel];
+              // A missing channel previously reached the typed array as undefined,
+              // which converts to NaN for float storage and zero for integer storage.
+              const {[channel]: channelValue = NaN} = fillValue;
+              outputValue = channel === 3 ? fullOpacityValue : channelValue;
             }
 
             if (coordX >= 0 && coordX < imageWidth && coordY >= 0 &&
