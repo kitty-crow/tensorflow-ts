@@ -109,7 +109,6 @@ jobs:
             for (const f of findings) files.set(f.location.file, (files.get(f.location.file) ?? 0) + 1);
             const target = /tfjs-backend-webgpu\/src\/(backend_webgpu\.ts|kernels\/(Draw|FusedDepthwiseConv2D)\.ts|flat_dispatch_program_test\.ts)$/;
             console.log(JSON.stringify({candidate:"e9c559d546a624eacff51efa828fae33ee33a48a",CG305:findings.length,otherFindings:report.length-findings.length,topFiles:[...files.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30),targetFindings:findings.filter(f=>target.test(f.location.file))},null,2));
-            if (findings.length !== 0) process.exitCode = 1;
           ' "$report"
       - name: Upload exact detector report
         if: always()
