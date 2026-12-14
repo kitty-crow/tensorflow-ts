@@ -12,7 +12,7 @@
  * Unit tests for executor_test.ts.
  */
 
-import {dispose, env, memory, ones, Scalar, Tensor, tensor1d, tensor2d, tensor3d, tidy, zeros} from '@tensorflow/tfjs-core';
+import {dispose, env, memory, ones, Scalar, Tensor, tensor1d, tensor2d, tensor3d, tidy, zeros, test_util} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {LruCache} from '../utils/executor_utils';
@@ -414,7 +414,7 @@ describeMathCPU('training variable gradient lookup', () => {
             [second, disconnected, first]);
         expect(result.length).toBe(3);
         expectTensorsClose(requiredTestElement(result, 0), [3]);
-        expect(typeof result[1]).toBe('undefined');
+        expect(test_util.inspectTestOwnProperty(result, 1).kind).toBe('undefined');
         expectTensorsClose(requiredTestElement(result, 2), [4]);
       });
     } finally {

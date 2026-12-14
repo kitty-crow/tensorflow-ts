@@ -17,7 +17,7 @@
 
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
-import {expectArraysClose, rejectedErrorMessage, requiredTestElement} from '../test_util';
+import {expectArraysClose, rejectedErrorMessage, requiredTestElement, inspectTestOwnProperty} from '../test_util';
 import {ConfigDict, ConfigDictValue, FromConfigMethod, Serializable, SerializableConstructor} from '../serialization';
 
 describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
@@ -278,8 +278,8 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
       Object.defineProperty(config, 'learningRate', {value: void 0});
       const explicit = restore(CapturedConfig, config);
       expect(explicit.args.length).toBe(absent.args.length);
-      expect(typeof explicit.args[0]).toBe('undefined');
-      expect(typeof absent.args[0]).toBe('undefined');
+      expect(inspectTestOwnProperty(explicit.args, 0).kind).toBe('undefined');
+      expect(inspectTestOwnProperty(absent.args, 0).kind).toBe('undefined');
       expect((Object.getOwnPropertyDescriptor(config, 'learningRate') ?? null) !== null).toBeTrue();
     }
   });

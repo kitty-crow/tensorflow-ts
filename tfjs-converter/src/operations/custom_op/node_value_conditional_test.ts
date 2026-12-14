@@ -1109,10 +1109,18 @@ describe('mapped convolution and reverse parameter resolution', () => {
       'activation', 'bias', 'dataFormat', 'dilations', 'filter',
       'leakyreluAlpha', 'pad', 'preluActivationWeights', 'strides', 'x'
     ]);
-    const {activation: convActivation, preluActivationWeights: convPrelu,
-      ...convOperands} = convParams;
-    expect(typeof convActivation).toBe('undefined');
-    expect(typeof convPrelu).toBe('undefined');
+    expect(fixtureChecks.inspectTestOwnProperty(convParams, 'activation').kind).toBe('undefined');
+    expect(fixtureChecks.inspectTestOwnProperty(convParams, 'preluActivationWeights').kind).toBe('undefined');
+    const convOperands = {
+      x: fixtureChecks.requiredTestProperty(convParams, 'x'),
+      filter: fixtureChecks.requiredTestProperty(convParams, 'filter'),
+      strides: fixtureChecks.requiredTestProperty(convParams, 'strides'),
+      pad: fixtureChecks.requiredTestProperty(convParams, 'pad'),
+      dataFormat: fixtureChecks.requiredTestProperty(convParams, 'dataFormat'),
+      dilations: fixtureChecks.requiredTestProperty(convParams, 'dilations'),
+      bias: fixtureChecks.requiredTestProperty(convParams, 'bias'),
+      leakyreluAlpha: fixtureChecks.requiredTestProperty(convParams, 'leakyreluAlpha')
+    };
     expect(convOperands).toEqual({
       x, filter, strides: [1, 1], pad: 'same', dataFormat: 'NHWC',
       dilations: [1, 1], bias, leakyreluAlpha: 0
@@ -1132,11 +1140,18 @@ describe('mapped convolution and reverse parameter resolution', () => {
       'activation', 'bias', 'dataFormat', 'dilations', 'filter',
       'leakyreluAlpha', 'pad', 'preluActivationWeights', 'strides', 'x'
     ]);
-    const {activation: depthActivation, preluActivationWeights: depthPrelu,
-      bias: depthBias, ...depthOperands} = depthParams;
-    expect(typeof depthActivation).toBe('undefined');
-    expect(typeof depthPrelu).toBe('undefined');
-    expect(typeof depthBias).toBe('undefined');
+    expect(fixtureChecks.inspectTestOwnProperty(depthParams, 'activation').kind).toBe('undefined');
+    expect(fixtureChecks.inspectTestOwnProperty(depthParams, 'preluActivationWeights').kind).toBe('undefined');
+    expect(fixtureChecks.inspectTestOwnProperty(depthParams, 'bias').kind).toBe('undefined');
+    const depthOperands = {
+      x: fixtureChecks.requiredTestProperty(depthParams, 'x'),
+      filter: fixtureChecks.requiredTestProperty(depthParams, 'filter'),
+      strides: fixtureChecks.requiredTestProperty(depthParams, 'strides'),
+      pad: fixtureChecks.requiredTestProperty(depthParams, 'pad'),
+      dataFormat: fixtureChecks.requiredTestProperty(depthParams, 'dataFormat'),
+      dilations: fixtureChecks.requiredTestProperty(depthParams, 'dilations'),
+      leakyreluAlpha: fixtureChecks.requiredTestProperty(depthParams, 'leakyreluAlpha')
+    };
     expect(depthOperands).toEqual({
       x, filter, strides: [1, 1], pad: 'same', dataFormat: 'NHWC',
       dilations: [1, 1], leakyreluAlpha: 0

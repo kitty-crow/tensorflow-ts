@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {env, KernelConfig, KernelFunc, TensorInfo} from '@tensorflow/tfjs-core';
+import {backend_util, env, KernelConfig, TensorInfo} from '@tensorflow/tfjs-core';
 import {FromPixels, FromPixelsAttrs, FromPixelsInputs} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
@@ -27,7 +27,13 @@ import {FromPixelsPackedProgram} from './FromPixels_utils/from_pixels_packed_gpu
 export const fromPixelsConfig: KernelConfig = {
   kernelName: FromPixels,
   backendName: 'webgl',
-  kernelFunc: fromPixels as unknown as KernelFunc,
+  kernelFunc: ({inputs, attrs = {}, backend}) => {
+    if (!(backend instanceof MathBackendWebGL)) {
+      throw new TypeError('FromPixels requires the MathBackendWebGL backend.');
+    }
+    const pixelArgs = backend_util.requireRegisteredPixelArgs(inputs, attrs);
+    return fromPixels({...pixelArgs, backend});
+  },
 };
 
 let fromPixels2DContext: CanvasRenderingContext2D;

@@ -16,6 +16,7 @@
  */
 
 import * as fs from 'fs';
+import {test_util} from '@tensorflow/tfjs-core';
 import * as path from 'path';
 
 describe('CLI binary', () => {
@@ -24,12 +25,10 @@ describe('CLI binary', () => {
         __dirname,
         '../../package.json',
     );
-    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
-    const binEntry = packageJson.bin;
-    expect(binEntry['tfjs-custom-module']).toBeDefined();
-
-    const toolPath = path.resolve(
-        path.dirname(packageJsonPath), binEntry['tfjs-custom-module']);
+    const packageJson = test_util.parseTestJsonObject(fs.readFileSync(packageJsonPath, 'utf-8'));
+    const executable = test_util.requiredTestManifestString(
+        packageJson, 'bin', 'tfjs-custom-module');
+    const toolPath = path.resolve(path.dirname(packageJsonPath), executable);
 
     expect(() => {
       fs.accessSync(toolPath, fs.constants.X_OK);

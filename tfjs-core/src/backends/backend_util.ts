@@ -196,7 +196,7 @@ export function bufferFromBackendValues<R extends Rank, D extends DataType>(
 
 export {requiredDimension, matrixDimensions, batchMatMulGeometry, imageDimensions, depthToSpaceOutputShape, requiredKernelEntry, permutedShape, unpackShape, resizeAxisScale, shaderEntry, expandedShape} from '../ops/shape_dimension';
 
-export {pixelBytes, pixelGeometry} from '../ops/pixel_util';
+export {pixelBytes, pixelGeometry, requireRegisteredPixelArgs} from '../ops/pixel_util';
 
 /** Decode the native storage expected by a CPU-forwarded binary kernel. */
 export function binaryInputValues(

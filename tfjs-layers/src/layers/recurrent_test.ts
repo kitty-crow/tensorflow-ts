@@ -460,7 +460,7 @@ describeMathCPUAndWebGL2('RNN-Layer-Math', () => {
     const inputs = tensor3d(
         [[[1, 2], [3, 4], [5, 6]], [[10, 20], [30, 40], [50, 60]]], [2, 3, 2]);
     const outputs = rnn.apply(inputs, {
-      'initialState': [tfc.ones([2, 4]), tfc.mul(scalar(2), tfc.ones([2, 5]))]
+      'initialState': [tfc.ones([2, 4]), tfc.mul<Tensor>(scalar(2), tfc.ones([2, 5]))]
     }) as Tensor[];
     expect(outputs.length).toEqual(3);
     expectTensorsClose(requiredTestElement(outputs, 0), tfc.mul(scalar(-58.75), tfc.ones([2, 4])));

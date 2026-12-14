@@ -20,7 +20,7 @@ import {ENGINE} from './engine';
 import {flatten, toTypedArray} from './util';
 import {isWebGLData, isWebGPUData} from './types';
 import {ALL_ENVS, describeWithFlags, isRunnerConstructor} from './jasmine_util';
-import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty, requiredTestManifestString} from './test_util';
+import {expectArraysClose, expectArraysEqual, requiredTestElement, requiredTestValue, requiredTestProperty, requiredTestManifestString, inspectTestOwnProperty} from './test_util';
 
 describeWithFlags('requiredTestElement', ALL_ENVS, () => {
   it('returns present values without replacing zero, false or null', () => {
@@ -61,6 +61,26 @@ describeWithFlags('requiredTestValue', ALL_ENVS, () => {
     const fixture: {weightData?: ArrayBuffer} = {};
     expect(() => requiredTestProperty(fixture, 'weightData'))
         .toThrowError(/weightData/);
+  });
+});
+
+describe('inspectTestOwnProperty', () => {
+  it('distinguishes missing, inherited, undefined, null and falsy own values', () => {
+    const record = {zero: 0, no: false, empty: '', nothing: null};
+    Object.defineProperty(record, 'unset', {});
+    expect(inspectTestOwnProperty(record, 'missing')).toEqual({kind: 'missing'});
+    expect(inspectTestOwnProperty(record, 'toString')).toEqual({kind: 'missing'});
+    expect(inspectTestOwnProperty(record, 'unset')).toEqual({kind: 'undefined'});
+    expect(inspectTestOwnProperty(record, 'nothing')).toEqual({kind: 'null'});
+    expect(inspectTestOwnProperty(record, 'zero')).toEqual({kind: 'value', value: 0});
+    expect(inspectTestOwnProperty(record, 'no')).toEqual({kind: 'value', value: false});
+    expect(inspectTestOwnProperty(record, 'empty')).toEqual({kind: 'value', value: ''});
+  });
+  it('reads a present own accessor exactly once', () => {
+    let reads = 0;
+    const record = {get value() {++reads; return 1;}};
+    expect(inspectTestOwnProperty(record, 'value')).toEqual({kind: 'value', value: 1});
+    expect(reads).toBe(1);
   });
 });
 

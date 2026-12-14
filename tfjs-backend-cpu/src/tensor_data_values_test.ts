@@ -1774,8 +1774,8 @@ describe('CPU unary adapter boundary contracts', () => {
       }
       expect(Object.keys(absentDescriptor)).toContain('value');
       expect(Object.keys(explicitDescriptor)).toContain('value');
-      expect(typeof a.values).toBe('undefined');
-      expect(b.values === null).toBeTrue();
+      expect(test_util.inspectTestOwnProperty(a, 'values').kind).toBe('undefined');
+      expect(test_util.inspectTestOwnProperty(b, 'values').kind).toBe('null');
       expect(Object.getOwnPropertyDescriptor(a, 'complexTensorInfos') ?? null).toBeNull();
       expect(() => backend.requireValues(absent.dataId)).toThrowError(/no stored values/);
       expect(() => backend.requireValues(explicit.dataId)).toThrowError(/no stored values/);

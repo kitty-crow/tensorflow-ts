@@ -69,7 +69,7 @@ describeWithFlags('custom-op webgl', WEBGL_ENVS, () => {
       const value = engine().makeTensorFromTensorInfo(outInfo) as T;
 
       const gradFunc = (dy: T, saved: Tensor[]) => {
-        const [x] = saved;
+        const x = test_util.requiredTestElement(saved, 0);
         const backInfo = webglBackend.compileAndRun(backpropProgram, [x]);
         const back: T = engine().makeTensorFromTensorInfo(backInfo) as T;
         return back.mul(dy);

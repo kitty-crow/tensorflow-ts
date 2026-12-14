@@ -122,6 +122,26 @@ export function parseTestJsonObject(json: string): {} {
   return parsed;
 }
 
+/** Distinguish missing own fields from explicit undefined/null and concrete values. */
+export type TestOwnProperty =
+    {kind: 'missing'|'undefined'|'null'}|{kind: 'value', value: {}};
+
+export function inspectTestOwnProperty(source: object, key: PropertyKey): TestOwnProperty {
+  if (!Object.prototype.hasOwnProperty.call(source, key)) {
+    return {kind: 'missing'};
+  }
+  // CG305: The test inspects the exact dynamic own-property value, including explicit undefined.
+  //@cg-expect-error
+  const value: {}|null|undefined = Reflect.get(source, key);
+  if (typeof value === 'undefined') {
+    return {kind: 'undefined'};
+  }
+  if (value === null) {
+    return {kind: 'null'};
+  }
+  return {kind: 'value', value};
+}
+
 /** Read a required string from a loaded JSON manifest, checking every path segment. */
 export function requiredTestManifestString(source: {}|null, ...path: string[]): string {
   let current = source;
@@ -129,12 +149,11 @@ export function requiredTestManifestString(source: {}|null, ...path: string[]): 
     if (current == null || typeof current !== 'object' || Array.isArray(current)) {
       throw new Error(`Expected an object before manifest field: ${name}`);
     }
-    const fields: Array<[string, {}|null]> = Object.entries(current);
-    const field = fields.find(([key]) => key === name) ?? null;
-    if (field == null) {
+    if (!Object.keys(current).includes(name)) {
       throw new Error(`Missing manifest field: ${name}`);
     }
-    current = field[1];
+    const field = inspectTestOwnProperty(current, name);
+    current = field.kind === 'value' ? field.value : null;
   }
   if (typeof current !== 'string') {
     throw new Error(`Expected a string at manifest field: ${path.join('.')}`);

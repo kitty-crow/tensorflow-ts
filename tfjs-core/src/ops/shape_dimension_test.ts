@@ -23,7 +23,7 @@ import {env} from '../environment';
 import {inferShape} from '../tensor_util_env';
 import {computePool2DInfo, computePool3DInfo} from './conv_util';
 import {combineRaggedTensorToTensorShapes, getRaggedRank, RowPartitionType, validateDefaultValueShape} from './ragged_to_dense_util';
-import {pixelBytes, pixelGeometry, readCanvasPixels, unpackRgbaPixels} from './pixel_util';
+import {pixelBytes, pixelGeometry, readCanvasPixels, requireRegisteredPixelArgs, unpackRgbaPixels} from './pixel_util';
 import * as complexUtil from '../backends/complex_util';
 import {nonMaxSuppressionV3Impl, nonMaxSuppressionV4Impl, nonMaxSuppressionV5Impl} from '../backends/non_max_suppression_impl';
 import {binaryInsert, binarySearch} from '../backends/non_max_suppression_util';
@@ -75,6 +75,25 @@ describe('tensor-like shape inference contracts', () => {
   it('keeps typed-array shape inference when dtype is omitted', () => {
     expect(inferShape(new Float32Array([1, 2]))).toEqual([2]);
     expect(inferShape(new Float32Array(0))).toEqual([0]);
+  });
+});
+
+describe('registered pixel input contracts', () => {
+  it('retains actual pixel source and channel values at dispatch', () => {
+    const pixels = {width: 1, height: 1, data: new Uint8Array([1, 2, 3, 4])};
+    const args = requireRegisteredPixelArgs({pixels}, {numChannels: 3});
+    expect(args.inputs.pixels).toBe(pixels);
+    expect(args.attrs.numChannels).toBe(3);
+    expect(requireRegisteredPixelArgs({pixels}, {numChannels: 0}).attrs.numChannels).toBe(0);
+    const canvas = {width: 0, height: 1, getContext: () => null};
+    expect(requireRegisteredPixelArgs({pixels: canvas}, {numChannels: 4}).inputs.pixels).toBe(canvas);
+  });
+  it('rejects missing pixel sources, dimensions and channel attributes', () => {
+    const pixels = {width: 1, height: 1, data: new Uint8Array(4)};
+    expect(() => requireRegisteredPixelArgs({}, {numChannels: 3})).toThrowError(TypeError);
+    expect(() => requireRegisteredPixelArgs({pixels: {data: pixels.data}}, {numChannels: 3})).toThrowError(TypeError);
+    expect(() => requireRegisteredPixelArgs({pixels}, {})).toThrowError(TypeError);
+    expect(() => requireRegisteredPixelArgs({pixels}, {numChannels: '3'})).toThrowError(TypeError);
   });
 });
 

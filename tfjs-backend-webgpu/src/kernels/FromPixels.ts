@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {env, KernelConfig, KernelFunc} from '@tensorflow/tfjs-core';
+import {env, KernelConfig} from '@tensorflow/tfjs-core';
 import {FromPixels, FromPixelsAttrs, FromPixelsInputs, util} from '@tensorflow/tfjs-core';
 import {backend_util, TensorInfo} from '@tensorflow/tfjs-core';
 
@@ -26,7 +26,13 @@ import {copyPixelChannels} from './pixel_channels';
 export const fromPixelsConfig: KernelConfig = {
   kernelName: FromPixels,
   backendName: 'webgpu',
-  kernelFunc: fromPixels as unknown as KernelFunc,
+  kernelFunc: ({inputs, attrs = {}, backend}) => {
+    if (!(backend instanceof WebGPUBackend)) {
+      throw new TypeError('FromPixels requires the WebGPUBackend backend.');
+    }
+    const pixelArgs = backend_util.requireRegisteredPixelArgs(inputs, attrs);
+    return fromPixels({...pixelArgs, backend});
+  },
 };
 
 let fromPixels2DContext: CanvasRenderingContext2D;

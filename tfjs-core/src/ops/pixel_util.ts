@@ -15,7 +15,48 @@
  * =============================================================================
  */
 
+import {FromPixelsInputs, FromPixelsAttrs} from '../kernel_names';
+import {NamedAttrMap, requireKernelNumber} from '../kernel_registry';
 import {requiredDimension, requiredKernelEntry} from './shape_dimension';
+
+/** Inspect the legacy registry's non-tensor pixel input at its dispatch boundary. */
+function pixelField(source: object, key: string): {}|null {
+  // CG305: Reflect.get reads a dynamic native or structural pixel property; callers check its runtime type.
+  //@cg-expect-error
+  const value: {}|null = Reflect.get(source, key) ?? null;
+  return value;
+}
+
+/** Validate supported native image objects and structural pixel/canvas inputs. */
+function isPixelSource(value: {}|null): value is FromPixelsInputs['pixels'] {
+  if (value == null || typeof value !== 'object') {
+    return false;
+  }
+  if (typeof HTMLVideoElement !== 'undefined' && value instanceof HTMLVideoElement ||
+      typeof HTMLImageElement !== 'undefined' && value instanceof HTMLImageElement ||
+      typeof HTMLCanvasElement !== 'undefined' && value instanceof HTMLCanvasElement ||
+      typeof ImageBitmap !== 'undefined' && value instanceof ImageBitmap ||
+      typeof ImageData !== 'undefined' && value instanceof ImageData ||
+      typeof OffscreenCanvas !== 'undefined' && value instanceof OffscreenCanvas) {
+    return true;
+  }
+  if (typeof pixelField(value, 'width') !== 'number' ||
+      typeof pixelField(value, 'height') !== 'number') {
+    return false;
+  }
+  const data = pixelField(value, 'data');
+  return data instanceof Uint8Array || typeof pixelField(value, 'getContext') === 'function';
+}
+
+/** Narrow the exceptional non-tensor input and channel attribute before GPU dispatch. */
+export function requireRegisteredPixelArgs(inputs: object, attrs: NamedAttrMap):
+    {inputs: FromPixelsInputs, attrs: FromPixelsAttrs} {
+  const pixels = pixelField(inputs, 'pixels');
+  if (!isPixelSource(pixels)) {
+    throw new TypeError('FromPixels requires a supported pixel source.');
+  }
+  return {inputs: {pixels}, attrs: {numChannels: requireKernelNumber(attrs, 'numChannels')}};
+}
 
 /** The structural canvas contract also accepts offscreen 2D contexts. */
 export interface PixelReadCanvas {

@@ -17,7 +17,7 @@
 // Initialise the real platform for standalone Jasmine execution.
 import '../base_side_effects';
 
-import {expectArraysEqual, requiredTestEntry, requiredTestProperty, rejectedErrorMessage} from '../test_util';
+import {expectArraysEqual, requiredTestEntry, requiredTestProperty, rejectedErrorMessage, inspectTestOwnProperty} from '../test_util';
 import {CompositeArrayBuffer, search} from './composite_array_buffer';
 import {ENGINE} from '../engine';
 import {Tensor} from '../tensor';
@@ -163,7 +163,7 @@ describe('sorted buffer search', () => {
     const compare = (value: number) => {received.push(value); return 0;};
     expect(search(slots, compare)).toBe(0);
     expect(received.length).toBe(1);
-    expect(typeof received[0]).toBe('undefined');
+    expect(inspectTestOwnProperty(received, 0).kind).toBe('undefined');
   });
   it('returns minus one for missing values without reading outside the array', () => {
     const values = [1, 3, 5];

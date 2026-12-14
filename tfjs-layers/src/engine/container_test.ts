@@ -8,7 +8,7 @@
  * =============================================================================
  */
 
-import {memory, ones, scalar, serialization, Tensor, zeros} from '@tensorflow/tfjs-core';
+import {memory, ones, scalar, serialization, Tensor, zeros, test_util} from '@tensorflow/tfjs-core';
 
 import * as tfl from '../index';
 import {describeMathCPUAndGPU, expectTensorsClose, LayerForTest, requiredTestElement} from '../utils/test_utils';
@@ -666,7 +666,7 @@ describeMathCPUAndGPU('LayersModel-dispose', () => {
     await model.trainOnBatch(xs, ys);
     expect(kwargsArray.length).toEqual(1);
     const recorded = requiredTestElement(kwargsArray, 0);
-    expect('training' in recorded && recorded.training === true).toBeTrue();
+    expect(test_util.inspectTestOwnProperty(recorded, 'training')).toEqual({kind: 'value', value: true});
   });
   it('Dispose Sequential model with a Dropout', () => {
     const numTensors0 = memory().numTensors;
