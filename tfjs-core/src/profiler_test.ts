@@ -44,8 +44,16 @@ class TestBackendTimer implements BackendTimer {
 }
 
 class TestLogger extends Logger {
+  readonly calls: Array<[string, Tensor, TypedArray, number|{error: string}, NamedTensorMap, string]> = [];
+
   override logKernelProfile(
-      name: string, result: Tensor, vals: TypedArray, timeMs: number) {}
+      name: string, result: Tensor, vals: TypedArray, timeMs: number|{error: string},
+      inputs: NamedTensorMap, info: string) {
+    if (typeof info !== 'string') {
+      throw new Error('Missing profile information');
+    }
+    this.calls.push([name, result, vals, timeMs, inputs, info]);
+  }
 }
 
 function promiseCheckWrapper(acturalValPromise: Promise<{}>, truthVal: {}) {
@@ -173,16 +181,7 @@ describeWithFlags('profiler.Profiler', SYNC_BACKEND_ENVS, () => {
     const logger = new TestLogger();
     const profiler = new Profiler(timer, logger);
 
-    const calls: Array<[string, Tensor, TypedArray, number|{error: string}, NamedTensorMap, string]> = [];
-    const log = logger.logKernelProfile.bind(logger);
-    spyOn<Logger, 'logKernelProfile'>(logger, 'logKernelProfile').and.callFake(
-        (name, result, vals, time, tensorInputs, info) => {
-          if (typeof info !== 'string') {
-            throw new Error('Missing profile information');
-          }
-          calls.push([name, result, vals, time, tensorInputs, info]);
-          log(name, result, vals, typeof time === 'number' ? time : NaN);
-        });
+    const calls = logger.calls;
 
     const result = 1;
     const resultScalar = tf.scalar(result);

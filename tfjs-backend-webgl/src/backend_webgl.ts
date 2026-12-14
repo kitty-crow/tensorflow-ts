@@ -476,8 +476,8 @@ export class MathBackendWebGL extends KernelBackend {
     if (values == null) {
       return;
     }
-    for (let i = 0; i < values.length; i++) {
-      const num = values[i] as number;
+    for (const value of values) {
+      const num = value as number;
       if (!(!webgl_util.canBeRepresented(num))) continue;
       {
         if (env().getBool('WEBGL_RENDER_FLOAT32_CAPABLE')) {

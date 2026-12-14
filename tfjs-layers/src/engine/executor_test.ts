@@ -264,14 +264,14 @@ describeMathCPUAndGPU('Executor', () => {
 describe('LruCache contracts', () => {
   it('returns undefined on a miss and evicts the least recently used entry', () => {
     const cache = new LruCache<string>(2);
-    expect(cache.get('missing')).toBeUndefined();
+    expect(typeof cache.get('missing')).toBe('undefined');
 
     cache.put('first', 'one');
     cache.put('second', 'two');
     expect((cache.get('first') ?? null)).toBe('one');
 
     cache.put('third', 'three');
-    expect(cache.get('second')).toBeUndefined();
+    expect(typeof cache.get('second')).toBe('undefined');
     expect((cache.get('first') ?? null)).toBe('one');
     expect((cache.get('third') ?? null)).toBe('three');
   });
@@ -414,7 +414,7 @@ describeMathCPU('training variable gradient lookup', () => {
             [second, disconnected, first]);
         expect(result.length).toBe(3);
         expectTensorsClose(requiredTestElement(result, 0), [3]);
-        expect(Object.is(result[1], void 0)).toBeTrue();
+        expect(typeof result[1]).toBe('undefined');
         expectTensorsClose(requiredTestElement(result, 2), [4]);
       });
     } finally {

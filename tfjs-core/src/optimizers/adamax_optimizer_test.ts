@@ -17,7 +17,7 @@
 
 import * as tf from '../index';
 import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
-import {expectArraysClose, rejectedErrorMessage} from '../test_util';
+import {expectArraysClose, rejectedErrorMessage, requiredTestElement} from '../test_util';
 import {ConfigDict, ConfigDictValue, FromConfigMethod, Serializable, SerializableConstructor} from '../serialization';
 
 describeWithFlags('AdamaxOptimizer', ALL_ENVS, () => {
@@ -263,21 +263,23 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
       const absent = restore(CapturedConfig, {});
       expect(absent.args.length).toBe(keys.length);
       for (const arg of absent.args) {
-        expect(Object.is(arg, void 0)).toBeTrue();
+        expect(typeof arg).toBe('undefined');
       }
       const config: ConfigDict = {};
       const values: ConfigDictValue[] = [null, 0, false, '', 5];
       keys.forEach((key, i) => {
-        Object.defineProperty(config, key, {value: values[i], configurable: true});
+        Object.defineProperty(config, key, {value: requiredTestElement(values, i), configurable: true});
       });
       const supplied = restore(CapturedConfig, config);
       expect(supplied.args.length).toBe(keys.length);
       supplied.args.forEach((arg, i) => {
-        expect(Object.is(arg, values[i])).toBeTrue();
+        expect(Object.is(arg, requiredTestElement(values, i))).toBeTrue();
       });
       Object.defineProperty(config, 'learningRate', {value: void 0});
       const explicit = restore(CapturedConfig, config);
-      expect(Object.is(explicit.args[0], absent.args[0])).toBeTrue();
+      expect(explicit.args.length).toBe(absent.args.length);
+      expect(typeof explicit.args[0]).toBe('undefined');
+      expect(typeof absent.args[0]).toBe('undefined');
       expect((Object.getOwnPropertyDescriptor(config, 'learningRate') ?? null) !== null).toBeTrue();
     }
   });

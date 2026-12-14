@@ -166,8 +166,10 @@ describeMathCPU('Variable', () => {
 
   it('Setting trainable sets the trainable of underlying tfc.Variable', () => {
     const v1 = new V.LayerVariable(scalar(1), null, 'foo', true);
-    // tslint:disable-next-line:no-any
-    const coreVariable = (v1 as any).val as tfc.Variable;
+    const coreVariable = v1.read();
+    if (!(coreVariable instanceof tfc.Variable)) {
+      throw new Error('Expected LayerVariable to retain its core Variable.');
+    }
     expect(coreVariable.trainable).toEqual(true);
     v1.trainable = false;
     expect(coreVariable.trainable).toEqual(false);

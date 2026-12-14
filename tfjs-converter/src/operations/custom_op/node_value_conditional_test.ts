@@ -560,9 +560,9 @@ describe('graph dictionaries treat names as data', () => {
         reads++;
         return weights;
       }};
-    expect(ownGraphValue(entries, 'constructor')).toBeUndefined();
-    expect(ownGraphValue(entries, 'missing')).toBeUndefined();
-    expect(ownGraphValue(entries, 'absent')).toBeNull();
+    expect(typeof ownGraphValue(entries, 'constructor')).toBe('undefined');
+    expect(typeof ownGraphValue(entries, 'missing')).toBe('undefined');
+    expect(ownGraphValue(entries, 'absent') === null).toBeTrue();
     expect((ownGraphValue(entries, 'accessor') ?? null)).toBe(weights);
     expect(reads).toBe(1);
     expect(ownGraphEntry(entries, 'missing')).toBeNull();

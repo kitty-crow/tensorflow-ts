@@ -41,8 +41,8 @@ describe('tf.browser.fromPixels with polyfills', () => {
 
   it('errors when passed a non-canvas object', () => {
     const c = 5;
-    // tslint:disable-next-line:no-any
-    expect(() => tf.browser.fromPixels(c as any))
+    // @ts-expect-error: Invalid numeric input tests runtime rejection.
+    expect(() => tf.browser.fromPixels(c))
         .toThrowError(
             /pixels passed to tf\.browser\.fromPixels\(\) must be either an/);
   });

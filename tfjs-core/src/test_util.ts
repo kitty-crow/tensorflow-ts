@@ -302,11 +302,14 @@ export function expectArrayBuffersEqual(
 export function encodeStrings(a: RecursiveArray<{}>):
     RecursiveArray<Uint8Array> {
   for (let i = 0; i < (a as Array<{}>).length; i++) {
-    const val = a[i];
-    if (Array.isArray(val)) {
-      encodeStrings(val);
+    const val = a[i] ?? null;
+    if (!Array.isArray(val) && typeof val !== 'string') {
+      throw new TypeError(`Expected a string at index ${i}.`);
+    }
+    if (typeof val === 'string') {
+      a[i] = encodeString(val);
     } else {
-      a[i] = encodeString(val as string);
+      encodeStrings(val);
     }
   }
   return a as RecursiveArray<Uint8Array>;

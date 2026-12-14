@@ -31,13 +31,9 @@ import {NodeJSKernelBackend} from './nodejs_kernel_backend';
 
 Error.stackTraceLimit = Infinity;
 
-// tslint:disable-next-line:no-require-imports
-const jasmineCtor = require('jasmine');
-// tslint:disable-next-line:no-require-imports
+import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/node_test_runner';
 
-process.on('unhandledRejection', e => {
-  throw e;
-});
+failOnUnhandledRejection();
 
 jasmine_util.setTestEnvs([{
   name: 'test-tensorflow',
@@ -194,7 +190,7 @@ const {grep} = yargs(process.argv.slice(2))
     .option('grep', {type: 'string', default: ''})
     .parseSync();
 const grepRegex = new RegExp(grep);
-const runner = new jasmineCtor();
+const runner = createNodeTestRunner();
 runner.loadConfig({
   spec_files: ['src/**/*_test.ts'],
   random: false,

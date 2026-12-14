@@ -152,11 +152,10 @@ describe('nodeHTTPRequest-load', () => {
     const handler = tfn.io.nodeHTTPRequest(
         'http://localhost/model.json',
         {credentials: 'include', cache: 'no-cache'});
-    const load = handler.load ?? null;
-    if (typeof load !== 'function') {
-      throw new Error('Expected the HTTP handler to implement load().');
-    }
-    const modelArtifacts = await load.call(handler);
+    // The Node HTTP factory always supplies the loading capability.
+    const load = tf.util.requiredProperty(handler, 'load',
+        () => new Error('Expected the HTTP handler to implement load().'));
+    const modelArtifacts = await load.bind(handler)();
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'modelTopology')).toEqual(modelTopology1);
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'weightSpecs')).toEqual(tf.test_util.requiredTestElement(weightManifest1, 0).weights);
     expect(tf.test_util.requiredTestProperty(modelArtifacts, 'trainingConfig')).toEqual(trainingConfig1);

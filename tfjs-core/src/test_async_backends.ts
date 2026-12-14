@@ -34,16 +34,9 @@ import {registerBackend, engine} from './globals';
 import {KernelBackend} from './backends/backend';
 import {getKernelsForBackend, registerKernel} from './kernel_registry';
 
-// tslint:disable-next-line:no-require-imports
-// CG305: Jasmine's CommonJS constructor is untyped at this runtime boundary.
-//@cg-expect-error
-const jasmine: new () => {loadConfig(config: {spec_files: string[]; random: boolean}): void; execute(): void} = require('jasmine');
+import {createNodeTestRunner, failOnUnhandledRejection} from './node_test_runner';
 
-// CG305: Re-throw the arbitrary rejection reason to fail the test runner.
-//@cg-expect-error
-process.on('unhandledRejection', e => {
-  throw e;
-});
+failOnUnhandledRejection();
 
 class AsyncCPUBackend extends KernelBackend {}
 const asyncBackend = new AsyncCPUBackend();
@@ -101,7 +94,7 @@ setTestEnvs([{
   isDataSync: false,
 }]);
 
-const runner = new jasmine();
+const runner = createNodeTestRunner();
 
 runner.loadConfig({spec_files: ['tfjs-core/src/**/**_test.js'], random: false});
 runner.execute();

@@ -243,7 +243,7 @@ export class TFSavedModel implements InferenceModel {
         outputTensors.length === outputNodeNamesArray.length,
         () => 'Output tensors do not match output node names, ' +
             `receive ${outputTensors.length}) output tensors but ` +
-            `there are ${this.outputNodeNames.length} output nodes.`);
+            `there are ${outputNodeNamesArray.length} output nodes.`);
     const outputMap: NamedTensorMap = {};
     for (const [i, name] of outputTensorNames.entries()) {
       const output = util.requiredProperty(outputTensors, i,

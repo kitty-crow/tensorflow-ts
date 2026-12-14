@@ -214,8 +214,6 @@ function flatten<T>(inputs: T[][]): T[] {
 /** Split a single string while retaining the original match and delimiter order. */
 function splitRegexMatches(
     str: string, regexPattern: RegExp, keepDelimRegexPattern: boolean): string[] {
-  // CG305: RegExp matchAll is intentionally iterable and consumed by the existing token scan.
-  //@cg-expect-error
   const matches = matchAll(str, regexPattern);
 
   const splitString: string[] = [];

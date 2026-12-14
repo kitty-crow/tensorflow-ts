@@ -24,22 +24,18 @@ import '@tensorflow/tfjs-core/dist/register_all_gradients';
 // tslint:disable-next-line: no-imports-from-dist
 import {setTestEnvs, setupTestFilters, TestFilter} from '@tensorflow/tfjs-core/dist/jasmine_util';
 
-// tslint:disable-next-line:no-require-imports
-const jasmineCtor = require('jasmine');
-// tslint:disable-next-line:no-require-imports
+import {createNodeTestRunner, failOnUnhandledRejection} from '@tensorflow/tfjs-core/dist/node_test_runner';
 
 Error.stackTraceLimit = Infinity;
 
-process.on('unhandledRejection', e => {
-  throw e;
-});
+failOnUnhandledRejection();
 
 setTestEnvs([{name: 'cpu', backendName: 'cpu', isDataSync: true}]);
 
 const coreTests = 'tfjs-core/src/tests.js';
 const cpuTests = 'tfjs-backend-cpu/src/**/*_test.js';
 
-const runner = new jasmineCtor();
+const runner = createNodeTestRunner();
 runner.loadConfig({spec_files: [cpuTests, coreTests], random: false});
 
 const TEST_FILTERS: TestFilter[] = [];

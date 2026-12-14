@@ -31,8 +31,7 @@ export function normalizeArray(
         `The ${name} argument must be an integer or tuple of ${n} integers.` +
         ` Received: ${value.length} elements.`);
   }
-  for (let i = 0; i < n; ++i) {
-    const singleValue = value[i];
+  for (const singleValue of value) {
     if (!isInteger(singleValue)) {
       throw new ValueError(
           `The ${name} argument must be an integer or tuple of ${n}` +

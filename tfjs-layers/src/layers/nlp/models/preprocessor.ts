@@ -59,8 +59,9 @@ export class Preprocessor extends Layer {
   ): T {
     const kwargs: Kwargs = config;
 
-    if (config.tokenizer != null && !(config.tokenizer instanceof Tokenizer)) {
-      const tokenizerConfigDict = config.tokenizer as serialization.ConfigDict;
+    const tokenizer = config.tokenizer ?? null;
+    if (tokenizer != null && !(tokenizer instanceof Tokenizer)) {
+      const tokenizerConfigDict = tokenizer as serialization.ConfigDict;
 
       kwargs.tokenizer = deserializeKerasObject(
         tokenizerConfigDict,

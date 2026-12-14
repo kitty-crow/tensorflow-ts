@@ -159,10 +159,11 @@ describe('weight stream response boundary', () => {
 describe('sorted buffer search', () => {
   it('passes sparse slots unchanged to the comparator', () => {
     const slots = new Array<number>(1);
-    const compare = jasmine.createSpy('compare').and.returnValue(0);
+    const received: number[] = [];
+    const compare = (value: number) => {received.push(value); return 0;};
     expect(search(slots, compare)).toBe(0);
-    expect(compare.calls.count()).toBe(1);
-    expect(compare.calls.argsFor(0)).toEqual([undefined]);
+    expect(received.length).toBe(1);
+    expect(typeof received[0]).toBe('undefined');
   });
   it('returns minus one for missing values without reading outside the array', () => {
     const values = [1, 3, 5];

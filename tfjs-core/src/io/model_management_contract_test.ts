@@ -397,7 +397,7 @@ describe('browser storage request and removal contracts', () => {
     const success = <T>(req: IDBRequest<T>) => {
       const fn = req.onsuccess;
       if (fn == null) {throw new Error('Missing request success callback');}
-      fn.call(req, new Event('success'));
+      req.onsuccess(new Event('success'));
     };
     spyOn(env(), 'getBool').and.callThrough().withArgs('IS_BROWSER').and.returnValue(true);
     await withWindowFixture({indexedDB: factory}, async () => {

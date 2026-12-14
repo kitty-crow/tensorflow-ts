@@ -402,8 +402,8 @@ describeWithFlags('loadWeights', BROWSER_ENVS, () => {
       'paths': ['weightfile0'],
       'weights': [{
         'name': 'weight0',
-        // tslint:disable-next-line:no-any
-        'dtype': 'null' as any,
+        // @ts-expect-error: Invalid manifest dtype must be rejected at runtime.
+        'dtype': 'null',
         'shape': [3]
       }]
     }];

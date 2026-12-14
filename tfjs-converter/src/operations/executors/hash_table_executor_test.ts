@@ -53,7 +53,7 @@ describe('hash_table', () => {
   });
 
   it('preserves missing table lookups and registered special names', () => {
-    expect(resourceManager.getHashTableHandleByName('constructor')).toBeUndefined();
+    expect(typeof resourceManager.getHashTableHandleByName('constructor')).toBe('undefined');
     expect(resourceManager.getHashTableById(-1)).toBeUndefined();
     const table = new HashTable('string', 'float32');
     resourceManager.addHashTable('__proto__', table);
@@ -62,7 +62,7 @@ describe('hash_table', () => {
     const id = table.id;
     resourceManager.dispose();
     expect(resourceManager.getHashTableById(id)).toBeUndefined();
-    expect(resourceManager.getHashTableHandleByName('__proto__')).toBeUndefined();
+    expect(typeof resourceManager.getHashTableHandleByName('__proto__')).toBe('undefined');
   });
 
   describe('executeOp', () => {
