@@ -22,7 +22,7 @@ describeMathCPU('LayersModel.summary', () => {
 
   beforeEach(() => {
     consoleLogHistory = [];
-    spyOn(console, 'log').and.callFake((message?: string) => {
+    spyOn(console, 'log').and.callFake((message: string) => {
       consoleLogHistory.push(message);
     });
   });
@@ -92,8 +92,7 @@ describeMathCPU('LayersModel.summary', () => {
     });
 
     const messages: string[] = [];
-    // tslint:disable-next-line:no-any
-    function rerouteLog(message?: any, ...optionalParams: any[]) {
+    function rerouteLog(message: string) {
       messages.push(message);
     }
 

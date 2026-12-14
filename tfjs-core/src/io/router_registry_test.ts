@@ -119,12 +119,12 @@ describeWithFlags('IORouterRegistry', BROWSER_ENVS, () => {
     expect(tf.io.getLoadHandlers('localstorage://foo-model')).toEqual([]);
   });
 
-  const fakeLoadOptionsRouter = (url: string, loadOptions?: LoadOptions) => {
+  const fakeLoadOptionsRouter = (url: string, loadOptions: LoadOptions|null = null) => {
     return new FakeLoadOptionsHandler(url, loadOptions);
   };
 
   class FakeLoadOptionsHandler implements IOHandler {
-    constructor(url: string, private readonly loadOptions?: LoadOptions) {}
+    constructor(url: string, private readonly loadOptions: LoadOptions|null = null) {}
 
     async load(): Promise<ModelArtifacts> {
       return {};

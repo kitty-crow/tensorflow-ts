@@ -67,8 +67,8 @@ describeWithFlags('addN', ALL_ENVS, () => {
   });
 
   it('errors if argument is not an array', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tf.addN(tf.scalar(3) as any))
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
+    expect(() => tf.addN(tf.scalar(3)))
         .toThrowError(
             /The argument passed to tf.addN\(\) must be a list of tensors/);
   });

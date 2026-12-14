@@ -153,9 +153,9 @@ describeWithFlags('maxPool', ALL_ENVS, () => {
   });
 
   it('throws when x is not rank 3', () => {
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor2d([1, 2, 3, 4, 5, 6, 7, 8, 9], [3, 3]);
+    const x = tf.tensor2d([1, 2, 3, 4, 5, 6, 7, 8, 9], [3, 3]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.maxPool(x, 2, 1, 0)).toThrowError();
   });
 

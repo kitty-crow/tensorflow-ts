@@ -20,7 +20,7 @@
  */
 
 /* Original source: keras-nlp/models/gpt2/gpt2_causal_lm_preprocessor.py */
-import { NamedTensorMap, Tensor, serialization } from '@tensorflow/tfjs-core';
+import { NamedTensorMap, Tensor, serialization, util } from '@tensorflow/tfjs-core';
 
 import { GPT2Preprocessor, GPT2PreprocessorOptions, packXYSampleWeight } from './gpt2_preprocessor';
 import { NotImplementedError } from '../../../../errors';
@@ -67,10 +67,17 @@ export class GPT2CausalLMPreprocessor extends GPT2Preprocessor {
     kwargs: GPT2PreprocessorOptions
   ): Tensor|Tensor[] {
     const output = this.callAndPackArgs(inputs, kwargs);
-    if (kwargs.y) {
-      return (output as [NamedTensorMap, Tensor])[0]['tokenIds'];
+    const labelled = Boolean(kwargs.y ?? null);
+    if (labelled && !Array.isArray(output)) {
+      throw new Error('Expected packed GPT2 labels.');
     }
-    return (output as NamedTensorMap)['tokenIds'];
+    if (labelled && Array.isArray(output)) {
+      return util.requiredNamedEntry(output[0], 'tokenIds');
+    }
+    if (Array.isArray(output)) {
+      throw new Error('Expected unpacked GPT2 tokens.');
+    }
+    return util.requiredNamedEntry(output, 'tokenIds');
   }
 
   /**
@@ -100,7 +107,7 @@ export class GPT2CausalLMPreprocessor extends GPT2Preprocessor {
    * the sequence (as generation is expected to continue at the end of the
    * inputted prompt).
    */
-  generatePreprocess(x: Tensor, sequenceLength?: number): NamedTensorMap {
+  generatePreprocess(x: Tensor, sequenceLength: number|null = null): NamedTensorMap {
     throw new NotImplementedError();
   }
 

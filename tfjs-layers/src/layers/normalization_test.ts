@@ -551,7 +551,7 @@ describeMathCPUAndWebGL2('BatchNormalization Layers: Tensor', () => {
         {units: 1, kernelInitializer: 'ones', biasInitializer: 'zeros'}));
     model.compile({loss: 'meanSquaredError', optimizer: 'sgd'});
 
-    const xsData = [];
+    const xsData: number[] = [];
     for (let i = 0; i < 2 * 5 * 5 * 1; ++i) {
       xsData.push(i);
     }
@@ -609,7 +609,7 @@ describeMathCPUAndWebGL2('BatchNormalization Layers: Tensor', () => {
         {units: 1, kernelInitializer: 'ones', biasInitializer: 'zeros'}));
     model.compile({loss: 'meanSquaredError', optimizer: 'sgd'});
 
-    const xsData = [];
+    const xsData: number[] = [];
     for (let i = 0; i < 2 * 5 * 5 * 1; ++i) {
       xsData.push(i);
     }

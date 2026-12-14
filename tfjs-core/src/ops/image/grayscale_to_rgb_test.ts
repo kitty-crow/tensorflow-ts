@@ -17,7 +17,6 @@
 
 import * as tf from '../../index';
 import {ALL_ENVS, describeWithFlags} from '../../jasmine_util';
-import {Tensor2D} from '../../tensor';
 import {expectArraysClose} from '../../test_util';
 
 describeWithFlags('grayscaleToRGB', ALL_ENVS, () => {
@@ -77,8 +76,9 @@ describeWithFlags('grayscaleToRGB', ALL_ENVS, () => {
   });
 
   it('should throw an error because of image\'s rank is less than 2', () => {
-    const grayscale = tf.tensor1d([1, 2, 3]) as unknown as Tensor2D;
+    const grayscale = tf.tensor1d([1, 2, 3]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.image.grayscaleToRGB(grayscale))
         .toThrowError(/images must be at least rank 2/);
   });

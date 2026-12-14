@@ -33,7 +33,7 @@ import {slice} from './ops/slice';
 import {raggedGather} from './ops/ragged_gather';
 import {Environment, getQueryParams} from './environment';
 import {reduceBroadcastGradient, sumBroadcastGradient, savedBroadcastOperands} from './gradients/broadcast_grad_util';
-import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, NamedAttrMap, orderedKernelArgs, registerKernel, requireKernelNumber, requireKernelNumberArray, requireMirrorPadAttributes, requireOrderedKernelInputs, requireRotateAttributes, unregisterKernel} from './kernel_registry';
+import {getKernelsForBackend, GradConfig, KernelAttributes, KernelConfig, KernelFunc, NamedAttrMap, NamedTensorInfoMap, orderedKernelArgs, registerKernel, requireKernelNumber, requireKernelNumberArray, requireKernelStringArray, requireKernelTensor, requireKernelTensorList, requireMirrorPadAttributes, requireOrderedKernelInputs, requireRotateAttributes, unregisterKernel} from './kernel_registry';
 import {greaterEqualGradConfig} from './gradients/GreaterEqual_grad';
 import {tileGradConfig} from './gradients/Tile_grad';
 import {cumsumGradConfig} from './gradients/Cumsum_grad';
@@ -1515,6 +1515,33 @@ describe('checked numeric kernel attributes', () => {
     expect(() => requireMirrorPadAttributes({paddings: [[1]], mode: 'reflect'}))
         .toThrowError(TypeError);
     expect(() => requireMirrorPadAttributes({paddings, mode: 'invalid'}))
+        .toThrowError(TypeError);
+  });
+});
+
+
+describe('heterogeneous ragged kernel input validation', () => {
+  it('preserves tensor and array identity and validates entries before execution', () => {
+    const tensor: TensorInfo = {dataId: {}, shape: [0], dtype: 'int32'};
+    const tensors = [tensor];
+    const inputs: NamedTensorInfoMap = {values: tensor};
+    Object.defineProperty(inputs, 'splits', {value: tensors, configurable: true});
+    expect(requireKernelTensor(inputs, 'values')).toBe(tensor);
+    expect(requireKernelTensorList(inputs, 'splits')).toBe(tensors);
+    expect(() => requireKernelTensor(inputs, 'missing')).toThrowError(TypeError);
+    expect(() => requireKernelTensorList(inputs, 'values')).toThrowError(TypeError);
+    Object.defineProperty(inputs, 'splits', {value: new Array<TensorInfo>(1), configurable: true});
+    expect(() => requireKernelTensorList(inputs, 'splits')).toThrowError(TypeError);
+    Object.defineProperty(inputs, 'splits', {value: [], configurable: true});
+    expect(requireKernelTensorList(inputs, 'splits')).toEqual([]);
+  });
+
+  it('rejects non-string and sparse partition-type vectors without copying', () => {
+    const rowPartitionTypes = ['ROW_SPLITS', 'VALUE_ROWIDS'];
+    expect(requireKernelStringArray({rowPartitionTypes}, 'rowPartitionTypes')).toBe(rowPartitionTypes);
+    expect(() => requireKernelStringArray({rowPartitionTypes: [0]}, 'rowPartitionTypes'))
+        .toThrowError(TypeError);
+    expect(() => requireKernelStringArray({rowPartitionTypes: new Array<string>(1)}, 'rowPartitionTypes'))
         .toThrowError(TypeError);
   });
 });

@@ -70,8 +70,8 @@ describe('CallbackList', () => {
   it('Constructor with empty arg', async () => {
     const callbackList = new CallbackList();
     expect(callbackList.callbacks).toEqual([]);
-    await expectAsync(callbackList.onTrainBegin()).toBeResolved();
-    await expectAsync(callbackList.onTrainEnd()).toBeResolved();
+    await callbackList.onTrainBegin();
+    await callbackList.onTrainEnd();
     expect(callbackList.callbacks).toEqual([]);
   });
   it('Constructor and setParams with array of callbacks', () => {

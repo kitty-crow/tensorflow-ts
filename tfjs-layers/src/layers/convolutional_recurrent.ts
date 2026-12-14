@@ -478,7 +478,7 @@ export class ConvLSTM2DCell extends LSTMCell implements ConvRNN2DCell {
     return {...baseConfig, ...config};
   }
 
-  inputConv(x: Tensor, w: Tensor, b?: Tensor, padding?: PaddingMode) {
+  inputConv(x: Tensor, w: Tensor, b: Tensor|null = null, padding: PaddingMode|null = null) {
     const out = tfc.conv2d(
         x as tfc.Tensor3D, w as tfc.Tensor4D, this.strides as [number, number],
         (padding || 'valid') as 'same' | 'valid',

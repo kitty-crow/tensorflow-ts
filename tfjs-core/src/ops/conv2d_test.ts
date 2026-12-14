@@ -593,11 +593,11 @@ describeWithFlags('conv2d', ALL_ENVS, () => {
     const pad = 0;
     const stride = 1;
 
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor2d([1, 2, 3, 4], [2, 2]);
+    const x = tf.tensor2d([1, 2, 3, 4], [2, 2]);
     const w =
         tf.tensor4d([3, 1, 5, 0], [fSize, fSize, inputDepth, outputDepth]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.conv2d(x, w, stride, pad)).toThrowError();
   });
 
@@ -608,9 +608,9 @@ describeWithFlags('conv2d', ALL_ENVS, () => {
     const stride = 1;
 
     const x = tf.tensor3d([1, 2, 3, 4], inputShape);
-    // tslint:disable-next-line:no-any
-    const w: any = tf.tensor3d([3, 1, 5, 0], [2, 2, 1]);
+    const w = tf.tensor3d([3, 1, 5, 0], [2, 2, 1]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.conv2d(x, w, stride, pad)).toThrowError();
   });
 

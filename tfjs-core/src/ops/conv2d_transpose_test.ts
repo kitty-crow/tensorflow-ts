@@ -579,11 +579,11 @@ describeWithFlags('conv2dTranspose', ALL_ENVS, () => {
     const origPad = 0;
     const origStride = 1;
 
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor2d([2, 2], [2, 1]);
+    const x = tf.tensor2d([2, 2], [2, 1]);
     const w = tf.tensor4d(
         [3, 1, 5, 0], [fSize, fSize, origInputDepth, origOutputDepth]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.conv2dTranspose(x, w, [2, 2, 1], origStride, origPad))
         .toThrowError();
   });
@@ -597,9 +597,9 @@ describeWithFlags('conv2dTranspose', ALL_ENVS, () => {
     const origStride = 1;
 
     const x = tf.tensor3d([2], inputShape);
-    // tslint:disable-next-line:no-any
-    const w: any = tf.tensor3d([3, 1, 5, 0], [fSize, fSize, origInputDepth]);
+    const w = tf.tensor3d([3, 1, 5, 0], [fSize, fSize, origInputDepth]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.conv2dTranspose(x, w, [2, 2, 1], origStride, origPad))
         .toThrowError();
   });

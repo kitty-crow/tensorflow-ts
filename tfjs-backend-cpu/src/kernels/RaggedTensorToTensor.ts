@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, RaggedTensorToTensor, RaggedTensorToTensorAttrs, RaggedTensorToTensorInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {KernelConfig, requireKernelTensor, requireKernelTensorList, requireKernelStringArray, RaggedTensorToTensor, RaggedTensorToTensorAttrs, RaggedTensorToTensorInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendCPU} from '../backend_cpu';
 
@@ -48,5 +48,12 @@ export function raggedTensorToTensor(args: {
 export const raggedTensorToTensorConfig: KernelConfig = {
   kernelName: RaggedTensorToTensor,
   backendName: 'cpu',
-  kernelFunc: raggedTensorToTensor as unknown as KernelFunc,
+  kernelFunc: ({inputs, backend, attrs = {}}) => {
+    if (!(backend instanceof MathBackendCPU)) {
+      throw new TypeError('RaggedTensorToTensor requires a MathBackendCPU.');
+    }
+    return raggedTensorToTensor({inputs: {shape: requireKernelTensor(inputs, 'shape'), values: requireKernelTensor(inputs, 'values'),
+      defaultValue: requireKernelTensor(inputs, 'defaultValue'),
+      rowPartitionTensors: requireKernelTensorList(inputs, 'rowPartitionTensors')}, backend, attrs: {rowPartitionTypes: requireKernelStringArray(attrs, 'rowPartitionTypes')}});
+  },
 };

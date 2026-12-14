@@ -100,8 +100,8 @@ describeWithFlags('multinomial', ALL_ENVS, () => {
   });
 
   it('throws when passed a non-tensor', () => {
-    // tslint:disable-next-line:no-any
-    expect(() => tf.multinomial({} as any, NUM_SAMPLES, SEED))
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
+    expect(() => tf.multinomial({}, NUM_SAMPLES, SEED))
         .toThrowError(
             /Argument 'logits' passed to 'multinomial' must be a Tensor/);
   });

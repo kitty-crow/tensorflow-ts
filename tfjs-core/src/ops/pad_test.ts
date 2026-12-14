@@ -69,8 +69,8 @@ describeWithFlags('pad 1d', ALL_ENVS, () => {
   it('Should handle invalid paddings', () => {
     const a = tf.tensor1d([1, 2, 3, 4], 'int32');
     const f = () => {
-      // tslint:disable-next-line:no-any
-      tf.pad1d(a, [2, 2, 2] as any);
+      // @ts-expect-error: Malformed padding is intentionally rejected at runtime.
+      tf.pad1d(a, [2, 2, 2]);
     };
     expect(f).toThrowError();
   });
@@ -171,8 +171,8 @@ describeWithFlags('pad 2d', ALL_ENVS, () => {
   it('Should handle invalid paddings', () => {
     const a = tf.tensor2d([[1], [2]], [2, 1], 'int32');
     const f = () => {
-      // tslint:disable-next-line:no-any
-      tf.pad2d(a, [[2, 2, 2], [1, 1, 1]] as any);
+      // @ts-expect-error: Malformed padding is intentionally rejected at runtime.
+      tf.pad2d(a, [[2, 2, 2], [1, 1, 1]]);
     };
     expect(f).toThrowError();
   });

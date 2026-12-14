@@ -279,7 +279,7 @@ describe('LazyIterator', () => {
       async next(): Promise<IteratorResult<T, null>> {
         while (true) {
           const item = await this.upstream.next();
-          if (item.done || this.predicate(item.value)) {
+          if ((item.done ?? false) || this.predicate(item.value)) {
             return item;
           }
         }

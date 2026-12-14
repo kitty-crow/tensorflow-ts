@@ -38,7 +38,7 @@ describe('Backend registration', () => {
     // Registering a backend changes global state (engine), so we wrap
     // registration to automatically remove registered backend at the end
     // of each test.
-    registerBackend = (name, factory, priority) => {
+    registerBackend = (name, factory, priority: number|null = null) => {
       registeredBackends.push(name);
       return tf.registerBackend(name, factory, priority ?? 1);
     };

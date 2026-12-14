@@ -274,9 +274,9 @@ describeWithFlags('conv1d', ALL_ENVS, () => {
     const dilation = 1;
 
     const x = tf.tensor3d([1, 2, 3, 4], inputShape);
-    // tslint:disable-next-line:no-any
-    const w: any = tf.tensor4d([3, 1, 5, 0], [2, 2, 1, 1]);
+    const w = tf.tensor4d([3, 1, 5, 0], [2, 2, 1, 1]);
 
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.conv1d(x, w, stride, pad, dataFormat, dilation))
         .toThrowError();
   });

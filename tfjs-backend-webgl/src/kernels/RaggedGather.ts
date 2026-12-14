@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, RaggedGather, RaggedGatherAttrs, RaggedGatherInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {KernelConfig, requireKernelTensor, requireKernelTensorList, requireKernelNumber, RaggedGather, RaggedGatherAttrs, RaggedGatherInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {raggedGatherImplCPU} from '../kernel_utils/shared';
@@ -53,5 +53,12 @@ export function raggedGather(args: {
 export const raggedGatherConfig: KernelConfig = {
   kernelName: RaggedGather,
   backendName: 'webgl',
-  kernelFunc: raggedGather as unknown as KernelFunc,
+  kernelFunc: ({inputs, backend, attrs = {}}) => {
+    if (!(backend instanceof MathBackendWebGL)) {
+      throw new TypeError('RaggedGather requires a MathBackendWebGL.');
+    }
+    return raggedGather({inputs: {paramsNestedSplits: requireKernelTensorList(inputs, 'paramsNestedSplits'),
+      paramsDenseValues: requireKernelTensor(inputs, 'paramsDenseValues'),
+      indices: requireKernelTensor(inputs, 'indices')}, backend, attrs: {outputRaggedRank: requireKernelNumber(attrs, 'outputRaggedRank')}});
+  },
 };

@@ -133,8 +133,8 @@ function summarizeRecord(value: number|number[]|tf.Tensor):
  *     each column.
  */
 export async function computeDatasetStatistics(
-    dataset: Dataset<TabularRecord>, sampleSize?: number,
-    shuffleWindowSize?: number): Promise<DatasetStatistics> {
+    dataset: Dataset<TabularRecord>, sampleSize: number|null = null,
+    shuffleWindowSize: number|null = null): Promise<DatasetStatistics> {
   let sampleDataset = dataset;
   // TODO(soergel): allow for deep shuffle where possible.
   if (shuffleWindowSize != null) {

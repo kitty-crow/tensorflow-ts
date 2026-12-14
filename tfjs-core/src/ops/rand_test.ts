@@ -285,8 +285,7 @@ describe('UniformRandom', () => {
     const min = 0;
     const max = 1;
     const dtype = 'float32';
-    const seed: number = undefined;
-    const rand = new UniformRandom(min, max, dtype, seed);
+    const rand = new UniformRandom(min, max, dtype);
     const x = rand.nextValue();
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x).toBeLessThan(1);

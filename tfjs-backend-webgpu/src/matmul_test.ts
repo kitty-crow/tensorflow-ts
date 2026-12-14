@@ -1962,10 +1962,14 @@ function matmulBatchTest(programType: MatMulProgramType) {
 }
 
 for (let i = 0; i < MatMulProgramType.MatMulMax; i++) {
-  describeWithFlags(`matmul ${MatMulProgramType[i]}`, ALL_ENVS, matmulTest(i));
+  const name = MatMulProgramType[i] ?? null;
+  if (name == null) {
+    throw new Error(`Missing matmul program name ${i}`);
+  }
+  describeWithFlags(`matmul ${name}`, ALL_ENVS, matmulTest(i));
   // Skip MatMulSplitKProgram since it doesn't support batch > 1;
   if (i !== MatMulProgramType.MatMulSplitKProgram) {
     describeWithFlags(
-        `matmulBatch ${MatMulProgramType[i]}`, ALL_ENVS, matmulBatchTest(i));
+        `matmulBatch ${name}`, ALL_ENVS, matmulBatchTest(i));
   }
 }

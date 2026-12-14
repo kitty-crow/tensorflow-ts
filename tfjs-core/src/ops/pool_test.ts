@@ -122,10 +122,8 @@ describeWithFlags('pool', ALL_ENVS, () => {
     const windowShape = 2;
     const padding = 0;
     const dilationRate = 2;
-    const strides: number = undefined;
-
     const result =
-        tf.pool(x, windowShape, 'max', padding, dilationRate, strides);
+        tf.pool(x, windowShape, 'max', padding, dilationRate);
 
     expect(result.shape).toEqual([2, 2, 1]);
     expectArraysClose(await result.data(), [11, 12, 15, 16]);
@@ -205,12 +203,8 @@ describeWithFlags('poolBackprop', ALL_ENVS, () => {
 
     const windowShape = 2;
     const padding = 0;
-    const dilationRate: number = undefined;
-    const strides: number = undefined;
-
     const dx = tf.grad(
-        (x: tf.Tensor3D) =>
-            x.pool(windowShape, 'max', padding, dilationRate, strides))(x, dy);
+        (x: tf.Tensor3D) => x.pool(windowShape, 'max', padding))(x, dy);
 
     expect(dx.shape).toEqual(x.shape);
     expectArraysClose(await dx.data(), expected);

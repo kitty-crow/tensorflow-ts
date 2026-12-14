@@ -143,6 +143,52 @@ export interface NamedAttrMap {
   [name: string]: Attribute;
 }
 
+/** Check a tensor's storage identity and shape at a heterogeneous kernel boundary. */
+function isKernelTensorInfo(value: TensorInfo|null): value is TensorInfo {
+  if (value == null || typeof value !== 'object' ||
+      value.dataId == null || typeof value.dataId !== 'object' ||
+      !Array.isArray(value.shape) ||
+      !['float32', 'int32', 'bool', 'complex64', 'string'].includes(value.dtype)) {
+    return false;
+  }
+  for (const dimension of value.shape) {
+    if (typeof dimension !== 'number') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Validate a single tensor without converting or cloning its metadata. */
+export function requireKernelTensor(inputs: NamedTensorInfoMap, key: string): TensorInfo {
+  const value = inputs[key] ?? null;
+  if (!isKernelTensorInfo(value)) {
+    throw new TypeError(`Kernel requires tensor input ${key}.`);
+  }
+  return value;
+}
+
+function isKernelTensorList(value: TensorInfo|TensorInfo[]|null): value is TensorInfo[] {
+  if (!Array.isArray(value)) {
+    return false;
+  }
+  for (const entry of value) {
+    if (!isKernelTensorInfo(entry)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Ragged kernels carry actual tensor lists through the legacy named map. */
+export function requireKernelTensorList(inputs: NamedTensorInfoMap, key: string): TensorInfo[] {
+  const value = inputs[key] ?? null;
+  if (!isKernelTensorList(value)) {
+    throw new TypeError(`Kernel requires tensor list input ${key}.`);
+  }
+  return value;
+}
+
 /** Validate required numeric attributes without discarding zero, NaN or infinity. */
 export function requireKernelNumber(attrs: NamedAttrMap, key: string): number {
   const value = attrs[key] ?? null;
@@ -154,6 +200,27 @@ export function requireKernelNumber(attrs: NamedAttrMap, key: string): number {
 
 function isKernelArray(value: Attribute|null): value is Attribute[] {
   return Array.isArray(value);
+}
+
+function isKernelStringArray(value: Attribute|null): value is string[] {
+  if (!isKernelArray(value)) {
+    return false;
+  }
+  for (const entry of value) {
+    if (typeof entry !== 'string') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Read a required string vector, preserving its identity and empty form. */
+export function requireKernelStringArray(attrs: NamedAttrMap, key: string): string[] {
+  const value = attrs[key] ?? null;
+  if (!isKernelStringArray(value)) {
+    throw new TypeError(`Kernel requires a string array ${key} attribute.`);
+  }
+  return value;
 }
 
 function isKernelNumberArray(value: Attribute|null): value is number[] {

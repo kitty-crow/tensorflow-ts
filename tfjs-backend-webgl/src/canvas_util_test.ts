@@ -23,9 +23,7 @@ import {getWebGLContext} from './canvas_util';
 describeWithFlags('canvas_util', BROWSER_ENVS, () => {
   it('Returns a valid canvas', () => {
     const canvas =
-        getWebGLContext(tf.env().getNumber('WEBGL_VERSION')).canvas as
-            // tslint:disable-next-line: no-any
-            any;
+        getWebGLContext(tf.env().getNumber('WEBGL_VERSION')).canvas;
     expect(
         (canvas instanceof HTMLCanvasElement) ||
         (canvas instanceof OffscreenCanvas))

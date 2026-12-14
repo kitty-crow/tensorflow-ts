@@ -99,8 +99,8 @@ describeWithFlags('reverse3d', ALL_ENVS, () => {
   });
 
   it('throws error with invalid input', () => {
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor2d([1, 20, 300, 4], [1, 4]);
+    const x = tf.tensor2d([1, 20, 300, 4], [1, 4]);
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.reverse3d(x, [1])).toThrowError();
   });
 

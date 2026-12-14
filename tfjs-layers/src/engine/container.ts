@@ -745,7 +745,7 @@ export abstract class Container extends Layer {
    * @return null or a tensor (or list of tensors, one per output tensor of the
    * layer).
    */
-  override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor
+  override computeMask(inputs: Tensor|Tensor[], mask: Tensor|Tensor[]|null = null): Tensor
       |Tensor[] {
     return tidy(() => {
       inputs = generic_utils.toList(inputs);

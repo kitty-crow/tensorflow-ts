@@ -262,7 +262,7 @@ export abstract class Merge extends Layer {
     return outputShape;
   }
 
-  override computeMask(inputs: Tensor|Tensor[], mask?: Tensor|Tensor[]): Tensor {
+  override computeMask(inputs: Tensor|Tensor[], mask: Tensor|Tensor[]|null = null): Tensor {
     return tfc.tidy(() => computeElementwiseMask(inputs, mask));
   }
 }

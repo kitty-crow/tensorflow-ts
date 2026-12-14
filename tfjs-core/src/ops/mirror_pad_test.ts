@@ -128,8 +128,8 @@ describeWithFlags('mirrorPad', ALL_ENVS, () => {
   it('Should handle invalid paddings', () => {
     const a = tf.tensor1d([1, 2, 3, 4], 'int32');
     const f = () => {
-      // tslint:disable-next-line:no-any
-      tf.mirrorPad(a, [2, 2, 2] as any, 'reflect');
+      // @ts-expect-error: Malformed padding is intentionally rejected at runtime.
+      tf.mirrorPad(a, [2, 2, 2], 'reflect');
     };
     expect(f).toThrowError();
   });

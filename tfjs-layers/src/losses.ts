@@ -22,7 +22,7 @@ import {LossOrMetricFn} from './types';
  * @param x
  * @param axis Axis along which to perform normalization.
  */
-export function l2Normalize(x: Tensor, axis?: number): Tensor {
+export function l2Normalize(x: Tensor, axis: number|null = null): Tensor {
   return tidy(() => {
     if (x.dtype !== 'float32') {
       x = tfc.cast(x, 'float32');

@@ -27,8 +27,8 @@ describeWithFlags('Concat', WEBGL_ENVS, () => {
      async () => {
        const x1 = tf.tensor3d([1, 2, 3, 4], [2, 2, 1]);
        const tensorNum = tf.env().getNumber('WEBGL_MAX_TEXTURES_IN_SHADER') + 1;
-       const input = [];
-       const expected = [];
+       const input: tf.Tensor3D[] = [];
+       const expected: number[] = [];
        for (let i = 0; i < tensorNum; i++) {
          input.push(x1);
          expected.push(1, 2, 3, 4);

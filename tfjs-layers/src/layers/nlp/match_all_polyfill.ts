@@ -16,7 +16,7 @@
  */
 
 // TODO(mattSoulanille): Replace this with automatic polyfilling using core-js.
-export function *matchAll(str: string, regexp: RegExp): IterableIterator<RegExpMatchArray> {
+export function *matchAll(str: string, regexp: RegExp): Generator<RegExpMatchArray, void, void> {
   // Remove the global flag since str.match does not work with it.
   const flags = regexp.flags.replace(/g/g, '');
   regexp = new RegExp(regexp, flags);

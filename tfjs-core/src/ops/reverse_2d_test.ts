@@ -51,8 +51,8 @@ describeWithFlags('reverse2d', ALL_ENVS, () => {
   });
 
   it('throws error with invalid input', () => {
-    // tslint:disable-next-line:no-any
-    const x: any = tf.tensor1d([1, 20, 300, 4]);
+    const x = tf.tensor1d([1, 20, 300, 4]);
+    // @ts-expect-error: Deliberately invalid input; the public type and runtime rejection must both hold.
     expect(() => tf.reverse2d(x, [0])).toThrowError();
   });
 

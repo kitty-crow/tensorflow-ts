@@ -15,7 +15,7 @@
  * =============================================================================
  */
 
-import {KernelConfig, KernelFunc, RaggedTensorToTensor, RaggedTensorToTensorAttrs, RaggedTensorToTensorInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
+import {KernelConfig, requireKernelTensor, requireKernelTensorList, requireKernelStringArray, RaggedTensorToTensor, RaggedTensorToTensorAttrs, RaggedTensorToTensorInputs, TensorInfo, TypedArray} from '@tensorflow/tfjs-core';
 
 import {MathBackendWebGL} from '../backend_webgl';
 import {raggedTensorToTensorImplCPU} from '../kernel_utils/shared';
@@ -45,5 +45,12 @@ export function raggedTensorToTensor(args: {
 export const raggedTensorToTensorConfig: KernelConfig = {
   kernelName: RaggedTensorToTensor,
   backendName: 'webgl',
-  kernelFunc: raggedTensorToTensor as unknown as KernelFunc,
+  kernelFunc: ({inputs, backend, attrs = {}}) => {
+    if (!(backend instanceof MathBackendWebGL)) {
+      throw new TypeError('RaggedTensorToTensor requires a MathBackendWebGL.');
+    }
+    return raggedTensorToTensor({inputs: {shape: requireKernelTensor(inputs, 'shape'), values: requireKernelTensor(inputs, 'values'),
+      defaultValue: requireKernelTensor(inputs, 'defaultValue'),
+      rowPartitionTensors: requireKernelTensorList(inputs, 'rowPartitionTensors')}, backend, attrs: {rowPartitionTypes: requireKernelStringArray(attrs, 'rowPartitionTypes')}});
+  },
 };
