@@ -24,7 +24,7 @@ import {BincountProgram} from './bincount_webgpu';
 import {DepthToSpaceProgram} from './depth_to_space_webgpu';
 import {FromPixelsProgram} from './from_pixels_webgpu';
 import {completePipelineCache, gpuTimestampMilliseconds, requireGPUBuffer, WebGPUBackend} from './backend_webgpu';
-import {drawAlpha} from './kernels/Draw';
+import {drawAlpha, registeredDrawAlpha} from './kernels/Draw';
 import {fusedDepthwiseConv2D} from './kernels/FusedDepthwiseConv2D';
 import {concat} from './kernels/Concat';
 import {pack} from './kernels/Pack';
@@ -1040,6 +1040,15 @@ describe('WebGPU draw and depthwise defaults', () => {
     expect(drawAlpha({options: {imageOptions: {alpha: 0}}})).toBe(1);
     expect(drawAlpha({options: {imageOptions: {alpha: NaN}}})).toBe(1);
     expect(drawAlpha({options: {imageOptions: {alpha: 0.25}}})).toBe(0.25);
+  });
+
+  it('decodes named Draw attributes and rejects array-shaped options', () => {
+    expect(registeredDrawAlpha({})).toBe(1);
+    expect(registeredDrawAlpha({options: [0.25]})).toBe(1);
+    expect(registeredDrawAlpha({options: {imageOptions: [0.25]}})).toBe(1);
+    expect(registeredDrawAlpha({options: {imageOptions: {alpha: 0}}})).toBe(1);
+    expect(registeredDrawAlpha({options: {imageOptions: {alpha: NaN}}})).toBe(1);
+    expect(registeredDrawAlpha({options: {imageOptions: {alpha: 0.25}}})).toBe(0.25);
   });
 
   it('preserves missing, zero and nonzero depthwise leaky slopes and optional inputs', () => {

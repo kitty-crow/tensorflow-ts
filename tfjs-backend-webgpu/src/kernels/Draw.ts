@@ -99,15 +99,19 @@ function isDrawCanvas(value: object|string|number|boolean): value is HTMLCanvasE
        Object.prototype.toString.call(value) === '[object HTMLCanvasElement]');
 }
 
+/** Named attribute maps are non-array objects, unlike recursive attribute arrays. */
+function isDrawOptionMap(value: NamedAttrMap[string]|null): value is NamedAttrMap {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
 /** Decode only the options consumed by this kernel at the legacy registry boundary. */
-function registeredDrawAlpha(attributes: NamedAttrMap): number {
+export function registeredDrawAlpha(attributes: NamedAttrMap): number {
   const options = attributes.options ?? null;
-  if (options == null || typeof options !== 'object' || Array.isArray(options)) {
+  if (!isDrawOptionMap(options)) {
     return 1;
   }
   const imageOptions = options.imageOptions ?? null;
-  if (imageOptions == null || typeof imageOptions !== 'object' ||
-      Array.isArray(imageOptions)) {
+  if (!isDrawOptionMap(imageOptions)) {
     return 1;
   }
   const value = imageOptions.alpha ?? null;
