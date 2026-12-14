@@ -119,9 +119,12 @@ describe('OperationExecutor', () => {
       registerOp('const', (node) => {
         const a = test_util.requiredTestElement(node.inputs, 0);
         const b = test_util.requiredTestElement(node.inputs, 1);
-        const attrC = node.attrs['c'] as Tensor;
-        const attrD = node.attrs['d'] as number;
-        return [add(mul(attrC.dataSync()[0], a), mul(attrD, b))];
+        const attrC = test_util.requiredTestEntry(node.attrs, 'c');
+        const attrD = test_util.requiredTestEntry(node.attrs, 'd');
+        if (!(attrC instanceof Tensor) || typeof attrD !== 'number') {
+          throw new Error('Expected tensor c and numeric d attributes.');
+        }
+        return [add(mul(test_util.requiredTestElement(attrC.dataSync(), 0), a), mul(attrD, b))];
       });
 
       node.category = 'custom';

@@ -22,7 +22,7 @@ import {expectArraysClose} from '../test_util';
 describeWithFlags('lowerBound', ALL_ENVS, () => {
   it('test1D', async () => {
     // Tests against numpy generated data.
-    const NUMPY_DATA = {
+    const NUMPY_DATA: Record<'float32'|'int32', [number[], number[], number[]]> = {
       'float32': [
         [
           -945.2247924804688,  -921.8904418945312, -829.9115600585938,

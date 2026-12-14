@@ -145,8 +145,7 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
         .toEqual(
             saveResult1.modelArtifactsInfo.modelTopologyType);
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'modelTopologyBytes'))
-        .toEqual(requiredTestValue(saveResult1.modelArtifactsInfo
-                     .modelTopologyBytes, 'modelTopologyBytes'));
+        .toEqual(requiredTestProperty(saveResult1.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'weightSpecsBytes'))
         .toEqual(
             // CG305: weightSpecsBytes is optional in the public IO contract;
@@ -163,8 +162,7 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
         .toEqual(
             saveResult2.modelArtifactsInfo.modelTopologyType);
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'modelTopologyBytes'))
-        .toEqual(requiredTestValue(saveResult2.modelArtifactsInfo
-                     .modelTopologyBytes, 'modelTopologyBytes'));
+        .toEqual(requiredTestProperty(saveResult2.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightSpecsBytes'))
         .toEqual(
             // CG305: weightSpecsBytes is optional in the public IO contract;

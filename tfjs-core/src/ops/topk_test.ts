@@ -217,8 +217,8 @@ describeWithFlags('topk', ALL_ENVS, () => {
     ]);
 
     const indicesData = await indices.data();
-    const onesIndices = indicesData.filter((index: number) => a[index] === 1);
-    const twosIndices = indicesData.filter((index: number) => a[index] === 2);
+    const onesIndices = indicesData.filter((index: number) => tf.test_util.requiredTestElement(a, index) === 1);
+    const twosIndices = indicesData.filter((index: number) => tf.test_util.requiredTestElement(a, index) === 2);
     expectArraysClose(onesIndices, [
       0,  1,  3,  5,  6,  7,  10, 11, 13, 14, 16, 17, 19,
       20, 22, 24, 25, 26, 28, 29, 31, 32, 34, 35, 36, 37,

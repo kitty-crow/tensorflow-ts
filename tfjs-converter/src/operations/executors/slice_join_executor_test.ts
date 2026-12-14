@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-import {Tensor, test_util} from '@tensorflow/tfjs-core';
+import {Tensor, TensorLike, test_util} from '@tensorflow/tfjs-core';
 // tslint:disable-next-line: no-imports-from-dist
 import * as tfOps from '@tensorflow/tfjs-core/dist/ops/ops_for_converter';
 
@@ -156,11 +156,18 @@ describe('slice join', () => {
         node.op = 'Pack';
         node.inputParams.tensors = createTensorsAttr(0, 0);
         node.attrParams.axis = createNumberAttr(4);
-        spyOps.stack.and.returnValue(input1[0]);
+        const calls: Array<{tensors: Array<Tensor|TensorLike>, axis: number}> = [];
+        spyOps.stack.and.callFake((tensors: Array<Tensor|TensorLike>, axis: number) => {
+          if (axis == null) {
+            throw new Error('Expected explicit stack axis.');
+          }
+          calls.push({tensors, axis});
+          return input1[0];
+        });
         executeOp(node, {input1, input2, input3}, context, spyOpsAsTfOps);
 
         expect(spyOps.stack).toHaveBeenCalled();
-        const [tensors, axis] = spyOps.stack.calls.mostRecent().args;
+        const {tensors, axis} = test_util.requiredTestElement(calls, 0);
         expect(tensors.length).toBe(3);
         expect(test_util.requiredTestElement(tensors, 0) === input1[0]).toBe(true);
         expect(test_util.requiredTestElement(tensors, 1) === input2[0]).toBe(true);
@@ -179,11 +186,18 @@ describe('slice join', () => {
         node.inputNames = ['input1', 'input2', 'input3', 'input4'];
         node.inputParams.tensors = createTensorsAttr(0, 0);
         node.attrParams.axis = createNumberAttr(4);
-        spyOps.stack.and.returnValue(input1[0]);
+        const calls: Array<{tensors: Array<Tensor|TensorLike>, axis: number}> = [];
+        spyOps.stack.and.callFake((tensors: Array<Tensor|TensorLike>, axis: number) => {
+          if (axis == null) {
+            throw new Error('Expected explicit stack axis.');
+          }
+          calls.push({tensors, axis});
+          return input1[0];
+        });
         executeOp(
             node, {input1, input2, input3, input4}, context, spyOpsAsTfOps);
 
-        const [tensors, axis] = spyOps.stack.calls.mostRecent().args;
+        const {tensors, axis} = test_util.requiredTestElement(calls, 0);
         expect(tensors.length).toBe(4);
         expect(test_util.requiredTestElement(tensors, 0) === input1[0]).toBe(true);
         expect(test_util.requiredTestElement(tensors, 1) === input2[0]).toBe(true);

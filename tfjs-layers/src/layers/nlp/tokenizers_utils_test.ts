@@ -76,7 +76,7 @@ describe('createStaticHashtable', () => {
     expect(byte2Unicode.get(-1)).toBe('');
 
     expectTensorsClose(
-      (byte2Unicode.lookup([tensor([33, 133])]))[0],
+      requiredTestElement(byte2Unicode.lookup([tensor([33, 133])]), 0),
       tensor(['!', '\x85']));
   });
 
@@ -89,7 +89,7 @@ describe('createStaticHashtable', () => {
     expect(unicode2Byte.get('😁')).toBe(-1);
 
     expectTensorsClose(
-      (unicode2Byte.lookup([tensor(['!', '{'])]))[0],
+      requiredTestElement(unicode2Byte.lookup([tensor(['!', '{'])]), 0),
       tensor([33, 123]));
   });
 });

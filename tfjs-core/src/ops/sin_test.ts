@@ -28,7 +28,7 @@ describeWithFlags('sin', ALL_ENVS, () => {
 
     const expected: number[] = [];
     for (let i = 0; i < a.size; i++) {
-      expected[i] = Math.sin(values[i]);
+      expected[i] = Math.sin(tf.test_util.requiredTestElement(values, i));
     }
     expectArraysClose(await result.data(), expected);
   });
@@ -100,7 +100,7 @@ describeWithFlags('sin', ALL_ENVS, () => {
 
     const expected: number[] = [];
     for (let i = 0; i < values.length; i++) {
-      expected[i] = Math.sin(values[i]);
+      expected[i] = Math.sin(tf.test_util.requiredTestElement(values, i));
     }
     expectArraysClose(await result.data(), expected);
   });

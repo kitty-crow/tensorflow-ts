@@ -29,7 +29,7 @@ export const rangeConfig: KernelConfig = {
     const stop = requireKernelNumber(attrs, 'stop');
     const step = requireKernelNumber(attrs, 'step');
     const dtype = attrs.dtype ?? null;
-    if (dtype !== 'float32' && dtype !== 'int32') {
+    if (typeof dtype !== 'string' || (dtype !== 'float32' && dtype !== 'int32')) {
       throw new TypeError('Range requires a float32 or int32 dtype.');
     }
 

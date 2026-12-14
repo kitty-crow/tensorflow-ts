@@ -125,7 +125,8 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
        expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'))
            .toEqual(weightData1.byteLength);
 
-       const loadedArtifacts = await handler.load();
+       const load = requiredTestProperty(handler, 'load');
+       const loadedArtifacts = await Reflect.apply(load, handler, []);
        // CG305: modelTopology is optional in the public IO contract;
        // requiredTestValue rejects its absence before the assertion.
        //@cg-expect-error
@@ -204,7 +205,8 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
        expect(requiredTestValue(saveResult2.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'))
            .toEqual(weightData2.byteLength);
 
-       const loadedArtifacts = await handler1.load();
+       const load = requiredTestProperty(handler1, 'load');
+       const loadedArtifacts = await Reflect.apply(load, handler1, []);
        // CG305: modelTopology is optional in the public IO contract;
        // requiredTestValue rejects its absence before the assertion.
        //@cg-expect-error
@@ -220,7 +222,8 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
   it('Loading nonexistent model fails', runWithLock(async () => {
        const handler = tf.test_util.requiredTestElement(tf.io.getSaveHandlers('indexeddb://NonexistentModel'), 0);
 
-       expect(await fixtureChecks.rejectedErrorMessage(handler.load())).toBe('Cannot find model ' +
+       const load = requiredTestProperty(handler, 'load');
+       expect(await fixtureChecks.rejectedErrorMessage(Reflect.apply(load, handler, []))).toBe('Cannot find model ' +
                  'with path \'NonexistentModel\' in IndexedDB.');
      }));
 
@@ -376,14 +379,8 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
      }));
 
   it('Manager: Failed removeModel', runWithLock(async () => {
-       try {
-         // Attempt to delete a nonexistent model is expected to fail.
-         await new BrowserIndexedDBManager().removeModel('nonexistent');
-         fail('Deleting nonexistent model succeeded unexpectedly.');
-       } catch (err) {
-         expect(requiredTestErrorMessage(err))
-             .toEqual(
-                 'Cannot find model with path \'nonexistent\' in IndexedDB.');
-       }
+       expect(await fixtureChecks.rejectedErrorMessage(
+           new BrowserIndexedDBManager().removeModel('nonexistent')))
+           .toEqual("Cannot find model with path 'nonexistent' in IndexedDB.");
      }));
 });

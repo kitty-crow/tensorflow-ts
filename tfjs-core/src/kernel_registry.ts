@@ -226,7 +226,7 @@ export function requireMirrorPadAttributes(attrs: NamedAttrMap): {
   if (!isKernelPaddingPairs(paddings)) {
     throw new TypeError('MirrorPad requires numeric padding pairs.');
   }
-  if (mode !== 'reflect' && mode !== 'symmetric') {
+  if (typeof mode !== 'string' || (mode !== 'reflect' && mode !== 'symmetric')) {
     throw new TypeError('MirrorPad requires reflect or symmetric mode.');
   }
   return {paddings, mode};

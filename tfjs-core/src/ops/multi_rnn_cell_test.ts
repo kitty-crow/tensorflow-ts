@@ -62,10 +62,10 @@ describeWithFlags('lstm', ALL_ENVS, () => {
 
     const output = tf.multiRNNCell([lstm1, lstm2], onehot.toTensor(), c, h);
 
-    expectArraysClose(await output[0][0].data(), [-0.7440074682235718]);
-    expectArraysClose(await output[0][1].data(), [0.7460772395133972]);
-    expectArraysClose(await output[1][0].data(), [-0.5802832245826721]);
-    expectArraysClose(await output[1][1].data(), [0.5745711922645569]);
+    expectArraysClose(await tf.test_util.requiredTestElement(output[0], 0).data(), [-0.7440074682235718]);
+    expectArraysClose(await tf.test_util.requiredTestElement(output[0], 1).data(), [0.7460772395133972]);
+    expectArraysClose(await tf.test_util.requiredTestElement(output[1], 0).data(), [-0.5802832245826721]);
+    expectArraysClose(await tf.test_util.requiredTestElement(output[1], 1).data(), [0.5745711922645569]);
   });
 });
 

@@ -366,7 +366,7 @@ describeWithFlags('customGradient', ALL_ENVS, () => {
       const value = tf.pow(a, b);
       save([a]);
       const gradFunc = (dy: tf.Tensor, saved: Tensor[]) => {
-        const [a] = saved;
+        const a = tf.test_util.requiredTestElement(saved, 0);
         return dy.mul(a);
       };
       return {value, gradFunc};
@@ -386,7 +386,7 @@ describeWithFlags('customGradient', ALL_ENVS, () => {
       return {
         value: x.square(),
         gradFunc: (dy, saved: Tensor[]) => {
-          const [x] = saved;
+          const x = tf.test_util.requiredTestElement(saved, 0);
           return dy.mul(x.abs());
         }
       };

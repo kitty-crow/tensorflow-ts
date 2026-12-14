@@ -63,7 +63,7 @@ function checkKernelProfile(acturalVal: KernelProfile, truthVal: {
   expect(acturalVal.kernelName).toBe(truthVal.kernelName);
   expect(acturalVal.inputs).toBe(truthVal.inputs);
   acturalVal.outputs.forEach((output, index) => {
-    expect(output).toBe(truthVal.outputs[index]);
+    expect(output).toBe(tf.test_util.requiredTestElement(truthVal.outputs, index));
   });
 
   const promiseContainer = [
@@ -231,9 +231,11 @@ describeWithFlags('profiler.Logger', ALL_ENVS, () => {
     const inputs: NamedTensorMap = {
       'x': tf.tensor1d([1]),
       'filter': tf.tensor1d([1]),
-      'bias': tf.tensor1d([1]),
-      'preluActivationWeights': undefined
+      'bias': tf.tensor1d([1])
     };
+    Object.defineProperty(inputs, 'preluActivationWeights', {
+      writable: true, enumerable: true, configurable: true
+    });
     const extraInfo = '';
     const logger = new Logger();
     spyOn(console, 'log');

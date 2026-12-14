@@ -38,8 +38,8 @@ export const fillConfig: KernelConfig = {
     if (dtype == null) {
       dtype = (typeof value === 'number') ? 'float32' : 'string';
     }
-    if (dtype !== 'float32' && dtype !== 'int32' && dtype !== 'bool' &&
-        dtype !== 'complex64' && dtype !== 'string') {
+    if (typeof dtype !== 'string' || (dtype !== 'float32' && dtype !== 'int32' &&
+        dtype !== 'bool' && dtype !== 'complex64' && dtype !== 'string')) {
       throw new TypeError('Fill requires a supported dtype.');
     }
     const shapeTensor = tensor1d(shape, 'int32');

@@ -81,7 +81,8 @@ describeMathCPUAndGPU('meanSquaredLogarithmicError', () => {
     const logY = y.map(calcLog);
     let acc = 0.0;
     for (let i = 0; i < x.length; i++) {
-      const diff = logX[i] - logY[i];
+      const diff = fixtureTestUtil.requiredTestElement(logX, i) -
+          fixtureTestUtil.requiredTestElement(logY, i);
       acc += diff * diff;
     }
     return acc / x.length;

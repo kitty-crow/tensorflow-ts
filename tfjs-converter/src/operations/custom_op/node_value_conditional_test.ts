@@ -987,10 +987,13 @@ describe('graph model loader field and ownership contracts', () => {
   it('retains streaming callback receiver, getter order and decoder error timing', async () => {
     const reads: string[] = [];
     const stream = new ReadableStream<ArrayBuffer>({start(controller) {controller.close();}});
-    const reader = stream.getReader;
-    spyOn(stream, 'getReader').and.callFake(() => {
-      reads.push('reader');
-      return Reflect.apply(reader, stream, []);
+    const reader: () => ReadableStreamDefaultReader<ArrayBuffer> = stream.getReader;
+    Object.defineProperty(stream, 'getReader', {
+      configurable: true,
+      value() {
+        reads.push('reader');
+        return Reflect.apply(reader, stream, []);
+      }
     });
     const artifacts: io.ModelArtifacts = {
       get modelTopology(): tensorflow.IGraphDef {

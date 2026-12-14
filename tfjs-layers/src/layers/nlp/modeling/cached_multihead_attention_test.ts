@@ -58,7 +58,7 @@ describe('CachedMultiHeadAttention', () => {
       }
     );
 
-    function call(outputs: Tensor, cache: Tensor) {
+    function call(outputs: Tensor, cache: Tensor): [Tensor, Tensor] {
       for (let i = 0; i < seqLen; i++) {
         // Compute the rest tokens.
         const nextInput = x.slice([0, i, 0], [batchSize, 1, hiddenDim]);
