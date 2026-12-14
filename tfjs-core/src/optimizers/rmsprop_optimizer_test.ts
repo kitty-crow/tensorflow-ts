@@ -180,6 +180,8 @@ describeWithFlags('RMSPropOptimizer', ALL_ENVS, () => {
     const learningRate = 0.1;
     const moment = 0.1;
     const rho = 0.95;
+    // CG305: Explicit undefined selects the default epsilon while retaining the later positional argument.
+    //@cg-expect-error
     const epsilon: number = undefined;
     const centered = true;
     const optimizer1 =
@@ -221,6 +223,8 @@ describeWithFlags('RMSPropOptimizer', ALL_ENVS, () => {
   });
 
   it('must define learning rate', () => {
+    // CG305: The negative test deliberately omits the required learning rate.
+    //@cg-expect-error
     const learningRate: number = undefined;
     expect(() => tf.train.rmsprop(learningRate))
         .toThrowError(/learningRate for RMSPropOptimizer must be defined./);

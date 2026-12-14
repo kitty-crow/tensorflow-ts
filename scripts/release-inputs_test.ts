@@ -13,6 +13,8 @@ describe('release input validation', () => {
     expect(() => parsePackageManifest('{"dependencies":{"b":12}}')).toThrowError('Expected a string for dependencies.b');
     expect(() => requireBoolean('false', 'dry')).toThrowError('Expected a boolean for dry');
     expect(() => requireStringArray(['a', 1], 'packages')).toThrowError('Expected an array of strings for packages');
+    // CG305: The invalid array fixture must exercise the record validator's rejection.
+    //@cg-expect-error
     expect(() => {requireRecord([], 'arguments');}).toThrowError('Expected an object for arguments');
   });
 

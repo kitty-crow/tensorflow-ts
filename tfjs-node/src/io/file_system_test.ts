@@ -513,12 +513,14 @@ describe('File system IOHandler', () => {
 
 describe('disk model transport validation', () => {
   it('preserves topology-only and weights-only JSON, including optional metadata', () => {
-    const topology = {modelTopology: {name: 'fixture'}, convertedBy: null};
-    expect(parseDiskModelJSON(JSON.stringify(topology))).toEqual(topology);
-    const weights = {weightsManifest: [{paths: ['weights.bin'], weights: [
+    const topology: {modelTopology: {name: string}, convertedBy: null} =
+        {modelTopology: {name: 'fixture'}, convertedBy: null};
+    expect<object>(parseDiskModelJSON(JSON.stringify(topology))).toEqual(topology);
+    const weights: {weightsManifest: tf.io.WeightsManifestConfig} =
+        {weightsManifest: [{paths: ['weights.bin'], weights: [
       {name: 'x', shape: [1], dtype: 'float32', quantization: {dtype: 'float16'}}
     ]}]};
-    expect(parseDiskModelJSON(JSON.stringify(weights))).toEqual(weights);
+    expect<object>(parseDiskModelJSON(JSON.stringify(weights))).toEqual(weights);
     expect(parseDiskWeightManifest(JSON.stringify(weights.weightsManifest))).toEqual(weights.weightsManifest);
   });
   it('rejects invalid transport fields without reading shard files', () => {

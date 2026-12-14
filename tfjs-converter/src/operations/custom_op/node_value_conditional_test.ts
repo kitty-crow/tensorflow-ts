@@ -560,8 +560,14 @@ describe('graph dictionaries treat names as data', () => {
         reads++;
         return weights;
       }};
+    // CG305: Verify that inherited constructor is not an own graph value.
+    //@cg-expect-error
     expect(typeof ownGraphValue(entries, 'constructor')).toBe('undefined');
+    // CG305: Verify missing graph value remains undefined rather than null.
+    //@cg-expect-error
     expect(typeof ownGraphValue(entries, 'missing')).toBe('undefined');
+    // CG305: Verify explicit own null remains distinct from missing graph entries.
+    //@cg-expect-error
     expect(ownGraphValue(entries, 'absent') === null).toBeTrue();
     expect((ownGraphValue(entries, 'accessor') ?? null)).toBe(weights);
     expect(reads).toBe(1);

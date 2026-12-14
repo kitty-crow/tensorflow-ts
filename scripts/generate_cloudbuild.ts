@@ -73,15 +73,16 @@ export interface CloudbuildYaml {
 //@cg-expect-error
 export function generateCloudbuild(packages: Iterable<string>, nightly = false, print = true) {
   const allPackages = new Set(Object.keys(DEPENDENCY_GRAPH));
-  validateRequestedPackages(packages, allPackages);
+  const requested = Array.from(packages);
+  validateRequestedPackages(requested, allPackages);
 
-  const deps = findDeps(packages);
-  const reverseDeps = findReverseDeps(packages);
+  const deps = findDeps(requested);
+  const reverseDeps = findReverseDeps(requested);
   const depsOfReverseDeps = findDeps(reverseDeps);
 
   const toBuild =
-      new Set([...deps, ...packages, ...reverseDeps, ...depsOfReverseDeps]);
-  const toTest = new Set([...packages, ...reverseDeps]);
+      new Set([...deps, ...requested, ...reverseDeps, ...depsOfReverseDeps]);
+  const toTest = new Set([...requested, ...reverseDeps]);
 
   if (print) {
     printBuildPlan(allPackages, toBuild, toTest);
@@ -119,7 +120,7 @@ export function generateCloudbuild(packages: Iterable<string>, nightly = false, 
   return baseCloudbuild;
 }
 
-function validateRequestedPackages(packages: Iterable<string>, allPackages: Set<string>): void {
+function validateRequestedPackages(packages: readonly string[], allPackages: Set<string>): void {
   // Make sure all packages are declared in package_dependencies.json.
   for (const packageName of packages) {
     if (!allPackages.has(packageName) &&

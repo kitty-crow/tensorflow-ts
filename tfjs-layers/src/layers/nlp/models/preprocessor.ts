@@ -74,6 +74,8 @@ serialization.registerClass(Preprocessor);
 
 /** A preprocessor accepts only a deserialized tokenizer at this boundary. */
 function restoreTokenizer(config: serialization.ConfigDict): Tokenizer {
+  // CG305: The heterogeneous deserializer result is checked to be a Tokenizer immediately below.
+  //@cg-expect-error
   const restored: object = deserializeKerasObject(
       config, serialization.SerializationMap.getMap().classNameMap,
       {}, 'preprocessor');

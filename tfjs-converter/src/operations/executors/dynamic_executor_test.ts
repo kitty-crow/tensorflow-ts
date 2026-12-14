@@ -198,6 +198,8 @@ describe('dynamic', () => {
         spyOps.image.nonMaxSuppressionWithScoreAsync.and.returnValue(Promise.resolve({selectedIndices: input2[0], selectedScores: input2[0]}));
         const result = executeOp(
             node, {input1, input2, input3, input4, input5, input6}, context,
+            // CG305: The absent optional resource manager is required to exercise the existing spy dispatch.
+            //@cg-expect-error
             undefined, spyOpsAsTfOps);
         expect(spyOps.image.nonMaxSuppressionWithScoreAsync)
             .toHaveBeenCalledWith(input1[0], input2[0], 1, 1, 1, 1);

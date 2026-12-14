@@ -31,6 +31,8 @@ describe('packages merge', () => {
     expect(tf.version['tfjs-core']).toBeDefined();
 
     // tslint:disable-next-line:no-require-imports
+    // CG305: The untyped package JSON is validated before reading its version.
+    //@cg-expect-error
     const manifest: {} = require('../package.json');
     const expectedNodeVersion = tf.test_util.requiredTestManifestString(manifest, 'version');
     expect(tf.version['tfjs-node']).toBe(expectedNodeVersion);

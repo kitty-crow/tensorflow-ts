@@ -33,6 +33,8 @@ parentPort.postMessage({data: a.dataSync()});
 
 describe('computation in worker (node env)', () => {
   it('tensor in worker', async () => {
+    // CG305: Lazy Node-only builtin import has the worker_threads declaration and is exercised by this test.
+    //@cg-expect-error
     const {Worker}: typeof import('worker_threads') = require('worker_threads');
     const worker = new Worker(workerTestNode, {eval: true});
     try {

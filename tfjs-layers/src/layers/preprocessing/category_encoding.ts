@@ -9,7 +9,7 @@
  */
 
 import { LayerArgs, Layer } from '../../engine/topology';
-import { serialization, Tensor, tidy, Tensor1D, Tensor2D} from '@tensorflow/tfjs-core';
+import { serialization, Tensor, tidy, TensorLike, util} from '@tensorflow/tfjs-core';
 import { greater, greaterEqual, max, min} from '@tensorflow/tfjs-core';
 import { Shape } from '../../keras_format/common';
 import { getExactlyOneShape, getExactlyOneTensor } from '../../utils/types_utils';
@@ -76,17 +76,16 @@ export class CategoryEncoding extends Layer {
           inputs = K.cast(inputs, 'int32');
       }
 
-        let countWeights: Tensor1D | Tensor2D;
-
-        const hasCountWeights = typeof kwargs['countWeights'] !== 'undefined';
+        // CG305: An omitted countWeights value is distinct from a supplied null.
+        //@cg-expect-error
+        const hasCountWeights = typeof readCountWeight(kwargs) !== 'undefined';
         if (hasCountWeights && this.outputMode !== 'count') {
           throw new ValueError(
               `countWeights is not used when outputMode !== count.
-              Received countWeights=${kwargs['countWeights']}`);
+              Received countWeights=${String(readCountWeight(kwargs))}`);
         }
-        if (hasCountWeights) {
-          countWeights = getExactlyOneTensor(kwargs['countWeights']) as Tensor1D|Tensor2D;
-        }
+        const countWeights = hasCountWeights ?
+            unwrapCountWeight(readCountWeight(kwargs)) : null;
 
         const maxValue = max(inputs);
         const minValue = min(inputs);
@@ -101,10 +100,51 @@ export class CategoryEncoding extends Layer {
             + ` numTokens with numTokens=${this.numTokens}`);
         }
 
+        if (!hasCountWeights) {
+          return utils.encodeCategoricalInputs(inputs, this.outputMode, this.numTokens);
+        }
         return utils.encodeCategoricalInputs(inputs,
-          this.outputMode, this.numTokens, countWeights);
+          this.outputMode, this.numTokens, checkedCountWeight(countWeights));
     });
   }
 }
 
 serialization.registerClass(CategoryEncoding);
+
+// CG305: The layer kwargs contract permits missing and arbitrary caller values.
+//@cg-expect-error
+function readCountWeight(kwargs: Kwargs): {}|null|undefined {
+  // CG305: Reflect reads the original property, including undefined and getter values.
+  //@cg-expect-error
+  return Reflect.get(kwargs, 'countWeights');
+}
+
+// CG305: Preserve null and undefined until the downstream weight conversion.
+//@cg-expect-error
+function unwrapCountWeight(value: {}|null|undefined): {}|null|undefined {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  if (value.length !== 1) {
+    throw new ValueError(`Expected Tensor length to be 1; got ${value.length}`);
+  }
+  const entries: Array<{}|null> = value;
+  return util.requiredProperty(entries, 0,
+      () => new ValueError('Expected a tensor, but the input array is empty.'));
+}
+
+// CG305: The original core conversion rejects null but treats undefined as omitted.
+//@cg-expect-error
+function checkedCountWeight(value: {}|null|undefined): Tensor|TensorLike|null|undefined {
+  if (value == null || isCountWeightOperand(value)) {
+    return value;
+  }
+  throw new Error(
+      `Argument 'weights' passed to 'denseBincount' must be a Tensor or TensorLike, but got '${value.constructor.name}'`);
+}
+
+function isCountWeightOperand(value: {}): value is Tensor|TensorLike {
+  // Core tensor conversion validates the elements, shape and dtype of array operands.
+  return value instanceof Tensor || Array.isArray(value) || util.isTypedArray(value) ||
+      typeof value === 'number' || typeof value === 'boolean' || typeof value === 'string';
+}

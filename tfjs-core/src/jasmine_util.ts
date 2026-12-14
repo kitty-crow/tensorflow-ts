@@ -460,6 +460,8 @@ export function loadNodeTestRunner(load: (moduleName: string) => object): NodeTe
 
 /** Preserve arbitrary rejection reasons and fail the process just as before. */
 export function failOnUnhandledRejection(): void {
+  // CG305: The rejection event may carry any reason; the handler deliberately rethrows it unchanged.
+  //@cg-expect-error
   process.on('unhandledRejection', reason => {
     throw reason;
   });

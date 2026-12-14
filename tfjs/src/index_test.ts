@@ -43,6 +43,8 @@ describe('Union package', () => {
 
   it('version', () => {
     // tslint:disable-next-line:no-require-imports
+    // CG305: The untyped JSON module is checked by requiredTestManifestString.
+    //@cg-expect-error
     const manifest: {} = require('../package.json');
     const expected = tf.test_util.requiredTestManifestString(manifest, 'version');
     expect(tf.version.tfjs).toBe(expected);

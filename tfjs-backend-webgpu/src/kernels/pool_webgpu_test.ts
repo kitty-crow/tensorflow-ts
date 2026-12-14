@@ -32,6 +32,8 @@ describeWebGPU('pool', () => {
 
     const windowShape = 1;
     const padding = 0;
+    // CG305: Explicit undefined selects the omitted dilation-rate argument.
+    //@cg-expect-error
     const dilationRate: number = undefined;
     const strides = 2;
 

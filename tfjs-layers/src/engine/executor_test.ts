@@ -264,6 +264,8 @@ describeMathCPUAndGPU('Executor', () => {
 describe('LruCache contracts', () => {
   it('returns undefined on a miss and evicts the least recently used entry', () => {
     const cache = new LruCache<string>(2);
+    // CG305: A cache miss must be undefined, not null or a fabricated value.
+    //@cg-expect-error
     expect(typeof cache.get('missing')).toBe('undefined');
 
     cache.put('first', 'one');
@@ -271,6 +273,8 @@ describe('LruCache contracts', () => {
     expect((cache.get('first') ?? null)).toBe('one');
 
     cache.put('third', 'three');
+    // CG305: An evicted cache key must return undefined.
+    //@cg-expect-error
     expect(typeof cache.get('second')).toBe('undefined');
     expect((cache.get('first') ?? null)).toBe('one');
     expect((cache.get('third') ?? null)).toBe('three');

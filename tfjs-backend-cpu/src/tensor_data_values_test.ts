@@ -1692,6 +1692,8 @@ describe('CPU unary adapter boundary contracts', () => {
     const attributeKinds: string[] = [];
     const suppliedAttributes: NamedAttrMap[] = [];
     const kernel = unaryKernelFuncFromImpl<number, number>(
+        // CG305: Capture optional attributes to test the distinction between omitted, null and supplied values.
+        //@cg-expect-error
         'Fixture', (data, dtype, options) => {
           received.push(data);
           attributeKinds.push(options === null ? 'null' : typeof options);

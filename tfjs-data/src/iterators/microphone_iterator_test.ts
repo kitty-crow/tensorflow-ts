@@ -256,6 +256,8 @@ describeWithFlags('MicrophoneIterator', MEDIA_ENVS, () => {
 
 describe('resolveMicrophoneSampleRate', () => {
   it('uses the device rate for an omitted or falsy configuration', () => {
+    // CG305: Explicit undefined exercises the device-rate default.
+    //@cg-expect-error
     expect(resolveMicrophoneSampleRate(undefined, 44100)).toBe(44100);
     expect(resolveMicrophoneSampleRate(0, 48000)).toBe(48000);
   });

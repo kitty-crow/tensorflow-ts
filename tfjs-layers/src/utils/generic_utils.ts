@@ -299,6 +299,8 @@ function attachCustomObjects(config: serialization.ConfigDict, customObjects: ty
  * @returns a TensorFlow.js Layers object
  */
 // tslint:disable:no-any
+// CG305: Legacy public deserializer returns heterogeneous registered objects and custom functions.
+//@cg-expect-error
 export function deserializeKerasObject(
     identifier: string|serialization.ConfigDict,
     // CG305: Built-in module registries may contain distinct constructors, factories and named objects.

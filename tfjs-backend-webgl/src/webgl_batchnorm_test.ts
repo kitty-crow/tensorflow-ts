@@ -73,6 +73,8 @@ describeWithFlags('batchnorm packed', PACKED_ENVS, () => {
 
     const startNumBytes = tf.memory().numBytes;
     const startNumTensors = tf.memory().numTensors;
+    // CG305: Explicitly omit scale and offset to test the later epsilon argument.
+    //@cg-expect-error
     tf.batchNorm4d(x, mean, variance, undefined, undefined, varianceEpsilon);
     const endNumBytes = tf.memory().numBytes;
     const endNumTensors = tf.memory().numTensors;

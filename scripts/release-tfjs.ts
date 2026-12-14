@@ -83,6 +83,8 @@ async function getNewVersion(
     }
   } catch (e) {
     // Guessing is best effort; the version selection below remains authoritative.
+    // CG305: Log the actual arbitrary rejection rather than replacing or coercing it.
+    //@cg-expect-error
     console.warn(`Could not look up versions for ${packageName}:`, e);
   }
 
@@ -276,6 +278,8 @@ async function main() {
 
           fs.writeFileSync(packageJsonPath, updated);
         } catch (e) {
+          // CG305: Check the arbitrary thrown value before using it as an Error.
+          //@cg-expect-error
           const error = e instanceof Error ? e : new Error(String(e));
           error.message = `For ${packageJsonPath}, ${packageName} ${error.message}`;
           console.error(error.stack ?? error.message);

@@ -222,8 +222,12 @@ if (selectedEnvs != null) {
 // Import and run tests from core.
 // tslint:disable-next-line:no-imports-from-dist
 // tslint:disable-next-line:no-require-imports
+// CG305: Side-effect-only require preserves registration after environment selection.
+//@cg-expect-error
 require('@tensorflow/tfjs-core/dist/tests');
 // Import and run tests from webgpu.
 // tslint:disable-next-line:no-imports-from-dist
 // tslint:disable-next-line:no-require-imports
+// CG305: Side-effect-only require preserves test registration order.
+//@cg-expect-error
 require('./tests');

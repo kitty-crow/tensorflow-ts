@@ -38,4 +38,6 @@ setupTestFilters(TEST_FILTERS, customInclude);
 // This import, which registers all tests, must be a require because it must run
 // after the test environment is set up.
 // tslint:disable-next-line:no-require-imports
+// CG305: Side-effect-only require must remain after test environment setup.
+//@cg-expect-error
 require('./tests');

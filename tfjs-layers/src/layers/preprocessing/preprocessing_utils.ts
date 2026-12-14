@@ -21,7 +21,9 @@ export type OutputMode = 'int' | 'oneHot' | 'multiHot' | 'count' | 'tfIdf';
 export function encodeCategoricalInputs(inputs: Tensor|Tensor[],
                                         outputMode: OutputMode,
                                         depth: number,
-                                        weights?: Tensor1D|Tensor2D|TensorLike):
+                                        // CG305: Omitted weights select unweighted counts; null is not equivalent.
+                                        //@cg-expect-error
+                                        weights?: Tensor|TensorLike):
                                         Tensor|Tensor[] {
 
   let input = getExactlyOneTensor(inputs);

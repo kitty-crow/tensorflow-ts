@@ -316,6 +316,8 @@ describeMathCPU('Bidirectional Layer: Symbolic', () => {
 describe('checkBidirectionalMergeMode', () => {
   it('Valid values', () => {
     const extendedValues =
+        // CG305: The test deliberately compares explicit undefined and null merge modes.
+        //@cg-expect-error
         VALID_BIDIRECTIONAL_MERGE_MODES.concat([undefined, null]);
     for (const validValue of extendedValues) {
       expect(() => checkBidirectionalMergeMode(validValue)).not.toThrow();
@@ -384,6 +386,8 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
   }
 
   const mergeModes: BidirectionalMergeMode[] =
+      // CG305: The fixture includes both absent/default and explicitly null merge modes.
+      //@cg-expect-error
       [null, undefined, 'concat', 'mul'];
   for (const mergeMode of mergeModes) {
     it(`No returnState, mergeMode=${mergeMode}`, () => {
@@ -398,6 +402,8 @@ describeMathCPUAndWebGL2('Bidirectional Layer: Tensor', () => {
             requiredTestElement(y, 1), tensor2d([[-0.9842659, -0.9842659, -0.9842659]], [1, 3]));
         return;
       }
+      // CG305: Assert the original default merge-mode behaviour for explicit undefined.
+      //@cg-expect-error
       if (mergeMode === undefined || mergeMode === 'concat') {
         y = y as Tensor;
         expectTensorsClose(

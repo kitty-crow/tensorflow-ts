@@ -275,6 +275,8 @@ describeWithFlags('optimiser configuration constructor contracts', ALL_ENVS, () 
       supplied.args.forEach((arg, i) => {
         expect(Object.is(arg, requiredTestElement(values, i))).toBeTrue();
       });
+      // CG305: An explicit own undefined learningRate must reach the original constructor argument.
+      //@cg-expect-error
       Object.defineProperty(config, 'learningRate', {value: void 0});
       const explicit = restore(CapturedConfig, config);
       expect(explicit.args.length).toBe(absent.args.length);

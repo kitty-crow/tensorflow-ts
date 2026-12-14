@@ -17,7 +17,7 @@
 
 import {ENGINE} from '../engine';
 import {DenseBincount, DenseBincountAttrs, DenseBincountInputs} from '../kernel_names';
-import {Tensor1D, Tensor2D} from '../tensor';
+import {Tensor, Tensor1D, Tensor2D} from '../tensor';
 import {TensorLike} from '../types';
 import {prepareBincountInputs} from './bincount_util';
 
@@ -43,7 +43,7 @@ import {op} from './operation';
  * @doc {heading: 'Operations', subheading: 'Reduction'}
  */
 function denseBincount_<T extends Tensor1D|Tensor2D>(
-    x: T|TensorLike, weights: T|TensorLike, size: number,
+    x: T|TensorLike, weights: Tensor|TensorLike, size: number,
     binaryOutput = false): T {
   const inputs = prepareBincountInputs('denseBincount', x, weights, size) satisfies DenseBincountInputs;
   const attrs = {size, binaryOutput} satisfies DenseBincountAttrs;

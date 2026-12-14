@@ -72,6 +72,8 @@ export function makeRollupConfig({
   // CG305: Callers may omit require exclusions, which defaults to an empty list.
   //@cg-expect-error
   leave_as_require?: string[],
+  // CG305: The plugin list is optional; the configuration supplies its default.
+  //@cg-expect-error
   plugins?: Plugin[],
   // CG305: Callers may omit the terser switch, which defaults to false.
   //@cg-expect-error

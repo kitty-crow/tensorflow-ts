@@ -22,6 +22,8 @@ describe('kernel2op metadata file', () => {
   it('has kernel2op.json', () => {
     expect(() => {
       // tslint:disable-next-line:no-require-imports
+      // CG305: Require is an untyped JSON module boundary; existence is the assertion here.
+      //@cg-expect-error
       const metadata: {} = require('tfjs-converter/metadata/kernel2op.json');
       expect(metadata).toBeDefined();
     }).not.toThrow();
@@ -85,10 +87,14 @@ describe('kernel2op metadata file', () => {
       'InitializeTableV2',
     ];
     // tslint:disable-next-line:no-require-imports
+    // CG305: Validate the untyped JSON module's structure and every mapping below.
+    //@cg-expect-error
     const kernel2op: {} = require('tfjs-converter/metadata/kernel2op.json');
     if (kernel2op == null || typeof kernel2op !== 'object' || Array.isArray(kernel2op)) {
       throw new Error('Expected kernel-to-operation metadata object.');
     }
+    // CG305: Object.entries on an externally loaded object returns untyped values; each mapping is checked below.
+    //@cg-expect-error
     const mappings: Array<[string, {}|null]> = Object.entries(kernel2op);
 
     for (const [kernelName, mapping] of mappings) {

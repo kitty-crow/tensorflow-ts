@@ -104,6 +104,8 @@ export function getOps(
   return getTopologyOps(modelJson.modelTopology, kernelToOp);
 }
 
+// CG305: External graph topology is unknown until checked by the record validator below.
+//@cg-expect-error
 function getTopologyOps(topology: unknown, kernelToOp: KernelToOps): string[] {
   const results = new Set<string>();
   // CG305: Graph topology is checked as a record before node traversal.

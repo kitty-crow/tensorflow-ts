@@ -43,6 +43,8 @@ describeMathCPU('Variable', () => {
   });
 
   it('Variable constructor: explicit name', () => {
+    // CG305: The positional dtype is explicitly omitted while passing the name.
+    //@cg-expect-error
     const v1 = new V.LayerVariable(zeros([]), undefined, 'foo');
     expect(v1.name.indexOf('foo')).toEqual(0);
     expect(v1.dtype).toEqual('float32');
@@ -64,6 +66,8 @@ describeMathCPU('Variable', () => {
     let v1: V.LayerVariable;
     nameScope('barScope', () => {
       nameScope('bazScope', () => {
+        // CG305: Exercise explicit undefined dtype in the scoped variable constructor.
+        //@cg-expect-error
         v1 = new V.LayerVariable(scalar(0), undefined, 'foo');
       });
     });
@@ -82,6 +86,8 @@ describeMathCPU('Variable', () => {
   it('Variable works if name is null or undefined', () => {
     expect((new V.LayerVariable(zeros([]), null)).name.indexOf('Variable'))
         .toEqual(0);
+    // CG305: Explicit undefined and null constructor arguments must both use the default name.
+    //@cg-expect-error
     expect((new V.LayerVariable(zeros([]), undefined)).name.indexOf('Variable'))
         .toEqual(0);
   });
@@ -194,6 +200,8 @@ describeMathCPUAndGPU('Create Variable', () => {
   });
 
   it('From Tensor, explicit name', () => {
+    // CG305: Explicit undefined dtype preserves the named variable overload.
+    //@cg-expect-error
     const v = V.variable(zeros([3]), undefined, 'Var1');
     expect(v.name.indexOf('Var1')).toEqual(0);
     expect(v.shape).toEqual([3]);

@@ -53,6 +53,8 @@ describe('hash_table', () => {
   });
 
   it('preserves missing table lookups and registered special names', () => {
+    // CG305: An inherited name is explicitly tested as missing.
+    //@cg-expect-error
     expect(typeof resourceManager.getHashTableHandleByName('constructor')).toBe('undefined');
     expect(resourceManager.getHashTableById(-1)).toBeUndefined();
     const table = new HashTable('string', 'float32');
@@ -62,6 +64,8 @@ describe('hash_table', () => {
     const id = table.id;
     resourceManager.dispose();
     expect(resourceManager.getHashTableById(id)).toBeUndefined();
+    // CG305: Disposal must restore the missing-handle result, not a sentinel tensor.
+    //@cg-expect-error
     expect(typeof resourceManager.getHashTableHandleByName('__proto__')).toBe('undefined');
   });
 

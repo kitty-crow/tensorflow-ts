@@ -34,10 +34,14 @@ const missingAuthorLoginFake = {
 const fakeOctokit: OctokitGetCommit = {
   repos: {
     getCommit: (config: {owner: string, repo: string, sha: string}) => {
+      const login = fakeCommitContributors[config.sha] ?? null;
+      if (login == null) {
+        throw new Error(`No fixture contributor for ${config.sha}`);
+      }
       return {
         data: {
           author: {
-            login: fakeCommitContributors[config.sha],
+            login,
           },
           commit: {
             author: {

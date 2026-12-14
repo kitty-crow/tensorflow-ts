@@ -81,6 +81,8 @@ describe('OperationExecutor', () => {
             const tidySpy = jasmine.createSpy('tidy spy', tfc.tidy);
 
             node.category = category.CATEGORY;
+            // CG305: The absent resource manager is intentional when injecting the tidy spy.
+            //@cg-expect-error
             executeOp(node, {}, context, undefined, tidySpy as typeof tfc.tidy);
             expect(tidySpy).toHaveBeenCalled();
           });

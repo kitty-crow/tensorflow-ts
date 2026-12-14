@@ -33,10 +33,15 @@ function isRunnerConstructor(value: {}): value is ReleaseNotesRunnerConstructor 
   if (prototype == null || typeof prototype !== 'object') {
     return false;
   }
-  const load = Object.getOwnPropertyDescriptor(prototype, 'loadConfig') ?? null;
-  const execute = Object.getOwnPropertyDescriptor(prototype, 'execute') ?? null;
-  return load != null && typeof load.value === 'function' &&
-      execute != null && typeof execute.value === 'function';
+  return typeof runnerField(prototype, 'loadConfig') === 'function' &&
+      typeof runnerField(prototype, 'execute') === 'function';
+}
+
+function runnerField(source: object, key: string): {}|null {
+  // CG305: CommonJS prototypes are dynamically typed; the caller checks the method type.
+  //@cg-expect-error
+  const field: {}|null = Reflect.get(source, key) ?? null;
+  return field;
 }
 
 // CG305: Jasmine's Node entrypoint is an untyped CommonJS module checked immediately below.

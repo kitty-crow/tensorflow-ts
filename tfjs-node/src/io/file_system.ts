@@ -355,7 +355,7 @@ function isWeightEntry(value: {}|null): value is tf.io.WeightsManifestEntry {
   const shape = diskField(value, 'shape');
   return typeof name === 'string' && typeof dtype === 'string' &&
       ['float32', 'int32', 'bool', 'string', 'complex64'].includes(dtype) &&
-      Array.isArray(shape) && shape.every(dimension => typeof dimension === 'number');
+      Array.isArray(shape) && shape.every((dimension: {}|null) => typeof dimension === 'number');
 }
 
 function isWeightGroup(value: {}|null): value is tf.io.WeightsManifestConfig[number] {
@@ -364,7 +364,7 @@ function isWeightGroup(value: {}|null): value is tf.io.WeightsManifestConfig[num
   }
   const paths = diskField(value, 'paths');
   const weights = diskField(value, 'weights');
-  return Array.isArray(paths) && paths.every(path => typeof path === 'string') &&
+  return Array.isArray(paths) && paths.every((path: {}|null) => typeof path === 'string') &&
       Array.isArray(weights) && weights.every(isWeightEntry);
 }
 

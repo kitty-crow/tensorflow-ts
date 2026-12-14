@@ -95,13 +95,14 @@ function applyConvActivation(
     //@cg-expect-error
     leakyreluAlpha: FusedConv2DAttrs['leakyreluAlpha'],
     dataFormat: FusedConv2DAttrs['dataFormat']): TensorInfo {
-  if (dataFormat === 'NCHW' && activation === 'prelu' &&
-      preluActivationWeights.shape.length === 1 &&
-      util.requiredNumericEntry(preluActivationWeights.shape, 0) !== 1) {
+  const alpha = dataFormat === 'NCHW' && activation === 'prelu' ?
+      util.requiredProperty({weights: preluActivationWeights ?? null}, 'weights',
+          () => new TypeError('PReLU requires activation weights.')) : null;
+  if (alpha != null && alpha.shape.length === 1 &&
+      util.requiredNumericEntry(alpha.shape, 0) !== 1) {
     const reshapedAlpha = reshape({
-      inputs: {x: util.requiredProperty({preluActivationWeights}, 'preluActivationWeights',
-          () => new Error('PReLU requires activation weights.'))}, backend,
-      attrs: {shape: [util.requiredNumericEntry(preluActivationWeights.shape, 0), 1, 1]}
+      inputs: {x: alpha}, backend,
+      attrs: {shape: [util.requiredNumericEntry(alpha.shape, 0), 1, 1]}
     });
     const output = applyActivation(
         backend, result, activation, reshapedAlpha, leakyreluAlpha);

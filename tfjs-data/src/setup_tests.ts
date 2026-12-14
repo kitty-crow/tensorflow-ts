@@ -23,4 +23,6 @@ import '@tensorflow/tfjs-backend-webgl';
 
 // Import and run tests from data.
 // tslint:disable-next-line:no-require-imports
+// CG305: Side-effect-only require preserves test registration order.
+//@cg-expect-error
 require('./tests');

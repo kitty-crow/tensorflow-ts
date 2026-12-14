@@ -86,6 +86,8 @@ async function expectWeightedLoss(
 
 describeMathCPU('Keras loss_weights compatibility', () => {
   it('normalizes scalar, list and dictionary forms in output order', () => {
+    // CG305: Explicit undefined exercises the default loss weights.
+    //@cg-expect-error
     expect(standardizeLossWeights(undefined, ['a', 'b'])).toEqual([1, 1]);
     expect(standardizeLossWeights(2, ['a'])).toEqual([2]);
     expect(standardizeLossWeights([2, 3], ['a', 'b'])).toEqual([2, 3]);

@@ -40,8 +40,14 @@ describe('local data source boundary', () => {
       return;
     }
     // Keep the Node-only test dependencies lazy under the pinned module target.
+    // CG305: Lazy Node builtin import is typed by its installed declaration; browser tests must not load it.
+    //@cg-expect-error
     const fs: typeof import('fs') = require('fs');
+    // CG305: Lazy Node builtin import is typed by its installed declaration.
+    //@cg-expect-error
     const os: typeof import('os') = require('os');
+    // CG305: Lazy Node builtin import is typed by its installed declaration.
+    //@cg-expect-error
     const path: typeof import('path') = require('path');
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tfjs-data-contract-'));
     const filename = path.join(directory, 'bytes.txt');

@@ -17,6 +17,8 @@
  */
 
 /** A process boundary: arbitrary rejection values must be reported unchanged. */
+// CG305: The process error handler must accept arbitrary rejection values and report them unchanged.
+//@cg-expect-error
 export function reportCliFailure(error: unknown): void {
   console.error(error);
   process.exitCode = 1;

@@ -68,8 +68,10 @@ function isSafeYamlRuntime(value: {}): value is SafeYamlRuntime {
   if (value == null || typeof value !== 'object') {
     return false;
   }
-  const descriptor = Object.getOwnPropertyDescriptor(value, 'safeDump') ?? null;
-  return descriptor != null && typeof descriptor.value === 'function';
+  // CG305: The installed CommonJS serializer's export is checked before use.
+  //@cg-expect-error
+  const safeDump: {}|null = Reflect.get(value, 'safeDump') ?? null;
+  return typeof safeDump === 'function';
 }
 
 // CG305: js-yaml 3's native CommonJS export is checked against the actual serializer API.

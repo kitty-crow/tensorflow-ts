@@ -231,6 +231,8 @@ describeWithFlags('IndexedDB', BROWSER_ENVS, () => {
     expect(() => browserIndexedDB(null))
         .toThrowError(
             /IndexedDB, modelPath must not be null, undefined or empty/);
+    // CG305: The negative test explicitly supplies undefined as an invalid model path.
+    //@cg-expect-error
     expect(() => browserIndexedDB(undefined))
         .toThrowError(
             /IndexedDB, modelPath must not be null, undefined or empty/);

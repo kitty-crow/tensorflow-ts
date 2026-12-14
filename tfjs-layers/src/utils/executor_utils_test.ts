@@ -23,6 +23,8 @@ describeMathCPU('LruCache', () => {
     cache.get('1');     // Caching [2, 3, 1]
     cache.put('4', 4);  // Caching [3, 1, 4]
 
+    // CG305: The evicted cache key is deliberately checked for undefined.
+    //@cg-expect-error
     expect(typeof cache.get('2')).toBe('undefined');
     expect((cache.get('1') ?? null)).toBe(1);
     expect((cache.get('3') ?? null)).toBe(3);
@@ -38,6 +40,8 @@ describeMathCPU('LruCache', () => {
 
     // The first entry should be deleted, because the number of entries exceeded
     // the maxEntries.
+    // CG305: The evicted cache key must return undefined.
+    //@cg-expect-error
     expect(typeof cache.get('0')).toBe('undefined');
     expect((cache.get('1') ?? null)).toBe(1);
     expect((cache.get('99') ?? null)).toBe(99);

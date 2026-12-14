@@ -25,18 +25,31 @@ import {findSubgraph, parseDependencyGraph, topologicalSort, transposeGraph} fro
 // 'yarn update-cloudbuild-tests`.
 // TODO(mattsoulanille): When Jasmine is updated to >=3.3.0, Use
 // jasmine.withContext to show the above message if the tests fail.
+function loadExpectedCloudbuild(filename: string): object {
+  // CG305: YAML is an external format; verify the fixture is a document object.
+  //@cg-expect-error
+  const document: {}|null = yaml.load(fs.readFileSync(path.join(__dirname, filename), 'utf8'));
+  if (document == null || typeof document !== 'object' || Array.isArray(document)) {
+    throw new TypeError('Expected a Cloud Build document object.');
+  }
+  return document;
+}
+
 describe('generateCloudbuild', () => {
+  it('preserves package selection from a one-shot iterable', () => {
+    function* packages(): Generator<string, void, void> { yield 'tfjs-node'; }
+    expect(generateCloudbuild(packages(), false, false)).toEqual(
+        generateCloudbuild(['tfjs-node'], false, false));
+  });
   it('generates the correct cloudbuild file for e2e', () => {
-    const expectedCloudbuild: {}|null = yaml.load(fs.readFileSync(
-      path.join(__dirname, 'cloudbuild_e2e_expected.yml'), 'utf8'));
+    const expectedCloudbuild = loadExpectedCloudbuild('cloudbuild_e2e_expected.yml');
     const cloudbuild = generateCloudbuild(['e2e'], /* nightly */ false,
                                           /* print */ false);
     expect<{}|null>(cloudbuild).toEqual(expectedCloudbuild);
   });
 
   it('generates the correct cloudbuild file for tfjs-node', () => {
-    const expectedCloudbuild: {}|null = yaml.load(fs.readFileSync(
-      path.join(__dirname, 'cloudbuild_tfjs_node_expected.yml'), 'utf8'));
+    const expectedCloudbuild = loadExpectedCloudbuild('cloudbuild_tfjs_node_expected.yml');
     const cloudbuild = generateCloudbuild(['tfjs-node'], /* nightly */ false,
                                           /* print */ false);
     expect<{}|null>(cloudbuild).toEqual(expectedCloudbuild);

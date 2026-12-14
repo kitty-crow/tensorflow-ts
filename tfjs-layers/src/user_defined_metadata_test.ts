@@ -17,6 +17,8 @@ import {plainObjectCheck, MAX_USER_DEFINED_METADATA_SERIALIZED_LENGTH} from './u
 describe('plainObjectCheck', () => {
   it('Primitives', () => {
     // `undefined` is not valid JSON.
+    // CG305: Undefined is intentionally invalid JSON metadata.
+    //@cg-expect-error
     expect(plainObjectCheck(undefined)).toEqual(false);
     // `null` is valid JSON.
     expect(plainObjectCheck(null)).toEqual(true);
@@ -60,6 +62,8 @@ describe('plainObjectCheck', () => {
     })).toEqual(false);
     expect(plainObjectCheck({
       'key1': 'foo',
+      // CG305: An own property with undefined is deliberately invalid JSON metadata.
+      //@cg-expect-error
       'key2': undefined
     })).toEqual(false);
     expect(plainObjectCheck({
@@ -145,6 +149,8 @@ describe('Save and load model with metadata', () => {
       expect(() => model.setUserDefinedMetadata(
           {'foo': zeros([2, 3]), 'outputLabels': ['foo', 'bar', 'baz']}))
           .toThrowError(/is expected to be a JSON object, but is not/);
+      // CG305: Explicit undefined must be rejected by metadata validation.
+      //@cg-expect-error
       expect(() => model.setUserDefinedMetadata(undefined))
           .toThrowError(/is expected to be a JSON object, but is not/);
       expect(() => model.setUserDefinedMetadata(null))

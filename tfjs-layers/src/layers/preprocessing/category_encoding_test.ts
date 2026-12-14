@@ -40,6 +40,17 @@ describeMathCPUAndGPU('Category Encoding', () => {
     expectTensorsClose(computedOutput, expectedOutput);
   });
 
+  it('accepts a single tensor in a list and a typed weight array', () => {
+    const categoryData = tensor([0, 1, 1], [3], 'int32');
+    const weightData = tensor([2, 3, 4]);
+    const layer = new CategoryEncoding({numTokens: 3, outputMode: 'count'});
+    const expected = tensor([2, 7, 0]);
+    expectTensorsClose(layer.apply(categoryData, {countWeights: [weightData]}) as Tensor, expected);
+    expectTensorsClose(layer.apply(categoryData, {countWeights: new Float32Array([2, 3, 4])}) as Tensor, expected);
+    expect(() => layer.apply(categoryData, {countWeights: []})).toThrowError(/Expected Tensor length/);
+    expect(() => layer.apply(categoryData, {countWeights: {}})).toThrowError(/Tensor or TensorLike/);
+  });
+
   it('Calculates correct output for Count outputMode rank 2', () => {
     const categoryData   = tensor([[1, 2, 3, 1], [0, 3, 1, 0]]);
     const expectedOutput = tensor([[0, 2, 1, 1, 0, 0], [2, 1, 0, 1, 0, 0]]);

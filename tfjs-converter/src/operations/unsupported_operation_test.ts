@@ -39,6 +39,8 @@ describe('unsupported converter operations', () => {
     };
     const result = dynamic.executeOp(invalidNode, {}, context);
     expect(result instanceof Promise).toBeTrue();
+    // CG305: Jasmine's matcher accepts unknown rejection values and asserts the precise error class and message.
+    //@cg-expect-error
     await expectAsync(result)
         .toBeRejectedWithError(TypeError, 'Node type MissingOperation is not implemented');
   });

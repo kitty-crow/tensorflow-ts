@@ -46,6 +46,8 @@ const asyncBackend = new AsyncCPUBackend();
 // backend is cast as any so that we can access methods through bracket
 // notation.
 const backend: KernelBackend = engine().findBackend('cpu');
+// CG305: The proxy dynamically forwards arbitrary backend property values and methods without coercion.
+//@cg-expect-error
 function readBackendProperty(target: KernelBackend, name: string|symbol) {
   if (name === 'readSync') {
     throw new Error(

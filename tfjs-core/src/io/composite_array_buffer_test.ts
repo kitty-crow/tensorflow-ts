@@ -61,6 +61,8 @@ describe('weight shard selection', () => {
     const malformed: WeightsManifestEntry = {
       name: 'bad', dtype: 'float32', shape: [1]
     };
+    // CG305: Explicit own undefined quantization metadata is the malformed-input fixture.
+    //@cg-expect-error
     Object.defineProperty(malformed, 'quantization', {value: undefined});
     let calls = 0;
     const load = weightsLoaderFactory(async () => {
