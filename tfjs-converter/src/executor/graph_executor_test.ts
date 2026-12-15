@@ -26,6 +26,16 @@ import {ExecutionContext} from './execution_context';
 
 import {GraphExecutor} from './graph_executor';
 
+// Instantiate Jasmine's recursive equality matcher only for the generic
+// helper, not separately for every recursive graph ValueType.
+function expectUtilityValue<T>(actual: T, expected: T): void {
+  expect(actual).toEqual(expected);
+}
+
+function expectMissingUtilityValue<T>(actual: T): void {
+  expect(actual).toBeUndefined();
+}
+
 let executor: GraphExecutor;
 let inputNode: Node;
 let constNode: Node;
@@ -167,14 +177,14 @@ describe('GraphExecutor', () => {
       const map = {first: [first], second: [second], last: [last]};
       const context = new ExecutionContext();
       try {
-        expect(getParamValue('attribute', node, map, context)).toBe(0);
-        expect(getParamValue('flag', node, map, context)).toBeFalse();
-        expect(getParamValue('missing', node, map, context)).toBeUndefined();
-        expect(getParamValue('singleton', node, map, context)).toEqual([first]);
-        expect(getParamValue('all', node, map, context, null)).toEqual([first, second, last]);
-        expect(getParamValue('last', node, map, context)).toEqual([last]);
-        expect(getParamValue('penultimate', node, map, context)).toEqual([second]);
-        expect(getParamValue('bounded', node, map, context)).toEqual([first, second]);
+        expect(getParamValue('attribute', node, map, context) === 0).toBeTrue();
+        expect(getParamValue('flag', node, map, context) === false).toBeTrue();
+        expectMissingUtilityValue(getParamValue('missing', node, map, context));
+        expectUtilityValue(getParamValue('singleton', node, map, context), [first]);
+        expectUtilityValue(getParamValue('all', node, map, context, null), [first, second, last]);
+        expectUtilityValue(getParamValue('last', node, map, context), [last]);
+        expectUtilityValue(getParamValue('penultimate', node, map, context), [second]);
+        expectUtilityValue(getParamValue('bounded', node, map, context), [first, second]);
         expect(first.isDisposed).toBeFalse();
         expect(second.isDisposed).toBeFalse();
         expect(last.isDisposed).toBeFalse();
@@ -192,7 +202,7 @@ describe('GraphExecutor', () => {
           explicitPaddings: {type: 'number[]', value: [0, 0, 1, 2, 3, 4, 0, 0]}
         }
       };
-      expect(getPadding(node, {}, context)).toEqual([[0, 0], [1, 2], [3, 4], [0, 0]]);
+      expectUtilityValue(getPadding(node, {}, context), [[0, 0], [1, 2], [3, 4], [0, 0]]);
       node.attrParams['explicitPaddings'] = {type: 'number[]', value: [0, 0, 1]};
       expect(() => getPadding(node, {}, context))
           .toThrowError('Missing or invalid explicit padding for dimension 1.');
@@ -200,7 +210,7 @@ describe('GraphExecutor', () => {
       expect(() => getPadding(node, {}, context))
           .toThrowError('Missing or invalid explicit padding for dimension 0.');
       node.attrParams['pad'] = {type: 'string', value: 'same'};
-      expect(getPadding(node, {}, context)).toBe('same');
+      expect(getPadding(node, {}, context) === 'same').toBeTrue();
     });
 
     it('preserves named output parsing and contextual node identity', () => {
