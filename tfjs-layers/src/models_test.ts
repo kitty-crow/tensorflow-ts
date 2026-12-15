@@ -2055,6 +2055,7 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
     const model = await loadLayersModel(new IOHandlerForTest(true));
     let reads = 0;
     let calls = 0;
+    let correctReceiver = false;
     const handler: io.IOHandler = {
       get save(): io.SaveHandler {
         reads++;
@@ -2064,7 +2065,8 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
           };
         }
         return async function(this: io.IOHandler, saved: io.ModelArtifacts) {
-          expect(this).toBe(handler);
+          // Compare identity without passing a getter-bearing object to Jasmine.
+          correctReceiver = this === handler;
           calls++;
           return {modelArtifactsInfo: io.getModelArtifactsInfoForJSON(saved)};
         };
@@ -2082,6 +2084,7 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
       await model.save(handler);
       expect(reads).toBe(2);
       expect(calls).toBe(1);
+      expect(correctReceiver).toBeTrue();
       expect(await test_util.rejectedErrorMessage(model.save(disappearing)))
           .toBe('handlerOrURL.save is not a function');
     } finally {
