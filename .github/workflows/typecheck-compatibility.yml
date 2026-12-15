@@ -13,6 +13,11 @@ on:
       - 'tfjs-data/src/**'
       - 'tfjs-backend-cpu/src/**'
       - 'tfjs-backend-webgl/src/**'
+      - 'tfjs-converter/src/**'
+      - 'tfjs-node/src/**'
+      - 'tfjs-backend-webgpu/src/**'
+      - 'scripts/**'
+      - '.github/scripts/measure-frozen-guards.ts'
   pull_request:
   workflow_dispatch:
 
@@ -38,3 +43,38 @@ jobs:
         run: bun x tsc --noEmit --pretty false --project tfjs-backend-cpu/tsconfig.json
       - name: Check TensorFlow WebGL source types
         run: bun x tsc --noEmit --pretty false --project tfjs-backend-webgl/tsconfig.json
+
+  frozen-guard-measurement:
+    name: Frozen Code Guards measurements (ordinary and raw)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/remediation/cg305-expectation-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Verify exact revision and frozen detector
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C vendor/code-guards rev-parse HEAD)" = '56e2178628e53212709f275468d9b7e5fce94e5d'
+      - name: Install dependencies exactly as frozen preflight
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          deps="$RUNNER_TEMP/tfjs-node-source-deps"
+          mkdir -p "$deps"
+          printf '%s\n' '{"private":true,"dependencies":{"progress":"2.0.3","yargs":"17.7.2","@types/progress":"2.0.7","@types/yargs":"17.0.33","@types/node":"18.11.15"}}' > "$deps/package.json"
+          bun install --cwd "$deps" --ignore-scripts
+          ln -s "$deps/node_modules" tfjs-node/node_modules
+          bun install --cwd vendor/code-guards --frozen-lockfile --ignore-scripts
+      - name: Measure exact source with frozen detector
+        run: bun .github/scripts/measure-frozen-guards.ts "$RUNNER_TEMP/frozen-guard-measurements"
+      - name: Upload measurements and directive mapping
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-guard-measurements
+          path: ${{ runner.temp }}/frozen-guard-measurements/
+          if-no-files-found: error
