@@ -29,12 +29,18 @@ describe('EarlyStopping', () => {
     callback.setModel(model);
     const warn = spyOn(console, 'warn');
     try {
+      const beforeTraining = model.stopTraining;
       await callback.onTrainBegin();
+      expect(model.stopTraining).toBe(beforeTraining);
+      // Both fit() and fitDataset() initialise this flag after onTrainBegin.
+      model.stopTraining = false;
       await callback.onEpochEnd(0, {});
       expect(warn).toHaveBeenCalledWith(
           'Metric for EarlyStopping constructor is not available. Available metrics are: ');
       expect(model.stopTraining).toBeFalse();
       await callback.onEpochEnd(1, {constructor: 6});
+      expect(model.stopTraining).toBeTrue();
+      await callback.onEpochEnd(2, {});
       expect(model.stopTraining).toBeTrue();
     } finally {
       model.dispose();

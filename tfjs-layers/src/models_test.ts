@@ -2051,6 +2051,44 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
     }
   });
 
+  it('checks the live save handler after encoding and preserves its receiver', async () => {
+    const model = await loadLayersModel(new IOHandlerForTest(true));
+    let reads = 0;
+    let calls = 0;
+    const handler: io.IOHandler = {
+      get save(): io.SaveHandler {
+        reads++;
+        if (reads === 1) {
+          return async () => {
+            throw new Error('The initial capability check must not select the handler');
+          };
+        }
+        return async function(this: io.IOHandler, saved: io.ModelArtifacts) {
+          expect(this).toBe(handler);
+          calls++;
+          return {modelArtifactsInfo: io.getModelArtifactsInfoForJSON(saved)};
+        };
+      }
+    };
+    const disappearing: io.IOHandler = {
+      get save(): io.SaveHandler {
+        Reflect.deleteProperty(disappearing, 'save');
+        return async () => {
+          throw new Error('The removed handler must not be called');
+        };
+      }
+    };
+    try {
+      await model.save(handler);
+      expect(reads).toBe(2);
+      expect(calls).toBe(1);
+      expect(await test_util.rejectedErrorMessage(model.save(disappearing)))
+          .toBe('handlerOrURL.save is not a function');
+    } finally {
+      model.dispose();
+    }
+  });
+
   it('does not read weight specs for topology-only artifacts', async () => {
     const model = await loadLayersModel({load: async () => ({
       modelTopology,

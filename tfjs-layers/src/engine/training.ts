@@ -2249,7 +2249,13 @@ export class LayersModel extends Container implements tfc.InferenceModel {
 
     modelArtifacts.weightData = weightDataAndSpecs.data;
     modelArtifacts.weightSpecs = weightDataAndSpecs.specs;
-    return handlerOrURL.save(modelArtifacts);
+    // Read the current handler after encoding, as before, and preserve its
+    // receiver. The initial capability check cannot guarantee a later lookup.
+    const save = handlerOrURL.save ?? null;
+    if (typeof save !== 'function') {
+      throw new TypeError('handlerOrURL.save is not a function');
+    }
+    return Reflect.apply(save, handlerOrURL, [modelArtifacts]);
   }
 
   /**
