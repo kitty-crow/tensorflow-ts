@@ -77,6 +77,23 @@ describe('tensorboard', () => {
     });
   });
 
+  describe('SummaryFileWriter cache', () => {
+    it('does not confuse an inherited object key with a writer', () => {
+      const originalDirectory = process.cwd();
+      try {
+        process.chdir(tmpLogDir);
+        const writer = tfn.node.summaryFileWriter('constructor');
+        expect(writer).toBe(tfn.node.summaryFileWriter('constructor'));
+        writer.scalar('foo', 42, 0);
+        writer.flush();
+        expect(fs.readdirSync(path.join(tmpLogDir, 'constructor')).length)
+            .toBeGreaterThan(0);
+      } finally {
+        process.chdir(originalDirectory);
+      }
+    });
+  });
+
   describe('SummaryFileWriter.scalar', () => {
     it('Create summaryFileWriter and write scalar', () => {
       const writer = tfn.node.summaryFileWriter(tmpLogDir);
@@ -216,6 +233,28 @@ describe('tensorboard', () => {
       writer.flush();
       const fileSize2 = fs.statSync(eventFilePath).size;
       expect(fileSize2 - fileSize1).toEqual(2 * incrementPerScalar);
+    });
+
+    it('preserves omitted bucket defaults and rejects invalid nonempty counts', () => {
+      const writer = tfn.node.summaryFileWriter(tmpLogDir);
+      const before = writer.backend.getNumOfTFTensors();
+      const data = tensor1d([1, 2, 3, 4, 5], 'int32');
+      const empty = tensor1d([], 'int32');
+      try {
+        writer.histogram('default', data, 0);
+        writer.histogram('explicit', data, 1, 30, 'description');
+        expect(() => writer.histogram('invalid', data, 2, 0))
+            .toThrowError('Expected bucket count to be a strictly positive integer, but it was 0');
+        expect(() => writer.histogram('invalid', data, 2, 1.5))
+            .toThrowError('Expected bucket count to be a strictly positive integer, but it was 1.5');
+        // The empty-data fast path intentionally precedes bucket validation.
+        writer.histogram('empty', empty, 3, 0);
+        writer.flush();
+      } finally {
+        data.dispose();
+        empty.dispose();
+      }
+      expect(writer.backend.getNumOfTFTensors()).toBe(before);
     });
 
     it('summaryFileWriter no memory leak', () => {

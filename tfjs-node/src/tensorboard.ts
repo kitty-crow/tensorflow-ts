@@ -97,7 +97,7 @@ export class SummaryFileWriter {
  * Using multiple instances of `SummaryFileWriter` pointing to the same
  * logdir has potential problems. Using this cache avoids those problems.
  */
-const summaryFileWriterCache: {[logdir: string]: SummaryFileWriter} = {};
+const summaryFileWriterCache = new Map<string, SummaryFileWriter>();
 
 /**
  * Create a summary file writer for TensorBoard.
@@ -130,16 +130,18 @@ export function summaryFileWriter(
       logdir != null && typeof logdir === 'string' && logdir.length > 0,
       () =>
           `Invalid logdir: ${logdir}. Expected a non-empty string for logdir.`);
-  if (!(logdir in summaryFileWriterCache)) {
-    ensureTensorflowBackend();
-    const backend = nodeBackend();
-    const writerResource = backend.summaryWriter(logdir);
-
-    backend.createSummaryFileWriter(
-        writerResource, logdir, maxQueue, flushMillis, filenameSuffix);
-
-    summaryFileWriterCache[logdir] = new SummaryFileWriter(writerResource);
+  const cached = summaryFileWriterCache.get(logdir) ?? null;
+  if (cached !== null) {
+    return cached;
   }
-  return util.requiredProperty(summaryFileWriterCache, logdir,
-      () => new Error(`Missing summary file writer for ${logdir}`));
+  ensureTensorflowBackend();
+  const backend = nodeBackend();
+  const writerResource = backend.summaryWriter(logdir);
+
+  backend.createSummaryFileWriter(
+      writerResource, logdir, maxQueue, flushMillis, filenameSuffix);
+
+  const writer = new SummaryFileWriter(writerResource);
+  summaryFileWriterCache.set(logdir, writer);
+  return writer;
 }

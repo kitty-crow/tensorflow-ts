@@ -585,12 +585,8 @@ export class NodeJSKernelBackend extends KernelBackend {
   }
 
   createSummaryFileWriter(
-      // CG305: Summary writer queue size may be omitted to select its default.
-      //@cg-expect-error
-      resourceHandle: Tensor, logdir: string, maxQueue?: number,
-      // CG305: The writer's flush interval and filename suffix are optional.
-      //@cg-expect-error
-      flushMillis?: number, filenameSuffix?: string): void {
+      resourceHandle: Tensor, logdir: string, maxQueue: number|null = null,
+      flushMillis: number|null = null, filenameSuffix: string|null = null): void {
     const inputArgs = [
       resourceHandle, scalar(logdir),
       scalar(maxQueue == null ? 10 : maxQueue, 'int32'),
@@ -669,9 +665,7 @@ export class NodeJSKernelBackend extends KernelBackend {
       const stepScalar = new Int64Scalar(step);
       const buckets = this.buckets(data, bucketCount);
       util.assert(
-          // CG305: The rank and second dimension check must reject an invalid histogram shape without an unchecked access error.
-          //@cg-expect-error
-          buckets.rank === 2 && buckets.shape[1] === 3,
+          buckets.rank === 2 && (buckets.shape[1] ?? null) === 3,
           () => `Expected buckets to have shape [k, 3], but they had shape ${
               buckets.shape}`);
       util.assert(
@@ -705,9 +699,7 @@ export class NodeJSKernelBackend extends KernelBackend {
    *   a triple `[leftEdge, rightEdge, count]` for a single bucket. The value
    * of `k` is either `bucketCount`, `1` or `0`.
    */
-  // CG305: Histogram bucket count is optional.
-  //@cg-expect-error
-  private buckets(data: Tensor, bucketCount?: number): Tensor<tf.Rank> {
+  private buckets(data: Tensor, bucketCount = 30): Tensor<tf.Rank> {
     if (data.size === 0) {
       return tf.tensor([], [0, 3], 'float32');
     }
@@ -715,9 +707,8 @@ export class NodeJSKernelBackend extends KernelBackend {
     // 30 is the default number of buckets in the TensorFlow Python
     // implementation. See
     // https://github.com/tensorflow/tensorboard/blob/master/tensorboard/plugins/histogram/summary_v2.py
-    // CG305: Only undefined selects 30 buckets; preserve validation of explicit null or other invalid values.
-    //@cg-expect-error
-    bucketCount = bucketCount !== undefined ? bucketCount : 30;
+    // The default parameter selects 30 only for omitted or undefined input.
+    // Explicit null and other invalid values still fail the same assertion.
     util.assert(
         Number.isInteger(bucketCount) && bucketCount > 0,
         () =>
