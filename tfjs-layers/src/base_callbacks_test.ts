@@ -12,7 +12,7 @@
  * Unit tests for callbacks.
  */
 
-import {scalar, zeros, test_util as fixtureTestUtil} from '@tensorflow/tfjs-core';
+import {memory, scalar, zeros, test_util as fixtureTestUtil} from '@tensorflow/tfjs-core';
 
 import {BaseCallback, BaseLogger, CallbackConstructorRegistry, CallbackList, History} from './base_callbacks';
 import {Callback} from './callbacks';
@@ -20,6 +20,49 @@ import {LayersModel} from './engine/training';
 import * as tfl from './index';
 import {disposeTensorsInLogs, Logs, resolveScalarsInLogs, UnresolvedLogs} from './logs';
 import {describeMathCPUAndGPU} from './utils/test_utils';
+
+describeMathCPUAndGPU('BaseLogger mixed metric ownership', () => {
+  it('accumulates numbers and scalars in either order without owning batch logs', async () => {
+    const logger = new BaseLogger();
+    logger.setParams({metrics: ['loss']});
+    const scalarLoss = scalar(6);
+    const before = memory().numTensors;
+    try {
+      await logger.onEpochBegin(0);
+      await logger.onBatchEnd(0, {size: 2, loss: 3});
+      await logger.onBatchEnd(1, {size: 1, loss: scalarLoss});
+      await logger.onBatchEnd(2, {size: 1, loss: 4});
+      const logs: UnresolvedLogs = {};
+      await logger.onEpochEnd(0, logs);
+      await resolveScalarsInLogs(logs);
+      expect(fixtureTestUtil.requiredTestEntry(logs, 'loss')).toBeCloseTo(4);
+      expect(scalarLoss.isDisposed).toBeFalse();
+      expect(memory().numTensors).toBe(before);
+    } finally {
+      scalarLoss.dispose();
+    }
+  });
+
+  it('releases unreported metric totals at epoch end and reset', async () => {
+    const logger = new BaseLogger();
+    logger.setParams({metrics: []});
+    const loss = scalar(3);
+    const before = memory().numTensors;
+    try {
+      await logger.onEpochBegin(0);
+      await logger.onBatchEnd(0, {size: 1, extra: loss});
+      await logger.onEpochEnd(0, {});
+      expect(memory().numTensors).toBe(before);
+      await logger.onEpochBegin(1);
+      await logger.onBatchEnd(0, {size: 1, extra: loss});
+      await logger.onEpochBegin(2);
+      expect(memory().numTensors).toBe(before);
+      expect(loss.isDisposed).toBeFalse();
+    } finally {
+      loss.dispose();
+    }
+  });
+});
 
 describe('BaseLogger Callback', () => {
   it('Records and averages losses in an epoch', async () => {
@@ -167,6 +210,15 @@ describeMathCPUAndGPU('disposeTensorsInLogs', () => {
 });
 
 describe('History Callback', () => {
+  it('records own metric keys that coincide with object prototype names', async () => {
+    const history = new History();
+    await history.onTrainBegin();
+    await history.onEpochEnd(0, {constructor: 3, toString: 4});
+    expect(fixtureTestUtil.requiredTestEntry(history.history, 'constructor'))
+        .toEqual([3]);
+    expect(fixtureTestUtil.requiredTestEntry(history.history, 'toString'))
+        .toEqual([4]);
+  });
   it('onTrainBegin', async () => {
     const history = new History();
     await history.onTrainBegin();

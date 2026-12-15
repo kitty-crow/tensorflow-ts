@@ -205,9 +205,7 @@ function verifyInputShapes(
  */
 export function standardizeInputData(
     data: Tensor|Tensor[]|{[inputName: string]: Tensor}, names: string[],
-    // CG305: Input standardization permits omitted expected shapes when only names are supplied.
-    //@cg-expect-error
-    shapes?: Shape[], checkBatchAxis = true, exceptionPrefix = ''): Tensor[] {
+    shapes: Shape[]|null = null, checkBatchAxis = true, exceptionPrefix = ''): Tensor[] {
   const expectsNoInputs = names == null || names.length === 0;
   if (expectsNoInputs && hasUnexpectedInputData(data)) {
     throw new ValueError(
@@ -221,14 +219,14 @@ export function standardizeInputData(
     return names.map(name => null);
   }
 
-  let arrays = collectInputTensors(data, names, exceptionPrefix);
-
-  arrays = ensureTensorsRank2OrHigher(arrays);
-
-  if (shapes != null) {
-    verifyInputShapes(arrays, names, shapes, checkBatchAxis, exceptionPrefix);
-  }
-  return arrays;
+  const inputTensors = collectInputTensors(data, names, exceptionPrefix);
+  return tfc.tidy(() => {
+    const arrays = ensureTensorsRank2OrHigher(inputTensors);
+    if (shapes != null) {
+      verifyInputShapes(arrays, names, shapes, checkBatchAxis, exceptionPrefix);
+    }
+    return arrays;
+  });
 }
 
 /**
@@ -1257,21 +1255,24 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         outputShapes.push(outputShape);
       }
     }
-    x = standardizeInputData(
-        x, this.feedInputNames, this.feedInputShapes, false, 'input');
-    y = standardizeInputData(
-        y, this.feedOutputNames, outputShapes, false, 'target');
-    // TODO(cais): Standardize sampleWeights & classWeights.
-    checkArrayLengths(x, y, null);
-    // TODO(cais): Check sampleWeights as well.
-    checkLossAndTargetCompatibility(y, this.feedLossFns, this.feedOutputShapes);
-    if ((this.stateful && batchSize != null && batchSize > 0) && (requiredElement(x, 0).shape[0] % batchSize !== 0)) {
+    return tfc.tidy<[Tensor[], Tensor[]]>(() => {
+      const standardX = standardizeInputData(
+          x, this.feedInputNames, this.feedInputShapes, false, 'input');
+      const standardY = standardizeInputData(
+          y, this.feedOutputNames, outputShapes, false, 'target');
+      // TODO(cais): Standardize sampleWeights & classWeights.
+      checkArrayLengths(standardX, standardY, null);
+      checkLossAndTargetCompatibility(
+          standardY, this.feedLossFns, this.feedOutputShapes);
+      if ((this.stateful && batchSize != null && batchSize > 0) &&
+          (requiredElement(standardX, 0).shape[0] % batchSize !== 0)) {
         throw new ValueError(
             `In a stateful network, you should only pass inputs with a ` +
             `number of samples that is divisible by the batch size ` +
-            `${batchSize}. Found: ${requiredElement(x, 0).shape[0]} sample(s).`);
+            `${batchSize}. Found: ${requiredElement(standardX, 0).shape[0]} sample(s).`);
       }
-    return [x, y];
+      return [standardX, standardY];
+    });
   }
 
   protected async standardizeUserData(
@@ -1289,24 +1290,33 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       batchSize?: number): Promise<[Tensor[], Tensor[], Tensor[]]> {
     const [standardXs, standardYs] =
         this.standardizeUserDataXY(x, y, checkBatchAxis, batchSize);
-    // TODO(cais): Handle sampleWeights.
-    if (sampleWeight != null) {
-      throw new Error('sample weight is not supported yet.');
-    }
-
     let standardSampleWeights: Tensor[] = null;
-    if (classWeight != null) {
-      const classWeights =
-          standardizeClassWeights(classWeight, this.outputNames);
-      standardSampleWeights = [];
-      for (let i = 0; i < classWeights.length; ++i) {
-        standardSampleWeights.push(
-            await standardizeWeights(requiredElement(standardYs, i), null, requiredElement(classWeights, i)));
+    let completed = false;
+    try {
+      // TODO(cais): Handle sampleWeights.
+      if (sampleWeight != null) {
+        throw new Error('sample weight is not supported yet.');
+      }
+      if (classWeight != null) {
+        const classWeights =
+            standardizeClassWeights(classWeight, this.outputNames);
+        standardSampleWeights = [];
+        for (let i = 0; i < classWeights.length; ++i) {
+          standardSampleWeights.push(
+              await standardizeWeights(requiredElement(standardYs, i), null, requiredElement(classWeights, i)));
+        }
+      }
+
+      // TODO(cais): Deal with the case of model.stateful == true.
+      completed = true;
+      return [standardXs, standardYs, standardSampleWeights];
+    } finally {
+      if (!completed) {
+        disposeNewTensors(standardXs, x);
+        disposeNewTensors(standardYs, y);
+        tfc.dispose(standardSampleWeights);
       }
     }
-
-    // TODO(cais): Deal with the case of model.stateful == true.
-    return [standardXs, standardYs, standardSampleWeights];
   }
 
   /**

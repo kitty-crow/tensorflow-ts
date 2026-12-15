@@ -16,6 +16,21 @@ import {describeMathCPU, expectTensorsClose} from '../utils/test_utils';
 import {ClassWeight, ClassWeightMap, standardizeClassWeights, standardizeWeights} from './training_utils';
 
 describeMathCPU('standardizeWeights', () => {
+  it('preserves omitted weights and unsupported temporal-mode diagnostics', async () => {
+    const y = tensor1d([0, 1]);
+    const before = memory().numTensors;
+    try {
+      expect(await standardizeWeights(y)).toBeNull();
+      expect(await standardizeWeights(y, null, null)).toBeNull();
+      expect(await fixtureChecks.rejectedErrorMessage(
+          standardizeWeights(y, null, null, 'temporal')))
+          .toBe('Support sampleWeight is not implemented yet');
+      expect(memory().numTensors).toBe(before);
+      expect(y.isDisposed).toBeFalse();
+    } finally {
+      y.dispose();
+    }
+  });
   it('classWeights with 1D class-index target', async () => {
     const y = tensor1d([0, 1, 2, 1, 0]);
     const classWeight: ClassWeight = {0: 10, 1: 1, 2: 0.1};

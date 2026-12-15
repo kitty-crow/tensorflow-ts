@@ -141,12 +141,9 @@ export function standardizeSampleWeights(
  *     matches that of `y`.
  */
 export async function standardizeWeights(
-    // CG305: Sample and class weights are optional and absence selects unweighted training.
-    //@cg-expect-error
-    y: Tensor, sampleWeight?: Tensor, classWeight?: ClassWeight,
-    // CG305: Sample weight mode is optional; supplying temporal mode triggers the existing unsupported-mode error.
-    //@cg-expect-error
-    sampleWeightMode?: 'temporal'): Promise<Tensor> {
+    y: Tensor, sampleWeight: Tensor|null = null,
+    classWeight: ClassWeight|null = null,
+    sampleWeightMode: 'temporal'|null = null): Promise<Tensor> {
   if (sampleWeight != null || sampleWeightMode != null) {
     // TODO(cais): Once 'temporal' mode is implemented, document it in the doc
     // string.
@@ -183,8 +180,12 @@ export async function standardizeWeights(
       }
     });
 
-    const yClassIndices = Array.from(await yClasses.data());
-    dispose(yClasses);
+    let yClassIndices: number[];
+    try {
+      yClassIndices = Array.from(await yClasses.data());
+    } finally {
+      dispose(yClasses);
+    }
     const classSampleWeight: number[] = [];
     yClassIndices.forEach(classIndex => {
       const weight = classWeight[classIndex] ?? null;

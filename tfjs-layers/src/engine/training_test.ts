@@ -121,6 +121,35 @@ describeMathCPU('standardizeInputData', () => {
     expect(() => standardizeInputData({'Foo': getX()}, ['Foo', 'Bar']))
         .toThrowError(/No data provided for \"Bar\"/);
   });
+  it('releases rank-expanded inputs on shape validation failure', () => {
+    const x = tensor1d([1, 2]);
+    const before = memory().numTensors;
+    try {
+      expect(() => standardizeInputData(x, ['Foo'], [[null, 2]]))
+          .toThrowError(/expected a batch of elements where each example has shape/);
+      expect(memory().numTensors).toBe(before);
+      expect(x.isDisposed).toBeFalse();
+    } finally {
+      x.dispose();
+    }
+  });
+
+  it('releases earlier rank expansions when a later input is scalar', () => {
+    const x = tensor1d([1, 2]);
+    const y = scalar(3);
+    const before = memory().numTensors;
+    try {
+      expect(() => standardizeInputData([x, y], ['Foo', 'Bar']))
+          .toThrowError(/Expected tensor to be at least 1D/);
+      expect(memory().numTensors).toBe(before);
+      expect(x.isDisposed).toBeFalse();
+      expect(y.isDisposed).toBeFalse();
+    } finally {
+      x.dispose();
+      y.dispose();
+    }
+  });
+
   it('Shape mismatch: input shape [1,1] vs expected shape [*,2]', () => {
     expect(() => standardizeInputData(getX(), ['Foo'], [[null, 2]]))
         .toThrowError(
@@ -1937,6 +1966,30 @@ describeMathCPUAndWebGL2('LayersModel.fit: No memory leak', () => {
     valInputs = zeros([numSamples, inputSize]);
     valTargets = zeros([numSamples, 1]);
   }
+
+  it('releases rank-expanded data when fit rejects unsupported sample weights', async () => {
+    const m = tfl.sequential({layers: [
+      tfl.layers.dense({units: 1, inputShape: [1]})
+    ]});
+    m.compile({optimizer: 'sgd', loss: 'meanSquaredError'});
+    const x = tensor1d([1, 2]);
+    const y = tensor1d([1, 2]);
+    const weights = tensor1d([1, 1]);
+    const before = memory().numTensors;
+    try {
+      expect(await test_util.rejectedErrorMessage(m.fit(x, y, {sampleWeight: weights})))
+          .toMatch(/sample weight is not supported yet/);
+      expect(memory().numTensors).toBe(before);
+      expect(x.isDisposed).toBeFalse();
+      expect(y.isDisposed).toBeFalse();
+      expect(weights.isDisposed).toBeFalse();
+    } finally {
+      x.dispose();
+      y.dispose();
+      weights.dispose();
+      m.dispose();
+    }
+  });
 
   it('Repeated fit calls leads to no memory leak: no validation or metrics',
      async () => {

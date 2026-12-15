@@ -21,6 +21,22 @@ describe('EarlyStopping', () => {
     return model;
   }
 
+  it('preserves explicit zero baseline and falsy default options', async () => {
+    const model = createDummyModel();
+    const callback = tfl.callbacks.earlyStopping({
+      monitor: '', minDelta: 0, patience: 0, verbose: 0,
+      baseline: 0, restoreBestWeights: false
+    });
+    callback.setModel(model);
+    try {
+      await callback.onTrainBegin();
+      await callback.onEpochEnd(0, {val_loss: 1});
+      expect(model.stopTraining).toBeTrue();
+    } finally {
+      model.dispose();
+    }
+  });
+
   it('Default monitor, default mode, increasing val_loss', async () => {
     const model = createDummyModel();
     const callback = tfl.callbacks.earlyStopping();

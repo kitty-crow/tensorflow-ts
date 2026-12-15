@@ -14,7 +14,7 @@ import {add, div, keep, mul, nextFrame, Scalar, Tensor, tidy, util} from '@tenso
 
 import {Container} from './engine/container';
 import {ValueError} from './errors';
-import {Logs, resolveScalarsInLogs, UnresolvedLogs} from './logs';
+import {disposeTensorsInLogs, Logs, resolveScalarsInLogs, UnresolvedLogs} from './logs';
 import * as generic_utils from './utils/generic_utils';
 
 /** Verbosity logging level when fitting a model. */
@@ -231,7 +231,7 @@ export class CallbackList {
  */
 export class BaseLogger extends BaseCallback {
   private seen: number;
-  private totals: UnresolvedLogs;
+  private totals: UnresolvedLogs = {};
 
   constructor() {
     super();
@@ -239,12 +239,10 @@ export class BaseLogger extends BaseCallback {
 
   override async onEpochBegin(epoch: number) {
     this.seen = 0;
-    this.totals = {};
+    this.clearTotals();
   }
 
-  // CG305: The batch-end callback accepts absent logs and handles them before reading metrics.
-  //@cg-expect-error
-  override async onBatchEnd(batch: number, logs?: UnresolvedLogs) {
+  override async onBatchEnd(batch: number, logs: UnresolvedLogs|null = null) {
     if (logs == null) {
       logs = {};
     }
@@ -252,56 +250,58 @@ export class BaseLogger extends BaseCallback {
     this.seen += batchSize;
     for (const key in logs) {
       const value = generic_utils.requiredEntry(logs, key);
-      if (typeof value === 'number') {
-        this.accumulateNumeric(key, value, batchSize);
-        continue;
-      }
-      let oldTotalsToDispose: Scalar;
-      if (key in this.totals) {
-        oldTotalsToDispose = generic_utils.requiredEntry(this.totals, key) as Scalar;
-      } else {
-        this.totals[key] = 0;
-      }
-      const previous = generic_utils.requiredEntry(this.totals, key);
-      const total: Scalar = tidy(() => add(previous, mul(value, batchSize)));
-      this.totals[key] = total;
-      if (oldTotalsToDispose != null) {
-        oldTotalsToDispose.dispose();
-      }
+      const previous = util.hasOwnEntry(this.totals, key) ?
+          generic_utils.requiredEntry(this.totals, key) : 0;
+      this.accumulate(key, previous, value, batchSize);
     }
   }
 
-  private accumulateNumeric(key: string, value: number, batchSize: number) {
-    if (!this.totals.hasOwnProperty(key)) {
-      this.totals[key] = 0;
+  private accumulate(
+      key: string, previous: number|Scalar, value: number|Scalar,
+      batchSize: number): void {
+    if (typeof previous === 'number' && typeof value === 'number') {
+      util.setNamedEntry<number|Scalar>(this.totals, key, previous + value * batchSize);
+      return;
     }
-    const previous = generic_utils.requiredEntry(this.totals, key);
-    this.totals[key] = (previous as number) + value * batchSize;
+    const total: Scalar = tidy(() => add(previous, mul(value, batchSize)));
+    util.setNamedEntry<number|Scalar>(this.totals, key, total);
+    if (typeof previous !== 'number') {
+      previous.dispose();
+    }
   }
 
-  // CG305: The epoch-end callback accepts absent logs and returns before reading metrics.
-  //@cg-expect-error
-  override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
-    if (!(logs != null)) return;
-    {
+  private clearTotals(): void {
+    disposeTensorsInLogs(this.totals);
+    this.totals = {};
+  }
+
+  override async onTrainEnd(logs: UnresolvedLogs|null = null): Promise<void> {
+    this.clearTotals();
+  }
+
+  override async onEpochEnd(epoch: number, logs: UnresolvedLogs|null = null) {
+    if (logs == null) return;
+    try {
       // CG305: A missing metric list retains the native iteration failure; do not substitute an empty list or read it before the logs guard.
       //@cg-expect-error
       for (const key of this.params['metrics'] as string[]) {
-        const total = this.totals[key] ?? null;
+        const total = util.hasOwnEntry(this.totals, key) ?
+            generic_utils.requiredEntry(this.totals, key) : null;
         if (total == null) {
           continue;
         }
         if (typeof total === 'number') {
-          logs[key] = total / this.seen;
+          util.setNamedEntry<number|Scalar>(logs, key, total / this.seen);
         } else {
           tidy(() => {
             const log: Scalar = mul(div(1, this.seen), total);
-            logs[key] = log;
-            total.dispose();
+            util.setNamedEntry<number|Scalar>(logs, key, log);
             keep(log);
           });
         }
       }
+    } finally {
+      this.clearTotals();
     }
   }
 }
@@ -315,23 +315,21 @@ export class History extends BaseCallback {
   epoch: number[];
   history: {[key: string]: Array<number|Tensor>};
 
-  // CG305: History resets at training start even when logs are omitted.
-  //@cg-expect-error
-  override async onTrainBegin(logs?: UnresolvedLogs) {
+  override async onTrainBegin(logs: UnresolvedLogs|null = null) {
     this.epoch = [];
     this.history = {};
   }
 
-  // CG305: History epoch-end handling accepts absent logs.
-  //@cg-expect-error
-  override async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {
+  override async onEpochEnd(epoch: number, logs: UnresolvedLogs|null = null) {
     if (logs == null) {
       logs = {};
     }
     this.epoch.push(epoch);
     for (const key in logs) {
-      const values = this.history[key] ?? (this.history[key] = []);
+      const values = util.hasOwnEntry(this.history, key) ?
+          generic_utils.requiredEntry(this.history, key) : [];
       values.push(generic_utils.requiredEntry(logs, key));
+      util.setNamedEntry(this.history, key, values);
     }
   }
 
@@ -583,9 +581,7 @@ export function standardizeCallbacks(
   if (callbacks instanceof BaseCallback) {
     return [callbacks];
   }
-  // CG305: An empty callbacks array is valid; the first-element instanceof test must not require an element.
-  //@cg-expect-error
-  if (Array.isArray(callbacks) && callbacks[0] instanceof BaseCallback) {
+  if (Array.isArray(callbacks) && (callbacks[0] ?? null) instanceof BaseCallback) {
     return callbacks as BaseCallback[];
   }
   // Convert custom callback configs to custom callback objects.

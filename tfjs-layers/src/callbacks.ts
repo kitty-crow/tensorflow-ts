@@ -130,37 +130,26 @@ export class EarlyStopping extends Callback {
    * selected comparison determines the sign of minDelta so that the same
    * threshold denotes a required improvement in either direction.
    */
-  // CG305: Early stopping can be constructed with default arguments.
-  //@cg-expect-error
-  constructor(args?: EarlyStoppingCallbackArgs) {
+  constructor(args: EarlyStoppingCallbackArgs|null = null) {
     super();
     if (args == null) {
       args = {};
     }
     // Restoring a checkpoint requires owning a separate set of model weights;
     // the current callback only tracks the scalar optimum, not those weights.
-    // CG305: Restoring best weights is opt-in.
-    //@cg-expect-error
-    if (args.restoreBestWeights) {
+    const {restoreBestWeights = false} = args;
+    if (restoreBestWeights) {
       throw new NotImplementedError(
           'restoreBestWeights = True is not implemented in EarlyStopping yet.');
     }
 
-    // CG305: The monitored metric defaults to val_loss.
-    //@cg-expect-error
-    this.monitor = args.monitor || 'val_loss';
-    // CG305: Minimum delta defaults to zero.
-    //@cg-expect-error
-    this.minDelta = Math.abs(args.minDelta || 0);
-    // CG305: Patience defaults to zero.
-    //@cg-expect-error
-    this.patience = args.patience || 0;
-    // CG305: Verbosity defaults to zero.
-    //@cg-expect-error
-    this.verbose = args.verbose || 0;
-    // CG305: Mode defaults to automatic selection.
-    //@cg-expect-error
-    this.mode = args.mode || 'auto';
+    const {monitor = 'val_loss', minDelta = 0, patience = 0,
+      verbose = 0, mode = 'auto'} = args;
+    this.monitor = monitor || 'val_loss';
+    this.minDelta = Math.abs(minDelta || 0);
+    this.patience = patience || 0;
+    this.verbose = verbose || 0;
+    this.mode = mode || 'auto';
     // CG305: An absent baseline means no baseline is configured.
     //@cg-expect-error
     this.baseline = args.baseline;
@@ -293,9 +282,7 @@ export class EarlyStopping extends Callback {
  *   namespace: 'callbacks'
  * }
  */
-// CG305: The public early stopping factory accepts omitted arguments.
-//@cg-expect-error
-export function earlyStopping(args?: EarlyStoppingCallbackArgs) {
+export function earlyStopping(args: EarlyStoppingCallbackArgs|null = null) {
   return new EarlyStopping(args);
 }
 
