@@ -553,6 +553,7 @@ export class RNN extends Layer {
     if (this.stateful) {
       this.resetStates();
     }
+    this.built = true;
   }
 
   /** Validate existing initial-state shapes against the built cell. */

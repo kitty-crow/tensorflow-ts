@@ -40,7 +40,10 @@ try {
     for (const spec of specs) {
       execFileSync('git', ['ls-files', '--error-unmatch', '--', spec], {stdio: 'inherit'});
     }
-    writeFileSync(config, JSON.stringify({extends: './tsconfig.json', files: [...specs, ...bootstrap],
+    const converter = specs.some(spec => spec.startsWith('tfjs-converter/'));
+    const files = converter ? [...specs, ...bootstrap, 'tfjs-converter/src/flags.ts'] :
+        [...specs, ...bootstrap];
+    writeFileSync(config, JSON.stringify({extends: './tsconfig.json', files,
       include: [], exclude: [], compilerOptions: {rootDir: '.', outDir: './' + build,
         noEmitOnError: true, noEmit: false, incremental: false,
         types: ['node', 'jasmine', 'offscreencanvas', 'dom-webcodecs', '@webgpu/types']}}));
@@ -65,11 +68,12 @@ try {
         "import './tfjs-core/src/public/chained_ops/register_all_chained_ops.js';",
         "import {setTestEnvs} from './tfjs-core/src/jasmine_util.js';",
         "setTestEnvs([{name:'cpu',backendName:'cpu',isDataSync:true}]);",
+        ...(converter ? ["await import('./tfjs-converter/src/flags.js');"] : []),
         "await import('./" + emitted + "');"
       ].join('\n'));
       console.log('::group::' + spec);
       const result = spawnSync('bun', ['--tsconfig-override', runtime,
-        'node_modules/jasmine/bin/jasmine.js', '--fail-fast', entry], {stdio: 'inherit'});
+        'node_modules/jasmine/bin/jasmine.js', entry], {stdio: 'inherit'});
       if (result.status !== 0) {
         failed.push(spec);
         console.log('FAILED: ' + spec);

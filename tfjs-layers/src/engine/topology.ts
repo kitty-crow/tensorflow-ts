@@ -1000,7 +1000,11 @@ export abstract class Layer extends serialization.Serializable {
 
     // TODO(michaelterry): nameScope() may not be necessary.
     return nameScope(this.name, () => {
-      this.buildOnFirstApply(inputs, noneAreSymbolic);
+      this.buildOnFirstApply(inputs);
+      if (this._refCount === null && noneAreSymbolic) {
+        // A manually built layer also acquires its first eager reference here.
+        this._refCount = 1;
+      }
 
       /*
         Throw exceptions in case the input is not compatible
@@ -1052,8 +1056,7 @@ export abstract class Layer extends serialization.Serializable {
 
   /** Build weights once, inside the same name scope as apply. */
   private buildOnFirstApply(
-      inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
-      noneAreSymbolic: boolean): void {
+      inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[]): void {
     if (this.built) {
       return;
     }
@@ -1074,13 +1077,6 @@ export abstract class Layer extends serialization.Serializable {
     // Load weights that were specified at layer instantiation.
     if (this.initialWeights) {
       this.setWeights(this.initialWeights);
-    }
-
-    if (this._refCount === null && noneAreSymbolic) {
-      // The first use of this layer is a non-symbolic call, set ref count
-      // to 1 so the Layer can be properly disposed if its dispose() method
-      // is called.
-      this._refCount = 1;
     }
   }
 
