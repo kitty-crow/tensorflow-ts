@@ -289,6 +289,13 @@ describe('deepZip', () => {
       expect(canTensorify(true)).toBeTruthy();
     });
 
+    it('retains JavaScript primitive classification without treating functions as tensors', () => {
+      expect(canTensorify(Symbol('leaf'))).toBeTrue();
+      expect(canTensorify(null)).toBeTrue();
+      expect(canTensorify(() => 1)).toBeFalse();
+      expect(canTensorify(new Date(0))).toBeFalse();
+    });
+
     it('returns true for arrays', () => {
       expect(canTensorify(['a', 'b', 'c'])).toBeTruthy();
       expect(canTensorify([1, 2, 3])).toBeTruthy();

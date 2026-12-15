@@ -979,9 +979,7 @@ export abstract class Layer extends serialization.Serializable {
   // Porting Note: This is a replacement for __call__() in Python.
   apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
-      // CG305: Layer application permits omitted keyword arguments.
-      //@cg-expect-error
-      kwargs?: Kwargs): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
+      kwargs: Kwargs|null = null): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
     kwargs = kwargs || {};
 
     this.assertNotDisposed();
@@ -1315,15 +1313,12 @@ export abstract class Layer extends serialization.Serializable {
    * @doc {heading: 'Models', 'subheading': 'Classes'}
    */
   protected addWeight(
-      // CG305: Weight construction permits omitted dtype and initializer in the fast initialization path.
+      name: string, shape: Shape, dtype: DataType|null = null,
+      // CG305: The normal path retains its missing-initializer diagnostic; fast initialization may omit it.
       //@cg-expect-error
-      name: string, shape: Shape, dtype?: DataType, initializer?: Initializer,
-      // CG305: Weight construction supports absent regularizer, trainable flag and constraint.
-      //@cg-expect-error
-      regularizer?: Regularizer, trainable?: boolean, constraint?: Constraint,
-      // CG305: Fast weight initialization may omit its custom initializer factory.
-      //@cg-expect-error
-      getInitializerFunc?: () => Initializer): LayerVariable {
+      initializer?: Initializer, regularizer: Regularizer|null = null,
+      trainable: boolean|null = true, constraint: Constraint|null = null,
+      getInitializerFunc: (() => Initializer)|null = null): LayerVariable {
     // Reject duplicate weight names.
     if (this._addedWeightNames.indexOf(name) !== -1) {
       throw new ValueError(

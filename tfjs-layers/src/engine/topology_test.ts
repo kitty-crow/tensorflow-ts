@@ -373,6 +373,40 @@ describeMathCPU('Layer', () => {
       expect(layer.initialWeights).toEqual(weights);
     });
 
+    it('defaults fast weight construction while preserving explicit nontrainable weights', () => {
+      class WeightDefaultsLayer extends tfl.layers.Layer {
+        static className = 'WeightDefaultsLayer';
+        createDefaultWeight(): LayerVariable {
+          this.setFastWeightInitDuringBuild(true);
+          return this.addWeight('defaultWeight', [2]);
+        }
+        createFrozenWeight(): LayerVariable {
+          this.setFastWeightInitDuringBuild(false);
+          return this.addWeight('frozenWeight', [2], null,
+              initializers.getInitializer('ones'), null, false);
+        }
+      }
+      const layer = new WeightDefaultsLayer();
+      const first = layer.createDefaultWeight();
+      const frozen = layer.createFrozenWeight();
+      const expectedZero = zeros([2]);
+      const expectedOne = ones([2]);
+      try {
+        expect(first.dtype).toBe('float32');
+        expect(first.trainable).toBeTrue();
+        expect(frozen.trainable).toBeFalse();
+        expect(layer.trainableWeights).toEqual([first]);
+        expect(layer.nonTrainableWeights).toEqual([frozen]);
+        expectTensorsClose(first.read(), expectedZero);
+        expectTensorsClose(frozen.read(), expectedOne);
+      } finally {
+        first.dispose();
+        frozen.dispose();
+        expectedZero.dispose();
+        expectedOne.dispose();
+      }
+    });
+
     it('Layer with duplicate weight names throws error', () => {
       class LayerForTest extends tfl.layers.Layer {
         static className = 'LayerForTest';

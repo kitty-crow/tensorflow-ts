@@ -693,24 +693,24 @@ export class RNN extends Layer {
   override apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
       kwargs: Kwargs|null = null): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
-    // TODO(cais): Figure out whether initialState is in kwargs or inputs.
-    let initialState: Tensor[]|SymbolicTensor[] =
-        // CG305: An omitted initialState selects the default initial state.
-        //@cg-expect-error
-        kwargs == null ? null : kwargs['initialState'];
-    let constants: Tensor[]|SymbolicTensor[] =
-        // CG305: RNN calls may omit constants.
-        //@cg-expect-error
-        kwargs == null ? null : kwargs['constants'];
+    // Read both caller-owned fields once, before checking positional conflicts.
+    const stateArg = readRnnArgument(kwargs, 'initialState');
+    const constantsArg = readRnnArgument(kwargs, 'constants');
+    if (Array.isArray(inputs) && (stateArg != null || constantsArg != null)) {
+      throw new ValueError(
+          'When inputs is an array, neither initialState or constants ' +
+          'should be provided');
+    }
     if (kwargs == null) {
       kwargs = {};
     }
 
-    const standardized =
-        standardizeArgs(inputs, initialState, constants, this.numConstants);
+    const standardized = standardizeArgs(
+        inputs, validateRnnInputArgument(stateArg, 'initialState'),
+        validateRnnInputArgument(constantsArg, 'constants'), this.numConstants);
     inputs = standardized.inputs;
-    initialState = standardized.initialState;
-    constants = standardized.constants;
+    const initialState = standardized.initialState;
+    const constants = standardized.constants;
 
     // If any of `initial_state` or `constants` are specified and are
     // `tf.SymbolicTensor`s, then add them to the inputs and temporarily modify
@@ -943,11 +943,40 @@ export function clearRnnDropoutMasks(cell: RNNCell): void {
   }
 }
 
+/** Read a single unclassified keyword argument, normalising only absence. */
+function readRnnArgument(kwargs: Kwargs|null, key: string): {}|null {
+  if (kwargs == null) {
+    return null;
+  }
+  // CG305: The existing arbitrary kwargs boundary is shared by the recurrent validators.
+  //@cg-expect-error
+  const value: {}|null = kwargs[key] ?? null;
+  return value;
+}
+
+/** Accept concrete or symbolic tensors without replacing caller-owned arrays. */
+function validateRnnInputArgument(value: {}|null, name: string):
+    Tensor|SymbolicTensor|Tensor[]|SymbolicTensor[]|null {
+  if (value == null) {
+    return null;
+  }
+  if (value instanceof Tensor || value instanceof SymbolicTensor) {
+    return value;
+  }
+  if (Array.isArray(value) && value.every(
+      (entry: {}): entry is Tensor => entry instanceof Tensor)) {
+    return value;
+  }
+  if (Array.isArray(value) && value.every(
+      (entry: {}): entry is SymbolicTensor => entry instanceof SymbolicTensor)) {
+    return value;
+  }
+  throw new ValueError(`RNN ${name} must be a Tensor, SymbolicTensor, or a homogeneous array of them.`);
+}
+
 /** Read the concrete mask at the untyped layer keyword boundary. */
 export function readRnnMask(kwargs: Kwargs): Tensor {
-  // CG305: The kwargs boundary checks the optional mask value before validating its type.
-  //@cg-expect-error
-  const value: {}|null = kwargs == null ? null : (kwargs['mask'] ?? null);
+  const value = readRnnArgument(kwargs, 'mask');
   if (value == null) {
     return null;
   }
@@ -959,9 +988,7 @@ export function readRnnMask(kwargs: Kwargs): Tensor {
 
 /** Read concrete initial state tensors without losing array identity. */
 export function readRnnInitialState(kwargs: Kwargs): Tensor[] {
-  // CG305: The kwargs boundary checks the optional initial state before validating its type.
-  //@cg-expect-error
-  const value: {}|null = kwargs == null ? null : (kwargs['initialState'] ?? null);
+  const value = readRnnArgument(kwargs, 'initialState');
   if (value == null) {
     return null;
   }

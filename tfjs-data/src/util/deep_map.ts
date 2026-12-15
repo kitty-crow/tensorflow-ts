@@ -370,19 +370,9 @@ export function isIterable(obj: unknown): obj is object {
 // CG305: Tensor convertibility is tested on arbitrary input, including null and non-tensor values.
 //@cg-expect-error
 export function canTensorify(obj: unknown): boolean {
-  return obj == null || isPrimitive(obj) || Array.isArray(obj) ||
-      (typeof obj === 'object' && (obj instanceof tf.Tensor)) ||
+  // Primitive classification is part of this same arbitrary-input boundary.
+  return obj == null ||
+      (typeof obj !== 'object' && typeof obj !== 'function') ||
+      Array.isArray(obj) || (typeof obj === 'object' && obj instanceof tf.Tensor) ||
       tf.util.isTypedArray(obj);
-}
-
-/**
- * Returns true if the given `value` is a primitive type. Otherwise returns
- * false. This is equivalant to node util.isPrimitive
- */
-// CG305: Primitive detection intentionally accepts arbitrary JS input and checks its runtime kind.
-//@cg-expect-error
-function isPrimitive(value: unknown): boolean {
-  return (
-      value === null ||
-      (typeof value !== 'object' && typeof value !== 'function'));
 }

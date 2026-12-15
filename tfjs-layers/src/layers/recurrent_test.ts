@@ -474,6 +474,37 @@ describeMathCPUAndWebGL2('RNN-Layer-Math', () => {
     expectTensorsClose(outputs, tfc.mul(scalar(-58.75), tfc.ones([2, 4])));
   });
 
+  it('accepts a single initial tensor and preserves positional conflict diagnostics', () => {
+    const layer = tfl.layers.simpleRNN({
+      units: 2, kernelInitializer: 'ones', recurrentInitializer: 'ones'
+    });
+    const input = tensor3d([1, 2], [1, 2, 1]);
+    const initial = tensor2d([[1, 2]]);
+    try {
+      tfc.tidy(() => {
+        const single = layer.apply(input, {initialState: initial});
+        const list = [initial];
+        const kwargs = {initialState: list};
+        const multiple = layer.apply(input, kwargs);
+        if (!(single instanceof Tensor) || !(multiple instanceof Tensor)) {
+          throw new Error('Expected concrete recurrent output tensors');
+        }
+        expectTensorsClose(single, multiple);
+        expect(kwargs.initialState === list).toBeTrue();
+        expect(() => layer.apply([input], {initialState: 'invalid'}))
+            .toThrowError(/When inputs is an array, neither initialState or constants should be provided/);
+        expect(() => layer.apply(input, {initialState: 'invalid'}))
+            .toThrowError(/RNN initialState must be a Tensor/);
+      });
+      expect(initial.isDisposed).toBeFalse();
+      expect(input.isDisposed).toBeFalse();
+    } finally {
+      layer.dispose();
+      initial.dispose();
+      input.dispose();
+    }
+  });
+
   it('call: with 2 initialStates', () => {
     const cell = new RNNCellForTest([4, 5]);
     const rnn = tfl.layers.rnn({cell, returnState: true});
