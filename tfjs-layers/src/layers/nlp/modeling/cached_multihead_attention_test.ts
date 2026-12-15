@@ -24,7 +24,8 @@ import { inspectTestOwnProperty } from '@tensorflow/tfjs-core/test_util';
 import { expectTensorsClose } from '../../../utils/test_utils';
 import { sliceUpdate } from '../utils';
 
-import { CachedMultiHeadAttention } from './cached_multihead_attention';
+import { MultiHeadAttention } from '../multihead_attention';
+import { CachedMultiHeadAttention, CachedMultiHeadAttentionOptions } from './cached_multihead_attention';
 
 describe('CachedMultiHeadAttention', () => {
   it('valid call', () => {
@@ -37,12 +38,67 @@ describe('CachedMultiHeadAttention', () => {
   it('preserves the omitted and explicit null cache results', () => {
     const layer = new CachedMultiHeadAttention({numHeads: 2, keyDim: 4});
     const query = randomUniform([2, 2, 8]);
-    const omitted = layer.callAndReturnCache(query, {value: query});
-    const explicit = layer.callAndReturnCache(query, {value: query, cache: null});
+    // CG305: This typed regression asserts the public omitted-cache result is exactly undefined.
+    //@cg-expect-error
+    const omitted: [Tensor, undefined] = layer.callAndReturnCache(query, {value: query});
+    const explicit: [Tensor, null] = layer.callAndReturnCache(query, {value: query, cache: null});
     expect(inspectTestOwnProperty(omitted, 1).kind).toBe('undefined');
     expect(inspectTestOwnProperty(explicit, 1).kind).toBe('null');
     expectTensorsClose(omitted[0], explicit[0]);
-    [query, omitted[0], explicit[0]].forEach(t => t.dispose());
+    // CG305: An explicitly undefined cache is also a valid legacy input and result.
+    //@cg-expect-error
+    const explicitUndefined: [Tensor, undefined] = layer.callAndReturnCache(query, {value: query, cache: undefined});
+    expect(inspectTestOwnProperty(explicitUndefined, 1).kind).toBe('undefined');
+    expectTensorsClose(explicitUndefined[0], explicit[0]);
+    [query, omitted[0], explicit[0], explicitUndefined[0]].forEach(t => t.dispose());
+  });
+
+  it('preserves the base attention-score method and tensor-only call', () => {
+    const layer = new CachedMultiHeadAttention({numHeads: 2, keyDim: 4});
+    const base: MultiHeadAttention = layer;
+    const query = randomUniform([2, 2, 8]);
+    const cache = zeros([2, 2, 2, 2, 4]);
+    const plain = base.call(query, {value: query});
+    // The Python-style flag is not a declared option in this implementation.
+    // Supplying it as an extra property must not alter the existing API.
+    const [explicitOutput, explicitScores] = base.callAndReturnAttentionScores(
+        query, {value: query, key: query, useCausalMask: false});
+    for (const returnAttentionScores of [false, true]) {
+      const opts = {value: query, cache, return_attention_scores: returnAttentionScores};
+      const cachedOnly: Tensor = layer.call(query, opts);
+      const [cachedOutput, retainedCache]: [Tensor, Tensor] =
+          layer.callAndReturnCache(query, opts);
+      expect(retainedCache).toBe(cache);
+      expectTensorsClose(cachedOnly, cachedOutput);
+      const [output, scores]: [Tensor, Tensor] =
+          base.callAndReturnAttentionScores(query, opts);
+      expect(scores.shape).toEqual([2, 2, 2, 2]);
+      expectTensorsClose(output, plain);
+      expectTensorsClose(output, explicitOutput);
+      expectTensorsClose(scores, explicitScores);
+      [cachedOnly, cachedOutput, output, scores].forEach(t => t.dispose());
+    }
+    [query, cache, plain, explicitOutput, explicitScores].forEach(t => t.dispose());
+  });
+
+  it('handles a dynamically supplied cache without claiming a tensor result', () => {
+    const layer = new CachedMultiHeadAttention({numHeads: 2, keyDim: 4});
+    const query = ones([2, 2, 8]);
+    const cache = zeros([2, 2, 2, 2, 4]);
+    function check(options: CachedMultiHeadAttentionOptions,
+        expectedKind: 'undefined'|'null'|'value', expectedCache: Tensor|null): Tensor {
+      // CG305: Dynamic options retain the three possible cache return states.
+      //@cg-expect-error
+      const result = layer.callAndReturnCache(query, options);
+      expect(inspectTestOwnProperty(result, 1).kind).toBe(expectedKind);
+      expect(result[1] ?? null).toBe(expectedCache);
+      return result[0];
+    }
+    const first = check({value: query}, 'undefined', null);
+    const second = check({value: query, cache: null}, 'null', null);
+    const third = check({value: query, cache}, 'value', cache);
+    expectTensorsClose(first, second);
+    [query, cache, first, second, third].forEach(t => t.dispose());
   });
 
   it('cache call is correct', () => {
@@ -102,13 +158,18 @@ describe('CachedMultiHeadAttention', () => {
     const [first, firstCache] = layer.callAndReturnCache(
         query, {value: query, cache});
     const [second, secondCache] = layer.callAndReturnCache(
-        query, {value: zerosLike(query), cache});
+        query, {value: zerosLike(query), cache, cacheUpdateIndex: null});
     expect(firstCache).toBe(cache);
     expect(secondCache).toBe(cache);
     expectTensorsClose(first, second);
+    // CG305: This negative test exercises the omitted-cache overload.
+    //@cg-expect-error
     expect(() => layer.callAndReturnCache(query, {
       value: query, cacheUpdateIndex: 0
-    })).toThrowError(/`cacheUpdateIndex` should not be set/);
+    })).toThrowError(/`cacheUpdateIndex` should not be set.*Received: cache=undefined, cacheUpdateIndex=0/);
+    expect(() => layer.callAndReturnCache(query, {
+      value: query, cache: null, cacheUpdateIndex: 0
+    })).toThrowError(/Received: cache=null, cacheUpdateIndex=0/);
   });
 
   it('does not leak memory', () => {

@@ -68,7 +68,7 @@ export declare interface CachedMultiHeadAttentionOptions {
    */
   // CG305: The cache is optional for training and uncached inference.
   //@cg-expect-error
-  cache?: Tensor;
+  cache?: Tensor|null;
 
   /**
    * Integer or Integer `Tensor`. The index at which to update `cache`
@@ -78,8 +78,14 @@ export declare interface CachedMultiHeadAttentionOptions {
    */
   // CG305: An omitted cache update index selects read-only cache use.
   //@cg-expect-error
-  cacheUpdateIndex?: number;
+  cacheUpdateIndex?: number|null;
 }
+
+// Internal results contain actual tensors and an explicit absence tag,
+// never an undefined value that has to pass through tidy.
+type CachedAttentionResult =
+    {kind: 'cached', output: Tensor, cache: Tensor}|
+    {kind: 'null'|'undefined', output: Tensor};
 
 /**
  * MultiHeadAttention layer with cache support.
@@ -109,40 +115,56 @@ export declare interface CachedMultiHeadAttentionOptions {
  *     sequence shapes and `dim` is the query input last dimension if
  *     `outputShape` is `null`. Otherwise, the multi-head outputs are
  *     projected to the shape specified by `outputShape`. `cache` is the
- *     updated cache.
+ *     updated cache, or the original null/undefined value when uncached.
  */
 export class CachedMultiHeadAttention extends MultiHeadAttention {
 
   override call(
     query: Tensor, kwargs: CachedMultiHeadAttentionOptions
   ): Tensor {
+    // CG305: The public cache tuple preserves an absent cache even when call only consumes its output.
+    //@cg-expect-error
     return this.callAndReturnCache(query, kwargs)[0];
   }
 
   /**
    * Exactly like `call` except also returns the updated cache.
    */
-  callAndReturnCache(
-    query: Tensor,
-    {
-      value,
-      // CG305: Preserve the optional key at the public attention boundary.
-      //@cg-expect-error
-      key,
-      // CG305: Preserve the optional mask at the public attention boundary.
-      //@cg-expect-error
-      attentionMask,
-      // CG305: Preserve the absent cache at the public attention boundary.
-      //@cg-expect-error
-      cache,
-      // CG305: Preserve the optional cache update index.
-      //@cg-expect-error
-      cacheUpdateIndex
-    } : CachedMultiHeadAttentionOptions
-  ): [Tensor, Tensor] {
-    // CG305: The tidy callback returns the attention tensor together with the original or updated optional cache.
+  callAndReturnCache(query: Tensor, kwargs: CachedMultiHeadAttentionOptions & {cache: null}): [Tensor, null];
+  callAndReturnCache(query: Tensor, kwargs: CachedMultiHeadAttentionOptions & {cache: Tensor}): [Tensor, Tensor];
+  callAndReturnCache(query: Tensor, kwargs: CachedMultiHeadAttentionOptions & {cache: Tensor|null}): [Tensor, Tensor|null];
+  // CG305: The omitted/explicitly undefined cache overload retains the established absent-cache value.
+  //@cg-expect-error
+  callAndReturnCache(query: Tensor, kwargs: CachedMultiHeadAttentionOptions & {cache?: undefined}): [Tensor, undefined];
+  // CG305: Callers with dynamically supplied cache options must handle the original absent-cache alternatives.
+  //@cg-expect-error
+  callAndReturnCache(query: Tensor, kwargs: CachedMultiHeadAttentionOptions): [Tensor, Tensor|null|undefined];
+  // CG305: Only the public cache boundary returns the original undefined value.
+  //@cg-expect-error
+  callAndReturnCache(query: Tensor, kwargs: CachedMultiHeadAttentionOptions): [Tensor, Tensor|null|undefined] {
+    const result = this.computeCachedAttention(query, kwargs);
+    if (result.kind === 'cached') {
+      return [result.output, result.cache];
+    }
+    // CG305: Explicit null and an omitted cache have distinct observable results.
     //@cg-expect-error
-    return tidy(() => {
+    return [result.output, result.kind === 'null' ? null : undefined];
+  }
+
+  private computeCachedAttention(
+      query: Tensor, kwargs: CachedMultiHeadAttentionOptions):
+      CachedAttentionResult {
+    let {value} = kwargs;
+    let key = kwargs.key ?? null;
+    // CG305: Preserve the optional mask passed to the inherited protected maskedSoftmax hook.
+    //@cg-expect-error
+    const attentionMask = kwargs.attentionMask;
+    // CG305: Read the original optional cache once so both the diagnostic and result retain its exact absence state.
+    //@cg-expect-error
+    const originalCache = kwargs.cache;
+    let cache = originalCache ?? null;
+    const cacheUpdateIndex = kwargs.cacheUpdateIndex ?? null;
+    return tidy<CachedAttentionResult>(() => {
       if (!this.builtFromSignature) {
         this.buildFromSignature(
           query.shape, value.shape, key ? key.shape : null);
@@ -161,12 +183,12 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
       if (cache == null && cacheUpdateIndex != null) {
         throw new ValueError(
           '`cacheUpdateIndex` should not be set if `cache` is `null`. ' +
-          `Received: cache=${cache}, cacheUpdateIndex=${cacheUpdateIndex}`
+          `Received: cache=${originalCache}, cacheUpdateIndex=${cacheUpdateIndex}`
         );
       }
       if (cache != null) {
         [key, value, cache] = this.resolveCache(
-            cache, key, value, cacheUpdateIndex ?? null);
+            cache, key, value, cacheUpdateIndex);
       } else {
         key = this.keyDense.apply(key) as Tensor;
         value = this.valueDense.apply(value) as Tensor;
@@ -181,9 +203,13 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
         einsum(this.combineEquation, attentionScores, value);
       attentionOutput = this.outputDense.apply(attentionOutput) as Tensor;
 
-      // CG305: Uncached attention returns the original absent cache rather than substituting a tensor.
-      //@cg-expect-error
-      return [attentionOutput, cache];
+      if (cache != null) {
+        return {kind: 'cached', output: attentionOutput, cache};
+      }
+      return {
+        kind: originalCache === null ? 'null' : 'undefined',
+        output: attentionOutput
+      };
     });
   }
 

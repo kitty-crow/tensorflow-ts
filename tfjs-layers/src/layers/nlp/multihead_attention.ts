@@ -777,22 +777,17 @@ export class MultiHeadAttention extends Layer {
    */
   callAndReturnAttentionScores(
     query: Tensor,
-    {
-      value,
-      // CG305: The call options may omit the key and use the value tensor.
-      //@cg-expect-error
-      key,
-      // CG305: The call options may omit causal masking.
-      //@cg-expect-error
-      useCausalMask,
-      // CG305: The call options may omit the attention mask.
-      //@cg-expect-error
-      attentionMask,
-      // CG305: The call options may omit the training flag.
-      //@cg-expect-error
-      training
-    }: MultiHeadAttentionOptions
+    kwargs: MultiHeadAttentionOptions
   ): [Tensor, Tensor] {
+    let {value} = kwargs;
+    let key = kwargs.key ?? null;
+    const useCausalMask = kwargs.useCausalMask ?? false;
+    // CG305: The call options may omit the attention mask.
+    //@cg-expect-error
+    let attentionMask = kwargs.attentionMask;
+    // CG305: The call options may omit the training flag.
+    //@cg-expect-error
+    const training = kwargs.training;
     return tidy(() => {
       if (!this.builtFromSignature) {
         this.buildFromSignature(

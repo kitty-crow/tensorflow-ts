@@ -386,9 +386,8 @@ export class TransformerDecoder extends Layer {
     // Retain only actual tensors inside tidy; restore the public null slots
     // afterwards so the return type matches uncached and cached execution.
     const result = tidy<[Tensor]|[Tensor, Tensor]|[Tensor, Tensor, Tensor]>(() => {
-      // CG305: Decoder selects cross-attention only when an encoder sequence is supplied.
-      //@cg-expect-error
-      const hasEncoderSequence = kwargs.encoderSequence != null;
+      const encoderSequence = kwargs.encoderSequence ?? null;
+      const hasEncoderSequence = encoderSequence != null;
       const hasCrossAttention = this.selfCrossAttentionLayer != null;
 
       if (!hasCrossAttention && hasEncoderSequence) {
@@ -412,12 +411,10 @@ export class TransformerDecoder extends Layer {
         );
       }
 
-      // CG305: Uncached decoding has no self-attention cache.
-      //@cg-expect-error
-      const hasSelfAttentionCache = kwargs.selfAttentionCache != null;
-      // CG305: Uncached decoding has no cross-attention cache.
-      //@cg-expect-error
-      const hasCrossAttentionCache = kwargs.crossAttentionCache != null;
+      const selfCacheForValidation = kwargs.selfAttentionCache ?? null;
+      const crossCacheForValidation = kwargs.crossAttentionCache ?? null;
+      const hasSelfAttentionCache = selfCacheForValidation != null;
+      const hasCrossAttentionCache = crossCacheForValidation != null;
       if (hasCrossAttention && (
         hasSelfAttentionCache !== hasCrossAttentionCache
       )) {
@@ -443,15 +440,10 @@ export class TransformerDecoder extends Layer {
         // CG305: Decoder attention masks are optional.
         //@cg-expect-error
         kwargs.decoderAttentionMask,
-        // CG305: The causal mask setting may use its default.
-        //@cg-expect-error
-        kwargs.useCausalMask,
-        // CG305: Self-attention can execute without a cache.
-        //@cg-expect-error
-        kwargs.selfAttentionCache,
-        // CG305: Cache update index may be absent.
-        //@cg-expect-error
-        kwargs.selfAttentionCacheUpdateIndex,
+        // Preserve the existing falsy default of this private mask calculation.
+        kwargs.useCausalMask ?? false,
+        kwargs.selfAttentionCache ?? null,
+        kwargs.selfAttentionCacheUpdateIndex ?? null,
       );
 
       let x = decoderSequence; // Intermediate result.
@@ -464,6 +456,8 @@ export class TransformerDecoder extends Layer {
       if (this.normalizeFirst) {
         x = this.selfAttentionLayernorm.apply(x) as Tensor;
       }
+      // CG305: The public attention result retains undefined for an omitted cache; the decoder normalises the slot on return.
+      //@cg-expect-error
       const [attentionOutput, selfAttentionCache] = this.selfAttentionLayer.callAndReturnCache(
         x,
         {
@@ -540,8 +534,8 @@ function computeSelfAttentionMask(
   decoderPaddingMask: Tensor,
   decoderAttentionMask: Tensor,
   useCasualMask: boolean,
-  selfAttentionCache: Tensor,
-  selfAttentionCacheUpdateIndex: number
+  selfAttentionCache: Tensor|null,
+  selfAttentionCacheUpdateIndex: number|null
 ): Tensor {
   const decoderMask = mergePaddingAndAttentionMask(
     decoderSequence, decoderPaddingMask, decoderAttentionMask);

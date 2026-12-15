@@ -173,10 +173,12 @@ describe('TransformerDecoder', () => {
     layer.build(x.shape);
     const [output, selfCache, crossCache] = layer.callAndReturnCaches(x, {});
     const direct = layer.call(x, {});
+    const explicit = layer.call(x, {useCausalMask: false});
     expect(selfCache).toBeNull();
     expect(crossCache).toBeNull();
     expectTensorsClose(output, direct);
-    [x, output, direct].forEach(t => t.dispose());
+    expectTensorsClose(output, explicit);
+    [x, output, direct, explicit].forEach(t => t.dispose());
   });
 
   it('cache call is correct', () => {
