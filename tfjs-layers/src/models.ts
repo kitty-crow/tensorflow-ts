@@ -72,30 +72,28 @@ export async function modelFromJSON(
   modelAndWeightsConfig = modelAndWeightsConfig as ModelAndWeightsConfig;
 
   let modelTopology = modelAndWeightsConfig.modelTopology;
-  // CG305: Keras topology can be wrapped in an optional model_config field.
-  //@cg-expect-error
-  if (modelTopology['model_config'] != null) {
+  const wrappedTopology = modelTopology['model_config'] ?? null;
+  if (wrappedTopology != null) {
     // If the model-topology JSON contains a 'model_config' field, then it is
     // a full model JSON (e.g., from `keras.Model.save()`), which contains
     // not only the model's architecture in its 'model_config' field, but
     // additional information such as the model's optimizer. We use only the
     // 'model_config' field currently.
-    modelTopology = modelTopology['model_config'] as PyJsonDict;
+    modelTopology = wrappedTopology as PyJsonDict;
   }
   const tsConfig =
       convertPythonicToTs(modelTopology) as serialization.ConfigDict;
   const model = deserialize(tsConfig, customObjects) as LayersModel;
 
-  // CG305: Topology-only models omit the weights manifest.
-  //@cg-expect-error
-  if (modelAndWeightsConfig.weightsManifest != null) {
+  const weightsManifest = modelAndWeightsConfig.weightsManifest ?? null;
+  if (weightsManifest != null) {
     // Load the weight values keyed by the original tensor names in the model
     // file that was loaded.  These should match the keys of the weight
     // manifest.
     const weightValues = await io.loadWeights(
         // CG305: Weights loading permits an absent path prefix.
         //@cg-expect-error
-        modelAndWeightsConfig.weightsManifest, modelAndWeightsConfig.pathPrefix,
+        weightsManifest, modelAndWeightsConfig.pathPrefix,
         model.weights.map(weight => weight.originalName));
 
     // Map the weights to the unique tensor names generated during model loading
@@ -303,18 +301,17 @@ export async function loadLayersModelFromIOHandler(
     modelTopology = wrappedTopology as PyJsonDict;
   }
 
-  // CG305: Strict loading defaults to true when the option is absent.
-  //@cg-expect-error
-  const strict = options.strict == null ? true : options.strict;
+  const strict = options.strict ?? true;
+  // Use the same artifact values for initialisation and weight restoration.
+  // In particular, a topology-only load does not need to read weight specs.
+  const weightData = artifacts.weightData ?? null;
+  const weightSpecs = weightData === null ? null : artifacts.weightSpecs ?? null;
   // If weights are provided and the weight-loading mode is strict, use
   // fast weight initialization. This skips costly initializers such as
   // 'orthogonal' and saves unnecessary computation in cases where
   // the initialized weight values will immediately be overwritten by
   // loaded weight values.
-  const fastWeightInit =
-      // CG305: Topology-only artifacts can omit weights data and specifications.
-      //@cg-expect-error
-      artifacts.weightData != null && artifacts.weightSpecs != null && strict;
+  const fastWeightInit = weightData !== null && weightSpecs !== null && strict;
   const model =
       deserialize(
           convertPythonicToTs(modelTopology) as serialization.ConfigDict,
@@ -322,45 +319,39 @@ export async function loadLayersModelFromIOHandler(
 
   restoreModelConfiguration(model, artifacts);
 
-  await restoreModelWeights(model, artifacts, strict);
+  await restoreModelWeights(model, weightData, weightSpecs, strict);
   return model;
 }
 
 /** Restore optional training configuration and user metadata before weights. */
 function restoreModelConfiguration(model: LayersModel, artifacts: io.ModelArtifacts): void {
-  // CG305: Training configuration is optional in inference-only artifacts.
-  //@cg-expect-error
-  const trainingConfig = artifacts.trainingConfig as TrainingConfig;
+  const trainingConfig = (artifacts.trainingConfig ?? null) as TrainingConfig|null;
   if (trainingConfig != null) {
     model.loadTrainingConfig(trainingConfig);
   }
-  // CG305: User-defined metadata may be absent.
-  //@cg-expect-error
-  if (artifacts.userDefinedMetadata != null) {
-    model.setUserDefinedMetadata(artifacts.userDefinedMetadata);
+  const metadata = artifacts.userDefinedMetadata ?? null;
+  if (metadata !== null) {
+    model.setUserDefinedMetadata(metadata);
   }
 }
 
 /** Restore serialized weights and optimizer state when supplied. */
 async function restoreModelWeights(
-    model: LayersModel, artifacts: io.ModelArtifacts, strict: boolean): Promise<void> {
+    model: LayersModel, weightData: io.WeightData|null,
+    weightSpecs: io.WeightsManifestEntry[]|null, strict: boolean): Promise<void> {
   // If weightData is present, load the weights into the model.
-  // CG305: Missing weight data is handled explicitly.
-  //@cg-expect-error
-  if (artifacts.weightData == null) {
+  if (weightData === null) {
     return;
   }
   // Loading weights requires weightSpecs.
-  // CG305: Missing weight specifications are handled explicitly.
-  //@cg-expect-error
-  if (artifacts.weightSpecs == null) {
+  if (weightSpecs === null) {
     throw new ValueError(
         'LayersModel artifacts contains weight data, but not weight specs. ' +
         'Therefore loading of weights cannot proceed.');
   }
 
   const {modelWeights, optimizerWeights} = decodeModelAndOptimizerWeights(
-      artifacts.weightData, artifacts.weightSpecs);
+      weightData, weightSpecs);
   model.loadWeights(modelWeights, strict);
 
   if (model.optimizer != null && optimizerWeights.length > 0) {
@@ -379,9 +370,7 @@ function decodeModelAndOptimizerWeights(
   const modelWeights: NamedTensorMap = {};
   const optimizerWeights: NamedTensor[] = [];
   specs.forEach(spec => {
-    // CG305: Weight group metadata is optional; only optimizer entries use that group.
-    //@cg-expect-error
-    if (spec.group === 'optimizer') {
+    if ((spec.group ?? null) === 'optimizer') {
       optimizerWeights.push({name: spec.name, tensor: util.requiredNamedEntry(name2Tensor, spec.name)});
     } else {
       modelWeights[spec.name] = util.requiredNamedEntry(name2Tensor, spec.name);

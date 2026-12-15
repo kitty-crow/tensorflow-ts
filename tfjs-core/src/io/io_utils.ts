@@ -546,12 +546,8 @@ export function getModelJSONForModelArtifacts(
  * @returns A Promise of the `ModelArtifacts`, as described by the JSON file.
  */
 export function getModelArtifactsForJSONSync(
-    // CG305: Topology-only JSON may omit weight specifications.
-    //@cg-expect-error
-    modelJSON: ModelJSON, weightSpecs?: WeightsManifestEntry[],
-    // CG305: Topology-only JSON may omit weight data.
-    //@cg-expect-error
-    weightData?: WeightData): ModelArtifacts {
+    modelJSON: ModelJSON, weightSpecs: WeightsManifestEntry[]|null = null,
+    weightData: WeightData|null = null): ModelArtifacts {
 
   const modelArtifacts: ModelArtifacts = {
     modelTopology: modelJSON.modelTopology,
@@ -752,12 +748,8 @@ export function getFloat16Decoder(): (buffer: Uint16Array) => Float32Array {
 
 /** A manifest requires both weight specifications and data, even if empty. */
 function checkedManifestWeights(
-    // CG305: Manifest validation must accept absent specs to issue the existing diagnostic.
-    //@cg-expect-error
-    weightSpecs: WeightsManifestEntry[]|undefined,
-    // CG305: Manifest validation must accept absent bytes to issue the existing diagnostic.
-    //@cg-expect-error
-    weightData: WeightData|undefined):
+    weightSpecs: WeightsManifestEntry[]|null,
+    weightData: WeightData|null):
     {weightSpecs: WeightsManifestEntry[], weightData: WeightData} {
   if (!weightSpecs) {
     throw new Error('modelJSON has weightsManifest but weightSpecs is null');

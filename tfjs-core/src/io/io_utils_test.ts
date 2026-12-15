@@ -24,7 +24,48 @@ import {expectArraysClose} from '../test_util';
 import {encodeString} from '../util';
 
 import {arrayBufferToBase64String, base64StringToArrayBuffer, basename, concatenateArrayBuffers, concatenateTypedArrays, stringByteLength, getFloat16Decoder} from './io_utils';
-import {WeightsManifestEntry} from './types';
+import {getModelArtifactsForJSONSync, getModelJSONForModelArtifacts} from './io_utils';
+import {ModelJSON, WeightsManifestEntry} from './types';
+
+describe('model artifact metadata transport', () => {
+  it('retains explicit converter null and omits unspecified JSON fields', () => {
+    const topology = {class_name: 'Sequential'};
+    const metadata = {source: {name: 'fixture'}, count: 0};
+    const manifest = [{paths: ['weights.bin'], weights: []}];
+    const bytes = new ArrayBuffer(0);
+    const absent = getModelJSONForModelArtifacts({modelTopology: topology}, manifest);
+    expect(Object.prototype.hasOwnProperty.call(absent, 'convertedBy')).toBeTrue();
+    expect(JSON.stringify(absent)).not.toContain('convertedBy');
+    const json = getModelJSONForModelArtifacts({
+      modelTopology: topology, convertedBy: null, userDefinedMetadata: metadata
+    }, manifest);
+    expect(Object.getOwnPropertyDescriptor(json, 'convertedBy') ?? null)
+        .toEqual({value: null, writable: true, enumerable: true, configurable: true});
+    expect(JSON.stringify(json)).toContain('"convertedBy":null');
+    const loaded = getModelArtifactsForJSONSync(json, [], bytes);
+    expect(loaded.userDefinedMetadata ?? null).toBe(metadata);
+    expect(loaded.weightData ?? null).toBe(bytes);
+    expect(Object.getOwnPropertyDescriptor(loaded, 'convertedBy') ?? null)
+        .toEqual({value: null, writable: true, enumerable: true, configurable: true});
+  });
+
+  it('distinguishes absent manifests from manifests missing weights', () => {
+    const topology = {class_name: 'Sequential'};
+    const noManifest: ModelJSON = {modelTopology: topology, weightsManifest: []};
+    Reflect.deleteProperty(noManifest, 'weightsManifest');
+    const bytes = new ArrayBuffer(0);
+    const loaded = getModelArtifactsForJSONSync(noManifest, null, null);
+    expect(Object.prototype.hasOwnProperty.call(loaded, 'weightSpecs')).toBeFalse();
+    expect(Object.prototype.hasOwnProperty.call(loaded, 'weightData')).toBeFalse();
+    const manifest: ModelJSON = {modelTopology: topology, weightsManifest: []};
+    expect(() => getModelArtifactsForJSONSync(manifest))
+        .toThrowError('modelJSON has weightsManifest but weightSpecs is null');
+    expect(() => getModelArtifactsForJSONSync(manifest, [], null))
+        .toThrowError('modelJSON has weightsManifest but weightData is null');
+    expect(getModelArtifactsForJSONSync(manifest, [], bytes).weightData ?? null)
+        .toBe(bytes);
+  });
+});
 
 describe('concatenateTypedArrays', () => {
   it('Single float arrays', () => {

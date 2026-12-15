@@ -1998,6 +1998,77 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
     expectTensorsClose(requiredTestElement(weightValues, 1), tensor1d([5.5]));
   });
 
+  it('reads IO weight and metadata accessors once and preserves their values', async () => {
+    let dataReads = 0;
+    let specReads = 0;
+    let metadataReads = 0;
+    const metadata = {source: {name: 'fixture'}, count: 0};
+    const artifacts: io.ModelArtifacts = {
+      modelTopology,
+      get weightData(): io.WeightData {
+        if (++dataReads !== 1) {
+          throw new Error('Weight data read more than once');
+        }
+        return weightData;
+      },
+      get weightSpecs(): io.WeightsManifestEntry[] {
+        if (++specReads !== 1) {
+          throw new Error('Weight specs read more than once');
+        }
+        return weightSpecs;
+      },
+      get userDefinedMetadata(): {[key: string]: {}} {
+        if (++metadataReads !== 1) {
+          throw new Error('Metadata read more than once');
+        }
+        return metadata;
+      }
+    };
+    const model = await loadLayersModel({load: async () => artifacts});
+    try {
+      expect(dataReads).toBe(1);
+      expect(specReads).toBe(1);
+      expect(metadataReads).toBe(1);
+      expect(model.getUserDefinedMetadata()).toBe(metadata);
+      const weights = model.getWeights();
+      const expectedKernel = tensor2d([1.1, 2.2, 3.3, 4.4], [4, 1]);
+      const expectedBias = tensor1d([5.5]);
+      try {
+        expectTensorsClose(requiredTestElement(weights, 0), expectedKernel);
+        expectTensorsClose(requiredTestElement(weights, 1), expectedBias);
+      } finally {
+        expectedKernel.dispose();
+        expectedBias.dispose();
+      }
+      await model.save({save: async saved => {
+        expect(saved.userDefinedMetadata ?? null).toBe(metadata);
+        expect(Object.getOwnPropertyDescriptor(saved, 'convertedBy') ?? null)
+            .toEqual({value: null, writable: true, enumerable: true, configurable: true});
+        return {modelArtifactsInfo: io.getModelArtifactsInfoForJSON(saved)};
+      }});
+    } finally {
+      model.dispose();
+    }
+  });
+
+  it('does not read weight specs for topology-only artifacts', async () => {
+    const model = await loadLayersModel({load: async () => ({
+      modelTopology,
+      get weightSpecs(): io.WeightsManifestEntry[] {
+        throw new Error('Unexpected weight spec read');
+      }
+    })});
+    try {
+      await model.save({save: async saved => {
+        expect(Object.prototype.hasOwnProperty.call(saved, 'userDefinedMetadata'))
+            .toBeFalse();
+        return {modelArtifactsInfo: io.getModelArtifactsInfoForJSON(saved)};
+      }});
+    } finally {
+      model.dispose();
+    }
+  });
+
   it('load topology only', async () => {
     const model = await loadLayersModel(new IOHandlerForTest(false));
     expect(model.layers.length).toEqual(1);
