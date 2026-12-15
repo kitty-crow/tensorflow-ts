@@ -19,7 +19,7 @@ import {buffer, DataType, Rank, TensorBuffer, TypedArray, util} from '@tensorflo
 
 export function bincountImpl(
     xVals: TypedArray, weightsVals: TypedArray, weightsDtype: DataType,
-    weightsShape: number[], size: number): TypedArray {
+    weightsShape: number[], size: number, binaryOutput = false): TypedArray {
   const weightsSize = util.sizeFromShape(weightsShape);
   const outVals = util.makeZerosTypedArray(size, weightsDtype) as TypedArray;
 
@@ -33,6 +33,10 @@ export function bincountImpl(
       continue;
     }
 
+    if (binaryOutput) {
+      outVals[value] = 1;
+      continue;
+    }
     const weight = weightsSize > 0 ? util.requiredNumericEntry(weightsVals, i) : 1;
     outVals[value] = util.requiredNumericEntry(outVals, value) + weight;
   }

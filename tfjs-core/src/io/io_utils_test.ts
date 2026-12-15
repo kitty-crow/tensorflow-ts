@@ -25,13 +25,13 @@ import {encodeString} from '../util';
 
 import {arrayBufferToBase64String, base64StringToArrayBuffer, basename, concatenateArrayBuffers, concatenateTypedArrays, stringByteLength, getFloat16Decoder} from './io_utils';
 import {getModelArtifactsForJSONSync, getModelJSONForModelArtifacts} from './io_utils';
-import {ModelJSON, WeightsManifestEntry} from './types';
+import {ModelJSON, WeightsManifestConfig, WeightsManifestEntry} from './types';
 
 describe('model artifact metadata transport', () => {
   it('retains explicit converter null and omits unspecified JSON fields', () => {
     const topology = {class_name: 'Sequential'};
     const metadata = {source: {name: 'fixture'}, count: 0};
-    const manifest = [{paths: ['weights.bin'], weights: []}];
+    const manifest: WeightsManifestConfig = [{paths: ['weights.bin'], weights: []}];
     const bytes = new ArrayBuffer(0);
     const absent = getModelJSONForModelArtifacts({modelTopology: topology}, manifest);
     expect((Object.getOwnPropertyDescriptor(absent, 'convertedBy') ?? null) !== null).toBeTrue();

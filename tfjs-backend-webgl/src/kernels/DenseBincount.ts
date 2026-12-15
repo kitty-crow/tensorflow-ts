@@ -33,7 +33,8 @@ export function denseBincount(args: {
     const weightsVals = backend.readSync(weights.dataId) as TypedArray;
 
     const outVals =
-        bincountImplCPU(xVals, weightsVals, weights.dtype, weights.shape, size);
+        bincountImplCPU(xVals, weightsVals, weights.dtype, weights.shape, size,
+                       binaryOutput);
 
     return backend.makeTensorInfo([size], weights.dtype, outVals);
   }

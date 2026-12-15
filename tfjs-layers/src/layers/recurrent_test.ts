@@ -732,7 +732,9 @@ describeMathCPUAndWebGL2('SimpleRNN Tensor', () => {
       }) as RNN;
       const x = tfc.zeros([1, 3, inputSize]);
       try {
-        tfc.tidy(() => layer.apply(x));
+        tfc.tidy(() => {
+          layer.apply(x);
+        });
         const spec = requiredTestElement(layer.inputSpec, 0);
         Reflect.deleteProperty(spec, 'shape');
         expect(() => layer.resetStates()).toThrowError(/needs to know its batch size/);

@@ -18,13 +18,15 @@ const groups: string[][] = [
   ['tfjs-converter/src/executor/graph_model_test.ts',
     'tfjs-converter/src/executor/graph_executor_test.ts'],
   ['tfjs-core/src/io/io_utils_test.ts', 'tfjs-core/src/backends/backend_test.ts',
-    'tfjs-core/src/kernel_contract_remediation_test.ts'],
+    'tfjs-core/src/kernel_contract_remediation_test.ts',
+    'tfjs-core/src/ops/bincount_test.ts', 'tfjs-core/src/ops/dense_bincount_test.ts'],
   ['scripts/release-inputs_test.ts']
 ];
 const config = '.ci-focused-tsconfig.json';
 const build = '.ci-focused-build';
 const bootstrap = ['tfjs-backend-cpu/src/index.ts', 'tfjs-core/src/register_all_gradients.ts',
-  'tfjs-core/src/public/chained_ops/register_all_chained_ops.ts'];
+  'tfjs-core/src/public/chained_ops/register_all_chained_ops.ts',
+  'tfjs-core/src/jasmine_util.ts'];
 const root = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
 if (root.error) throw new Error('Cannot read root aliases');
 const paths: Record<string, string[]> = root.config.compilerOptions.paths;

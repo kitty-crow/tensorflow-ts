@@ -20,6 +20,23 @@ import {ALL_ENVS, describeWithFlags} from '../jasmine_util';
 import {expectArraysClose} from '../test_util';
 
 describeWithFlags('denseBincount', ALL_ENVS, () => {
+  it('counts rank-one presence instead of repeated occurrences in binary mode', async () => {
+    const x = tf.tensor1d([0, 1, 1, 3], 'int32');
+    const noWeights = tf.tensor1d([]);
+    const weights = tf.tensor1d([2, 0, 4, 5]);
+    const binary = tf.denseBincount(x, noWeights, 3, true);
+    const weightedBinary = tf.denseBincount(x, weights, 3, true);
+    const counted = tf.denseBincount(x, noWeights, 3, false);
+    try {
+      expect(binary.shape).toEqual([3]);
+      expectArraysClose(await binary.data(), [1, 1, 0]);
+      expectArraysClose(await weightedBinary.data(), [1, 1, 0]);
+      expectArraysClose(await counted.data(), [1, 2, 0]);
+    } finally {
+      tf.dispose([x, noWeights, weights, binary, weightedBinary, counted]);
+    }
+  });
+
   it('with 0-length weights.', async () => {
     const x = tf.tensor1d([1, 1, 1, 2], 'int32');
     const weights = tf.tensor1d([]);
