@@ -66,12 +66,14 @@ describe('CachedMultiHeadAttention', () => {
     for (const returnAttentionScores of [false, true]) {
       const opts = {value: query, cache, return_attention_scores: returnAttentionScores};
       const cachedOnly: Tensor = layer.call(query, opts);
-      const [cachedOutput, retainedCache]: [Tensor, Tensor] =
-          layer.callAndReturnCache(query, opts);
+      const cachedResult = layer.callAndReturnCache(query, opts);
+      const cachedOutput = cachedResult[0];
+      const retainedCache = cachedResult[1];
       expect(retainedCache).toBe(cache);
       expectTensorsClose(cachedOnly, cachedOutput);
-      const [output, scores]: [Tensor, Tensor] =
-          base.callAndReturnAttentionScores(query, opts);
+      const scoreResult = base.callAndReturnAttentionScores(query, opts);
+      const output = scoreResult[0];
+      const scores = scoreResult[1];
       expect(scores.shape).toEqual([2, 2, 2, 2]);
       expectTensorsClose(output, plain);
       expectTensorsClose(output, explicitOutput);

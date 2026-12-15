@@ -90,7 +90,7 @@ export class Profiler {
 /** Resolve the optional backend callback once, retaining its timing receiver. */
 function profileExtraInfo(timing: BackendTimingInfo): string {
   const detail = timing.getExtraProfileInfo ?? null;
-  return detail === null ? '' : detail.call(timing);
+  return detail === null ? '' : Reflect.apply(detail, timing, []);
 }
 
 export function checkComputationForErrors<D extends DataType>(

@@ -45,9 +45,9 @@ describe('release input validation', () => {
         updated, new Map([['local', '3.0.0']]));
     expect(parsePackageManifest(released).devDependencies)
         .toEqual({'@tensorflow/local': '3.0.0'});
-    const escaped = replaceDependencyVersion(updated, 'other', '^1.2.3', '  it('creates the release directory synchronously and accepts an existing directory', () => {');
+    const escaped = replaceDependencyVersion(updated, 'other', '^1.2.3', '$&');
     expect(parsePackageManifest(escaped).dependencies)
-        .toEqual({'@tensorflow/core': '^2.0.0', 'other': '  it('creates the release directory synchronously and accepts an existing directory', () => {'});
+        .toEqual({'@tensorflow/core': '^2.0.0', 'other': '$&'});
   });
 
   it('creates the release directory synchronously and accepts an existing directory', () => {

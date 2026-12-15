@@ -2060,7 +2060,7 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
     })});
     try {
       await model.save({save: async saved => {
-        expect(Object.prototype.hasOwnProperty.call(saved, 'userDefinedMetadata'))
+        expect((Object.getOwnPropertyDescriptor(saved, 'userDefinedMetadata') ?? null) !== null)
             .toBeFalse();
         return {modelArtifactsInfo: io.getModelArtifactsInfoForJSON(saved)};
       }});

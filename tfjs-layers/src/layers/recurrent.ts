@@ -157,9 +157,8 @@ function splitRnnInputs(
  */
 export function rnn(
     stepFunction: RnnStepFunction, inputs: Tensor, initialStates: Tensor[],
-    // CG305: Recurrent execution permits absent mask and constants.
-    //@cg-expect-error
-    goBackwards = false, mask?: Tensor, constants?: Tensor[], unroll = false,
+    goBackwards = false, mask: Tensor|null = null,
+    constants: Tensor[]|null = null, unroll = false,
     needPerStepOutputs = false): [Tensor, Tensor, Tensor[]] {
   return tfc.tidy(() => {
     const ndim = inputs.shape.length;
@@ -595,9 +594,7 @@ export class RNN extends Layer {
    *   that subsequent backpropgataion through time (BPTT) may work properly.
    *   Else, the old states will be discarded.
    */
-  // CG305: Resetting recurrent states without supplied tensors uses initial state defaults.
-  //@cg-expect-error
-  override resetStates(states?: Tensor|Tensor[], training = false): void {
+  override resetStates(states: Tensor|Tensor[]|null = null, training = false): void {
     tidy(() => {
       if (!this.stateful) {
         throw new AttributeError(
@@ -1593,9 +1590,7 @@ export class GRU extends RNN {
   /** @nocollapse */
   static override className = 'GRU';
   constructor(args: GRULayerArgs) {
-    // CG305: An omitted GRU implementation does not trigger the deprecated-zero warning.
-    //@cg-expect-error
-    if (args.implementation === 0) {
+    if ((args.implementation ?? null) === 0) {
       console.warn(
           '`implementation=0` has been deprecated, and now defaults to ' +
           '`implementation=1`. Please update your layer call.');
@@ -1616,9 +1611,7 @@ export class GRU extends RNN {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
-    // CG305: Legacy GRU configuration may omit the historical misspelled implementation key.
-    //@cg-expect-error
-    if (config['implmentation'] === 0) {
+    if ((config['implmentation'] ?? null) === 0) {
       config['implementation'] = 1;
     }
     return new cls(config);
@@ -1945,9 +1938,7 @@ export class LSTM extends RNN {
   /** @nocollapse */
   static override className = 'LSTM';
   constructor(args: LSTMLayerArgs) {
-    // CG305: An omitted LSTM implementation does not trigger the deprecated-zero warning.
-    //@cg-expect-error
-    if (args.implementation === 0) {
+    if ((args.implementation ?? null) === 0) {
       console.warn(
           '`implementation=0` has been deprecated, and now defaults to ' +
           '`implementation=1`. Please update your layer call.');
@@ -1968,9 +1959,7 @@ export class LSTM extends RNN {
   static override fromConfig<T extends serialization.Serializable>(
       cls: serialization.SerializableConstructor<T>,
       config: serialization.ConfigDict): T {
-    // CG305: Legacy LSTM configuration may omit the historical misspelled implementation key.
-    //@cg-expect-error
-    if (config['implmentation'] === 0) {
+    if ((config['implmentation'] ?? null) === 0) {
       config['implementation'] = 1;
     }
     return new cls(config);

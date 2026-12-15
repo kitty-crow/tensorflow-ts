@@ -140,9 +140,9 @@ function deepMapInternal<T>(
     // CG305: Recursive mapping must pass arbitrary nested children to the caller's mapper without guessing their types.
     //@cg-expect-error
     input: unknown, mapFn: (x: unknown) => DeepMapResult<T>,
-    // CG305: Memoisation uses arbitrary leaf identity as keys, including primitive values and objects; the record retains an undefined mapped value.
-    //@cg-expect-error
-    seen = new Map<unknown, MappedLeaf<T>>(),
+    // Nullish input is returned before memoisation. All other JS identities
+    // (including falsy primitives) are valid keys; values remain caller-defined.
+    seen = new Map<{}, MappedLeaf<T>>(),
     containedIn = new Set<object>()): DeepMapTree<T> {
   if (input == null) {
     return null;
@@ -162,8 +162,6 @@ function deepMapInternal<T>(
   assertMappingDecision(result, 'map');
 
   if (!result.recurse) {
-    // CG305: Memoisation stores caller-defined leaf identity and its replacement even if the replacement is undefined.
-    //@cg-expect-error
     seen.set(input, {value: result.value});
     return result.value;
   }
@@ -318,25 +316,17 @@ export async function mapAsyncTree<T>(
     //@cg-expect-error
     input: unknown, mapFn: (x: unknown) => DeepMapAsyncResult<T>):
     Promise<DeepMapTree<Awaited<T>|Promise<T>>> {
-  // CG305: The first pass caches promises by arbitrary primitive or object identity.
-  //@cg-expect-error
-  const seen = new Map<unknown, MappedLeaf<Promise<T>>>();
+  const seen = new Map<{}, MappedLeaf<Promise<T>>>();
 
   // First do a normal deepMap, collecting Promises in 'seen' as a side effect.
   deepMapInternal(input, mapFn, seen);
 
   // Start every resolution concurrently and preserve key-based lookup in the
   // second traversal; resolution order is not observable by the mapper.
-  // CG305: The second pass retains the same arbitrary keys and resolved or unawaited leaf values.
-  //@cg-expect-error
-  const resolved = new Map<unknown, MappedLeaf<Awaited<T>|Promise<T>>>();
-  // CG305: The promise-resolution pass preserves arbitrary original keys, including primitive identity.
-  //@cg-expect-error
+  const resolved = new Map<{}, MappedLeaf<Awaited<T>|Promise<T>>>();
   await Promise.all(Array.from(seen, async ([key, entry]) => {
     const value = entry.value;
     const mappedValue = tf.util.isPromise(value) ? await value : value;
-    // CG305: Resolved leaves are stored against their original arbitrary keys before the second traversal.
-    //@cg-expect-error
     resolved.set(key, {value: mappedValue});
   }));
 

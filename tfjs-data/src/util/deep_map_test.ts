@@ -311,6 +311,12 @@ describe('deepZip', () => {
 });
 
 describe('typed deep mapping contracts', () => {
+  it('preserves falsy primitive keys and null leaves across both passes', async () => {
+    const input = [0, '', null, 0, ''];
+    const expected = ['zero', '', null, 'zero', ''];
+    expectMappedValue(deepMap(input, transform), expected);
+    expectMappedValue(await mapAsyncTree(input, asyncTransform), expected);
+  });
   it('memoises a mapped leaf even when its value is undefined', () => {
     let calls = 0;
     const leaf = {};

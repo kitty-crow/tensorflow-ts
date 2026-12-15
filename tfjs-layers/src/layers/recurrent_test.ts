@@ -47,6 +47,26 @@ function rnnStepForTest(inputs: Tensor, states: Tensor[]): [Tensor, Tensor[]] {
 }
 
 describeMathCPUAndGPU('rnn', () => {
+  it('preserves omitted mask and constants defaults and rejects explicit constants', () => {
+    const x = tensor3d([1, 2], [1, 2, 1]);
+    const initial = tensor2d([0], [1, 1]);
+    try {
+      tfc.tidy(() => {
+        const omitted = rnn(rnnStepForTest, x, [initial]);
+        const explicit = rnn(rnnStepForTest, x, [initial], false, null, null);
+        expectTensorsClose(omitted[0], explicit[0]);
+        expectTensorsClose(requiredTestElement(omitted[2], 0),
+                           requiredTestElement(explicit[2], 0));
+        expect(() => rnn(rnnStepForTest, x, [initial], false, null, []))
+            .toThrowError(/does not support constants yet/);
+      });
+      expect(x.isDisposed).toBeFalse();
+      expect(initial.isDisposed).toBeFalse();
+    } finally {
+      x.dispose();
+      initial.dispose();
+    }
+  });
   it('Simple step function: 3D inputs, 1 state', () => {
     const inputs = tensor3d(
         [[[1, 2], [3, 4], [5, 6]], [[10, 20], [30, 40], [50, 60]]], [2, 3, 2]);

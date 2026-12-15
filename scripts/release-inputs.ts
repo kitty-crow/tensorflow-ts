@@ -88,7 +88,7 @@ export function findDependencyVersion(
   for (const versions of [
     manifest.dependencies, manifest.peerDependencies, manifest.devDependencies
   ]) {
-    if (!Object.prototype.hasOwnProperty.call(versions, name)) {
+    if ((Object.getOwnPropertyDescriptor(versions, name) ?? null) === null) {
       continue;
     }
     const version = versions[name] ?? null;

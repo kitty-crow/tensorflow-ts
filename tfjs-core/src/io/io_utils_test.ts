@@ -34,7 +34,7 @@ describe('model artifact metadata transport', () => {
     const manifest = [{paths: ['weights.bin'], weights: []}];
     const bytes = new ArrayBuffer(0);
     const absent = getModelJSONForModelArtifacts({modelTopology: topology}, manifest);
-    expect(Object.prototype.hasOwnProperty.call(absent, 'convertedBy')).toBeTrue();
+    expect((Object.getOwnPropertyDescriptor(absent, 'convertedBy') ?? null) !== null).toBeTrue();
     expect(JSON.stringify(absent)).not.toContain('convertedBy');
     const json = getModelJSONForModelArtifacts({
       modelTopology: topology, convertedBy: null, userDefinedMetadata: metadata
@@ -55,8 +55,8 @@ describe('model artifact metadata transport', () => {
     Reflect.deleteProperty(noManifest, 'weightsManifest');
     const bytes = new ArrayBuffer(0);
     const loaded = getModelArtifactsForJSONSync(noManifest, null, null);
-    expect(Object.prototype.hasOwnProperty.call(loaded, 'weightSpecs')).toBeFalse();
-    expect(Object.prototype.hasOwnProperty.call(loaded, 'weightData')).toBeFalse();
+    expect((Object.getOwnPropertyDescriptor(loaded, 'weightSpecs') ?? null) !== null).toBeFalse();
+    expect((Object.getOwnPropertyDescriptor(loaded, 'weightData') ?? null) !== null).toBeFalse();
     const manifest: ModelJSON = {modelTopology: topology, weightsManifest: []};
     expect(() => getModelArtifactsForJSONSync(manifest))
         .toThrowError('modelJSON has weightsManifest but weightSpecs is null');
