@@ -51,6 +51,65 @@ describeMathCPUAndGPU('Category Encoding', () => {
     expect(() => layer.apply(categoryData, {countWeights: {}})).toThrowError(/Tensor or TensorLike/);
   });
 
+  it('distinguishes omitted, null and supplied count weights', () => {
+    const input = tensor([0, 1, 1], [3], 'int32');
+    const weights = tensor([2, 0, 4]);
+    const layer = new CategoryEncoding({numTokens: 3, outputMode: 'count'});
+    const unweighted = layer.apply(input) as Tensor;
+    const weighted = layer.apply(input, {countWeights: weights}) as Tensor;
+    const expectedUnweighted = tensor([1, 2, 0]);
+    const expectedWeighted = tensor([2, 4, 0]);
+    expectTensorsClose(unweighted, expectedUnweighted);
+    expectTensorsClose(weighted, expectedWeighted);
+    expect(() => layer.apply(input, {countWeights: null})).toThrowError(
+        /Argument 'weights' passed to 'denseBincount' must be a Tensor or TensorLike, but got 'null'/);
+    const wrongSize = tensor([2, 3]);
+    expect(() => layer.apply(input, {countWeights: wrongSize})).toThrowError(
+        /weights must have the same shape as x or 0-length/);
+    [input, weights, wrongSize, unweighted, weighted, expectedUnweighted,
+      expectedWeighted].forEach(t => t.dispose());
+  });
+
+  it('uses one weight getter result for validation and encoding', () => {
+    const input = tensor([0, 1, 1], [3], 'int32');
+    const weights = tensor([2, 3, 4]);
+    const layer = new CategoryEncoding({numTokens: 3, outputMode: 'count'});
+    let reads = 0;
+    const options = {
+      get countWeights(): Tensor|null {
+        reads++;
+        return reads === 1 ? weights : null;
+      }
+    };
+    const output = layer.call(input, options) as Tensor;
+    const expected = tensor([2, 7, 0]);
+    expectTensorsClose(output, expected);
+    expect(reads).toBe(1);
+
+    const binaryLayer = new CategoryEncoding({numTokens: 3});
+    reads = 0;
+    expect(() => binaryLayer.call(input, options)).toThrowError(
+        /countWeights is not used when outputMode !== count/);
+    expect(reads).toBe(1);
+    [input, weights, output, expected].forEach(t => t.dispose());
+  });
+
+  it('computes shapes without mutating input metadata', () => {
+    const count = new CategoryEncoding({numTokens: 3, outputMode: 'count'});
+    const oneHot = new CategoryEncoding({numTokens: 3, outputMode: 'oneHot'});
+    const integer = new CategoryEncoding({numTokens: 3, outputMode: 'int'});
+    const shape = [2, 4];
+    const singleton = [2, 1];
+    expect(count.computeOutputShape(shape)).toEqual([2, 3]);
+    expect(oneHot.computeOutputShape(singleton)).toEqual([2, 3]);
+    expect(oneHot.computeOutputShape([4])).toEqual([4, 3]);
+    expect(count.computeOutputShape([])).toEqual([3]);
+    expect(integer.computeOutputShape([])).toEqual([]);
+    expect(integer.computeOutputShape(shape)).toEqual([2, 4]);
+    expect(shape).toEqual([2, 4]);
+    expect(singleton).toEqual([2, 1]);
+  });
+
   it('Calculates correct output for Count outputMode rank 2', () => {
     const categoryData   = tensor([[1, 2, 3, 1], [0, 3, 1, 0]]);
     const expectedOutput = tensor([[0, 2, 1, 1, 0, 0], [2, 1, 0, 1, 0, 0]]);
@@ -135,6 +194,8 @@ describeMathCPUAndGPU('Category Encoding', () => {
     const countWeights = tensor([1, 2]);
     const layer = new CategoryEncoding({numTokens: 3, outputMode: 'multiHot'});
     expect(() => layer.apply(categoryData, {countWeights}))
+        .toThrowError(/countWeights is not used when outputMode !== count/);
+    expect(() => layer.apply(categoryData, {countWeights: null}))
         .toThrowError(/countWeights is not used when outputMode !== count/);
   });
 

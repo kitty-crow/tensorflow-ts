@@ -18,12 +18,15 @@ import {util} from '@tensorflow/tfjs-core';
 
 export type OutputMode = 'int' | 'oneHot' | 'multiHot' | 'count' | 'tfIdf';
 
+// The default must be distinct from both an explicitly supplied null and an
+// explicitly supplied empty weight array. This private value never reaches a
+// tensor operation; only its identity denotes omission.
+const OMITTED_WEIGHTS: TensorLike = [];
+
 export function encodeCategoricalInputs(inputs: Tensor|Tensor[],
                                         outputMode: OutputMode,
                                         depth: number,
-                                        // CG305: Omitted weights select unweighted counts; null is not equivalent.
-                                        //@cg-expect-error
-                                        weights?: Tensor|TensorLike):
+                                        weights: Tensor|TensorLike|null = OMITTED_WEIGHTS):
                                         Tensor|Tensor[] {
 
   let input = getExactlyOneTensor(inputs);
@@ -58,7 +61,7 @@ export function encodeCategoricalInputs(inputs: Tensor|Tensor[],
 
   let binCounts: Tensor1D | Tensor2D;
 
-  if ((typeof weights) !== 'undefined' && outputMode === 'count') {
+  if (weights !== OMITTED_WEIGHTS && outputMode === 'count') {
     binCounts = denseBincount(denseBincountInput, weights, depth, binaryOutput);
    } else {
     binCounts = denseBincount(denseBincountInput, [], depth, binaryOutput);
@@ -68,7 +71,7 @@ export function encodeCategoricalInputs(inputs: Tensor|Tensor[],
     return binCounts;
   }
 
-  if (weights) {
+  if (weights !== OMITTED_WEIGHTS && weights) {
     return mul(binCounts, weights);
   } else {
       throw new ValueError(

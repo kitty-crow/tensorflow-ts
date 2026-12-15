@@ -58,14 +58,22 @@ export class CategoryEncoding extends Layer {
       return [this.numTokens];
     }
 
-    if (this.outputMode === 'oneHot' &&
-        (inputShape[inputShape.length - 1] ?? null) !== 1) {
-      inputShape.push(this.numTokens);
-      return inputShape;
+    if (this.outputMode === 'int') {
+      return inputShape.slice();
+    }
+    if (inputShape.length === 0) {
+      return [this.numTokens];
     }
 
-    inputShape[inputShape.length - 1] = this.numTokens;
-    return inputShape;
+    const outputShape = inputShape.slice();
+    if (this.outputMode === 'oneHot' &&
+        (outputShape[outputShape.length - 1] ?? null) !== 1) {
+      outputShape.push(this.numTokens);
+      return outputShape;
+    }
+
+    outputShape[outputShape.length - 1] = this.numTokens;
+    return outputShape;
   }
 
   override call(inputs: Tensor|Tensor[], kwargs: Kwargs): Tensor[]|Tensor {
@@ -80,10 +88,9 @@ export class CategoryEncoding extends Layer {
         if (initialWeight.kind !== 'absent' && this.outputMode !== 'count') {
           throw new ValueError(
               `countWeights is not used when outputMode !== count.
-              Received countWeights=${describeCountWeight(readCountWeight(kwargs))}`);
+              Received countWeights=${describeCountWeight(initialWeight)}`);
         }
-        const countWeights = initialWeight.kind === 'absent' ?
-            initialWeight : unwrapCountWeight(readCountWeight(kwargs));
+        const countWeights = unwrapCountWeight(initialWeight);
 
         const maxValue = max(inputs);
         const minValue = min(inputs);

@@ -45,6 +45,28 @@ describeMathCPUAndGPU('Preprocessing Utils', () => {
     expectTensorsClose(outputs, expectedOutput);
   });
 
+  it('preserves omitted, empty, weighted and null count inputs', () => {
+    const inputs = tensor([0, 1, 1], [3], 'int32');
+    const omitted = utils.encodeCategoricalInputs(inputs, 'count', 3) as Tensor;
+    const empty = utils.encodeCategoricalInputs(inputs, 'count', 3, []) as Tensor;
+    const weighted = utils.encodeCategoricalInputs(
+        inputs, 'count', 3, new Float32Array([2, 0, 4])) as Tensor;
+    const expectedUnweighted = tensor([1, 2, 0]);
+    const expectedWeighted = tensor([2, 4, 0]);
+    expectTensorsClose(omitted, expectedUnweighted);
+    expectTensorsClose(empty, expectedUnweighted);
+    expectTensorsClose(weighted, expectedWeighted);
+    expect(() => utils.encodeCategoricalInputs(inputs, 'count', 3, null))
+        .toThrowError(/Tensor or TensorLike, but got 'null'/);
+    expect(() => utils.encodeCategoricalInputs(inputs, 'count', 3, [1]))
+        .toThrowError(/weights must have the same shape as x or 0-length/);
+    const binary = utils.encodeCategoricalInputs(inputs, 'multiHot', 3, null) as Tensor;
+    const expectedBinary = tensor([1, 1, 0]);
+    expectTensorsClose(binary, expectedBinary);
+    [inputs, omitted, empty, weighted, expectedUnweighted, expectedWeighted,
+      binary, expectedBinary].forEach(t => t.dispose());
+  });
+
   it('Peforms tfIdf encoding correctly', () => {
     const inputs = tensor([0, 1, 1, 2, 2, 2]);
     const idfWeights = tensor1d([0.1, 1.0, 10.0, 0]);
@@ -66,6 +88,10 @@ describeMathCPUAndGPU('Preprocessing Utils', () => {
     const inputs = tensor([0, 1, 1, 2, 2, 2]);
     expect(() =>utils.encodeCategoricalInputs(inputs, 'tfIdf', 4)).
     toThrowError(`When outputMode is 'tfIdf', weights must be provided.`);
+    expect(() => utils.encodeCategoricalInputs(inputs, 'tfIdf', 4, null))
+        .toThrowError(`When outputMode is 'tfIdf', weights must be provided.`);
+    expect(() => utils.encodeCategoricalInputs(inputs, 'tfIdf', 4, 0))
+        .toThrowError(`When outputMode is 'tfIdf', weights must be provided.`);
   });
 
 });
