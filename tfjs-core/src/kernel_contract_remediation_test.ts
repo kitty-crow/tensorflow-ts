@@ -1137,6 +1137,30 @@ describe('kernel profile formatting', () => {
     new Logger().logKernelProfile('Profile', result, new Float32Array(1), 1, {});
     expect(log).toHaveBeenCalledTimes(1);
   });
+  it('reads the optional timing callback once and retains its receiver', async () => {
+    let reads = 0;
+    const timer: BackendTimer = {
+      timerAvailable: () => true,
+      time: async f => {
+        f();
+        const timing: BackendTimingInfo = {
+          kernelMs: 13,
+          get getExtraProfileInfo(): () => string {
+            reads++;
+            const read = reads;
+            return function(this: BackendTimingInfo): string {
+              return `${this.kernelMs}:${read}`;
+            };
+          }
+        };
+        return timing;
+      }
+    };
+    const profile = new Profiler(timer).profileKernel('Empty', {}, () => []);
+    expect(await profile.timeMs).toBe(13);
+    expect(await profile.extraInfo).toBe('13:1');
+    expect(reads).toBe(1);
+  });
   it('keeps ordered input descriptions and timing errors', () => {
     const result = new Tensor([2, 3], 'float32', {}, 10);
     const input = new Tensor([], 'float32', {}, 11);

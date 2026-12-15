@@ -57,6 +57,49 @@ describe('DataStorage', () => {
     expect(storage.has(dataId)).toBe(true);
   });
 
+  it('counts registered ids rather than successful writes or deletion attempts', () => {
+    const backend = new KernelBackend();
+    const moveData = jasmine.createSpy('moveData');
+    const storage = new DataStorage<number|null>(backend, {moveData});
+    const first = {};
+    const second = {};
+    expect(storage.numDataIds()).toBe(0);
+    expect(storage.delete(first)).toBeFalse();
+    expect(storage.numDataIds()).toBe(0);
+    storage.set(first, null);
+    const storedNull: number|null = storage.get(first);
+    expect(storedNull).toBeNull();
+    storage.set(first, 0);
+    expect(storage.get(first)).toBe(0);
+    storage.set(second, 42);
+    expect(storage.numDataIds()).toBe(2);
+    expect(storage.delete(first)).toBeTrue();
+    expect(storage.delete(first)).toBeFalse();
+    expect(storage.numDataIds()).toBe(1);
+    expect(storage.get(second)).toBe(42);
+    expect(storage.delete(second)).toBeTrue();
+    expect(storage.numDataIds()).toBe(0);
+    expect(moveData).not.toHaveBeenCalled();
+  });
+
+  it('registers a transferred null value exactly once', () => {
+    const backend = new KernelBackend();
+    const dataId = {};
+    let moves = 0;
+    const storage = new DataStorage<number|null>(backend, {
+      moveData: (target, id) => {
+        expect(target).toBe(backend);
+        expect(id).toBe(dataId);
+        moves++;
+        storage.set(id, null);
+      }
+    });
+    expect(storage.get(dataId)).toBeNull();
+    expect(storage.get(dataId)).toBeNull();
+    expect(moves).toBe(1);
+    expect(storage.numDataIds()).toBe(1);
+  });
+
   it('rejects a transfer that fails to register tensor data', () => {
     const backend = new KernelBackend();
     const moveData = jasmine.createSpy('moveData');
@@ -65,5 +108,7 @@ describe('DataStorage', () => {
     expect(() => storage.get(dataId))
         .toThrowError('Tensor data is missing after backend transfer.');
     expect(moveData).toHaveBeenCalledWith(backend, dataId);
+    expect(storage.numDataIds()).toBe(0);
+    expect(storage.has(dataId)).toBeFalse();
   });
 });

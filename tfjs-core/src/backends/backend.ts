@@ -49,7 +49,8 @@ export interface TensorStorage {
 
 /** Convenient class for storing tensor-related data. */
 export class DataStorage<T> {
-  private data = new WeakMap<DataId, T>();
+  // Keep presence separate from the stored value: null is legitimate data.
+  private data = new WeakMap<DataId, {value: T}>();
   private dataIdsCount = 0;
 
   constructor(private backend: KernelBackend, private dataMover: DataMover) {}
@@ -59,21 +60,23 @@ export class DataStorage<T> {
    * A data mover must register the value before returning.
    */
   get(dataId: DataId): T {
-    if (!this.data.has(dataId)) {
+    let entry = this.data.get(dataId) ?? null;
+    if (entry === null) {
       this.dataMover.moveData(this.backend, dataId);
+      entry = this.data.get(dataId) ?? null;
     }
-    // CG305: WeakMap.get can return undefined; null is a legitimate stored value.
-    //@cg-expect-error
-    const value = this.data.get(dataId);
-    if (typeof value === 'undefined') {
+    if (entry === null || typeof entry.value === 'undefined') {
       throw new Error('Tensor data is missing after backend transfer.');
     }
-    return value;
+    return entry.value;
   }
 
   set(dataId: DataId, value: T): void {
-    this.dataIdsCount++;
-    this.data.set(dataId, value);
+    const alreadyRegistered = this.data.has(dataId);
+    this.data.set(dataId, {value});
+    if (!alreadyRegistered) {
+      this.dataIdsCount++;
+    }
   }
 
   has(dataId: DataId): boolean {
@@ -81,8 +84,11 @@ export class DataStorage<T> {
   }
 
   delete(dataId: DataId): boolean {
-    this.dataIdsCount--;
-    return this.data.delete(dataId);
+    const deleted = this.data.delete(dataId);
+    if (deleted) {
+      this.dataIdsCount--;
+    }
+    return deleted;
   }
 
   numDataIds(): number {

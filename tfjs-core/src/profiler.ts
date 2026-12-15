@@ -69,12 +69,7 @@ export class Profiler {
       outputs,
       inputs,
       timeMs: timer.then(timing => timing.kernelMs),
-      extraInfo: timer.then(
-          // CG305: A backend may omit extra-profile information; a present callback retains its original timing receiver.
-          //@cg-expect-error
-          timing => timing.getExtraProfileInfo != null ?
-              timing.getExtraProfileInfo() :
-              '')
+      extraInfo: timer.then(profileExtraInfo)
     };
     return kernelProfile;
   }
@@ -90,6 +85,12 @@ export class Profiler {
       });
     });
   }
+}
+
+/** Resolve the optional backend callback once, retaining its timing receiver. */
+function profileExtraInfo(timing: BackendTimingInfo): string {
+  const detail = timing.getExtraProfileInfo ?? null;
+  return detail === null ? '' : detail.call(timing);
 }
 
 export function checkComputationForErrors<D extends DataType>(
