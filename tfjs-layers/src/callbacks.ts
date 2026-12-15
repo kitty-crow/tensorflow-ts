@@ -10,6 +10,8 @@
 
 /* Original source: keras/callbacks.py */
 
+import {util} from '@tensorflow/tfjs-core';
+
 import {BaseCallback} from './base_callbacks';
 import {Container} from './engine/container';
 import {LayersModel} from './engine/training';
@@ -182,9 +184,7 @@ export class EarlyStopping extends Callback {
     }
   }
 
-  // CG305: Training-begin callbacks can receive no logs.
-  //@cg-expect-error
-  override async onTrainBegin(logs?: Logs) {
+  override async onTrainBegin(logs: Logs|null = null) {
     this.wait = 0;
     this.stoppedEpoch = 0;
     if (this.baseline != null) {
@@ -194,9 +194,7 @@ export class EarlyStopping extends Callback {
     }
   }
 
-  // CG305: Epoch-end callbacks can receive no logs.
-  //@cg-expect-error
-  override async onEpochEnd(epoch: number, logs?: Logs) {
+  override async onEpochEnd(epoch: number, logs: Logs|null = null) {
     await resolveScalarsInLogs(logs);
     const current = this.getMonitorValue(logs) ?? null;
     if (current == null) {
@@ -217,9 +215,7 @@ export class EarlyStopping extends Callback {
     // TODO(cais): Logic for restoreBestWeights.
   }
 
-  // CG305: Training-end callbacks can receive no logs.
-  //@cg-expect-error
-  override async onTrainEnd(logs?: Logs) {
+  override async onTrainEnd(logs: Logs|null = null) {
     if (this.stoppedEpoch > 0 && this.verbose) {
       console.log(`Epoch ${this.stoppedEpoch}: early stopping.`);
     }
@@ -229,7 +225,8 @@ export class EarlyStopping extends Callback {
     if (logs == null) {
       logs = {};
     }
-    const monitorValue = logs[this.monitor] ?? null;
+    const monitorValue = util.hasOwnEntry(logs, this.monitor) ?
+        (logs[this.monitor] ?? null) : null;
     if (monitorValue == null) {
       console.warn(
           `Metric for EarlyStopping ${this.monitor} is not available. ` +

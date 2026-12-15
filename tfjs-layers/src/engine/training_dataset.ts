@@ -563,7 +563,7 @@ function isLazyIteratorObject<T>(iterator: Dataset<T>|
 
 export async function evaluateDataset<T>(
     model: LayersModel, dataset: Dataset<T>|LazyIterator<T>,
-    args: ModelEvaluateDatasetArgs,
+    args: ModelEvaluateDatasetArgs|null,
     f: (data: tfc.Tensor[]) => tfc.Scalar[]): Promise<tfc.Scalar|tfc.Scalar[]> {
   args = args || {};
   const {batches = null, verbose = 0} = args;

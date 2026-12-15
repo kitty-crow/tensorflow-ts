@@ -643,12 +643,6 @@ export class RNN extends Layer {
           `but it received ${values.length} state value(s). Input ` +
           `received: ${values}`);
     }
-    if (training) {
-      // Retain old tensors for backpropagation through time.
-      this.keptStates.push(this.states_.slice());
-    } else {
-      tfc.dispose(this.states_);
-    }
     for (let index = 0; index < this.states_.length; ++index) {
       const value = requiredElement(values, index);
       const expectedShape = expectedStateShape(index);
@@ -657,7 +651,19 @@ export class RNN extends Layer {
             `State ${index} is incompatible with layer ${this.name}: ` +
             `expected shape=${expectedShape}, received shape=${value.shape}`);
       }
-      this.states_[index] = value;
+    }
+    // Snapshot any supplied states that are about to be disposed. This also
+    // handles callers passing the current state array back to resetStates().
+    const replacements = values.map(value =>
+        !training && this.states_.indexOf(value) !== -1 ? value.clone() : value);
+    if (training) {
+      // Retain old tensors for backpropagation through time.
+      this.keptStates.push(this.states_.slice());
+    } else {
+      tfc.dispose(this.states_);
+    }
+    for (let index = 0; index < replacements.length; ++index) {
+      this.states_[index] = requiredElement(replacements, index);
     }
   }
 

@@ -62,29 +62,17 @@ export abstract class BaseCallback {
     this.params = params;
   }
 
-  // CG305: BaseCallback epoch-begin events may be dispatched without logs.
-  //@cg-expect-error
-  async onEpochBegin(epoch: number, logs?: UnresolvedLogs) {}
+  async onEpochBegin(epoch: number, logs: UnresolvedLogs|null = null) {}
 
-  // CG305: BaseCallback epoch-end events may be dispatched without logs.
-  //@cg-expect-error
-  async onEpochEnd(epoch: number, logs?: UnresolvedLogs) {}
+  async onEpochEnd(epoch: number, logs: UnresolvedLogs|null = null) {}
 
-  // CG305: BaseCallback batch-begin events may be dispatched without logs.
-  //@cg-expect-error
-  async onBatchBegin(batch: number, logs?: UnresolvedLogs) {}
+  async onBatchBegin(batch: number, logs: UnresolvedLogs|null = null) {}
 
-  // CG305: BaseCallback batch-end events may be dispatched without logs.
-  //@cg-expect-error
-  async onBatchEnd(batch: number, logs?: UnresolvedLogs) {}
+  async onBatchEnd(batch: number, logs: UnresolvedLogs|null = null) {}
 
-  // CG305: BaseCallback train-begin events may be dispatched without logs.
-  //@cg-expect-error
-  async onTrainBegin(logs?: UnresolvedLogs) {}
+  async onTrainBegin(logs: UnresolvedLogs|null = null) {}
 
-  // CG305: BaseCallback train-end events may be dispatched without logs.
-  //@cg-expect-error
-  async onTrainEnd(logs?: UnresolvedLogs) {}
+  async onTrainEnd(logs: UnresolvedLogs|null = null) {}
 
   /** The training container is available to every callback, without a cyclic
    * dependency on LayersModel. Specialised callbacks may validate its subtype.
@@ -429,7 +417,7 @@ export class CustomCallback extends BaseCallback {
   public nowFunc: () => number;
   public nextFrameFunc: Function;
 
-  constructor(args: CustomCallbackArgs, yieldEvery: YieldEveryOptions = 'auto') {
+  constructor(args: CustomCallbackArgs, yieldEvery: YieldEveryOptions|null = 'auto') {
     super();
     // CG305: Custom callback arguments may omit the injected clock and use the default clock.
     //@cg-expect-error
@@ -573,8 +561,8 @@ export class CustomCallback extends BaseCallback {
  */
 export function standardizeCallbacks(
     callbacks: BaseCallback|BaseCallback[]|CustomCallbackArgs|
-    CustomCallbackArgs[],
-    yieldEvery: YieldEveryOptions): BaseCallback[] {
+    CustomCallbackArgs[]|null,
+    yieldEvery: YieldEveryOptions|null): BaseCallback[] {
   if (callbacks == null) {
     return [new CustomCallback({}, yieldEvery)];
   }

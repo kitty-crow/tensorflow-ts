@@ -21,6 +21,26 @@ describe('EarlyStopping', () => {
     return model;
   }
 
+  it('only monitors supplied metric entries, including prototype-named metrics', async () => {
+    const model = createDummyModel();
+    const callback = tfl.callbacks.earlyStopping({
+      monitor: 'constructor', mode: 'min', baseline: 5, patience: 0
+    });
+    callback.setModel(model);
+    const warn = spyOn(console, 'warn');
+    try {
+      await callback.onTrainBegin();
+      await callback.onEpochEnd(0, {});
+      expect(warn).toHaveBeenCalledWith(
+          'Metric for EarlyStopping constructor is not available. Available metrics are: ');
+      expect(model.stopTraining).toBeFalse();
+      await callback.onEpochEnd(1, {constructor: 6});
+      expect(model.stopTraining).toBeTrue();
+    } finally {
+      model.dispose();
+    }
+  });
+
   it('preserves explicit zero baseline and falsy default options', async () => {
     const model = createDummyModel();
     const callback = tfl.callbacks.earlyStopping({

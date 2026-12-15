@@ -697,9 +697,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
   summary(
-      // CG305: Model summary supports omitted line width and column positions and selects defaults.
-      //@cg-expect-error
-      lineLength?: number, positions?: number[],
+      lineLength: number|null = null, positions: number[]|null = null,
       printFn: (message: string) => void = console.log) {
     if (!this.built) {
       throw new ValueError(
@@ -996,9 +994,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    *
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
-  // CG305: Dataset evaluation accepts omitted evaluation options.
-  //@cg-expect-error
-  async evaluateDataset(dataset: Dataset<{}>, args?: ModelEvaluateDatasetArgs):
+  async evaluateDataset(dataset: Dataset<{}>, args: ModelEvaluateDatasetArgs|null = null):
       Promise<Scalar|Scalar[]> {
     this.makeTestFunction();
     return evaluateDataset(this, dataset, args, this.testFunction);
@@ -1274,9 +1270,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
       sampleWeight: Tensor|Tensor[]|{[outputName: string]: Tensor}|null = null,
       classWeight: ClassWeight|ClassWeight[]|ClassWeightMap|null = null,
       checkBatchAxis = true,
-      // CG305: User data standardization does not always require a specified batch size.
-      //@cg-expect-error
-      batchSize?: number): Promise<[Tensor[], Tensor[], Tensor[]]> {
+      batchSize: number|null = null): Promise<[Tensor[], Tensor[], Tensor[]]> {
     const [standardXs, standardYs] =
         this.standardizeUserDataXY(x, y, checkBatchAxis, batchSize);
     let standardSampleWeights: Tensor[] = null;
@@ -1674,9 +1668,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
         callbackMetrics = outLabels.slice();
       }
 
-      // CG305: Fit may omit callback configuration and yield frequency; standardization supplies defaults.
-      //@cg-expect-error
-      const callbacks = standardizeCallbacks(args.callbacks, args.yieldEvery);
+      const callbacks = standardizeCallbacks(args.callbacks ?? null, args.yieldEvery ?? null);
       const out = await this.fitLoop(
           // CG305: The optional epoch count is forwarded to the fit-loop defaults.
           //@cg-expect-error
@@ -2102,14 +2094,10 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   }
 
   loadTrainingConfig(trainingConfig: TrainingConfig) {
-    // CG305: Serialized training configs may omit weighted_metrics; present unsupported settings are rejected.
-    //@cg-expect-error
-    if (trainingConfig.weighted_metrics != null) {
+    if ((trainingConfig.weighted_metrics ?? null) != null) {
       throw new Error('Loading weight_metrics is not supported yet.');
     }
-    // CG305: Serialized training configs may omit sample_weight_mode; present unsupported settings are rejected.
-    //@cg-expect-error
-    if (trainingConfig.sample_weight_mode != null) {
+    if ((trainingConfig.sample_weight_mode ?? null) != null) {
       throw new Error('Loading sample_weight_mode is not supported yet.');
     }
 
@@ -2222,9 +2210,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     if (typeof handlerOrURL === 'string') {
       handlerOrURL = resolveSaveHandler(handlerOrURL);
     }
-    // CG305: IOHandler may only implement load; save checks for a missing save method.
-    //@cg-expect-error
-    if (handlerOrURL.save == null) {
+    if ((handlerOrURL.save ?? null) == null) {
       throw new ValueError(
           'LayersModel.save() cannot proceed because the IOHandler ' +
           'provided does not have the `save` attribute defined.');

@@ -726,6 +726,38 @@ describeMathCPUAndWebGL2('SimpleRNN Tensor', () => {
       }
     });
 
+    it('validates all replacement states before disposing the old ones', () => {
+      const layer = tfl.layers.lstm({
+        units: 2, stateful: true, batchInputShape: [1, 3, inputSize]
+      });
+      const x = tfc.zeros([1, 3, inputSize]);
+      const replacement = tensor2d([[2, 3]]);
+      const wrongShape = tensor2d([[4]]);
+      try {
+        tfc.tidy(() => { layer.apply(x); });
+        layer.resetStates([replacement, replacement]);
+        const previous = layer.states.slice();
+        expect(() => layer.resetStates([replacement, wrongShape]))
+            .toThrowError(/State 1 is incompatible with layer/);
+        expect(layer.states).toEqual(previous);
+        expect(previous.every(state => !state.isDisposed)).toBeTrue();
+        expect(replacement.isDisposed).toBeFalse();
+        expect(wrongShape.isDisposed).toBeFalse();
+        layer.resetStates(layer.states);
+        for (const state of layer.states) {
+          expectTensorsClose(state, replacement);
+        }
+        expect(previous.every(state => state.isDisposed)).toBeTrue();
+        expect(replacement.isDisposed).toBeFalse();
+      } finally {
+        tfc.dispose(layer.states);
+        x.dispose();
+        replacement.dispose();
+        wrongShape.dispose();
+        layer.dispose();
+      }
+    });
+
     it('reports the batch-size diagnostic when the stateful input spec lacks a shape', () => {
       const layer = tfl.layers.simpleRNN({
         units, stateful: true, batchInputShape: [1, 3, inputSize]
