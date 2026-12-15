@@ -20,13 +20,12 @@ import chalk from 'chalk';
 import * as fs from 'fs';
 import * as inquirer from 'inquirer';
 import {Separator} from 'inquirer';
-import mkdirp from 'mkdirp';
 import * as readline from 'readline';
 import * as shell from 'shelljs';
 import rimraf from 'rimraf';
 import * as path from 'path';
 import {fork} from 'child_process';
-import {PackageManifest, parsePackageManifest, requireString, requireStringArray, requiredEntry} from './release-inputs';
+import {PackageManifest, findDependencyVersion, replaceDependencyVersion, parsePackageManifest, requireString, requireStringArray, requiredEntry} from './release-inputs';
 
 export interface Phase {
   // The list of packages that will be updated with this change.
@@ -292,13 +291,18 @@ export function printPhase(phases: Phase[], phaseId: number) {
   }
 }
 
+/** Complete directory creation before a subsequent shell command can use it. */
+export function ensureReleaseDirectory(dir: string): void {
+  try {
+    fs.mkdirSync(dir, {recursive: true});
+  } catch {
+    console.log('Error creating temp dir', dir);
+    process.exit(1);
+  }
+}
+
 export function makeReleaseDir(dir: string) {
-  mkdirp(TMP_DIR, err => {
-    if (err) {
-      console.log('Error creating temp dir', TMP_DIR);
-      process.exit(1);
-    }
-  });
+  ensureReleaseDirectory(TMP_DIR);
   $(`rm -f -r ${dir}/*`);
   $(`rm -f -r ${dir}`);
   $(`mkdir ${dir}`);
@@ -317,15 +321,7 @@ export async function updateDependency(
     const dep = requiredEntry(deps, j, 'dependency');
 
     const depNpmName = dep.includes('@') ? dep : `@tensorflow/${dep}`;
-    // CG305: Dependency versions are looked up by precedence and may be absent in an individual dependency map.
-    //@cg-expect-error
-    const version = parsedPkg.dependencies[depNpmName] ??
-        // CG305: The peer dependency lookup may miss before falling back to development dependencies.
-        //@cg-expect-error
-        parsedPkg.peerDependencies[depNpmName] ??
-        // CG305: The final dependency lookup may miss; the following guard rejects a missing version.
-        //@cg-expect-error
-        parsedPkg.devDependencies[depNpmName] ?? null;
+    const version = findDependencyVersion(parsedPkg, depNpmName);
     if (version == null) {
       throw new Error(`No dependency found for ${dep}.`);
     }
@@ -342,9 +338,7 @@ export async function updateDependency(
     const depVersion = response === '' ? depVersionLatest : response;
     console.log(chalk.blue(`Using version ${depVersion}`));
 
-    pkg = `${pkg}`.replace(
-        new RegExp(`"${depNpmName}": "${version}"`, 'g'),
-        `"${depNpmName}": "${depVersion}"`);
+    pkg = replaceDependencyVersion(pkg, depNpmName, version, depVersion);
   }
 
   return pkg;
@@ -381,9 +375,7 @@ export function updateTFJSDependencyVersions(
           relaxedVersionPrefix = version.slice(0, 1);
         }
         const versionLatest = relaxedVersionPrefix + newVersion;
-        pkg = `${pkg}`.replace(
-          new RegExp(`"${name}": "${version}"`, 'g'),
-          `"${name}": "${versionLatest}"`);
+        pkg = replaceDependencyVersion(pkg, name, version, versionLatest);
       }
     }
   }
@@ -440,12 +432,7 @@ export function checkoutReleaseBranch(
   console.log(chalk.magenta.bold(
       `~~~ Checking out release branch ${releaseBranch} ~~~`));
   $(`rm -f -r ${dir}`);
-  mkdirp(dir, err => {
-    if (err) {
-      console.log('Error creating temp dir', dir);
-      process.exit(1);
-    }
-  });
+  ensureReleaseDirectory(dir);
 
   const urlBase = git_protocol ? 'git@github.com:' : 'https://github.com/';
   $(`git clone -b ${releaseBranch} ${urlBase}tensorflow/tfjs ${dir} --depth=1`);
@@ -599,9 +586,7 @@ export function getLocalVersion(pkg: string) {
   return getVersion(path.join(pkg, 'package.json'));
 }
 
-// CG305: The registry override is optional and omission retains the normal npm configuration.
-//@cg-expect-error
-export async function getNpmVersion(pkg: string, registry?: string,
+export async function getNpmVersion(pkg: string, registry: string|null = null,
                                     tag = 'latest') {
   const env: Record<string, string> = {};
   if (registry) {

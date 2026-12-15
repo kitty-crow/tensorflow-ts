@@ -82,6 +82,32 @@ export interface PackageManifest {
   devDependencies: Record<string, string>;
 }
 
+/** Select an own dependency version in the release tool's established order. */
+export function findDependencyVersion(
+    manifest: PackageManifest, name: string): string|null {
+  for (const versions of [
+    manifest.dependencies, manifest.peerDependencies, manifest.devDependencies
+  ]) {
+    if (!Object.prototype.hasOwnProperty.call(versions, name)) {
+      continue;
+    }
+    const version = versions[name] ?? null;
+    if (version !== null) {
+      return version;
+    }
+  }
+  return null;
+}
+
+/** Replace matching JSON entries literally, preserving the existing layout. */
+export function replaceDependencyVersion(
+    text: string, name: string, version: string, replacement: string): string {
+  const key = JSON.stringify(name);
+  const before = `${key}: ${JSON.stringify(version)}`;
+  const after = `${key}: ${JSON.stringify(replacement)}`;
+  return text.split(before).join(after);
+}
+
 // CG305: Dependency maps originate in untyped manifest data and are checked before conversion.
 //@cg-expect-error
 function dependencyRecord(value: unknown, description: string): Record<string, string> {
