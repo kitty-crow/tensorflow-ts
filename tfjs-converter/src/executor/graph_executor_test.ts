@@ -168,6 +168,20 @@ describe('GraphExecutor', () => {
       it('should expose functions', () => {
         expect(executor.functions).toEqual({while_body: SIGNATURE});
       });
+
+      it('exposes an empty function map when the graph omits functions', () => {
+        const {nodes, inputs, outputs, weights, placeholders} = graph;
+        const plain = new GraphExecutor({nodes, inputs, outputs, weights, placeholders});
+        expect(plain.functions).toEqual({});
+        expect(plain.functionExecutorMap).toEqual({});
+      });
+
+      it('shares the parent weight and function maps', () => {
+        const child = new GraphExecutor(graph, executor);
+        expect(child.weightMap).toBe(executor.weightMap);
+        expect(child.weightIds).toBe(executor.weightIds);
+        expect(child.functionExecutorMap).toBe(executor.functionExecutorMap);
+      });
     });
 
     describe('graph level', () => {
@@ -176,6 +190,26 @@ describe('GraphExecutor', () => {
           const inputTensor = tfc.scalar(1);
           const result = executor.execute({input: inputTensor}, ['output']);
           tfc.test_util.expectArraysClose(await fixtureTestUtil.requiredTestElement(result, 0).data(), [7.0]);
+        });
+
+        it('defaults omitted outputs in sync and async execution', async () => {
+          const input = tfc.scalar(1);
+          const sync = executor.execute({x: input});
+          const asyncResult = await executor.executeAsync({x: input});
+          try {
+            tfc.test_util.expectArraysClose(
+                await fixtureTestUtil.requiredTestElement(sync, 0).data(), [7]);
+            tfc.test_util.expectArraysClose(
+                await fixtureTestUtil.requiredTestElement(asyncResult, 0).data(), [7]);
+            expect(executor.execute({x: input}, []).length).toBe(0);
+            expect((await executor.executeAsync({x: input}, [])).length).toBe(0);
+            expect(input.isDisposed).toBeFalse();
+            expect(constTensor.isDisposed).toBeFalse();
+          } finally {
+            tfc.dispose(sync);
+            tfc.dispose(asyncResult);
+            input.dispose();
+          }
         });
 
         it('should allow output intermediate nodes', async () => {

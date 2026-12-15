@@ -233,16 +233,9 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     //@cg-expect-error
     this.signature = signature;
 
-    const producerVersion = util.requiredProperty(graph, 'versions', () =>
+    const versions = util.requiredProperty(graph, 'versions', () =>
         new TypeError('Graph topology is missing versions.'));
-    // CG305: Protobuf producer may be absent; preserve its original string representation.
-    //@cg-expect-error
-    const producer = `${producerVersion.producer}`;
-    const consumerVersion = util.requiredProperty(graph, 'versions', () =>
-        new TypeError('Graph topology is missing versions.'));
-    // CG305: Protobuf minConsumer may be absent; preserve its original string representation.
-    //@cg-expect-error
-    const minConsumer = `${consumerVersion.minConsumer}`;
+    const {producer = 'undefined', minConsumer = 'undefined'} = versions;
     this.version = `${producer}.${minConsumer}`;
     this.executor = new GraphExecutor(
         OperationMapper.Instance.transformGraph(graph, this.signature));
@@ -251,14 +244,11 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     // such as `HashTable`.
     this.executor.resourceManager = this.resourceManager;
 
-    // CG305: Models without an initializer omit modelInitializer; initialization is conditional.
-    //@cg-expect-error
-    if (artifacts.modelInitializer != null &&
-        // CG305: An initializer graph's protobuf node list may be absent; initialization requires a present list.
-        //@cg-expect-error
-        (artifacts.modelInitializer as tensorflow.IGraphDef).node != null) {
+    const modelInitializer = artifacts.modelInitializer ?? null;
+    if (modelInitializer != null &&
+        ((modelInitializer as tensorflow.IGraphDef).node ?? null) != null) {
       const initializer =
-          OperationMapper.Instance.transformGraph(artifacts.modelInitializer);
+          OperationMapper.Instance.transformGraph(modelInitializer);
       this.initializer = new GraphExecutor(initializer);
       this.initializer.weightMap = this.executor.weightMap;
       // Attach a model-level resourceManager to the initializer, the
@@ -525,7 +515,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
     }, {} as NamedTensorMap);
   }
 
-  private normalizeOutputs(outputs: string|string[]): string[] {
+  private normalizeOutputs(outputs: string|string[]|null): string[] {
     outputs = outputs || this.outputNodes;
     return !Array.isArray(outputs) ? [outputs] : outputs;
   }
@@ -589,9 +579,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    *
    * @doc {heading: 'Models', subheading: 'Classes'}
    */
-  // CG305: The public execute interface uses default output nodes when outputs are omitted.
-  //@cg-expect-error
-  execute(inputs: Tensor|Tensor[]|NamedTensorMap, outputs?: string|string[]):
+  execute(inputs: Tensor|Tensor[]|NamedTensorMap, outputs: string|string[]|null = null):
       Tensor|Tensor[] {
     if (this.resourceIdToCapturedInput == null) {
       this.setResourceIdToCapturedInput(this.executeInitializerGraph());
@@ -622,9 +610,7 @@ export class GraphModel<ModelURL extends Url = string | io.IOHandler> implements
    */
   async executeAsync(
       inputs: Tensor|Tensor[]|NamedTensorMap,
-      // CG305: The public async execute interface uses default output nodes when outputs are omitted.
-      //@cg-expect-error
-      outputs?: string|string[]): Promise<Tensor|Tensor[]> {
+      outputs: string|string[]|null = null): Promise<Tensor|Tensor[]> {
     if (this.resourceIdToCapturedInput == null) {
       this.setResourceIdToCapturedInput(
           await this.executeInitializerGraphAsync());

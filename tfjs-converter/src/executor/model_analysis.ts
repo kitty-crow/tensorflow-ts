@@ -68,9 +68,7 @@ export interface ExecutionInfo {
  */
 export function getExecutionSubgraph(
     inputs: NamedTensorMap, outputs: Node[], weightMap: NamedTensorsMap,
-    // CG305: Initialisation nodes are optional for graphs with no initialiser.
-    //@cg-expect-error
-    initNodes?: Node[]): ExecutionInfo {
+    initNodes: Node[]|null = null): ExecutionInfo {
   const usedNodes = new Set<string>();
   const missingInputs: string[] = [];
   let dynamicNode: Node = null;

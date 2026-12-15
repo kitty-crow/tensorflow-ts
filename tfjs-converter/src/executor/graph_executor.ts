@@ -46,12 +46,12 @@ interface GraphWorklist {
   usedNodes: Set<string>;
 }
 
-interface AsyncExecution {
-  outputs: string[];
-  isFunctionExecution: boolean;
+type AsyncExecution = {
   tensorArrayMap: TensorArrayMap;
   tensorListMap: TensorListMap;
-}
+} & (
+    {isFunctionExecution: true, outputs: string[]} |
+    {isFunctionExecution: false, outputs: string[]|null});
 
 /** Preserve the public metadata shape, including absent attributes. */
 function nodeTensorInfo(node: Node): TensorInfo {
@@ -75,7 +75,7 @@ export class GraphExecutor implements FunctionExecutor {
   private parseNodeNameCache = new Map<string, [string, number, string?]>();
   private _weightMap: NamedTensorsMap = {};
   private _weightIds: number[] = [];
-  private _signature: ISignatureDef;
+  private _signature: ISignatureDef|null;
   private _inputs: Node[];
   private _outputs: Node[];
   private _initNodes: Node[];  // Internal init nodes to start initialization.
@@ -87,21 +87,15 @@ export class GraphExecutor implements FunctionExecutor {
   private keepIntermediateTensors = false;
 
   get weightIds(): number[] {
-    // CG305: A root executor owns its weights; function executors can have an optional parent.
-    //@cg-expect-error
     return this.parent ? this.parent.weightIds : this._weightIds;
   }
 
   get functionExecutorMap(): {[key: string]: FunctionExecutor} {
-    // CG305: A root executor owns its function map; function executors delegate to an optional parent.
-    //@cg-expect-error
     return this.parent ? this.parent.functionExecutorMap :
                          this._functionExecutorMap;
   }
 
   get weightMap(): NamedTensorsMap {
-    // CG305: A root executor owns its weight map; function executors delegate to an optional parent.
-    //@cg-expect-error
     return this.parent ? this.parent.weightMap : this._weightMap;
   }
 
@@ -156,29 +150,17 @@ export class GraphExecutor implements FunctionExecutor {
    * level, that function executor can access the function maps and weight maps
    * through the parent.
    */
-  // CG305: Root executors are constructed without a parent; function executors share their parent's resources.
-  //@cg-expect-error
-  constructor(private graph: Graph, private parent?: GraphExecutor) {
+  constructor(private graph: Graph, private parent: GraphExecutor|null = null) {
     this._outputs = graph.outputs;
     this._inputs = graph.inputs;
-    // CG305: Graphs without initialization operations omit initNodes.
-    //@cg-expect-error
-    this._initNodes = graph.initNodes;
-    // CG305: Graphs without exported signatures omit signature.
-    //@cg-expect-error
-    this._signature = graph.signature;
-    // CG305: Graphs without function definitions omit the functions map.
-    //@cg-expect-error
-    this._functions = graph.functions;
-    // create sub-graph executors
-    // CG305: An absent function map is valid for graphs containing no functions.
-    //@cg-expect-error
-    if (graph.functions != null) {
-      Object.entries(graph.functions).forEach(([name, functionGraph]) => {
-        setGraphEntry(this._functionExecutorMap, name,
-            new GraphExecutor(functionGraph, this));
-      });
-    }
+    this._initNodes = graph.initNodes ?? [];
+    this._signature = graph.signature ?? null;
+    this._functions = graph.functions ?? {};
+    // Create sub-graph executors from the same function map exposed by functions.
+    Object.entries(this._functions).forEach(([name, functionGraph]) => {
+      setGraphEntry(this._functionExecutorMap, name,
+          new GraphExecutor(functionGraph, this));
+    });
   }
 
   /** Refresh the retention policy for each independent execution. */
@@ -308,9 +290,7 @@ export class GraphExecutor implements FunctionExecutor {
    * You can inspect intermediate nodes of the model by adding them to the
    * outputs array.
    */
-  // CG305: Omitted outputs select the graph's default outputs, as documented by execute.
-  //@cg-expect-error
-  execute(inputs: NamedTensorMap, outputs?: string[]): Tensor[] {
+  execute(inputs: NamedTensorMap, outputs: string[]|null = null): Tensor[] {
     // Dispose any tensors from a prior run to avoid leaking them.
     this.disposeIntermediateTensors();
     inputs = this.mapInputs(inputs);
@@ -371,8 +351,6 @@ export class GraphExecutor implements FunctionExecutor {
       }
 
       // dispose the context for the root executor
-      // CG305: Only root execution disposes the context; function executors have a parent.
-      //@cg-expect-error
       if (this.parent == null) {
         context.dispose(tensorsToKeep);
       }
@@ -398,13 +376,9 @@ export class GraphExecutor implements FunctionExecutor {
    * inspect intermediate nodes of the model by adding them to the outputs
    * array.
    */
-  // CG305: Omitted async outputs select the graph's default outputs.
-  //@cg-expect-error
-  async executeAsync(inputs: NamedTensorMap, outputs?: string[]):
+  async executeAsync(inputs: NamedTensorMap, outputs: string[]|null = null):
       Promise<Tensor[]> {
     return this._executeAsync(inputs, {
-      // CG305: Omitted output names are forwarded unchanged into async execution.
-      //@cg-expect-error
       outputs, isFunctionExecution: false, tensorArrayMap: {}, tensorListMap: {}
     });
   }
@@ -444,7 +418,7 @@ export class GraphExecutor implements FunctionExecutor {
    */
   private async _executeAsync(
       inputs: NamedTensorMap, execution: AsyncExecution): Promise<Tensor[]> {
-    let {outputs} = execution;
+    let outputs: string[];
     const {isFunctionExecution, tensorArrayMap, tensorListMap} = execution;
     // Dispose any tensors from a prior run to avoid leaking them.
     this.disposeIntermediateTensors();
@@ -452,8 +426,10 @@ export class GraphExecutor implements FunctionExecutor {
       inputs = this.mapInputs(inputs);
       this.checkInputs(inputs);
       this.checkInputShapeAndType(inputs);
-      outputs = this.mapOutputs(outputs);
+      outputs = this.mapOutputs(execution.outputs);
       this.checkOutputs(outputs);
+    } else {
+      outputs = execution.outputs;
     }
 
     this.refreshIntermediateTensorPolicy();
@@ -490,8 +466,6 @@ export class GraphExecutor implements FunctionExecutor {
     });
 
     // dispose the context for the root executor
-    // CG305: Only root execution disposes the context; function executors have a parent.
-    //@cg-expect-error
     if (this.parent == null) {
       context.dispose(keepIds);
     }
@@ -527,12 +501,8 @@ export class GraphExecutor implements FunctionExecutor {
    * @param isFunctionExecution Flag for executing a function.
    */
   private async executeWithControlFlow(
-      // CG305: Control-flow execution accepts omitted output names and selects the graph defaults.
-      //@cg-expect-error
-      inputs: NamedTensorMap, context: ExecutionContext, outputNames?: string[],
-      // CG305: The optional function-execution flag distinguishes a top-level invocation from a nested function.
-      //@cg-expect-error
-      isFunctionExecution?: boolean): Promise<NamedTensorsMap> {
+      inputs: NamedTensorMap, context: ExecutionContext, outputNames: string[],
+      isFunctionExecution: boolean): Promise<NamedTensorsMap> {
     const names = Object.keys(inputs);
     const {inputNodes, outputNodes, outputNodeNameSet} =
         this.resolveExecutionNodes(names, outputNames);
@@ -543,7 +513,7 @@ export class GraphExecutor implements FunctionExecutor {
 
     // First nodes to execute include inputNodes, weights, and initNodes.
     const stack: NodeWithContexts[] = [
-      ...inputNodes, ...this.graph.weights, ...(this._initNodes || [])
+      ...inputNodes, ...this.graph.weights, ...this._initNodes
     ].map(node => {
       return {node, contexts: context.currentContext};
     });
@@ -722,10 +692,10 @@ export class GraphExecutor implements FunctionExecutor {
     }
   }
 
-  private mapOutputs(outputs: string[]): string[] {
+  private mapOutputs(outputs: string[]|null): string[] {
     const signatureOutputs: {[key: string]: ITensorInfo} = this._signature == null ? {} :
         (this._signature.outputs ?? {});
-    return outputs.map(name => {
+    return (outputs ?? this.outputNodes).map(name => {
       const tensor = ownGraphEntry(signatureOutputs, name);
       if (tensor == null) {
         return name;

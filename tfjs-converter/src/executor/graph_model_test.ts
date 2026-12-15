@@ -399,6 +399,59 @@ describe('loadSync', () => {
     expect(model.modelSignature).toEqual(SIGNATURE);
   });
 
+  it('preserves metadata signature precedence and reads graph versions once', () => {
+    let versionReads = 0;
+    artifacts.modelTopology = {
+      ...SIMPLE_MODEL,
+      get versions() {
+        if (++versionReads !== 1) {
+          throw new Error('Graph versions read more than once');
+        }
+        return {producer: 1, minConsumer: 3};
+      }
+    };
+    artifacts.signature = {};
+    artifacts.userDefinedMetadata = {signature: SIGNATURE};
+    expect(model.loadSync(artifacts)).toBeTrue();
+    try {
+      expect(versionReads).toBe(1);
+      expect(model.modelVersion).toBe('1.3');
+      expect(model.modelSignature).toBe(SIGNATURE);
+    } finally {
+      model.dispose();
+    }
+  });
+
+  it('preserves absent and null version components', () => {
+    artifacts.modelTopology = {
+      ...SIMPLE_MODEL, versions: {producer: null}
+    };
+    expect(model.loadSync(artifacts)).toBeTrue();
+    try {
+      expect(model.modelVersion).toBe('null.undefined');
+    } finally {
+      model.dispose();
+    }
+  });
+
+  it('reads the optional initializer graph once', () => {
+    let reads = 0;
+    Object.defineProperty(artifacts, 'modelInitializer', {
+      get() {
+        if (++reads !== 1) {
+          throw new Error('Initializer read more than once');
+        }
+        return {node: [], versions: {}};
+      }
+    });
+    expect(model.loadSync(artifacts)).toBeTrue();
+    try {
+      expect(reads).toBe(1);
+    } finally {
+      model.dispose();
+    }
+  });
+
   it('Can load model without signature.', () => {
     const loaded = model.loadSync(artifacts);
 
