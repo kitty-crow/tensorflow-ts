@@ -23,7 +23,7 @@ import { Tensor, memory, ones, randomUniform } from '@tensorflow/tfjs-core';
 
 import { SymbolicTensor } from '../../../engine/topology';
 import { input, model } from '../../../exports';
-import {requiredTestEntry} from '../../../utils/test_utils';
+import {expectTensorsClose, requiredTestEntry} from '../../../utils/test_utils';
 import { PositionEmbedding } from './position_embedding';
 
 describe('PositionEmbedding', () => {
@@ -130,6 +130,22 @@ describe('PositionEmbedding', () => {
     const outputData = pmodel.predict(inputData) as Tensor;
 
     expect(outputData.shape).toEqual([1, inputLength, featureSize]);
+  });
+
+  it('defaults an omitted direct-call start index to zero', () => {
+    const layer = new PositionEmbedding({sequenceLength: 4});
+    const fullInput = ones([1, 4, 3]);
+    const shortInput = ones([1, 2, 3]);
+    layer.build(fullInput.shape);
+    const full = layer.call(fullInput, {startIndex: 0});
+    const omitted = layer.call(shortInput);
+    const explicit = layer.call(shortInput, {startIndex: 0});
+    const offset = layer.call(shortInput, {startIndex: 1});
+    const expectedOffset = full.slice([0, 1, 0], [1, 2, 3]);
+    expectTensorsClose(omitted, explicit);
+    expectTensorsClose(offset, expectedOffset);
+    [fullInput, shortInput, full, omitted, explicit, offset, expectedOffset]
+        .forEach(t => t.dispose());
   });
 
   it('one training step', async () => {

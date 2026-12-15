@@ -167,6 +167,18 @@ describe('TransformerDecoder', () => {
     expect(memory().numTensors).toEqual(numTensors + 1);
   });
 
+  it('returns null cache slots when decoding without a cache', () => {
+    const layer = new TransformerDecoder({intermediateDim: 4, numHeads: 2});
+    const x = randomUniform([2, 4, 6]);
+    layer.build(x.shape);
+    const [output, selfCache, crossCache] = layer.callAndReturnCaches(x, {});
+    const direct = layer.call(x, {});
+    expect(selfCache).toBeNull();
+    expect(crossCache).toBeNull();
+    expectTensorsClose(output, direct);
+    [x, output, direct].forEach(t => t.dispose());
+  });
+
   it('cache call is correct', () => {
     const batchSize = 2;
     const seqLen = 5;
@@ -182,20 +194,29 @@ describe('TransformerDecoder', () => {
     const outputs = zerosLike(x);
 
     layer.build(x.shape);
-    const [noLoopOutputs, noLoopCache] = layer.callAndReturnCaches(
+    const [noLoopOutputs, noLoopCache, crossCache] = layer.callAndReturnCaches(
       x, {selfAttentionCache: cache, selfAttentionCacheUpdateIndex: 0});
+    expect(crossCache).toBeNull();
+    if (noLoopCache == null) {
+      throw new Error('Expected the updated self-attention cache.');
+    }
+    expect(noLoopCache.shape).toEqual(cache.shape);
 
     function call(outputs: Tensor, cache: Tensor): [Tensor, Tensor] {
       for (let i = 0; i < seqLen; i++) {
         // Compute the rest tokens.
         const nextInput = x.slice([0, i, 0], [batchSize, 1, hiddenDim]);
-        const [nextOutput, nextCache] = layer.callAndReturnCaches(
+        const [nextOutput, nextCache, nextCrossCache] = layer.callAndReturnCaches(
           nextInput,
           {
             selfAttentionCache: cache,
             selfAttentionCacheUpdateIndex: i
           }
         );
+        expect(nextCrossCache).toBeNull();
+        if (nextCache == null) {
+          throw new Error('Expected the updated self-attention cache.');
+        }
         outputs = sliceUpdate(outputs, [0, i, 0], nextOutput);
         cache = nextCache;
       }

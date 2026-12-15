@@ -166,7 +166,7 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
       }
       if (cache != null) {
         [key, value, cache] = this.resolveCache(
-            cache, key, value, cacheUpdateIndex);
+            cache, key, value, cacheUpdateIndex ?? null);
       } else {
         key = this.keyDense.apply(key) as Tensor;
         value = this.valueDense.apply(value) as Tensor;
@@ -189,9 +189,7 @@ export class CachedMultiHeadAttention extends MultiHeadAttention {
 
   /** Read static projections, or splice a new projection into the cache. */
   private resolveCache(
-      // CG305: An absent update index must read static cache projections without updating them.
-      //@cg-expect-error
-      cache: Tensor, key: Tensor, value: Tensor, updateIndex: number|undefined):
+      cache: Tensor, key: Tensor, value: Tensor, updateIndex: number|null):
       [Tensor, Tensor, Tensor] {
     const keyCache = cache.gather([0], 1).squeeze();
     const valueCache = cache.gather([1], 1).squeeze();

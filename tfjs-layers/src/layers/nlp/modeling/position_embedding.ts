@@ -131,9 +131,7 @@ export class PositionEmbedding extends Layer {
 
   override call(
     inputs: Tensor|Tensor[],
-    // CG305: Position embedding calls may omit layer kwargs.
-    //@cg-expect-error
-    kwargs?: PositionEmbeddingOptions
+    kwargs: PositionEmbeddingOptions = {}
   ): Tensor {
     return tidy(() => {
       kwargs.startIndex = kwargs.startIndex ?? 0;

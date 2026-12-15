@@ -20,6 +20,7 @@
  */
 import { Tensor, linalg, memory, ones, randomUniform, zeros, zerosLike } from '@tensorflow/tfjs-core';
 
+import { inspectTestOwnProperty } from '@tensorflow/tfjs-core/test_util';
 import { expectTensorsClose } from '../../../utils/test_utils';
 import { sliceUpdate } from '../utils';
 
@@ -31,6 +32,17 @@ describe('CachedMultiHeadAttention', () => {
     const query = randomUniform([2, 2, 8]);
 
     expect(() => layer.call(query, {value: query})).not.toThrow();
+  });
+
+  it('preserves the omitted and explicit null cache results', () => {
+    const layer = new CachedMultiHeadAttention({numHeads: 2, keyDim: 4});
+    const query = randomUniform([2, 2, 8]);
+    const omitted = layer.callAndReturnCache(query, {value: query});
+    const explicit = layer.callAndReturnCache(query, {value: query, cache: null});
+    expect(inspectTestOwnProperty(omitted, 1).kind).toBe('undefined');
+    expect(inspectTestOwnProperty(explicit, 1).kind).toBe('null');
+    expectTensorsClose(omitted[0], explicit[0]);
+    [query, omitted[0], explicit[0]].forEach(t => t.dispose());
   });
 
   it('cache call is correct', () => {

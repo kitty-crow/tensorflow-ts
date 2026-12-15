@@ -382,10 +382,10 @@ export class TransformerDecoder extends Layer {
    */
   callAndReturnCaches(
     decoderSequence: Tensor, kwargs: TransformerDecoderOptions
-  ): [Tensor, Tensor, Tensor] {
-    // CG305: The legacy tuple can contain an absent cross-attention cache; preserve the exact returned slots.
-    //@cg-expect-error
-    return tidy<[Tensor, Tensor, Tensor]>(() => {
+  ): [Tensor, Tensor|null, Tensor|null] {
+    // Retain only actual tensors inside tidy; restore the public null slots
+    // afterwards so the return type matches uncached and cached execution.
+    const result = tidy<[Tensor]|[Tensor, Tensor]|[Tensor, Tensor, Tensor]>(() => {
       // CG305: Decoder selects cross-attention only when an encoder sequence is supplied.
       //@cg-expect-error
       const hasEncoderSequence = kwargs.encoderSequence != null;
@@ -499,13 +499,15 @@ export class TransformerDecoder extends Layer {
         x = this.selfAttentionLayernorm.apply(x) as Tensor;
       }
 
-      if (selfAttentionCache != null) {
-        // CG305: The return tuple retains the optional cross-attention cache when cross-attention is enabled.
-        //@cg-expect-error
-        return (hasCrossAttention) ? [x, selfAttentionCache, kwargs.crossAttentionCache] : [x, selfAttentionCache, null];
+      if (selfAttentionCache == null) {
+        return [x];
       }
-      return [x, null, null];
+      const crossAttentionCache = hasCrossAttention ?
+          kwargs.crossAttentionCache ?? null : null;
+      return crossAttentionCache == null ? [x, selfAttentionCache] :
+          [x, selfAttentionCache, crossAttentionCache];
     });
+    return [result[0], result[1] ?? null, result[2] ?? null];
   }
 
 
