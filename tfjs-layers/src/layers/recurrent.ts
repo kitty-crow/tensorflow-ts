@@ -13,7 +13,7 @@
  */
 
 import * as tfc from '@tensorflow/tfjs-core';
-import {DataType, serialization, Tensor, tidy, util} from '@tensorflow/tfjs-core';
+import {serialization, Tensor, tidy, util} from '@tensorflow/tfjs-core';
 
 import {Activation, getActivation, serializeActivation} from '../activations';
 import * as K from '../backend/tfjs_backend';
@@ -600,9 +600,8 @@ export class RNN extends Layer {
         throw new AttributeError(
             'Cannot call resetStates() on an RNN Layer that is not stateful.');
       }
-      // CG305: State reset validates the optional input shape before extracting its batch dimension.
-      //@cg-expect-error
-      const batchSize = util.requiredProperty(requiredElement(this.inputSpec, 0).shape, 0,
+      const inputShape = requiredElement(this.inputSpec, 0).shape ?? [];
+      const batchSize = util.requiredProperty(inputShape, 0,
           () => new ValueError(
             'If an RNN is stateful, it needs to know its batch size. Specify ' +
             'the batch size of your input tensors: \n' +
@@ -686,9 +685,7 @@ export class RNN extends Layer {
 
   override apply(
       inputs: Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[],
-      // CG305: RNN apply accepts omitted keyword arguments.
-      //@cg-expect-error
-      kwargs?: Kwargs): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
+      kwargs: Kwargs|null = null): Tensor|Tensor[]|SymbolicTensor|SymbolicTensor[] {
     // TODO(cais): Figure out whether initialState is in kwargs or inputs.
     let initialState: Tensor[]|SymbolicTensor[] =
         // CG305: An omitted initialState selects the default initial state.
@@ -1773,9 +1770,7 @@ export class LSTMCell extends RNNCell {
         /** @nocollapse */
         static className = 'CustomInit';
 
-        // CG305: Initializer apply permits omitted dtype.
-        //@cg-expect-error
-        apply(shape: Shape, dtype?: DataType): Tensor {
+        apply(shape: Shape): Tensor {
           // TODO(cais): More informative variable names?
           const bI = capturedBiasInit.apply([capturedUnits]);
           const bF = (new Ones()).apply([capturedUnits]);

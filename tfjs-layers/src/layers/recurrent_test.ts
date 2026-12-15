@@ -726,6 +726,22 @@ describeMathCPUAndWebGL2('SimpleRNN Tensor', () => {
       }
     });
 
+    it('reports the batch-size diagnostic when the stateful input spec lacks a shape', () => {
+      const layer = tfl.layers.simpleRNN({
+        units, stateful: true, batchInputShape: [1, 3, inputSize]
+      }) as RNN;
+      const x = tfc.zeros([1, 3, inputSize]);
+      try {
+        tfc.tidy(() => layer.apply(x));
+        const spec = requiredTestElement(layer.inputSpec, 0);
+        Reflect.deleteProperty(spec, 'shape');
+        expect(() => layer.resetStates()).toThrowError(/needs to know its batch size/);
+      } finally {
+        x.dispose();
+        layer.dispose();
+      }
+    });
+
     it('stateful missing batchInputShape leads to error', () => {
       const sequenceLength = 3;
       const simpleRNN = tfl.layers.simpleRNN({

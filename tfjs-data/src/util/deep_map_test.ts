@@ -336,6 +336,10 @@ describe('typed deep mapping contracts', () => {
     expectMappedValue(output, [undefined, undefined]);
     expect(calls).toBe(1);
   });
+  it('does not treat repeated primitive leaves as cycles', () => {
+    const input = [0, 0, '', '', null];
+    expectMappedValue(deepMap(input, transform), ['zero', 'zero', '', '', null]);
+  });
   it('preserves a custom zip function and the empty-input result', () => {
     // CG305: The custom zip callback receives arbitrary peer values and uses only their count.
     //@cg-expect-error

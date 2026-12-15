@@ -69,10 +69,8 @@ function mapEnumerableChildren<T>(input: object,
 }
 
 /** Only objects on the active reference path are cycles; shared leaves are valid. */
-// CG305: Cycle detection receives arbitrary mapper input, including primitive leaves, and tests object identity only after the object guard.
-//@cg-expect-error
-function assertAcyclic(input: unknown, path: Set<object>): void {
-  if (input != null && typeof input === 'object' && path.has(input)) {
+function assertAcyclic(input: object|null, path: Set<object>): void {
+  if (input !== null && path.has(input)) {
     throw new Error('Circular references are not supported.');
   }
 }
@@ -151,7 +149,7 @@ function deepMapInternal<T>(
     return input.slice();
   }
 
-  assertAcyclic(input, containedIn);
+  assertAcyclic(typeof input === 'object' ? input : null, containedIn);
   // Store leaves in a record so even an explicitly undefined mapping is memoised.
   const previous = seen.get(input) ?? null;
   if (previous != null) {
@@ -246,7 +244,7 @@ function deepZipInternal<T>(
   // CG305: An empty input list is valid; the first entry may be absent and is passed to cycle detection.
   //@cg-expect-error
   const input = inputs[0];
-  assertAcyclic(input, containedIn);
+  assertAcyclic(typeof input === 'object' ? input : null, containedIn);
   const result = zipFn(inputs);
 
   assertMappingDecision(result, 'zip');
@@ -267,9 +265,7 @@ export function zipToList<T>(x: T[]): DeepMapResult<T[]> {
   }
   // TODO(soergel): validate array type?
 
-  // CG305: The empty zip case is valid and must inspect an absent first element without throwing.
-  //@cg-expect-error
-  if (isIterable(x[0])) {
+  if (isIterable(x[0] ?? null)) {
     return {value: null, recurse: true};
   } else {
     return {value: x, recurse: false};

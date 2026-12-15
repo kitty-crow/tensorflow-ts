@@ -47,6 +47,18 @@ describe('InputSpec', () => {
        expect(requiredTestProperty(inputSpec, 'ndim')).toEqual(expectedValue);
      });
 
+  it('uses the same supplied shape to derive rank and store the input spec', () => {
+    const shape = [1, 2, 3];
+    let reads = 0;
+    const spec = new InputSpec({get shape() {
+      reads++;
+      return shape;
+    }});
+    expect(reads).toBe(1);
+    expect(requiredTestProperty(spec, 'shape')).toBe(shape);
+    expect(requiredTestProperty(spec, 'ndim')).toBe(3);
+  });
+
   it('initializes inputSpec.axes when axes specified.', () => {
     const expectedValue = {1: 2};
     const inputSpec = new InputSpec({axes: expectedValue});

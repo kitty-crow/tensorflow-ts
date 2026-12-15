@@ -18,6 +18,7 @@ on:
       - 'tfjs-backend-webgpu/src/**'
       - 'scripts/**'
       - '.github/scripts/measure-frozen-guards.ts'
+      - '.github/scripts/run-focused-regressions.ts'
   pull_request:
   workflow_dispatch:
 
@@ -78,3 +79,20 @@ jobs:
           name: frozen-guard-measurements
           path: ${{ runner.temp }}/frozen-guard-measurements/
           if-no-files-found: error
+
+  focused-regressions:
+    name: Focused behavioural regression suites (CPU)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/remediation/cg305-expectation-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Verify candidate and install dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bun install --frozen-lockfile --ignore-scripts
+      - name: Execute focused Jasmine suites with real CPU backend
+        run: bun .github/scripts/run-focused-regressions.ts

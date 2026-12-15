@@ -237,9 +237,7 @@ export function standardizeInputData(
  * @throws ValueError: in case of incorrectly formatted data.
  */
 export function checkArrayLengths(
-    // CG305: Array length validation is also used without sample weights; the weights argument is optional.
-    //@cg-expect-error
-    inputs: Tensor[], targets: Tensor[], weights?: Tensor[]) {
+    inputs: Tensor[], targets: Tensor[], weights: Tensor[]|null = null) {
   const setX = unique(inputs.map(input => input.shape[0]));
   setX.sort();
   const setY = unique(targets.map(target => target.shape[0]));
@@ -732,9 +730,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
     }
     this.loss = args.loss;
 
-    // CG305: The two optional loss-weight spellings are checked for simultaneous presence.
-    //@cg-expect-error
-    if (args.loss_weights != null && args.lossWeights != null) {
+    if ((args.loss_weights ?? null) != null &&
+        (args.lossWeights ?? null) != null) {
       throw new ValueError(
           'Specify only one of `loss_weights` and `lossWeights`.');
     }
@@ -805,9 +802,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
 
     this.appendCompileLossMetrics(skipTargetIndices);
 
-    // CG305: Metric collection supports the absent compile metrics configuration.
-    //@cg-expect-error
-    const nestedMetrics = collectMetrics(args.metrics, this.outputNames);
+    const nestedMetrics = collectMetrics(args.metrics ?? null, this.outputNames);
     // TODO(cais): Add nestedWeightedMetrics.
 
     /**
@@ -1234,9 +1229,7 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   protected standardizeUserDataXY(
       x: Tensor|Tensor[]|{[inputName: string]: Tensor},
       y: Tensor|Tensor[]|{[inputName: string]: Tensor}, checkBatchAxis = true,
-      // CG305: User data standardization permits no fixed batch size.
-      //@cg-expect-error
-      batchSize?: number): [Tensor[], Tensor[]] {
+      batchSize: number|null = null): [Tensor[], Tensor[]] {
     // TODO(cais): Add sampleWeight, classWeight
     if (this.optimizer_ == null) {
       throw new RuntimeError(
@@ -1278,12 +1271,8 @@ export class LayersModel extends Container implements tfc.InferenceModel {
   protected async standardizeUserData(
       x: Tensor|Tensor[]|{[inputName: string]: Tensor},
       y: Tensor|Tensor[]|{[inputName: string]: Tensor},
-      // CG305: Unweighted fit calls omit the sample-weight tensor or map.
-      //@cg-expect-error
-      sampleWeight?: Tensor|Tensor[]|{[outputName: string]: Tensor},
-      // CG305: Fit calls without class weighting omit classWeight.
-      //@cg-expect-error
-      classWeight?: ClassWeight|ClassWeight[]|ClassWeightMap,
+      sampleWeight: Tensor|Tensor[]|{[outputName: string]: Tensor}|null = null,
+      classWeight: ClassWeight|ClassWeight[]|ClassWeightMap|null = null,
       checkBatchAxis = true,
       // CG305: User data standardization does not always require a specified batch size.
       //@cg-expect-error
@@ -1743,21 +1732,19 @@ export class LayersModel extends Container implements tfc.InferenceModel {
    * @returns A `History` object.
    */
   async fitLoop(
-      // CG305: Fit-loop callers need not provide output labels.
+      // CG305: Fit-loop callers may omit labels; preserve the existing absent-label contract.
       //@cg-expect-error
-      f: (data: Tensor[]) => Scalar[], ins: Tensor[], outLabels?:
-      // CG305: Fit-loop batch size, epoch count and verbosity are all optional parameters with defaults.
+      f: (data: Tensor[]) => Scalar[], ins: Tensor[], outLabels?: string[],
+      batchSize: number|null = null, epochs: number|null = null,
+      verbose: number|null = null, callbacks: BaseCallback[]|null = null,
+      valF: ((data: Tensor[]) => Scalar[])|null = null,
+      valIns: Tensor[]|null = null, shuffle: boolean|string|null = null,
+      // CG305: Callback parameters retain absent metrics as undefined.
       //@cg-expect-error
-      string[], batchSize?: number, epochs?: number, verbose?: number,
-      // CG305: The fit loop supports absent callbacks and absent validation function and input tensors.
+      callbackMetrics?: string[], initialEpoch: number|null = null,
+      // CG305: Callback parameters retain absent steps as undefined.
       //@cg-expect-error
-      callbacks?: BaseCallback[], valF?: (data: Tensor[]) => Scalar[], valIns?:
-      // CG305: The fit loop supports omitted shuffle and callback metrics.
-      //@cg-expect-error
-      Tensor[], shuffle?: boolean|string, callbackMetrics?: string[],
-      // CG305: The initial epoch, training steps and validation steps may all be omitted.
-      //@cg-expect-error
-      initialEpoch?: number, stepsPerEpoch?: number, validationSteps?: number):
+      stepsPerEpoch?: number, validationSteps: number|null = null):
       Promise<History> {
     if (batchSize == null) {
       batchSize = 32;
@@ -2480,9 +2467,7 @@ function deserializeTrainingMetrics(
  * @returns Number of samples provided.
  */
 function checkNumSamples(
-    // CG305: Sample counting supports either a batch size or an explicit step count; each is optional.
-    //@cg-expect-error
-    ins: Tensor|Tensor[], batchSize?: number, steps?: number,
+    ins: Tensor|Tensor[], batchSize: number|null = null, steps: number|null = null,
     stepsName = 'steps'): number {
   if (steps != null && batchSize != null) {
     throw new ValueError(

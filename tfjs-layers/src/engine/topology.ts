@@ -105,10 +105,9 @@ export class InputSpec {
       TODO(michaelterry): Could throw error if ndim and shape are both defined
         (then backport).
     */
-    // CG305: A supplied shape determines rank; an omitted shape does not.
-    //@cg-expect-error
-    if (args.shape != null) {
-      this.ndim = args.shape.length;
+    const shape = this.shape ?? null;
+    if (shape != null) {
+      this.ndim = shape.length;
     } else {
       // CG305: An explicit rank may be absent when no shape is supplied.
       //@cg-expect-error
@@ -120,9 +119,7 @@ export class InputSpec {
     // CG305: Minimum rank is an optional input constraint.
     //@cg-expect-error
     this.minNDim = args.minNDim;
-    // CG305: No specified axes means an empty constraint map.
-    //@cg-expect-error
-    this.axes = args.axes || {};
+    this.axes = (args.axes ?? null) || {};
   }
 }
 
@@ -549,9 +546,8 @@ export abstract class Layer extends serialization.Serializable {
         to insert before the current layer
        */
       this.batchInputShape = resolveBatchInputShape(args);
-      // CG305: Dtype and inputDType are optional aliases with float32 fallback.
-      //@cg-expect-error
-      this.dtype = args.dtype ?? args.inputDType ?? 'float32';
+      const dtype = args.dtype ?? null;
+      this.dtype = dtype ?? (args.inputDType ?? 'float32');
     }
 
     this.initialWeights = weights;
@@ -850,13 +846,10 @@ export abstract class Layer extends serialization.Serializable {
       // Perform Python-style slicing in case axis < 0;
       // TODO(cais): Use https://github.com/alvivi/typescript-underscore to
       // ensure type safety through Underscore calls.
-      // CG305: Axis lookup must preserve out-of-range absence for the compatibility diagnostic below.
-      //@cg-expect-error
-      const xShapeAtAxis =
-          // CG305: Negative and positive axis indices can be out of range; the existing compatibility check rejects absent dimensions.
-          //@cg-expect-error
-          axis >= 0 ? xShape[axis] : xShape[xShape.length + axis];
-      if (value != null && [value, null].indexOf(xShapeAtAxis) === -1) {
+      const axisIndex = axis >= 0 ? axis : xShape.length + axis;
+      // An absent slot is incompatible, unlike an explicitly unknown (null) dimension.
+      const {[axisIndex]: xShapeAtAxis = Symbol('absent axis')} = xShape;
+      if (value != null && xShapeAtAxis !== value && xShapeAtAxis !== null) {
         throw new ValueError(
             `Input ${inputIndex} is incompatible with layer ` +
             `${this.name}: expected axis ${axis} of input shape to ` +
@@ -1164,10 +1157,9 @@ export abstract class Layer extends serialization.Serializable {
     }
     let dimMismatch = false;
     this.batchInputShape.forEach((dimension, i) => {
-      // CG305: Unknown symbolic dimensions do not trigger a shape mismatch warning.
-      //@cg-expect-error
-      if (dimension != null && inputShape[i] != null &&
-          inputShape[i] !== dimension) {
+      const actualDimension = dimension == null ? null : (inputShape[i] ?? null);
+      if (dimension != null && actualDimension != null &&
+          actualDimension !== dimension) {
         dimMismatch = true;
       }
     });
@@ -1398,9 +1390,7 @@ export abstract class Layer extends serialization.Serializable {
     }
     // Update this.losses
     losses = generic_utils.toList(losses);
-    // CG305: Loss collection handles an absent loss list before iterating.
-    //@cg-expect-error
-    if (this._losses !== undefined && this._losses !== null) {
+    if (this._losses != null) {
       this.losses.push(...losses);
     }
   }
