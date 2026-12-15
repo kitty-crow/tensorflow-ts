@@ -21,6 +21,8 @@ import * as tensorflow from '../data/compiled_api';
 import {createNumberAttr} from '../operations/executors/test_helper';
 import {createTensorAttr} from '../operations/executors/test_helper';
 import {Graph, Node} from '../operations/types';
+import {getParamValue, getPadding, getNodeNameAndIndex, graphNodeName} from '../operations/executors/utils';
+import {ExecutionContext} from './execution_context';
 
 import {GraphExecutor} from './graph_executor';
 
@@ -138,6 +140,79 @@ describe('GraphExecutor', () => {
     executor.weightMap = {'const': [constTensor]};
   });
   afterEach(() => {});
+
+  describe('executor utility contracts', () => {
+    it('distinguishes omitted, unbounded and negative input ranges', () => {
+      const first = tfc.scalar(1);
+      const second = tfc.scalar(2);
+      const last = tfc.scalar(3);
+      const control: Node = {...constNode, op: 'NoOp'};
+      const node: Node = {
+        ...intermediateNode,
+        inputNames: ['first', 'control', 'second', 'last'],
+        inputs: [inputNode, control, constNode, outputNode],
+        attrParams: {
+          attribute: {type: 'number', value: 0},
+          flag: {type: 'bool', value: false}
+        },
+        inputParams: {
+          attribute: {type: 'number'},
+          singleton: {type: 'tensors', inputIndexStart: 0},
+          all: {type: 'tensors', inputIndexStart: 0, inputIndexEnd: 0},
+          last: {type: 'tensors', inputIndexStart: -1},
+          penultimate: {type: 'tensors', inputIndexStart: -2},
+          bounded: {type: 'tensors', inputIndexStart: 0, inputIndexEnd: -1}
+        }
+      };
+      const map = {first: [first], second: [second], last: [last]};
+      const context = new ExecutionContext();
+      try {
+        expect(getParamValue('attribute', node, map, context)).toBe(0);
+        expect(getParamValue('flag', node, map, context)).toBeFalse();
+        expect(getParamValue('missing', node, map, context)).toBeUndefined();
+        expect(getParamValue('singleton', node, map, context)).toEqual([first]);
+        expect(getParamValue('all', node, map, context, null)).toEqual([first, second, last]);
+        expect(getParamValue('last', node, map, context)).toEqual([last]);
+        expect(getParamValue('penultimate', node, map, context)).toEqual([second]);
+        expect(getParamValue('bounded', node, map, context)).toEqual([first, second]);
+        expect(first.isDisposed).toBeFalse();
+        expect(second.isDisposed).toBeFalse();
+        expect(last.isDisposed).toBeFalse();
+      } finally {
+        tfc.dispose([first, second, last]);
+      }
+    });
+
+    it('validates explicit padding pairs and retains ordinary padding', () => {
+      const context = new ExecutionContext();
+      const node: Node = {
+        ...intermediateNode,
+        attrParams: {
+          pad: {type: 'string', value: 'explicit'},
+          explicitPaddings: {type: 'number[]', value: [0, 0, 1, 2, 3, 4, 0, 0]}
+        }
+      };
+      expect(getPadding(node, {}, context)).toEqual([[0, 0], [1, 2], [3, 4], [0, 0]]);
+      node.attrParams['explicitPaddings'] = {type: 'number[]', value: [0, 0, 1]};
+      expect(() => getPadding(node, {}, context))
+          .toThrowError('Missing or invalid explicit padding for dimension 1.');
+      node.attrParams['explicitPaddings'] = {type: 'string[]', value: ['0', '0']};
+      expect(() => getPadding(node, {}, context))
+          .toThrowError('Missing or invalid explicit padding for dimension 0.');
+      node.attrParams['pad'] = {type: 'string', value: 'same'};
+      expect(getPadding(node, {}, context)).toBe('same');
+    });
+
+    it('preserves named output parsing and contextual node identity', () => {
+      const context = new ExecutionContext();
+      expect(getNodeNameAndIndex('Split:indices:2')).toEqual(['Split', 2, 'indices']);
+      expect(getNodeNameAndIndex('Split:indices:2', null)).toEqual(['Split', 2, 'indices']);
+      expect(graphNodeName('Split:indices:2')).toBe('Split');
+      context.enterFrame('loop');
+      expect(getNodeNameAndIndex('Split:indices:2', context))
+          .toEqual(['Split-' + context.currentContextId, 2, 'indices']);
+    });
+  });
 
   describe('execute graph', () => {
     describe('initialization', () => {

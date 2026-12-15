@@ -1998,6 +1998,28 @@ describeMathCPU('loadLayersModel from IOHandler', () => {
     expectTensorsClose(requiredTestElement(weightValues, 1), tensor1d([5.5]));
   });
 
+  it('rejects prototype names as missing weights in strict mode and ignores them otherwise', async () => {
+    const model = await loadLayersModel(new IOHandlerForTest(true));
+    const extra = scalar(99);
+    const original = model.getWeights().map(weight => weight.clone());
+    try {
+      const weights = {constructor: extra, toString: extra};
+      expect(() => model.loadWeights(weights))
+          .toThrowError('Provided weight data has no target variable: constructor');
+      model.loadWeights(weights, false);
+      const current = model.getWeights();
+      expect(current.length).toBe(original.length);
+      for (let i = 0; i < original.length; i++) {
+        expectTensorsClose(requiredTestElement(current, i), requiredTestElement(original, i));
+      }
+      expect(extra.isDisposed).toBeFalse();
+    } finally {
+      original.forEach(weight => weight.dispose());
+      extra.dispose();
+      model.dispose();
+    }
+  });
+
   it('reads IO weight and metadata accessors once and preserves their values', async () => {
     let dataReads = 0;
     let specReads = 0;

@@ -10,7 +10,7 @@
 
 /* Original source: keras/engine/topology.py */
 
-import {NamedTensorMap, Scalar, serialization, Tensor, tidy} from '@tensorflow/tfjs-core';
+import {NamedTensorMap, Scalar, serialization, Tensor, tidy, util} from '@tensorflow/tfjs-core';
 
 import {getUid} from '../backend/state';
 import {NotImplementedError, RuntimeError, ValueError} from '../errors';
@@ -605,12 +605,10 @@ export abstract class Container extends Layer {
         const parsedName = modelIsKerasSavedModelFormat ?
             `${weight.name.split('/').slice(0, -1).join('/') + '/'}${index}` :
             weight.originalName;
-        // CG305: Weight name lookup must detect an existing entry before insertion.
-        //@cg-expect-error
-        if (nameToWeight[parsedName] != null) {
+        if (util.hasOwnEntry(nameToWeight, parsedName)) {
           throw new ValueError(`Duplicate weight name: ${parsedName}`);
         }
-        nameToWeight[parsedName] = weight;
+        util.setNamedEntry(nameToWeight, parsedName, weight);
         totalWeightsCount++;
       }
     }
@@ -621,15 +619,14 @@ export abstract class Container extends Layer {
       // layer_name/cell_name/weight_name, we need to remove
       // the inner cell name.
       let validatedName = name;
-      // CG305: An absent exact weight name triggers legacy name normalization.
-      //@cg-expect-error
-      if (nameToWeight[name] == null) {
+      if (!util.hasOwnEntry(nameToWeight, name)) {
         const tokens = name.split('/');
         const shortenNameArray =
             tokens.slice(0, -2).concat([generic_utils.requiredElement(tokens, tokens.length - 1)]);
         validatedName = shortenNameArray.join('/');
       }
-      const weight = nameToWeight[validatedName] ?? null;
+      const weight = util.hasOwnEntry(nameToWeight, validatedName) ?
+          (nameToWeight[validatedName] ?? null) : null;
       if (weight == null && strict) {
         throw new ValueError(
             `Provided weight data has no target variable: ${name}`);
@@ -1018,9 +1015,7 @@ export abstract class Container extends Layer {
   getLayer(name: string): Layer;
   getLayer(index: number): Layer;
   getLayer(name: string, index: number): Layer;
-  // CG305: Layer lookup supports either name or index, not necessarily both.
-  //@cg-expect-error
-  getLayer(nameOrIndex?: string|number, index?: number): Layer {
+  getLayer(nameOrIndex: string|number|null = null, index: number|null = null): Layer {
     if (index != null) {
       return this.findLayer(index);
     }

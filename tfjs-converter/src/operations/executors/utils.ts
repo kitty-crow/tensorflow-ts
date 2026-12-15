@@ -23,15 +23,15 @@ import {ExecutionContext} from '../../executor/execution_context';
 import {ResourceManager} from '../../executor/resource_manager';
 import {Node, ValueType} from '../types';
 
+const UNBOUNDED_INPUT_RANGE = Symbol('unbounded input range');
+const MISSING_INPUT_START = Symbol('missing input start');
+
 export function getParamValue(
     paramName: string, node: Node, tensorMap: NamedTensorsMap,
-    // CG305: Resource lookup is optional for ordinary graphs without hash tables.
-    //@cg-expect-error
-    context: ExecutionContext, resourceManager?: ResourceManager): ValueType {
+    context: ExecutionContext, resourceManager: ResourceManager|null = null): ValueType {
   const inputParam = ownGraphEntry(node.inputParams, paramName);
-  // CG305: Attribute-only parameters omit inputIndexStart; zero must still resolve the first tensor input.
-  //@cg-expect-error
-  if (inputParam == null || inputParam.inputIndexStart === undefined) {
+  const {inputIndexStart: start = MISSING_INPUT_START} = inputParam ?? {};
+  if (inputParam == null || start === MISSING_INPUT_START) {
     // CG305: Graph attributes may be absent; ownGraphValue intentionally preserves undefined for a missing entry.
     //@cg-expect-error
     const attrParam = ownGraphValue(node.attrParams, paramName);
@@ -39,24 +39,13 @@ export function getParamValue(
     //@cg-expect-error
     return attrParam && attrParam.value;
   }
-  const start = inputParam.inputIndexStart;
-  // CG305: Input range ends are optional; an omitted end and explicit zero have distinct slicing meanings.
-  //@cg-expect-error
-  const mappedEnd = inputParam.inputIndexEnd;
-  // CG305: The slice end is deliberately optional to represent an unbounded range.
-  //@cg-expect-error
-  let end = mappedEnd;
-  // An omitted end selects one element, including the last element at -1.
-  // CG305: An omitted end selects one operand except for the last-index case.
-  //@cg-expect-error
-  if (mappedEnd === undefined && start !== -1) {
-    end = start + 1;
-  }
-  if (mappedEnd === 0) {
-    // CG305: An explicit zero end requests slicing through the end, represented by undefined.
-    //@cg-expect-error
-    end = undefined;
-  }
+  // Distinguish an omitted end from an explicit zero (through the end)
+  // and other numeric offsets. The last-index singleton also runs to the end.
+  const {inputIndexEnd: mappedEnd = UNBOUNDED_INPUT_RANGE} = inputParam;
+  const end = mappedEnd === 0 ||
+      (mappedEnd === UNBOUNDED_INPUT_RANGE && start === -1) ?
+      UNBOUNDED_INPUT_RANGE :
+      mappedEnd === UNBOUNDED_INPUT_RANGE ? start + 1 : mappedEnd;
   const shiftedStart = start < 0 ? node.inputNames.length + start : start;
   const type = inputParam.type;
   if (type === 'tensors') {
@@ -65,12 +54,16 @@ export function getParamValue(
     // They're necessary for ordering the graph, but should not be visible
     // during execution. Perhaps have different sets of children, one for
     // control dependencies and another for real dependencies.
-    const inputs = node.inputs.slice(start, end);
-    const inputNames = node.inputNames.slice(start, end)
-      .filter((_name, index) => {
-        const input = inputs[index] ?? null;
-        return input == null || input.op !== 'NoOp';
-      });
+    // Slice each list independently: control dependencies can mean their
+    // lengths differ. Do not use one list's length as the other's end.
+    const inputs = end === UNBOUNDED_INPUT_RANGE ? node.inputs.slice(start) :
+        node.inputs.slice(start, end);
+    const names = end === UNBOUNDED_INPUT_RANGE ? node.inputNames.slice(start) :
+        node.inputNames.slice(start, end);
+    const inputNames = names.filter((_name, index) => {
+      const input = inputs[index] ?? null;
+      return input == null || input.op !== 'NoOp';
+    });
 
     return inputNames.map(
         name => getTensor(name, tensorMap, context, resourceManager));
@@ -115,9 +108,7 @@ function requiredInputName(node: Node, index: number): string {
  */
 export function getTensor(
     name: string, tensorsMap: NamedTensorsMap, context: ExecutionContext,
-    // CG305: ResourceManager is optional; ordinary tensor lookups need no hash-table manager.
-    //@cg-expect-error
-    resourceManager?: ResourceManager): Tensor {
+    resourceManager: ResourceManager|null = null): Tensor {
   // CG305: The parsed name tuple has an optional output label; the tensor lookup needs only name and index.
   //@cg-expect-error
   const [nodeName, index] = parseNodeName(name, context);
@@ -166,9 +157,7 @@ export function getTensorsForCurrentContext(
  * return ['StringSplit', 0, 'indices'].
  */
 export function getNodeNameAndIndex(
-    // CG305: Node-name resolution can be performed before an execution context exists.
-    //@cg-expect-error
-    inputName: string, context?: ExecutionContext): [string, number, string] {
+    inputName: string, context: ExecutionContext|null = null): [string, number, string] {
   // CG305: The optional output label is absent for ordinary node names; preserve the parsed tuple.
   //@cg-expect-error
   const [nodeName, index, outputName] = parseNodeName(inputName, context);
@@ -176,9 +165,7 @@ export function getNodeNameAndIndex(
   // CG305: The third tuple slot deliberately retains the optional output label.
   //@cg-expect-error
   return [
-    // CG305: Without an execution context no context suffix is appended.
-    //@cg-expect-error
-    getNodeNameWithContextId(nodeName, context && context.currentContextId),
+    getNodeNameWithContextId(nodeName, context == null ? '' : context.currentContextId),
     index, outputName
   ];
 }
@@ -199,7 +186,7 @@ export function graphNodeName(name: string): string {
 export function parseNodeName(
     // CG305: Parsing can occur without a context or an output label.
     //@cg-expect-error
-    name: string, context?: ExecutionContext): [string, number, string?] {
+    name: string, context: ExecutionContext|null = null): [string, number, string?] {
   if (name === '') {
     // CG305: The empty-name fast path must return an explicit third undefined slot and bypass the cache.
     //@cg-expect-error
@@ -272,12 +259,8 @@ export function getPadding(
     throw new Error('Explicit padding must be an array of numbers.');
   }
   for (const [i, pair] of explicitPadding.entries()) {
-    // CG305: An incomplete explicit-padding array can omit the first value of a pair; the following check rejects it.
-    //@cg-expect-error
-    const before = explicitPaddings[i * 2];
-    // CG305: An incomplete explicit-padding array can omit the second value of a pair; the following check rejects it.
-    //@cg-expect-error
-    const after = explicitPaddings[i * 2 + 1];
+    const before = explicitPaddings[i * 2] ?? null;
+    const after = explicitPaddings[i * 2 + 1] ?? null;
     if (typeof before !== 'number' || typeof after !== 'number') {
       throw new Error(`Missing or invalid explicit padding for dimension ${i}.`);
     }
