@@ -16,7 +16,7 @@
  */
 
 import * as tf from '../index';
-import {requiredTestValue, requiredTestProperty} from '../test_util';
+import {requiredTestProperty} from '../test_util';
 import {CHROME_ENVS, describeWithFlags, runWithLock} from '../jasmine_util';
 import {deleteDatabase} from './indexed_db';
 import {CompositeArrayBuffer} from './composite_array_buffer';
@@ -109,20 +109,11 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
     expect(tf.test_util.requiredTestEntry(out, url).modelTopologyType)
         .toEqual(saveResult.modelArtifactsInfo.modelTopologyType);
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url), 'modelTopologyBytes'))
-        // CG305: modelTopologyBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url), 'weightSpecsBytes'))
-        // CG305: weightSpecsBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightSpecsBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url), 'weightDataBytes'))
-        // CG305: weightDataBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightDataBytes'));
   });
 
   // TODO(cais): Reenable this test once we fix
@@ -148,16 +139,10 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
         .toEqual(requiredTestProperty(saveResult1.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'weightSpecsBytes'))
         .toEqual(
-            // CG305: weightSpecsBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult1.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+            requiredTestProperty(saveResult1.modelArtifactsInfo, 'weightSpecsBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'weightDataBytes'))
         .toEqual(
-            // CG305: weightDataBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult1.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+            requiredTestProperty(saveResult1.modelArtifactsInfo, 'weightDataBytes'));
     expect(tf.test_util.requiredTestEntry(out, url2).modelTopologyType)
         .toEqual(
             saveResult2.modelArtifactsInfo.modelTopologyType);
@@ -165,16 +150,10 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
         .toEqual(requiredTestProperty(saveResult2.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightSpecsBytes'))
         .toEqual(
-            // CG305: weightSpecsBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult2.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+            requiredTestProperty(saveResult2.modelArtifactsInfo, 'weightSpecsBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightDataBytes'))
         .toEqual(
-            // CG305: weightDataBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult2.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+            requiredTestProperty(saveResult2.modelArtifactsInfo, 'weightDataBytes'));
   });
 
   // TODO(cais): Reenable this test once we fix
@@ -208,50 +187,26 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
         .toEqual(saveResult.modelArtifactsInfo.modelTopologyType);
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'modelTopologyBytes'))
         .toEqual(
-            // CG305: modelTopologyBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+            requiredTestProperty(saveResult.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'weightSpecsBytes'))
-        // CG305: weightSpecsBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightSpecsBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url1), 'weightDataBytes'))
-        // CG305: weightDataBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightDataBytes'));
     expect(tf.test_util.requiredTestEntry(out, url2).modelTopologyType)
         .toEqual(saveResult.modelArtifactsInfo.modelTopologyType);
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'modelTopologyBytes'))
         .toEqual(
-            // CG305: modelTopologyBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+            requiredTestProperty(saveResult.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightSpecsBytes'))
-        // CG305: weightSpecsBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightSpecsBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightDataBytes'))
-        // CG305: weightDataBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightDataBytes'));
 
     // Load the copy and verify the content.
     const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(url2), 0);
     const loaded = await handler2.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(loaded.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(loaded.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
+    expect(requiredTestProperty(loaded, 'modelTopology')).toEqual(modelTopology1);
+    expect(requiredTestProperty(loaded, 'weightSpecs')).toEqual(weightSpecs1);
     expect(requiredTestProperty(loaded, 'weightData')).toBeDefined();
     expect(new Uint8Array(
       CompositeArrayBuffer.join(requiredTestProperty(loaded, 'weightData'))))
@@ -275,32 +230,17 @@ describeWithFlags('ModelManagement', CHROME_ENVS, () => {
         .toEqual(saveResult.modelArtifactsInfo.modelTopologyType);
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'modelTopologyBytes'))
         .toEqual(
-            // CG305: modelTopologyBytes is optional in the public IO contract;
-            // requiredTestValue rejects its absence before the assertion.
-            //@cg-expect-error
-            requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+            requiredTestProperty(saveResult.modelArtifactsInfo, 'modelTopologyBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightSpecsBytes'))
-        // CG305: weightSpecsBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightSpecsBytes'));
     expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, url2), 'weightDataBytes'))
-        // CG305: weightDataBytes is optional in the public IO contract;
-        // requiredTestValue rejects its absence before the assertion.
-        //@cg-expect-error
-        .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+        .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightDataBytes'));
 
     // Load the copy and verify the content.
     const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers(url2), 0);
     const loaded = await handler2.load();
-    // CG305: modelTopology is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(loaded.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-    // CG305: weightSpecs is optional in the public IO contract;
-    // requiredTestValue rejects its absence before the assertion.
-    //@cg-expect-error
-    expect(requiredTestValue(loaded.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
+    expect(requiredTestProperty(loaded, 'modelTopology')).toEqual(modelTopology1);
+    expect(requiredTestProperty(loaded, 'weightSpecs')).toEqual(weightSpecs1);
     expect(new Uint8Array(
       CompositeArrayBuffer.join(requiredTestProperty(loaded, 'weightData'))))
         .toEqual(new Uint8Array(weightData1));

@@ -16,7 +16,7 @@
  */
 
 import * as tf from '../index';
-import {parseTestJsonObject, requiredTestValue, requiredTestErrorMessage, requiredTestProperty} from '../test_util';
+import {parseTestJsonObject, requiredTestErrorMessage, requiredTestProperty} from '../test_util';
 import {BROWSER_ENVS, describeWithFlags, runWithLock} from '../jasmine_util';
 import {arrayBufferToBase64String, base64StringToArrayBuffer} from './io_utils';
 import {browserLocalStorage, BrowserLocalStorage, BrowserLocalStorageManager, localStorageRouter, purgeLocalStorageArtifacts} from './local_storage';
@@ -134,20 +134,11 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
            .toBeGreaterThanOrEqual(testStartDate.getTime());
        // Note: The following two assertions work only because there is no
        //   non-ASCII characters in `modelTopology1` and `weightSpecs1`.
-       // CG305: modelTopologyBytes is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'))
+       expect(requiredTestProperty(saveResult.modelArtifactsInfo, 'modelTopologyBytes'))
            .toEqual(JSON.stringify(modelTopology1).length);
-       // CG305: weightSpecsBytes is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'))
+       expect(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightSpecsBytes'))
            .toEqual(JSON.stringify(weightSpecs1).length);
-       // CG305: weightDataBytes is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes')).toEqual(16);
+       expect(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightDataBytes')).toEqual(16);
 
        // Check the content of the saved items in local storage.
        const LS = window.localStorage;
@@ -202,45 +193,18 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
        await handler1.save(artifacts1);
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
        const loaded = await handler2.load();
-       // CG305: modelTopology is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-       // CG305: weightSpecs is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-       // CG305: weightData is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.weightData, 'weightData')).toEqual(weightData1);
-       // CG305: format is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.format, 'format')).toEqual('layers-model');
-       // CG305: generatedBy is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.generatedBy, 'generatedBy')).toEqual('TensorFlow.js v0.0.0');
-       // CG305: convertedBy is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.convertedBy, 'convertedBy')).toEqual('1.13.1');
-       // CG305: userDefinedMetadata is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.userDefinedMetadata, 'userDefinedMetadata')).toEqual({});
-       // CG305: modelInitializer is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.modelInitializer, 'modelInitializer')).toEqual({});
+       expect(requiredTestProperty(loaded, 'modelTopology')).toEqual(modelTopology1);
+       expect(requiredTestProperty(loaded, 'weightSpecs')).toEqual(weightSpecs1);
+       expect(requiredTestProperty(loaded, 'weightData')).toEqual(weightData1);
+       expect(requiredTestProperty(loaded, 'format')).toEqual('layers-model');
+       expect(requiredTestProperty(loaded, 'generatedBy')).toEqual('TensorFlow.js v0.0.0');
+       expect(requiredTestProperty(loaded, 'convertedBy')).toEqual('1.13.1');
+       expect(requiredTestProperty(loaded, 'userDefinedMetadata')).toEqual({});
+       expect(requiredTestProperty(loaded, 'modelInitializer')).toEqual({});
        // CG305: The fixture asserts the initializer signature is absent.
        //@cg-expect-error
        expect(loaded.initializerSignature).toBeUndefined();
-       // CG305: trainingConfig is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.trainingConfig, 'trainingConfig')).toEqual(trainingConfig1);
+       expect(requiredTestProperty(loaded, 'trainingConfig')).toEqual(trainingConfig1);
      }));
 
   it('Save-load round trip succeeds: v0 format', runWithLock(async () => {
@@ -249,18 +213,9 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
        await handler1.save(artifactsV0);
        const handler2 = tf.test_util.requiredTestElement(tf.io.getLoadHandlers('localstorage://FooModel'), 0);
        const loaded = await handler2.load();
-       // CG305: modelTopology is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.modelTopology, 'modelTopology')).toEqual(modelTopology1);
-       // CG305: weightSpecs is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.weightSpecs, 'weightSpecs')).toEqual(weightSpecs1);
-       // CG305: weightData is optional in the public IO contract;
-       // requiredTestValue rejects its absence before the assertion.
-       //@cg-expect-error
-       expect(requiredTestValue(loaded.weightData, 'weightData')).toEqual(weightData1);
+       expect(requiredTestProperty(loaded, 'modelTopology')).toEqual(modelTopology1);
+       expect(requiredTestProperty(loaded, 'weightSpecs')).toEqual(weightSpecs1);
+       expect(requiredTestProperty(loaded, 'weightData')).toEqual(weightData1);
        // CG305: The legacy artifact fixture asserts omitted format stays undefined.
        //@cg-expect-error
        expect(loaded.format).toBeUndefined();
@@ -408,20 +363,11 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
        expect(tf.test_util.requiredTestEntry(out, 'baz/QuxModel').modelTopologyType)
            .toEqual(saveResult.modelArtifactsInfo.modelTopologyType);
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'baz/QuxModel'), 'modelTopologyBytes'))
-           // CG305: modelTopologyBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+           .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'modelTopologyBytes'));
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'baz/QuxModel'), 'weightSpecsBytes'))
-           // CG305: weightSpecsBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+           .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightSpecsBytes'));
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'baz/QuxModel'), 'weightDataBytes'))
-           // CG305: weightDataBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+           .toEqual(requiredTestProperty(saveResult.modelArtifactsInfo, 'weightDataBytes'));
      }));
 
   it('Manager: List models: 2 results', runWithLock(async () => {
@@ -443,37 +389,19 @@ describeWithFlags('LocalStorage', BROWSER_ENVS, () => {
        expect(tf.test_util.requiredTestEntry(out, 'QuxModel').modelTopologyType)
            .toEqual(saveResult1.modelArtifactsInfo.modelTopologyType);
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'QuxModel'), 'modelTopologyBytes'))
-           // CG305: modelTopologyBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult1.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+           .toEqual(requiredTestProperty(saveResult1.modelArtifactsInfo, 'modelTopologyBytes'));
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'QuxModel'), 'weightSpecsBytes'))
-           // CG305: weightSpecsBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult1.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+           .toEqual(requiredTestProperty(saveResult1.modelArtifactsInfo, 'weightSpecsBytes'));
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'QuxModel'), 'weightDataBytes'))
-           // CG305: weightDataBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult1.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+           .toEqual(requiredTestProperty(saveResult1.modelArtifactsInfo, 'weightDataBytes'));
        expect(tf.test_util.requiredTestEntry(out, 'repeat/QuxModel').modelTopologyType)
            .toEqual(saveResult2.modelArtifactsInfo.modelTopologyType);
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'repeat/QuxModel'), 'modelTopologyBytes'))
-           // CG305: modelTopologyBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult2.modelArtifactsInfo.modelTopologyBytes, 'modelTopologyBytes'));
+           .toEqual(requiredTestProperty(saveResult2.modelArtifactsInfo, 'modelTopologyBytes'));
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'repeat/QuxModel'), 'weightSpecsBytes'))
-           // CG305: weightSpecsBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult2.modelArtifactsInfo.weightSpecsBytes, 'weightSpecsBytes'));
+           .toEqual(requiredTestProperty(saveResult2.modelArtifactsInfo, 'weightSpecsBytes'));
        expect(requiredTestProperty(tf.test_util.requiredTestEntry(out, 'repeat/QuxModel'), 'weightDataBytes'))
-           // CG305: weightDataBytes is optional in the public IO contract;
-           // requiredTestValue rejects its absence before the assertion.
-           //@cg-expect-error
-           .toEqual(requiredTestValue(saveResult2.modelArtifactsInfo.weightDataBytes, 'weightDataBytes'));
+           .toEqual(requiredTestProperty(saveResult2.modelArtifactsInfo, 'weightDataBytes'));
      }));
 
   it('Manager: Successful deleteModel', runWithLock(async () => {

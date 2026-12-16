@@ -19,7 +19,7 @@ import * as tf from '../index';
 import {ALL_ENVS, BROWSER_ENVS, describeWithFlags} from '../jasmine_util';
 import {scalar, tensor1d, tensor2d} from '../ops/ops';
 import {NamedTensor, NamedTensorMap} from '../tensor_types';
-import {expectArraysEqual, requiredTestElement, requiredTestEntry} from '../test_util';
+import {expectArraysEqual, requiredTestElement, requiredTestEntry, requiredTestProperty} from '../test_util';
 import {expectArraysClose} from '../test_util';
 import {encodeString} from '../util';
 
@@ -28,6 +28,21 @@ import {getModelArtifactsForJSONSync, getModelJSONForModelArtifacts} from './io_
 import {ModelJSON, WeightsManifestConfig, WeightsManifestEntry} from './types';
 
 describe('model artifact metadata transport', () => {
+  it('checks required fixture properties once without replacing null or zero', () => {
+    let reads = 0;
+    const fixture = {
+      get modelTopologyBytes() { ++reads; return 0; },
+      convertedBy: null,
+      weightDataBytes: 4
+    };
+    expect(requiredTestProperty(fixture, 'modelTopologyBytes')).toBe(0);
+    expect(reads).toBe(1);
+    expect(requiredTestProperty(fixture, 'convertedBy')).toBeNull();
+    Reflect.deleteProperty(fixture, 'weightDataBytes');
+    expect(() => requiredTestProperty(fixture, 'weightDataBytes'))
+        .toThrowError('Missing required test value: weightDataBytes.');
+  });
+
   it('retains explicit converter null and omits unspecified JSON fields', () => {
     const topology = {class_name: 'Sequential'};
     const metadata = {source: {name: 'fixture'}, count: 0};
